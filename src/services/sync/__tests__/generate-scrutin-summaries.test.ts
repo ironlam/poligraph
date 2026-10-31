@@ -146,4 +146,18 @@ describeIfDb("generateScrutinSummaries — model-call budget", () => {
     const refused = await db.scrutin.findMany({ where: { id: { in: refusedIds } } });
     expect(refused.every((r) => r.summary === null)).toBe(true);
   });
+
+  it("scopes the run to scrutinIds and never reaches another candidate", async () => {
+    mockCall.mockResolvedValue(mistralText("Résumé."));
+
+    // The summarisable scrutin would be reached by an unscoped run: it is not asked for.
+    const refusedOnly = await generateScrutinSummaries({ scrutinIds: [refusedIds[0]!] });
+    expect(mockCall).not.toHaveBeenCalled();
+    expect(refusedOnly.generated).toBe(0);
+    expect((await db.scrutin.findUnique({ where: { id: summarisableId } }))?.summary).toBeNull();
+
+    const target = await generateScrutinSummaries({ scrutinIds: [summarisableId] });
+    expect(mockCall).toHaveBeenCalledTimes(1);
+    expect(target.generated).toBe(1);
+  });
 });
