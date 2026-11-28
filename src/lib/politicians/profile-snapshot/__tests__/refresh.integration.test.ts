@@ -1,10 +1,20 @@
 // @vitest-environment node
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
 import { assertDisposableTestDb, describeIfDisposableDb } from "@/test/db-guard";
+import { measurePostgresDriverOperation } from "@/test/postgres-driver-observer";
 
 // Lets a test run code between a refresh's write and its pending-invalidation mark, to stand in
 // for a later build landing in between. Inactive unless a test sets it.
 const hooks = vi.hoisted(() => ({ beforeMark: null as null | (() => Promise<void>) }));
+const cache = vi.hoisted(() => ({ tag: vi.fn(), path: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ isAuthenticated: async () => true }));
+vi.mock("next/cache", () => ({
+  revalidateTag: cache.tag,
+  revalidatePath: cache.path,
+  cacheTag: vi.fn(),
+  cacheLife: vi.fn(),
+}));
 vi.mock("../store", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../store")>();
   return {
@@ -55,6 +65,8 @@ describeIfDisposableDb("recalcul d'une fiche politicien", () => {
 
   beforeEach(async () => {
     hooks.beforeMark = null;
+    cache.tag.mockReset();
+    cache.path.mockReset();
     vi.spyOn(console, "info").mockImplementation(() => {});
     await db.politicianProfileSnapshot.deleteMany({ where: { politicianId } });
     await db.politician.update({
@@ -65,6 +77,90 @@ describeIfDisposableDb("recalcul d'une fiche politicien", () => {
 
   afterAll(async () => {
     await db?.politician.deleteMany({ where: { slug: { startsWith: SLUG } } });
+    await db?.auditLog.deleteMany({ where: { entityId: politicianId, action: "REFRESH_PROFILE" } });
+  });
+
+  it("sert le document reconstruit depuis la base et épargne une fiche témoin après un retrait judiciaire", async () => {
+    const { POST } = await import("@/app/api/admin/cache/revalidate/profile/route");
+    const { PATCH } = await import("@/app/api/admin/affaires/[id]/quick-update/route");
+    const { readProfileSnapshot } = await import("@/lib/data/politician-profile");
+    const slug = `${SLUG}-elu`;
+    const witness = await db.politician.create({
+      data: {
+        slug: `${SLUG}-temoin-cache-admin`,
+        firstName: "Camille",
+        lastName: "Témoin",
+        fullName: "Camille Témoin",
+        publicationStatus: "PUBLISHED",
+      },
+    });
+    const affair = await db.affair.create({
+      data: {
+        politicianId,
+        slug: `${SLUG}-affaire-fictive`,
+        title: "Affaire de test",
+        description: "Données fictives pour le test de retrait.",
+        category: "AUTRE",
+        status: "ENQUETE_PRELIMINAIRE",
+        publicationStatus: "PUBLISHED",
+      },
+    });
+    try {
+      await refreshPoliticianProfile(politicianId, "test", { revalidate: () => {} });
+      await refreshPoliticianProfile(witness.id, "test", { revalidate: () => {} });
+      const witnessBefore = await storedRow(witness.id);
+      const oldProfile = await readProfileSnapshot(slug);
+      expect(oldProfile?.dossier.affairs.map(({ id }) => id)).toContain(affair.id);
+      expect(oldProfile?.identity._count.affairs).toBe(1);
+
+      // The real moderation route commits and rebuilds before returning. An old cache entry can
+      // still exist under its softer invalidation, which the operator action must expire.
+      const withdrawn = await PATCH(
+        new NextRequest(`https://poligraph.fr/api/admin/affaires/${affair.id}/quick-update`, {
+          method: "PATCH",
+          body: JSON.stringify({ publicationStatus: "DRAFT" }),
+        }),
+        { params: Promise.resolve({ id: affair.id }) }
+      );
+      expect(withdrawn.status).toBe(200);
+      expect((await readProfileSnapshot(slug))?.dossier.affairs).toEqual([]);
+      cache.tag.mockClear();
+      cache.path.mockClear();
+
+      // A stale cached copy is evicted only when the operation requests hard expiry for its tag.
+      const served = new Map([[`politician:${slug}`, oldProfile]]);
+      cache.tag.mockImplementation((tag, policy) => {
+        if (policy?.expire === 0) served.delete(tag);
+      });
+      // Change a profile-only field as well to prove the operation rebuilds, even after moderation.
+      await db.politician.update({
+        where: { id: politicianId },
+        data: { biography: "Texte corrigé" },
+      });
+      const { result: response, metrics } = await measurePostgresDriverOperation(() =>
+        POST(
+          new NextRequest("https://poligraph.fr/api/admin/cache/revalidate/profile", {
+            method: "POST",
+            body: JSON.stringify({ politicianId }),
+          }),
+          { params: Promise.resolve({}) }
+        )
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ revalidated: true });
+      expect(metrics.queryCount).toBeGreaterThan(0);
+      expect(cache.tag).toHaveBeenCalledExactlyOnceWith(`politician:${slug}`, { expire: 0 });
+      expect(cache.path).toHaveBeenCalledTimes(8);
+      expect(await storedRow(witness.id)).toEqual(witnessBefore);
+      const profile = served.get(`politician:${slug}`) ?? (await readProfileSnapshot(slug));
+      expect(profile?.dossier.affairs).toEqual([]);
+      expect(profile?.identity._count.affairs).toBe(0);
+      expect(profile?.identity.biography).toBe("Texte corrigé");
+    } finally {
+      await db.auditLog.deleteMany({ where: { entityId: affair.id } });
+      await db.affair.delete({ where: { id: affair.id } });
+      await db.politician.delete({ where: { id: witness.id } });
+    }
   });
 
   it("date le calcul à l'horloge de la base, pas à celle du serveur", async () => {

@@ -52,3 +52,7 @@ export const createPoliticianSchema = z.object({
 export const profilePublicationSchema = z.object({
   action: z.enum(["publish", "draft", "archive", "exclude"]),
 });
+
+export const refreshPoliticianProfileSchema = z.strictObject({
+  politicianId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+});

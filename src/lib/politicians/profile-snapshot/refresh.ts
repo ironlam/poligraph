@@ -24,6 +24,8 @@ export type RefreshOutcome = {
 export type RefreshDeps = {
   revalidate?: (tag: string) => void | Promise<void>;
   keepNonPublic?: boolean;
+  /** An explicit operator refresh also expires the page if the stored content is unchanged. */
+  forceInvalidation?: boolean;
   /**
    * Write an updated document without invalidating its page, and mark the row pending
    * invalidation instead, for a caller out of invalidation budget. Writing silently would
@@ -97,7 +99,7 @@ export async function refreshPoliticianProfile(
       // mark is not swallowed here: the change would otherwise never be invalidated.
       await markProfileSnapshotPendingInvalidation({ politicianId, builtAt: startedAt });
       invalidationDeferred = true;
-    } else if (status === "updated") {
+    } else if (written && (status === "updated" || deps.forceInvalidation)) {
       try {
         await revalidate(`politician:${document.identity.slug}`);
       } catch (error) {

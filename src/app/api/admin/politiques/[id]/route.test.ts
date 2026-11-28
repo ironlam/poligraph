@@ -45,13 +45,18 @@ vi.mock("@/lib/api/fetch-public-photo", () => ({ fetchPublicPhoto: h.fetchPublic
 vi.mock("@/lib/photos/blob", () => ({ uploadSourcePhotoCopy: h.uploadSourcePhotoCopy }));
 
 import { PUT } from "./route";
+import { invalidateEntity } from "@/lib/cache";
+import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 
 const OLD_PHOTO = "https://www.senat.fr/senimg/martin.jpg";
 const NEW_PHOTO = "https://www.colombes.fr/maire.jpg";
 const OLD_BLOB = "https://abc.public.blob.vercel-storage.com/politicians/pol-1";
 const NEW_BLOB = "https://abc.public.blob.vercel-storage.com/politicians/pol-1-Xy7";
 
-async function save(photoUrl: string | null) {
+async function save(
+  photoUrl: string | null,
+  edits?: { firstName: string; currentPartyId: string }
+) {
   const request = new NextRequest("https://poligraph.fr/api/admin/politiques/pol-1", {
     method: "PUT",
     body: JSON.stringify({
@@ -61,6 +66,7 @@ async function save(photoUrl: string | null) {
       photoUrl,
       photoSource: "manual",
       externalIds: [],
+      ...edits,
     }),
   });
   return PUT(request, { params: Promise.resolve({ id: "pol-1" }) });
@@ -79,6 +85,17 @@ beforeEach(() => {
     externalIds: [],
   });
   h.uploadSourcePhotoCopy.mockResolvedValue(NEW_BLOB);
+});
+
+it("conserve l'invalidation des collections et exports lors d'un changement de nom ou de parti", async () => {
+  const response = await save(OLD_PHOTO, { firstName: "Jeannette", currentPartyId: "parti-1" });
+  expect(response.status).toBe(200);
+  expect(written()).toMatchObject({ fullName: "Jeannette Martin", currentPartyId: "parti-1" });
+  expect(invalidateEntity).toHaveBeenCalledExactlyOnceWith("politician", "jeanne-martin");
+  expect(requestProfileRefresh).toHaveBeenCalledExactlyOnceWith(
+    { politicianIds: ["pol-1"] },
+    "admin:politique-modifié"
+  );
 });
 
 /**
