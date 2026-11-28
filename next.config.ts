@@ -258,7 +258,7 @@ if (sentryEnabled && !sentryUploadEnabled) {
   );
 }
 
-export default sentryEnabled
+const finalConfig: NextConfig = sentryEnabled
   ? withSentryConfig(nextConfig, {
       org: process.env.SENTRY_ORG,
       project: process.env.SENTRY_PROJECT,
@@ -278,3 +278,16 @@ export default sentryEnabled
       },
     })
   : nextConfig;
+
+// withSentryConfig sets `experimental.clientTraceMetadata` to ["baggage", "sentry-trace"]. Next then
+// writes a <meta name="sentry-trace"> and a <meta name="baggage"> carrying a fresh trace id into the
+// HTML of every runtime render, ISR regenerations included (measured on /carte, 28/11/2026). Each
+// regeneration therefore differs from the cached copy even when the data has not changed, and
+// Vercel bills a full ISR write instead of none. Those tags only link a browser pageload trace to
+// the server trace, and tracing is off on both sides (see instrumentation*.ts), so they carry
+// nothing. Errors are still reported: they do not depend on trace propagation.
+if (finalConfig.experimental) {
+  delete finalConfig.experimental.clientTraceMetadata;
+}
+
+export default finalConfig;
