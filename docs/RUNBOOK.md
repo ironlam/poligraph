@@ -273,6 +273,29 @@ Supprimer le label associé (`sync-*-failure`) fait taire les futures issues jus
 
 Ces chantiers sont suivis séparément et ne sont pas couverts par ce runbook.
 
+## Rafraîchir une fiche publique
+
+Dans **Paramètres → Cache**, ouvrir **Choisir une fiche à rafraîchir**, puis rechercher la
+personnalité dans la liste. Sur sa fiche admin, le bloc **Publication** propose
+**Rafraîchir cette fiche**. L’action reconstruit le document public, puis expire son tag et
+demande la revalidation des vues votes, relations, image de partage et API de détail de ce slug.
+Les gestes de publication et les modifications de nom, parti ou compteurs utilisent leurs
+invalidations habituelles pour mettre à jour les collections et les exports concernés.
+
+| Action                                 |       Tags Next.js demandés | Chemins Next.js demandés | Tags CDN d’export demandés | Documents reconstruits par l’action |
+| -------------------------------------- | --------------------------: | -----------------------: | -------------------------: | ----------------------------------: |
+| Paramètres, tag `politicians`          |             1 de collection |                        0 |                          4 |                                   0 |
+| `invalidateEntity("politician", slug)` | 1 de fiche, 2 de collection |                        6 |                          4 |                                   0 |
+| Rafraîchir cette fiche                 |                  1 de fiche |                        8 |                          0 |                                   1 |
+
+Le journal **Rafraîchissement de fiche** indique le résultat, la durée, le nombre de documents
+écrits et les demandes d’invalidation. Pour mesurer le coût sur Vercel, comparer deux fenêtres de
+prévisualisation avec les mêmes données et les mêmes visites des fiches et listes, après avoir
+prérempli les caches. Relever les revalidations ISR effectuées, les lectures PostgreSQL ainsi que
+le CPU actif des fonctions de l’admin et des routes publiques visitées. Les appels à `revalidateTag`
+et `revalidatePath` du journal comptent les demandes à Next.js. Les revalidations effectivement
+déclenchées par les visites et les durées CPU se mesurent côté Vercel.
+
 ## Synthèses des débats AN
 
 ### Mise en service après la migration additive

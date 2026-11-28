@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -215,6 +216,11 @@ export default function SettingsPage() {
         <h2 className="text-sm font-medium mb-3">Cache</h2>
         <Card>
           <CardContent className="p-4 space-y-4">
+            <Button variant="outline" asChild className="min-h-11">
+              <Link href="/admin/politiques" prefetch={false}>
+                Choisir une fiche à rafraîchir
+              </Link>
+            </Button>
             <div>
               <p className="text-sm font-medium">Invalidation du cache</p>
               <p className="text-xs text-muted-foreground mt-0.5">
