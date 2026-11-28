@@ -46,4 +46,25 @@ describe("CondamnationCard", () => {
     const { getAllByText } = render(<CondamnationCard affair={nonDef} definitif={false} />);
     expect(getAllByText(/non définitif/i, { exact: false }).length).toBeGreaterThan(0);
   });
+  it("distingue la date de décision des faits et ne présente pas les faits comme un verdict", () => {
+    const { getByText, queryByText } = render(
+      <CondamnationCard
+        affair={{
+          ...baseAffair,
+          verdictDate: null,
+          startDate: new Date("2025-04-18"),
+          factsDate: new Date("2024-10-17"),
+        }}
+        definitif
+      />
+    );
+    expect(getByText(/Date de décision non renseignée/)).toBeTruthy();
+    expect(getByText("17 octobre 2024").closest("time")).toHaveAttribute("dateTime", "2024-10-17");
+    expect(queryByText("18 avril 2025")).toBeNull();
+  });
+
+  it("affiche la décision avec une date lisible et sémantique", () => {
+    const { getByText } = render(<CondamnationCard affair={baseAffair} definitif />);
+    expect(getByText("15 juin 2024").closest("time")).toHaveAttribute("dateTime", "2024-06-15");
+  });
 });
