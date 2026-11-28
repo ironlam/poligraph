@@ -44,22 +44,33 @@ beforeEach(() => {
 });
 
 describe("POST /api/admin/politiques/[id]/publication", () => {
-  it("recalcule la fiche dans la requête, puis purge la fiche et les candidatures", async () => {
-    const res = await call({ action: "draft" });
+  it.each([
+    { action: "publish", publicationStatus: "PUBLISHED" },
+    { action: "draft", publicationStatus: "DRAFT" },
+  ])(
+    "recalcule la fiche et purge les dépendances pour $action",
+    async ({ action, publicationStatus }) => {
+      h.changeProfilePublication.mockResolvedValue({
+        kind: "changed",
+        politician: { id: "pol_1", slug: "camille-riviere", publicationStatus },
+        presidentialElectionIds: ["el_2027"],
+      });
+      const res = await call({ action });
 
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ publicationStatus: "DRAFT", changed: true });
-    expect(h.changeProfilePublication).toHaveBeenCalledWith("pol_1", "draft", {
-      ip: "203.0.113.1",
-      userAgent: "test-agent",
-    });
-    expect(h.refreshProfilesForModeration).toHaveBeenCalledWith(
-      { politicianIds: ["pol_1"] },
-      "admin:fiche-publication"
-    );
-    expect(h.invalidateEntity).toHaveBeenCalledWith("politician", "camille-riviere");
-    expect(h.invalidatePresidentialCandidacyTags).toHaveBeenCalledWith("el_2027");
-  });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ publicationStatus, changed: true });
+      expect(h.changeProfilePublication).toHaveBeenCalledWith("pol_1", action, {
+        ip: "203.0.113.1",
+        userAgent: "test-agent",
+      });
+      expect(h.refreshProfilesForModeration).toHaveBeenCalledWith(
+        { politicianIds: ["pol_1"] },
+        "admin:fiche-publication"
+      );
+      expect(h.invalidateEntity).toHaveBeenCalledWith("politician", "camille-riviere");
+      expect(h.invalidatePresidentialCandidacyTags).toHaveBeenCalledWith("el_2027");
+    }
+  );
 
   it("refuse un statut envoyé à la place d'un geste", async () => {
     for (const body of [{ publicationStatus: "PUBLISHED" }, { action: "PUBLISHED" }, {}]) {

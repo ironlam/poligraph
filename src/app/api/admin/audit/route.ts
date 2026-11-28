@@ -14,7 +14,15 @@ const VALID_ENTITY_TYPES = new Set([
   "SocialPost",
   "PressArticle",
 ]);
-const VALID_ACTIONS = new Set(["CREATE", "UPDATE", "DELETE", "PUBLISH", "REJECT", "ARCHIVE"]);
+const VALID_ACTIONS = new Set([
+  "CREATE",
+  "UPDATE",
+  "DELETE",
+  "PUBLISH",
+  "REJECT",
+  "ARCHIVE",
+  "REFRESH_PROFILE",
+]);
 
 async function resolveEntityLabels(
   entries: Array<{ entityType: string; entityId: string }>

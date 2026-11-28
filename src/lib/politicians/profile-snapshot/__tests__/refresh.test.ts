@@ -86,9 +86,22 @@ describe("refreshPoliticianProfile", () => {
     expect(revalidate).not.toHaveBeenCalled();
   });
 
+  it("expire le cache d'un document inchangé lors d'un rafraîchissement explicite", async () => {
+    stored(hash, true);
+    const outcome = await refreshPoliticianProfile("pol-1", "test", {
+      revalidate,
+      forceInvalidation: true,
+    });
+    expect(outcome.status).toBe("unchanged");
+    expect(revalidate).toHaveBeenCalledExactlyOnceWith("politician:slug-courant");
+  });
+
   it("n'invalide pas quand l'écriture est rejetée comme plus ancienne", async () => {
     stored("plus-récente", false);
-    const outcome = await refreshPoliticianProfile("pol-1", "test", { revalidate });
+    const outcome = await refreshPoliticianProfile("pol-1", "test", {
+      revalidate,
+      forceInvalidation: true,
+    });
     expect(outcome.status).toBe("skipped-stale");
     expect(revalidate).not.toHaveBeenCalled();
   });

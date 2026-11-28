@@ -14,6 +14,7 @@ import {
   Pencil,
   Trash2,
   GitMerge,
+  RefreshCw,
   ChevronLeft,
   ChevronsLeft,
   ChevronsRight,
@@ -74,6 +75,12 @@ const ACTION_CONFIG: Record<
     icon: GitMerge,
     className: "bg-amber-50 text-amber-700 border-amber-200",
     dotColor: "bg-amber-500",
+  },
+  REFRESH_PROFILE: {
+    label: "Rafraîchissement de fiche",
+    icon: RefreshCw,
+    className: "bg-muted text-foreground border-border",
+    dotColor: "bg-muted-foreground",
   },
 };
 

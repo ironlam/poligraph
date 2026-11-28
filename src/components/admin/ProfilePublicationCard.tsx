@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { RefreshPoliticianProfileButton } from "./RefreshPoliticianProfileButton";
 import { PUBLICATION_STATUS_LABELS, PUBLICATION_STATUS_STYLES } from "@/config/labels";
 import type { PublicationStatus } from "@/types";
 
@@ -118,6 +119,11 @@ export function ProfilePublicationCard({
           une affaire publiée ne peut pas être retirée du site : dépubliez l&apos;affaire
           d&apos;abord.
         </p>
+        {publicationStatus === "PUBLISHED" && (
+          <div className="border-t pt-4">
+            <RefreshPoliticianProfileButton politicianId={politicianId} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );
