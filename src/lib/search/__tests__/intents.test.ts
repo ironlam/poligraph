@@ -33,6 +33,21 @@ describe("detectSearchIntent", () => {
     });
   });
 
+  it("garde les mots qui appartiennent au nom du parti", () => {
+    expect(detectSearchIntent("condamnés La République en marche")).toEqual({
+      kind: "convictions",
+      party: "la republique en marche",
+    });
+    expect(detectSearchIntent("élus de Debout la France condamnés")).toEqual({
+      kind: "convictions",
+      party: "debout la france",
+    });
+    expect(detectSearchIntent("condamnés des Républicains")).toEqual({
+      kind: "convictions",
+      party: "republicains",
+    });
+  });
+
   it("laisse passer une recherche ordinaire", () => {
     expect(detectSearchIntent("bardella")).toBeNull();
     expect(detectSearchIntent("programme")).toBeNull();

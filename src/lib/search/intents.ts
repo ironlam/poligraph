@@ -29,8 +29,40 @@ const CONVICTION_WORDS = new Set([
   "condamnations",
 ]);
 
-/** Mots de liaison retirés autour d'un parti : « condamnés du RN », « élus RN condamnés ». */
-const FILLER_WORDS = new Set(["du", "de", "des", "la", "le", "les", "au", "elus", "elu", "a"]);
+/**
+ * Mots de liaison retirés en bordure du parti : « condamnés du RN », « élus LR condamnés ».
+ * Jamais à l'intérieur ni les articles (« la », « les ») : ils appartiennent à des noms de
+ * partis (« La République en marche », « Les Républicains », « Debout la France »).
+ */
+const EDGE_FILLERS = new Set([
+  "du",
+  "de",
+  "des",
+  "d",
+  "au",
+  "aux",
+  "a",
+  "chez",
+  "parmi",
+  "elus",
+  "elu",
+]);
+
+function trimFillers(words: string[]): string[] {
+  let start = 0;
+  let end = words.length;
+  while (start < end && EDGE_FILLERS.has(words[start]!)) start += 1;
+  while (end > start && EDGE_FILLERS.has(words[end - 1]!)) end -= 1;
+  return words.slice(start, end);
+}
+
+/** Le parti est le segment qui suit le mot de condamnation, ou à défaut celui qui le précède. */
+function partyAroundConviction(words: string[]): string {
+  const index = words.findIndex((w) => CONVICTION_WORDS.has(w));
+  const after = trimFillers(words.slice(index + 1).filter((w) => !CONVICTION_WORDS.has(w)));
+  if (after.length > 0) return after.join(" ");
+  return trimFillers(words.slice(0, index)).join(" ");
+}
 
 export function detectSearchIntent(raw: string): SearchIntent | null {
   const normalized = normalizeNameQuery(raw);
@@ -43,7 +75,7 @@ export function detectSearchIntent(raw: string): SearchIntent | null {
 
   const words = normalized.split(" ");
   if (words.some((w) => CONVICTION_WORDS.has(w))) {
-    const party = words.filter((w) => !CONVICTION_WORDS.has(w) && !FILLER_WORDS.has(w)).join(" ");
+    const party = partyAroundConviction(words);
     if (party.length >= 2) return { kind: "convictions", party };
   }
 
