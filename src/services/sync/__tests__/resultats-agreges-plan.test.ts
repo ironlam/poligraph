@@ -21,6 +21,7 @@ const general = (
   codeBureau,
   codeCirconscription: null,
   codeCanton: null,
+  libelleCanton: null,
   inscrits: exprimes + 300,
   votants: exprimes + 20,
   blancs: 15,

@@ -21,6 +21,8 @@ const liste = (codeDepartement: string, noPanneau = 5): IdentiteCandidat => ({
   libelleEtenduListe: "LA FRANCE REVIENT ! AVEC JORDAN BARDELLA ET MARINE LE PEN",
   nomTeteListe: null,
   binome: null,
+  perimetre: null,
+  libellePerimetre: null,
   nuance: "LRN",
 });
 

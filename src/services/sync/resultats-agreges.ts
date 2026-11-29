@@ -81,6 +81,27 @@ export function rattacherLegislatives(circonscriptions: CandidatCirconscription[
   };
 }
 
+/**
+ * A departmental pair runs in one canton, published as one string ("Mme CHMARA Patricia et M.
+ * MATHIAS Patrick"), kept as published. The canton comes from the turnout row of the station.
+ */
+export const rattacherDepartementales: Rattachement = (c) => {
+  if (!c.binome || !c.perimetre || !c.libellePerimetre) {
+    throw new Error(
+      `Binôme sans nom ou sans canton : ${c.codeDepartement}, panneau ${c.noPanneau}, canton ${c.perimetre}`
+    );
+  }
+  const constituencyCode = `CAN-${c.codeDepartement}${c.perimetre}`;
+  return {
+    cle: `${constituencyCode}|${normaliser(c.binome)}`,
+    candidateName: c.binome,
+    listName: null,
+    partyLabel: c.nuance,
+    constituencyCode,
+    constituencyName: c.libellePerimetre,
+  };
+};
+
 export const RESULTATS_AGREGES: Record<
   string,
   { prefixe: string; tours: Array<1 | 2>; preparer: (tour: 1 | 2) => Promise<Rattachement> }
