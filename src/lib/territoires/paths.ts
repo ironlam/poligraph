@@ -114,6 +114,11 @@ export function territoireIntercommunalitePath(siren: string, name: string): str
   return `/territoires/intercommunalites/${slug ? `${slug}-` : ""}${encodeURIComponent(siren)}`;
 }
 
+/** Series of its accounts (lot D). Exists only while its accounts are published. */
+export function territoireIntercommunaliteBudgetPath(siren: string, name: string): string {
+  return `${territoireIntercommunalitePath(siren, name)}/budget`;
+}
+
 /** SIREN of an intercommunality segment, readable or bare. */
 export function intercommunaliteSirenFromSegment(segment: string): string | null {
   return decodeURIComponent(segment).match(/(?:^|-)([0-9]{9})$/)?.[1] ?? null;

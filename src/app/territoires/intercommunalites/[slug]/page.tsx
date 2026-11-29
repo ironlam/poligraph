@@ -2,12 +2,14 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DEPARTMENTS, getDepartmentSlug } from "@/config/departments";
+import { BudgetResume } from "@/components/territoires/BudgetResume";
 import { CommunesMembres } from "@/components/territoires/CommunesMembres";
 import { SectionCard } from "@/components/territoires/CommuneSections";
 import { EchelleTerritoires } from "@/components/territoires/EchelleTerritoires";
 import { formatSituation } from "@/components/territoires/IntercommunaliteCard";
 import { LigneSource } from "@/components/territoires/LigneSource";
 import { TerritoireBandeau, type BandeauFait } from "@/components/territoires/TerritoireBandeau";
+import { getComptesTerritoire } from "@/lib/data/territoire-comptes";
 import {
   getIntercommunalitePage,
   type IntercommunalitePage as Page,
@@ -27,6 +29,7 @@ import {
   TERRITOIRES_PATH,
   territoireCommunePath,
   territoireDepartementPath,
+  territoireIntercommunaliteBudgetPath,
   territoireIntercommunalitePath,
 } from "@/lib/territoires/paths";
 
@@ -151,6 +154,8 @@ export default async function IntercommunalitePage({ params }: PageProps) {
   const page = await load(slug);
   if (!page) notFound();
 
+  const comptes = await getComptesTerritoire("EPCI", page.siren);
+  const budgetHref = territoireIntercommunaliteBudgetPath(page.siren, page.name);
   const situation = formatSituation(page.situationDate);
   const plusieurs = page.departements.length > 1;
   const seul = plusieurs ? null : departement(page.departements[0]!);
@@ -201,9 +206,16 @@ export default async function IntercommunalitePage({ params }: PageProps) {
                 licence="Licence Ouverte 2.0"
               />
             </SectionCard>
+            {/* Nothing until the OFGL batch is published: BudgetResume renders null. */}
+            <BudgetResume comptes={comptes} scale="EPCI" budgetHref={budgetHref} />
           </div>
           <div className="space-y-4">
-            <EchelleTerritoires barreaux={echelleIntercommunalite(page)} />
+            <EchelleTerritoires
+              barreaux={echelleIntercommunalite(
+                page,
+                comptes.dernierExercice !== null ? budgetHref : undefined
+              )}
+            />
           </div>
         </div>
       </div>

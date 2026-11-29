@@ -2,8 +2,8 @@ import {
   COMPTES_ABSENCE_WORDS,
   type CompteAbsenceReason,
   type CompteAgregatKey,
+  type ComptesScale,
 } from "@/config/territoire-comptes";
-import type { RepereTerritoryKind } from "@/config/territoire-reperes";
 import type {
   CompteExercice,
   CompteValeur,
@@ -45,10 +45,11 @@ export function absenceWords(v: CompteValeur): string {
     : "Non établi pour cet exercice.";
 }
 
-const SUJET: Record<RepereTerritoryKind, string> = {
+const SUJET: Record<ComptesScale, string> = {
   COM: "la commune",
   DEP: "le département",
   REG: "la région",
+  EPCI: "l'intercommunalité",
 };
 
 /** Entry of the most recent exercise for one aggregate, null when the territory has none. */
@@ -65,10 +66,7 @@ export function dernierExercice(
  * then its total. When the accounts are those of another collectivity (Ville de Paris, Collectivité
  * européenne d'Alsace), it is named. Null when nothing is published.
  */
-export function comptesPhrase(
-  comptes: ComptesTerritoire,
-  scale: RepereTerritoryKind
-): string | null {
+export function comptesPhrase(comptes: ComptesTerritoire, scale: ComptesScale): string | null {
   const y = comptes.dernierExercice;
   const df = y === null ? null : dernierExercice(comptes, "depenses_fonctionnement");
   if (y === null || !df) return null;

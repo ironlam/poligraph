@@ -8,8 +8,8 @@ import {
   COMPTES_ATTRIBUTION_LIGNE,
   COMPTES_PREMIER_EXERCICE,
   compteLabel,
+  type ComptesScale,
 } from "@/config/territoire-comptes";
-import type { RepereTerritoryKind } from "@/config/territoire-reperes";
 import { repereMethodePath } from "@/config/territoire-methodes";
 import type { CompteValeur, ComptesTerritoire } from "@/lib/data/territoire-comptes";
 import {
@@ -47,7 +47,7 @@ export function BudgetResume({
   intercommunalites = [],
 }: {
   comptes: ComptesTerritoire;
-  scale: RepereTerritoryKind;
+  scale: ComptesScale;
   /** The territory's /budget sub-page: every exercise and one method page per aggregate. */
   budgetHref: string;
   /** Commune scale only: names of the intercommunalities it belongs to, which keep their own accounts. */

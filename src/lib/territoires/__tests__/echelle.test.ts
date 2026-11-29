@@ -27,6 +27,16 @@ describe("échelle d'une intercommunalité", () => {
       ["Région", "Bretagne", "/territoires/regions/bretagne", false],
     ]);
     expect(b[0]!.competences).toBe(COMPETENCES_TERRITOIRES.intercommunalite);
+    expect(b[0]!.comptesHref).toBeUndefined();
+  });
+
+  it("lie ses comptes seulement quand l'appelant les sait publiés", () => {
+    const href = "/territoires/intercommunalites/brest-metropole-242900314/budget";
+    const b = echelleIntercommunalite(
+      { siren: "242900314", name: "Brest Métropole", nature: "METRO", departements: ["29"] },
+      href
+    );
+    expect(b.map((x) => x.comptesHref ?? null)).toEqual([href, null, null]);
   });
 
   it("donne chaque département et chaque région d'une intercommunalité à cheval", () => {

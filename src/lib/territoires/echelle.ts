@@ -126,12 +126,11 @@ export function echelleCommune(dossier: CommuneDossier, comptes?: EchelleComptes
  * Rungs for an intercommunality page (lot D): the body itself, then each department and region
  * its members belong to (several when it spans a boundary). Same lines as on a commune page.
  */
-export function echelleIntercommunalite(page: {
-  siren: string;
-  name: string;
-  nature: string;
-  departements: readonly string[];
-}): Barreau[] {
+export function echelleIntercommunalite(
+  page: { siren: string; name: string; nature: string; departements: readonly string[] },
+  /** Its /budget sub-page, only while its accounts are published. */
+  comptesHref?: string
+): Barreau[] {
   const grandParis = page.nature === "EPT" || page.siren === GRAND_PARIS_SIREN;
   const barreaux: Barreau[] = [
     {
@@ -140,6 +139,7 @@ export function echelleIntercommunalite(page: {
       nom: page.name,
       competences: grandParis ? COMPETENCES_GRAND_PARIS : COMPETENCES_TERRITOIRES.intercommunalite,
       ici: true,
+      comptesHref,
     },
   ];
   for (const code of page.departements) {
