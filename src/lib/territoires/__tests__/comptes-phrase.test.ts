@@ -37,6 +37,22 @@ function comptes(parHabitant: CompteValeur, montant: CompteValeur, y = 2024): Co
   };
 }
 
+describe("gabarit des comptes d'une intercommunalité", () => {
+  it("prend l'intercommunalité pour sujet", () => {
+    // Brest Métropole, 2018, values of the OFGL.
+    expect(comptesPhrase(comptes(v(1252.06), v(267267559.57), 2018), "EPCI")).toMatch(
+      /^En 2018, l'intercommunalité a dépensé .+ par habitant pour son fonctionnement, soit .+ au total\.$/
+    );
+  });
+
+  it("dit qu'elle n'existait pas encore, jamais zéro", () => {
+    const formee = v(null, { reason: "INTERCOMMUNALITE_FORMEE_APRES" });
+    expect(comptesPhrase(comptes(formee, formee, 2018), "EPCI")).toBe(
+      COMPTES_ABSENCE_WORDS.INTERCOMMUNALITE_FORMEE_APRES
+    );
+  });
+});
+
 describe("gabarit des comptes de la collectivité", () => {
   it("dit les euros par habitant d'abord, le montant ensuite, l'exercice toujours", () => {
     expect(comptesPhrase(comptes(v(934.2919808), v(132888085.6)), "COM")).toBe(

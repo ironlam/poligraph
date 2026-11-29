@@ -8,6 +8,7 @@ import {
   COMPTES_DERNIER_EXERCICE,
   COMPTES_INDICATOR_PREFIX,
   COMPTES_PREMIER_EXERCICE,
+  type ComptesScale,
 } from "@/config/territoire-comptes";
 
 /**
@@ -125,7 +126,7 @@ type RepereFamily = "CHIFFRES" | "COMPTES";
  * 0.8 ms, at most 27 published rows per territory before the accounts.
  */
 async function queryReperes(
-  type: RepereTerritoryKind,
+  type: ComptesScale,
   code: string,
   family: RepereFamily
 ): Promise<RepereRow[]> {
@@ -170,7 +171,7 @@ export async function getTerritoireReperes(
 
 /** Published rows of "Les comptes de la collectivité" for one territory, every exercise. */
 export async function getTerritoireComptesRows(
-  type: RepereTerritoryKind,
+  type: ComptesScale,
   code: string
 ): Promise<RepereRow[]> {
   "use cache";

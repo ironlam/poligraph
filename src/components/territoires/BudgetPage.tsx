@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { ComptesSerie } from "@/components/territoires/ComptesSerie";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
-import type { RepereTerritoryKind } from "@/config/territoire-reperes";
+import type { ComptesScale } from "@/config/territoire-comptes";
 import type { ComptesTerritoire } from "@/lib/data/territoire-comptes";
 import type { FilEvenement } from "@/lib/data/territoire-fil";
 import { communeSeuleLigne, comptesPhrase } from "@/lib/territoires/comptes-phrase";
 
-const ECHELLE: Record<RepereTerritoryKind, string> = {
+const ECHELLE: Record<ComptesScale, string> = {
   COM: "commune",
   DEP: "département",
   REG: "région",
+  EPCI: "intercommunalité",
 };
 
-/** Body of the three /budget sub-pages: back link, title, answer sentence, series. */
+/** Body of the four /budget sub-pages: back link, title, answer sentence, series. */
 export function BudgetPage({
   retour,
   titre,
@@ -24,7 +25,7 @@ export function BudgetPage({
   retour: { label: string; href: string };
   titre: string;
   comptes: ComptesTerritoire;
-  scale: RepereTerritoryKind;
+  scale: ComptesScale;
   /** Commune scale only: names of the intercommunalities it belongs to. */
   intercommunalites?: readonly string[];
   /** Published audit chamber reports on the collectivity, listed under the series. */

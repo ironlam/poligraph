@@ -5,6 +5,7 @@ import {
   compteRepereSource,
   parseCompteIndicatorKey,
   type CompteAgregatKey,
+  type ComptesScale,
 } from "@/config/territoire-comptes";
 import { db } from "@/lib/db";
 import { isMissingTableError } from "@/lib/data/commune-population";
@@ -88,7 +89,7 @@ export function groupComptes(rows: readonly RepereRow[]): ComptesTerritoire {
 }
 
 export async function getComptesTerritoire(
-  type: RepereTerritoryKind,
+  type: ComptesScale,
   code: string
 ): Promise<ComptesTerritoire> {
   return groupComptes(await getTerritoireComptesRows(type, code));
