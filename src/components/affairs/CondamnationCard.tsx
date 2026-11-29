@@ -49,6 +49,14 @@ type Affair = {
   sources: { id: string }[];
 };
 
+const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const formatDate = (date: Date) => dateFormatter.format(new Date(date));
+
 export function CondamnationCard({ affair, definitif }: { affair: Affair; definitif: boolean }) {
   const superCat = CATEGORY_TO_SUPER[affair.category];
   const partyDisplay = getAffairPartyDisplay({
@@ -56,8 +64,6 @@ export function CondamnationCard({ affair, definitif }: { affair: Affair; defini
     partyAtTime: affair.partyAtTime,
     currentParty: affair.politician.currentParty,
   });
-  const displayDate = affair.verdictDate || affair.startDate || affair.factsDate;
-  const year = displayDate ? new Date(displayDate).getFullYear() : null;
 
   return (
     <Card
@@ -78,11 +84,6 @@ export function CondamnationCard({ affair, definitif }: { affair: Affair; defini
           />
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-start gap-2 mb-2">
-              {year && (
-                <Badge variant="secondary" className="font-mono text-base">
-                  {year}
-                </Badge>
-              )}
               <Badge className={AFFAIR_SUPER_CATEGORY_COLORS[superCat]}>
                 {AFFAIR_SUPER_CATEGORY_LABELS[superCat]}
               </Badge>
@@ -133,6 +134,28 @@ export function CondamnationCard({ affair, definitif }: { affair: Affair; defini
                   {partyDisplay.party.shortName}
                   {")"}
                 </span>
+              )}
+            </p>
+
+            <p className="text-sm text-muted-foreground mt-2">
+              {affair.verdictDate ? (
+                <>
+                  Décision :{" "}
+                  <time dateTime={new Date(affair.verdictDate).toISOString().slice(0, 10)}>
+                    {formatDate(affair.verdictDate)}
+                  </time>
+                </>
+              ) : (
+                "Date de décision non renseignée"
+              )}
+              {affair.factsDate && (
+                <>
+                  {" "}
+                  · Faits :{" "}
+                  <time dateTime={new Date(affair.factsDate).toISOString().slice(0, 10)}>
+                    {formatDate(affair.factsDate)}
+                  </time>
+                </>
               )}
             </p>
 

@@ -3,21 +3,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   affairCount: vi.fn(),
   getPublicPartyMetadataBySlug: vi.fn(),
+  getCondamnations: vi.fn(),
+  getPartiesWithAffairs: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
   db: { affair: { count: mocks.affairCount } },
 }));
 vi.mock("@/lib/data/affairs", () => ({
-  getPartiesWithAffairs: vi.fn(),
+  getPartiesWithAffairs: mocks.getPartiesWithAffairs,
   getPublicPartyMetadataBySlug: mocks.getPublicPartyMetadataBySlug,
 }));
 vi.mock("@/lib/data/condamnations", () => ({
-  getCondamnations: vi.fn(),
+  getCondamnations: mocks.getCondamnations,
   getCondamnationsStatsByParty: vi.fn(),
 }));
 
-import { generateMetadata } from "./page";
+import Page, { generateMetadata } from "./page";
+import { renderToStaticMarkup } from "react-dom/server";
 import { ATTRIBUTION_ROWS } from "@/lib/affairs/__tests__/fixtures/attribution";
 import { evaluateWhere } from "@/lib/affairs/__tests__/fixtures/evaluate-where";
 
@@ -31,6 +34,8 @@ describe("metadata /affaires/condamnations", () => {
     vi.clearAllMocks();
     mocks.affairCount.mockResolvedValue(0);
     mocks.getPublicPartyMetadataBySlug.mockResolvedValue(null);
+    mocks.getPartiesWithAffairs.mockResolvedValue([]);
+    mocks.getCondamnations.mockResolvedValue({ affairs: [], total: 57, totalPages: 2, page: 1 });
   });
 
   it("rend une metadata générique identique pour un parti caché et un parti inexistant", async () => {
@@ -90,5 +95,45 @@ describe("metadata /affaires/condamnations", () => {
     expect(nonDefinitive!.status).toEqual({
       in: ["CONDAMNATION_PREMIERE_INSTANCE", "APPEL_EN_COURS", "CONDAMNATION_EN_APPEL"],
     });
+  });
+  it.each([
+    {},
+    { certainty: "etabli" },
+    { mandat: "depute", certainty: "etabli" },
+    { view: "stats" },
+  ])(
+    "préserve toutes les métadonnées SEO du périmètre %j quel que soit le tri ou la page",
+    async (filters) => {
+      const base = await generateMetadata({ searchParams: Promise.resolve(filters) });
+      for (const sort of ["recent", "date", "severity", "nom", "invalide"]) {
+        const sorted = await generateMetadata({
+          searchParams: Promise.resolve({ ...filters, sort, page: "2" }),
+        });
+        expect(sorted).toEqual(base);
+        expect(sorted.robots).toBeUndefined();
+        expect(String(sorted.alternates?.canonical)).not.toMatch(/sort=|page=/);
+      }
+    }
+  );
+  it("rend des liens de pagination serveur qui conservent les filtres et le tri", async () => {
+    const html = renderToStaticMarkup(
+      await Page({
+        searchParams: Promise.resolve({ certainty: "etabli", sort: "severity", mandat: "depute" }),
+      })
+    );
+    expect(html).toContain('aria-label="Pagination"');
+    expect(html).toContain(
+      'href="/affaires/condamnations?mandat=depute&amp;certainty=etabli&amp;sort=severity&amp;page=2"'
+    );
+    expect(mocks.getCondamnations).toHaveBeenCalledWith(
+      expect.objectContaining({ certainty: "etabli", sort: "severity", page: 1 })
+    );
+  });
+
+  it("utilise le classement récent sans changer l’URL d’entrée historique", async () => {
+    await Page({ searchParams: Promise.resolve({ certainty: "etabli" }) });
+    expect(mocks.getCondamnations).toHaveBeenCalledWith(
+      expect.objectContaining({ certainty: "etabli", sort: "recent" })
+    );
   });
 });
