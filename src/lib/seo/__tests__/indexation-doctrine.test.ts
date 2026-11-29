@@ -715,6 +715,17 @@ describe("doctrine: the fact-check shard mirrors isIndexableFactCheck()", () => 
   );
 });
 
+/** The body of generateMetadata, comments stripped: a commented-out call must fail the guard. */
+function scopeToMetadata(source: string): string {
+  const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  const start = code.indexOf("export async function generateMetadata");
+  const end = code.indexOf("export default", start);
+  return start === -1 ? "" : code.slice(start, end === -1 ? undefined : end);
+}
+
+const metadataCode = (file: string) =>
+  scopeToMetadata(readFileSync(join(process.cwd(), file), "utf8"));
+
 describe("doctrine — the Territoires shard mirrors isIndexableTerritoireCommune()", () => {
   const src = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8");
 
@@ -780,18 +791,12 @@ describe("doctrine — the Territoires shard mirrors isIndexableTerritoireCommun
     expect(territoiresShard).toContain('ci."validTo" IS NULL');
     expect(territoiresShard).toContain("territoireIntercommunalitePath(i.siren, i.name)");
     expect(territoiresShard).not.toMatch(/territoireIntercommunaliteBudgetPath/);
-    const page = readFileSync(
-      join(process.cwd(), "src/app/territoires/intercommunalites/[slug]/page.tsx"),
-      "utf8"
+    expect(metadataCode("src/app/territoires/intercommunalites/[slug]/page.tsx")).toContain(
+      '...territoireIntercommunaliteRobotsMetadata({ conseilEtabli: conseil.state === "DISPONIBLE" })'
     );
-    expect(page).toContain(
-      'territoireIntercommunaliteRobotsMetadata({ conseilEtabli: conseil.state === "DISPONIBLE" })'
+    expect(metadataCode("src/app/territoires/intercommunalites/[slug]/budget/page.tsx")).toContain(
+      "...TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS"
     );
-    const budget = readFileSync(
-      join(process.cwd(), "src/app/territoires/intercommunalites/[slug]/budget/page.tsx"),
-      "utf8"
-    );
-    expect(budget).toContain("...TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS");
   });
 
   it("lists the cantons with results and a councillor, as their page decides", () => {
@@ -801,12 +806,22 @@ describe("doctrine — the Territoires shard mirrors isIndexableTerritoireCommun
       'EXISTS (SELECT 1 FROM "CommuneCandidacyResult" v WHERE v."candidacyId" = k."id")'
     );
     expect(territoiresShard).toContain("territoireCantonPath(c.code, c.name)");
-    const page = readFileSync(
-      join(process.cwd(), "src/app/territoires/cantons/[slug]/page.tsx"),
-      "utf8"
+    expect(metadataCode("src/app/territoires/cantons/[slug]/page.tsx")).toMatch(
+      /\.\.\.territoireCantonRobotsMetadata\(\{\s*conseillers: page\.conseillers\.length,\s*resultats: page\.tours\.length > 0,?\s*\}\)/
     );
-    expect(page).toContain("conseillers: page.conseillers.length");
-    expect(page).toContain("resultats: page.tours.length > 0");
+  });
+
+  it("reads a page's verdict in its metadata code only, comments stripped", () => {
+    const sample = [
+      "// ...territoireCantonRobotsMetadata({ conseillers: page.conseillers.length,",
+      "export async function generateMetadata() {",
+      "  /* ...TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS */",
+      "  return {};",
+      "}",
+      "export default function Page() {}",
+    ].join("\n");
+    expect(scopeToMetadata(sample)).not.toContain("RobotsMetadata");
+    expect(scopeToMetadata(sample)).not.toContain("BUDGET_ROBOTS");
   });
 
   // A cast on the enum column bypasses its index: 1 s instead of 50 ms, measured 2026-11-30.
