@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { HTTPClient } from "@/lib/api/http-client";
 import { DATA_GOUV_RATE_LIMIT_MS } from "@/config/rate-limits";
 import {
+  RNE_CONSEILLERS_COMMUNAUTAIRES_FRAGMENTS,
   RNE_CONSEILLERS_DEPARTEMENTAUX_FRAGMENTS,
   RNE_CONSEILLERS_MUNICIPAUX_FRAGMENTS,
   RNE_CONSEILLERS_REGIONAUX_FRAGMENTS,
@@ -12,7 +13,8 @@ import { parseConseilRows, type ConseilMembreRow, type ConseilNiveau } from "./c
 import { presidentChangeDrafts, recordEvenements } from "./territoire-evenements";
 
 /**
- * Import of the RNE council files (departmental, regional, municipal) into `ConseilMembre`
+ * Import of the RNE council files (departmental, regional, municipal, communautaire) into
+ * `ConseilMembre`
  * (#1052). Each file is a full snapshot of its level. It is written territory by territory, in
  * batches of `BATCH_TERRITORIES` per short transaction, so the municipal file (500 000+ lines)
  * never holds a connection for minutes. A territory is replaced as a whole inside its batch.
@@ -24,6 +26,7 @@ const FRAGMENTS: Record<ImportedNiveau, readonly string[]> = {
   DEPARTEMENTAL: RNE_CONSEILLERS_DEPARTEMENTAUX_FRAGMENTS,
   REGIONAL: RNE_CONSEILLERS_REGIONAUX_FRAGMENTS,
   MUNICIPAL: RNE_CONSEILLERS_MUNICIPAUX_FRAGMENTS,
+  COMMUNAUTAIRE: RNE_CONSEILLERS_COMMUNAUTAIRES_FRAGMENTS,
 };
 
 /** Territories per transaction: about 2 000 rows for communes, the whole file for the others. */
@@ -131,8 +134,9 @@ export async function syncConseils(
   }
 
   // Read before the lines are replaced: the previous president is known only until then.
+  // Executive changes are followed for departments and regions only.
   const presidentChanges =
-    niveau === "MUNICIPAL"
+    niveau === "MUNICIPAL" || niveau === "COMMUNAUTAIRE"
       ? []
       : presidentChangeDrafts(
           niveau,

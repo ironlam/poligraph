@@ -2,11 +2,12 @@ import { createHash } from "node:crypto";
 import { normalizeName, parseFrenchDate } from "./rne-parse";
 
 /**
- * Parsing of the RNE council files (departmental and regional first, municipal later). Pure:
+ * Parsing of the RNE council files (departmental, regional, municipal, and since lot D the
+ * conseils communautaires, keyed by the SIREN of the intercommunality). Pure:
  * no network, no database. One output row per member, identified across imports by `rowKey`.
  */
 
-export type ConseilNiveau = "MUNICIPAL" | "DEPARTEMENTAL" | "REGIONAL";
+export type ConseilNiveau = "MUNICIPAL" | "DEPARTEMENTAL" | "REGIONAL" | "COMMUNAUTAIRE";
 
 export interface ConseilMembreRow {
   niveau: ConseilNiveau;
@@ -48,6 +49,12 @@ const COLUMNS = {
     territory: "Code de la commune",
     subdivisionCode: null,
     subdivisionLabel: null,
+  },
+  // Read on 2026-11-29: one line per councillor, with the commune whose council elected them.
+  COMMUNAUTAIRE: {
+    territory: "N° SIREN",
+    subdivisionCode: "Code de la commune de rattachement",
+    subdivisionLabel: "Libellé de la commune de rattachement",
   },
 } as const;
 
