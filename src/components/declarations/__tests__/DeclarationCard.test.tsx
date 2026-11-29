@@ -91,4 +91,11 @@ describe("DeclarationCard (integration)", () => {
     expect(screen.getByText(/Début mandat 2022/)).toBeInTheDocument();
     expect(screen.getAllByText(/ouvre un nouvel onglet/).length).toBeGreaterThan(0);
   });
+
+  it("lists asset declarations without a link and says where to consult them", () => {
+    renderCard();
+    expect(screen.getByText(/Début mandat 2022/).closest("a")).toBeNull();
+    expect(screen.getByText(/Intérêts 2024/).closest("a")).not.toBeNull();
+    expect(screen.getByText(/ne sont pas publiées en ligne/)).toBeInTheDocument();
+  });
 });

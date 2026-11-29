@@ -7,7 +7,8 @@ export type DeclarationInput = {
 };
 export type DeclarationLink = {
   id: string;
-  url: string;
+  /** Null when the document is not published online: there is nothing to open. */
+  url: string | null;
   label: string;
   year: number;
   isMostRecentYear: boolean;
@@ -51,9 +52,13 @@ export function groupDeclarationLinks(declarations: DeclarationInput[]): {
     year: d.year,
     isMostRecentYear: d.year === iMax,
   }));
+  // The HATVP open data lists a file name for asset declarations, but parliamentarians' ones are
+  // only open to consultation in the prefecture: the PDF URL answers 404 (0 of 64 sampled on
+  // 2026-11-29, deputies, senators, MEPs and former ministers). No link rather than a dead one.
+  // The President's is published: HATVP names that file "...-president.pdf".
   const patrimoine = sortGroup(patrimoineRaw).map((d) => ({
     id: d.id,
-    url: d.pdfUrl ?? d.hatvpUrl,
+    url: d.pdfUrl?.endsWith("-president.pdf") ? d.pdfUrl : null,
     label: `${PATRIMOINE_LABEL[d.type] ?? d.type} ${d.year}`,
     year: d.year,
     isMostRecentYear: d.year === pMax,
