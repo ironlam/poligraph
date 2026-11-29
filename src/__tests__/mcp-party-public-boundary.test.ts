@@ -113,7 +113,7 @@ describe("MCP party public boundary", () => {
     });
 
     await getCompareIndex(
-      new NextRequest("https://poligraph.fr/api/compare/search-index"),
+      new NextRequest("https://poligraph.fr/api/compare/search-index?cat=partis"),
       context()
     );
 

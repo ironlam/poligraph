@@ -89,6 +89,15 @@ La palette affiche les personnes les plus connues avant même la réponse du ser
 
 Augmenter `POPULAR_INDEX_SIZE` alourdit le téléchargement pour chaque visiteur qui ouvre la palette : la longue traîne doit rester au serveur.
 
+### Sélecteur de la page Comparer
+
+Le sélecteur ne propose que des titulaires d'un mandat en cours du type de la catégorie (députés, sénateurs, ministres), ou les partis et groupes actifs : quelques centaines d'entrées au plus. Il cherche donc entièrement dans le navigateur, sans moteur serveur ni Orama.
+
+- **Index** : `GET /api/compare/search-index?cat=<catégorie>` renvoie la liste d'une seule catégorie. Cinq URL possibles, donc cinq entrées de cache CDN (palier `static`) ; la lecture en base est en `"use cache"` et purgée par tag. Sans `cat` valide, la route répond 400 : il n'existe plus d'index de toutes les fiches.
+- **Chargement à la demande** : `useSearchIndex(category)` ne télécharge rien avant le premier focus du champ. Une URL de comparaison partagée (`?a=…&b=…`) n'en a pas besoin : les aperçus et les deux fiches comparées sont lus côté serveur.
+- **Correspondance** : chaque mot tapé doit figurer dans le libellé normalisé par `normalizeNameQuery`, dans n'importe quel ordre ; l'ordre du serveur (notoriété, taille du parti) est conservé.
+- **Règle d'appartenance** : un mandat en cours du bon type, n'importe lequel, comme `getPreview` qui valide les URL. Les deux doivent rester alignés.
+
 ## Partis et raccourcis d'intention
 
 **Partis.** Un parti se trouve par son nom, son sigle, ou un nom usuel de `PARTY_SEARCH_ALIASES` (« fn », « lrem », « insoumis »). Les alias sont comparés en entier après normalisation : « fi » ne trouve pas « fibre ». C'est une liste éditoriale : un ajout se justifie (renommage officiel, usage courant), sans surnom péjoratif ni étiquette de coalition attribuée à un seul parti.
@@ -130,7 +139,7 @@ Augmenter `POPULAR_INDEX_SIZE` alourdit le téléchargement pour chaque visiteur
 
 ## Tests
 
-- Unitaires (`npm run test:run`) : `src/lib/search/__tests__/*.test.ts` (analyse de la saisie, intentions, alias de partis), `src/components/search/__tests__/popular-index.test.ts` (recherche locale) et les `route.test.ts` des routes de recherche.
+- Unitaires (`npm run test:run`) : `src/lib/search/__tests__/*.test.ts` (analyse de la saisie, intentions, alias de partis), `src/components/search/__tests__/popular-index.test.ts` (recherche locale), `src/hooks/__tests__/useSearchIndex.test.ts` (sélecteur Comparer) et les `route.test.ts` des routes de recherche.
 - Intégration sur un PostgreSQL 17 jetable (`npm run test:db:search`, Docker requis) : les `*.integration.test.ts` vérifient le comportement réel des index, du trigger et des fonctions SQL. Le script refuse toute base qui n'est pas son conteneur local.
 
 ## Pas encore sur le moteur commun

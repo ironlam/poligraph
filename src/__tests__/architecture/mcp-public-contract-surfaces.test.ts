@@ -481,7 +481,7 @@ describe("MCP-01 public contract surfaces", () => {
       dedicatedPartySearch,
       "export const GET = withPublicRoute"
     );
-    const compareIndexLoader = executionBlock(compareSearchIndex, "async function getSearchIndex");
+    const compareIndexLoader = executionBlock(compareSearchIndex, "async function getPartyIndex");
     const partyLoader = executionBlock(partyData, "export const getParty = cache");
     const partyStaticParams = executionBlock(
       partyPage,
