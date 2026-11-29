@@ -21,6 +21,7 @@ export interface IdentiteCandidat {
   prenom: string | null;
   liste: string | null;
   libelleAbregeListe: string | null;
+  libelleEtenduListe: string | null;
   nomTeteListe: string | null;
   binome: string | null;
   /** Nuance given by the ministry of the Interior. */
@@ -137,6 +138,7 @@ export function ajouterCandidats(a: Agregation, lignes: LigneCandidatBureau[]): 
         prenom: l.prenom,
         liste: l.liste,
         libelleAbregeListe: l.libelleAbregeListe,
+        libelleEtenduListe: l.libelleEtenduListe,
         nomTeteListe: l.nomTeteListe,
         binome: l.binome,
         nuance: l.nuance,
