@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render } from "@testing-library/react";
+import { render, act } from "@testing-library/react";
 import { DeepLinkHighlighter } from "@/components/politicians/DeepLinkHighlighter";
 
 beforeEach(() => {
@@ -67,4 +67,20 @@ describe("DeepLinkHighlighter", () => {
     const { unmount } = render(<DeepLinkHighlighter />);
     expect(() => unmount()).not.toThrow();
   });
+});
+
+it("attend que le panneau pré-rendu soit visible avant de viser son ancre", async () => {
+  const panel = document.createElement("div");
+  panel.hidden = true;
+  panel.innerHTML = '<div id="affaire-masquee"></div>';
+  document.body.append(panel);
+  const target = panel.firstElementChild!;
+  window.history.replaceState({}, "", "/politiques/x?tab=affaires#affaire-masquee");
+  render(<DeepLinkHighlighter />);
+  expect(target.classList.contains("cite-target")).toBe(false);
+  await act(async () => {
+    panel.hidden = false;
+  });
+  expect(target.classList.contains("cite-target")).toBe(true);
+  panel.remove();
 });
