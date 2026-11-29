@@ -11,6 +11,9 @@ import {
   getPublishedAffairSqlWhere,
 } from "@/lib/affairs/public-filters";
 import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
+import { detectSearchIntent } from "@/lib/search/intents";
+import { normalizePartyQuery, partySlugsForAlias } from "@/lib/search/party-query";
+import { resolveSearchShortcuts } from "@/lib/search/shortcuts";
 import { normalizeDossierAlias } from "@/lib/legislation/alias";
 import { DEPARTMENTS, getDepartmentName, getDepartmentSlug } from "@/config/departments";
 
@@ -59,6 +62,7 @@ interface RawParty {
   shortName: string;
   color: string | null;
   memberCount: bigint;
+  exactMatch: boolean;
 }
 
 interface RawAffair {
@@ -114,6 +118,8 @@ export const GET = withPublicRoute(async (request) => {
     return NextResponse.json({
       politicians: [],
       politicianMatch: "exact",
+      partyQuery: false,
+      shortcuts: [],
       parties: [],
       affairs: [],
       scrutins: [],
@@ -132,10 +138,19 @@ export const GET = withPublicRoute(async (request) => {
     ? Prisma.sql`OR ${query.trim()} = ANY(c."postalCodes")`
     : Prisma.empty;
 
-  const [politicianSearch, parties, affairs, scrutins, factchecks, dossiers, communes] =
+  // « programme bardella » cherche aussi la personne : les résultats montrent Jordan Bardella.
+  const intent = detectSearchIntent(query);
+  let peopleQuery = query;
+  if (intent?.kind === "programme") peopleQuery = intent.name;
+  const partyQuery = normalizePartyQuery(query);
+  const aliasSlugs = partySlugsForAlias(query);
+  let aliasClause = Prisma.sql`false`;
+  if (aliasSlugs.length > 0) aliasClause = Prisma.sql`p."slug" IN (${Prisma.join(aliasSlugs)})`;
+
+  const [politicianSearch, parties, affairs, scrutins, factchecks, dossiers, communes, shortcuts] =
     await Promise.all([
       // Politicians: shared name search (accents, word order, typos), then hydration in order.
-      searchPoliticianIdsByName(query, { limit }).then(async ({ ids, matchKind }) => {
+      searchPoliticianIdsByName(peopleQuery, { limit }).then(async ({ ids, matchKind }) => {
         if (ids.length === 0) return { rows: [] as RawPolitician[], matchKind };
         const rows = await db.$queryRaw<RawPolitician[]>(Prisma.sql`
           SELECT p."id", p."slug", p."fullName", p."photoUrl", p."blobPhotoUrl",
@@ -158,17 +173,29 @@ export const GET = withPublicRoute(async (request) => {
         return { rows: orderByIds(rows, ids), matchKind };
       }),
 
-      // Parties: accent-insensitive on name/shortName; public member count only.
+      // Parties: name contains the query, or sigle / usual name (config/party-search-aliases)
+      // equals it. Exact matches first, then the largest parties; public member count only.
       db.$queryRaw<RawParty[]>(Prisma.sql`
-        SELECT p."slug", p."name", p."shortName", p."color",
-               (SELECT COUNT(*) FROM "Politician" pol
-                WHERE pol."currentPartyId" = p."id"
-                  AND pol."publicationStatus" = 'PUBLISHED')::bigint AS "memberCount"
-        FROM "Party" p
-        WHERE ${getPublicPartySqlWhere()}
-          AND (unaccent(p."name") ILIKE unaccent(${pattern})
-            OR unaccent(p."shortName") ILIKE unaccent(${Prisma.sql`${query}`}))
-        ORDER BY p."name" ASC
+        SELECT q."slug", q."name", q."shortName", q."color", q."memberCount", q."exactMatch"
+        FROM (
+          SELECT p."slug", p."name", p."shortName", p."color",
+                 (SELECT COUNT(*) FROM "Politician" pol
+                  WHERE pol."currentPartyId" = p."id"
+                    AND pol."publicationStatus" = 'PUBLISHED')::bigint AS "memberCount",
+                 (unaccent(p."shortName") ILIKE unaccent(${query})
+                   OR lower(unaccent(p."shortName")) = ${partyQuery}
+                   OR btrim(regexp_replace(lower(unaccent(p."name")), '[^a-z0-9]+', ' ', 'g'))
+                      = ${partyQuery}
+                   OR ${aliasClause}) AS "exactMatch"
+          FROM "Party" p
+          WHERE ${getPublicPartySqlWhere()}
+            AND (unaccent(p."name") ILIKE unaccent(${pattern})
+              OR unaccent(p."name") ILIKE unaccent(${`%${partyQuery}%`})
+              OR unaccent(p."shortName") ILIKE unaccent(${query})
+              OR lower(unaccent(p."shortName")) = ${partyQuery}
+              OR ${aliasClause})
+        ) q
+        ORDER BY q."exactMatch" DESC, q."memberCount" DESC, q."name" ASC
         LIMIT ${limit}
       `),
 
@@ -239,6 +266,9 @@ export const GET = withPublicRoute(async (request) => {
         ORDER BY c."population" DESC NULLS LAST
         LIMIT ${limit}
       `,
+
+      // Shortcuts: no database read unless the query reads as an intent.
+      resolveSearchShortcuts(query, intent),
     ]);
 
   return withCache(
@@ -256,6 +286,9 @@ export const GET = withPublicRoute(async (request) => {
         hasPoliticalFinancingConviction: p.hasPoliticalFinancingConviction,
       })),
       politicianMatch: politicianSearch.matchKind,
+      // The query names a party (sigle or usual name): the palette shows parties first.
+      partyQuery: parties.some((p) => p.exactMatch),
+      shortcuts,
       parties: parties.map((p) => ({
         slug: p.slug,
         name: p.name,

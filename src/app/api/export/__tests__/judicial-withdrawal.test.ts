@@ -21,6 +21,8 @@ vi.mock("@/lib/db", () => ({
     pressArticleMention: { groupBy: h.recentPress },
   },
 }));
+// The prominence score adds a bonus for 2027 presidential candidates: none in this fixture.
+vi.mock("@/lib/elections/election-id", () => ({ getElectionIdBySlug: async () => null }));
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
