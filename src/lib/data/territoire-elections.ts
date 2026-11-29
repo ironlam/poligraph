@@ -114,7 +114,12 @@ async function readCommuneElections(code: string): Promise<CommuneElections | nu
   const dossier = await getCommuneDossier(code);
   if (!dossier) return null;
   const historique = await readHistorique(dossier.identity.inseeCode);
-  const scrutins = communeScrutins(dossier.elections, dossier.identity.inseeCode, historique);
+  const scrutins = communeScrutins(
+    dossier.elections,
+    dossier.identity.inseeCode,
+    historique,
+    dossier.scrutinsAgreges
+  );
   if (scrutins.length === 0) return null;
   return {
     commune: { inseeCode: dossier.identity.inseeCode, name: dossier.identity.name },

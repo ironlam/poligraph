@@ -185,6 +185,11 @@ function Detail({ scrutin }: { scrutin: CommuneScrutin }) {
           showTitle
         />
       ))}
+      {scrutin.notes?.map((note) => (
+        <p key={note} className="mt-3 text-sm leading-relaxed">
+          {note}
+        </p>
+      ))}
       <Sources scrutin={scrutin} />
       <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
         <Link href={scrutin.resultsHref} prefetch={false} className={`${TAP} ${LINK}`}>
@@ -221,7 +226,7 @@ export function ScrutinLine({
             {tour.date && `, ${formatDate(tour.date)}`}
           </span>
           {lead && lead.pct != null && (
-            <span className="block text-xs text-muted-foreground md:truncate md:text-sm">
+            <span className="block truncate text-xs text-muted-foreground md:text-sm">
               {lead.label} <span className="font-medium tabular-nums">{formatPct(lead.pct)}</span>
             </span>
           )}

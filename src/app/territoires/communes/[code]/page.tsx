@@ -115,7 +115,9 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
   const votesMode: VotesMode = depute
     ? { kind: "depute", depute: { slug: depute.slug, fullName: depute.fullName } }
     : { kind: "renvoi" };
-  const scrutins = elections?.scrutins ?? communeScrutins(dossier.elections, identity.inseeCode);
+  const scrutins =
+    elections?.scrutins ??
+    communeScrutins(dossier.elections, identity.inseeCode, [], dossier.scrutinsAgreges);
   // One word each, five at most: the tabs share one line on a phone. Sub-pages are linked from
   // their own section.
   const onglets = [
