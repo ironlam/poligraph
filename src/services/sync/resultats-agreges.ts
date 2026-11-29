@@ -1,6 +1,10 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
 import { lireBureaux } from "@/lib/api/elections-agregees";
+import {
+  fetchCirconscriptions,
+  type CandidatCirconscription,
+} from "@/lib/api/legislatives-circonscriptions";
 import { participationRate } from "@/services/sync/presidentielle-communes";
 import {
   ajouterCandidats,
@@ -44,11 +48,53 @@ export const rattacherEuropeennes: Rattachement = (c) => {
   };
 };
 
+/** Case and spacing ignored, accents kept: "Christophe MAÎTRE" as stored, as published. */
+const normaliser = (nom: string) => nom.normalize("NFC").replace(/\s+/g, " ").trim().toUpperCase();
+
+/**
+ * Legislative candidates are attached to their constituency through the ministry's file of the
+ * same round: panel numbers restart in each constituency and the aggregated dataset gives none.
+ * A candidate missing from that file stops the import.
+ */
+export function rattacherLegislatives(circonscriptions: CandidatCirconscription[]): Rattachement {
+  const cle = (dep: string, panneau: number, nom: string | null, prenom: string | null) =>
+    `${dep}|${panneau}|${normaliser(nom ?? "")}|${normaliser(prenom ?? "")}`;
+  const index = new Map<string, CandidatCirconscription>();
+  for (const c of circonscriptions)
+    index.set(cle(c.codeDepartement, c.noPanneau, c.nom, c.prenom), c);
+  return (c) => {
+    const trouve = index.get(cle(c.codeDepartement, c.noPanneau, c.nom, c.prenom));
+    if (!trouve) {
+      throw new Error(
+        `Candidat absent du fichier par circonscription : ${c.codeDepartement}, panneau ${c.noPanneau}, ${c.prenom} ${c.nom}`
+      );
+    }
+    const candidateName = `${trouve.prenom} ${trouve.nom}`;
+    return {
+      cle: `${trouve.constituencyCode}|${normaliser(candidateName)}`,
+      candidateName,
+      listName: null,
+      partyLabel: c.nuance,
+      constituencyCode: trouve.constituencyCode,
+      constituencyName: trouve.constituencyName,
+    };
+  };
+}
+
 export const RESULTATS_AGREGES: Record<
   string,
-  { prefixe: string; tours: Array<1 | 2>; rattacher: Rattachement }
+  { prefixe: string; tours: Array<1 | 2>; preparer: (tour: 1 | 2) => Promise<Rattachement> }
 > = {
-  "europeennes-2024": { prefixe: "2024_euro", tours: [1], rattacher: rattacherEuropeennes },
+  "europeennes-2024": {
+    prefixe: "2024_euro",
+    tours: [1],
+    preparer: async () => rattacherEuropeennes,
+  },
+  "legislatives-2024": {
+    prefixe: "2024_legi",
+    tours: [1, 2],
+    preparer: async (tour) => rattacherLegislatives(await fetchCirconscriptions(tour)),
+  },
 };
 
 /** Key an existing candidacy is matched on: list name, else candidate name, and constituency. */
@@ -56,7 +102,7 @@ export const cleExistante = (c: {
   listName: string | null;
   candidateName: string;
   constituencyCode: string | null;
-}) => `${c.constituencyCode ?? ""}|${c.listName ?? c.candidateName}`;
+}) => `${c.constituencyCode ?? ""}|${normaliser(c.listName ?? c.candidateName)}`;
 
 export interface Appariement {
   /** Plan candidate key → target key. */

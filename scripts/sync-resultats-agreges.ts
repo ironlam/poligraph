@@ -48,7 +48,7 @@ async function main() {
           where: { electionId: election.id },
           select: { id: true, listName: true, candidateName: true, constituencyCode: true },
         });
-    const appariement = apparier(plan.candidats, config.rattacher, existantes);
+    const appariement = apparier(plan.candidats, await config.preparer(tour), existantes);
 
     const raisons: Record<string, number> = {};
     for (const n of plan.nonEtablis) raisons[n.raison] = (raisons[n.raison] ?? 0) + 1;
