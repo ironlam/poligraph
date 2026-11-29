@@ -106,7 +106,7 @@ interface PresidentielleRow {
 }
 
 /** PostgreSQL "undefined_table": the manual SQL creating CommuneCandidacyResult not yet applied. */
-function isMissingResultTable(error: unknown): boolean {
+export function isMissingResultTable(error: unknown): boolean {
   const text = error instanceof Error ? `${error.message} ${JSON.stringify(error)}` : "";
   return text.includes("42P01") && text.includes("CommuneCandidacyResult");
 }

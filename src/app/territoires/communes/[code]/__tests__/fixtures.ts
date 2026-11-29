@@ -82,6 +82,7 @@ export function dossier(overrides: Partial<CommuneDossier> = {}): CommuneDossier
       },
       senateurs: { state: "DISPONIBLE", senateurs: [] },
     },
+    scrutinsAgreges: [],
     elections: {
       presidentielles: NO_PRESIDENTIELLE,
       municipales2026: {
@@ -215,6 +216,7 @@ export function papeete(): CommuneDossier {
       senateurs: { state: "DISPONIBLE", senateurs: [] },
     },
     elections: { municipales2026: null, presidentielles: NO_PRESIDENTIELLE },
+    scrutinsAgreges: [],
   };
 }
 

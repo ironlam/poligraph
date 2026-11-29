@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
+import { resultatsAgregesSyncKey } from "@/config/elections-agregees";
 import { getRegionForDepartment } from "@/config/regions";
 import { lireBureaux } from "@/lib/api/elections-agregees";
 import {
@@ -279,9 +280,9 @@ export async function ecrireTour(input: {
       }
 
       await tx.syncMetadata.upsert({
-        where: { sourceKey: `resultats-agreges:${slug}:t${tour}` },
+        where: { sourceKey: resultatsAgregesSyncKey(slug, tour) },
         create: {
-          sourceKey: `resultats-agreges:${slug}:t${tour}`,
+          sourceKey: resultatsAgregesSyncKey(slug, tour),
           lastSyncAt: new Date(),
           itemCount: plan.resultats.length,
         },

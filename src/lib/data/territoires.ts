@@ -41,6 +41,10 @@ import {
   readCommunePresidentielles,
   type CommunePresidentielles,
 } from "@/lib/data/territoires-presidentielle";
+import {
+  readCommuneScrutinsAgreges,
+  type ScrutinAgregeBlock,
+} from "@/lib/data/territoires-scrutins";
 
 /**
  * Readers of the Territoires section (#1052): commune dossier, region, department, entry page,
@@ -403,6 +407,8 @@ export interface CommuneDossier {
     senateurs: { state: BlockState; senateurs: ParlementaireRef[] };
   };
   elections: { municipales2026: MunicipalesBlock | null; presidentielles: CommunePresidentielles };
+  /** Legislative, European, regional and departmental results, most recent first (lot D). */
+  scrutinsAgreges: ScrutinAgregeBlock[];
   /** Null until the first intercommunality import: no block is shown then. */
   intercommunalite: IntercommunaliteBlock | null;
   /** Published curated decisions concerning the commune (#1052, lot 2). 0 hides the link. */
@@ -662,6 +668,7 @@ async function readCommuneDossier(inseeCode: string): Promise<CommuneDossier | n
   });
   const intercommunalite = await readIntercommunalites(inseeCode);
   const presidentielles = await readCommunePresidentielles(inseeCode, commune.departmentCode);
+  const scrutinsAgreges = await readCommuneScrutinsAgreges(inseeCode);
   const lastPresidentielle = presidentielles.blocks[0];
 
   const plusieursCirconscriptions = PLM_COMMUNES.has(inseeCode);
@@ -805,6 +812,7 @@ async function readCommuneDossier(inseeCode: string): Promise<CommuneDossier | n
       senateurs: { state: senateurs.length > 0 ? "DISPONIBLE" : "ABSENT", senateurs },
     },
     elections: { municipales2026, presidentielles },
+    scrutinsAgreges,
     intercommunalite,
     coverage,
   };

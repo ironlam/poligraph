@@ -29,6 +29,9 @@ vi.mock("../territoires-intercommunalites", () => ({
 vi.mock("../territoires-presidentielle", () => ({
   readCommunePresidentielles: mocks.readPresidentielles,
 }));
+vi.mock("../territoires-scrutins", () => ({
+  readCommuneScrutinsAgreges: async () => [],
+}));
 vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
 vi.mock("../commune-population", () => ({
   readPopulationEnVigueur: mocks.populationEnVigueur,
