@@ -42,12 +42,12 @@ function TabsList({
   variant = "default",
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> & VariantProps<typeof tabsListVariants>) {
-  const listRef = React.useRef<HTMLDivElement>(null);
+  const scrollRef = React.useRef<HTMLDivElement>(null);
   const [showLeftFade, setShowLeftFade] = React.useState(false);
   const [showRightFade, setShowRightFade] = React.useState(false);
 
   React.useEffect(() => {
-    const el = listRef.current;
+    const el = scrollRef.current;
     if (!el) return;
     const check = () => {
       const { scrollLeft, scrollWidth, clientWidth } = el;
@@ -66,13 +66,23 @@ function TabsList({
 
   return (
     <div className="relative">
-      <TabsPrimitive.List
-        ref={listRef}
-        data-slot="tabs-list"
-        data-variant={variant}
-        className={cn(tabsListVariants({ variant }), "overflow-x-auto scrollbar-hide", className)}
-        {...props}
-      />
+      {/* The scroll viewport has its own keyboard entry. Radix can set the tablist to -1
+          while leaving it backwards; scrolling must remain reachable at that moment. */}
+      <div
+        ref={scrollRef}
+        data-slot="tabs-scroll"
+        role="region"
+        aria-label="Défilement des onglets"
+        tabIndex={0}
+        className="overflow-x-auto overflow-y-hidden scrollbar-hide rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <TabsPrimitive.List
+          data-slot="tabs-list"
+          data-variant={variant}
+          className={cn(tabsListVariants({ variant }), "min-w-max", className)}
+          {...props}
+        />
+      </div>
       {showLeftFade && (
         <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-background to-transparent pointer-events-none" />
       )}

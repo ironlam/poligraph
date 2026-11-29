@@ -1,0 +1,49 @@
+name: Profile accessibility
+
+on:
+  pull_request:
+    branches: [main, staging]
+    paths:
+      - "src/components/politicians/**"
+      - "src/components/ui/tabs.tsx"
+      - "src/app/globals.css"
+      - ".storybook/**"
+      - "tests/visual/profile-accessibility.spec.ts"
+      - "playwright.profile-a11y.config.ts"
+      - ".github/workflows/profile-accessibility.yml"
+      - "package*.json"
+  push:
+    branches: [main, staging]
+    paths:
+      - "src/components/politicians/**"
+      - "src/components/ui/tabs.tsx"
+      - "src/app/globals.css"
+      - ".storybook/**"
+      - "tests/visual/profile-accessibility.spec.ts"
+      - "playwright.profile-a11y.config.ts"
+      - ".github/workflows/profile-accessibility.yml"
+      - "package*.json"
+
+permissions:
+  contents: read
+
+jobs:
+  profile-accessibility:
+    name: Profile contrast and keyboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config playwright.profile-a11y.config.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: profile-accessibility-results
+          path: tests/visual/test-results/
+          retention-days: 7
