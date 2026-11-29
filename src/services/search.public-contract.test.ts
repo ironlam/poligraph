@@ -14,17 +14,6 @@ import { Prisma, MandateType } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { searchPoliticians } from "./search";
 
-const FTS_ROW = {
-  id: "published-1",
-  slug: "published-person",
-  fullName: "Personne Publiée",
-  firstName: "Personne",
-  lastName: "Publiée",
-  photoUrl: null,
-  currentPartyId: null,
-  relevance: 1,
-};
-
 const HYDRATED_ROW = {
   id: "published-1",
   slug: "published-person",
@@ -42,20 +31,21 @@ describe("public search publication contract", () => {
     vi.clearAllMocks();
   });
 
-  it("locks the FTS SQL and hydration to PUBLISHED politicians and affairs", async () => {
-    vi.mocked(db.$queryRaw).mockResolvedValue([FTS_ROW] as never);
-    vi.mocked(db.politician.findMany).mockResolvedValue([HYDRATED_ROW] as never);
+  it("locks the name SQL and hydration to PUBLISHED politicians and affairs", async () => {
+    vi.mocked(db.$queryRaw).mockResolvedValue([{ id: "published-1" }] as never);
+    vi.mocked(db.politician.findMany)
+      .mockResolvedValueOnce([{ id: "published-1" }] as never)
+      .mockResolvedValueOnce([HYDRATED_ROW] as never);
 
     const result = await searchPoliticians({ query: "publiée" });
 
     expect(result.total).toBe(1);
     expect(db.$queryRaw).toHaveBeenCalledTimes(1);
 
-    const template = vi.mocked(db.$queryRaw).mock.calls[0]?.[0] as unknown as readonly string[];
-    const sql = Array.from(template).join("?");
+    const sql = (vi.mocked(db.$queryRaw).mock.calls[0]?.[0] as unknown as Prisma.Sql).sql;
     expect(sql).toContain(`p."publicationStatus" = 'PUBLISHED'`);
 
-    expect(db.politician.findMany).toHaveBeenCalledWith(
+    expect(db.politician.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: {
           id: { in: ["published-1"] },
@@ -96,19 +86,16 @@ describe("public search publication contract", () => {
       where: { AND: [{ publicationStatus: "PUBLISHED" }] },
     });
   });
-  it("searches by name and preserves public filters when the FTS column is absent", async () => {
-    const driverAdapterError = new Error("ColumnNotFound", {
-      cause: { kind: "ColumnNotFound", column: "p.searchVector" },
-    });
-    vi.mocked(db.$queryRaw).mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError("FTS column missing", {
-        code: "P2010",
-        clientVersion: "7.10.1",
-        meta: { driverAdapterError },
-      })
-    );
-    vi.mocked(db.politician.findMany).mockResolvedValue([HYDRATED_ROW] as never);
-    vi.mocked(db.politician.count).mockResolvedValue(3);
+  it("applies public filters to the ranked name matches and pages them in rank order", async () => {
+    vi.mocked(db.$queryRaw).mockResolvedValue([
+      { id: "first" },
+      { id: "filtered-out" },
+      { id: "second" },
+      { id: "third" },
+    ] as never);
+    vi.mocked(db.politician.findMany)
+      .mockResolvedValueOnce([{ id: "third" }, { id: "second" }, { id: "first" }] as never)
+      .mockResolvedValueOnce([{ ...HYDRATED_ROW, id: "second", slug: "second" }] as never);
 
     const result = await searchPoliticians(
       { query: "publiée", mandateType: MandateType.DEPUTE, hasAffairs: false },
@@ -116,28 +103,26 @@ describe("public search publication contract", () => {
       1
     );
 
-    const where = {
-      AND: [
-        { publicationStatus: "PUBLISHED" },
-        {
-          OR: [
-            { fullName: { contains: "publiée", mode: "insensitive" } },
-            { lastName: { contains: "publiée", mode: "insensitive" } },
-          ],
-        },
-        { mandates: { some: { type: MandateType.DEPUTE, isCurrent: true } } },
-        { affairs: { none: { publicationStatus: "PUBLISHED" } } },
-      ],
-    };
-    expect(db.politician.count).toHaveBeenCalledWith({ where });
-    expect(db.politician.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where, skip: 1, take: 1 })
+    expect(db.politician.findMany).toHaveBeenNthCalledWith(1, {
+      where: {
+        AND: [
+          { publicationStatus: "PUBLISHED" },
+          { mandates: { some: { type: MandateType.DEPUTE, isCurrent: true } } },
+          { affairs: { none: { publicationStatus: "PUBLISHED" } } },
+          { id: { in: ["first", "filtered-out", "second", "third"] } },
+        ],
+      },
+      select: { id: true },
+    });
+    expect(db.politician.findMany).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ where: { id: { in: ["second"] }, publicationStatus: "PUBLISHED" } })
     );
     expect(result).toMatchObject({ total: 3, page: 2, totalPages: 3 });
-    expect(result.results).toMatchObject([{ slug: HYDRATED_ROW.slug }]);
+    expect(result.results).toMatchObject([{ slug: "second" }]);
   });
 
-  it("propagates other FTS errors", async () => {
+  it("propagates database errors", async () => {
     const error = new Error("Failed database connection");
     vi.mocked(db.$queryRaw).mockRejectedValue(error);
     await expect(searchPoliticians({ query: "publiée" })).rejects.toBe(error);

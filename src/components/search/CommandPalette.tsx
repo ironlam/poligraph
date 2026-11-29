@@ -10,8 +10,10 @@ import {
   categorizeResults,
   type GlobalSearchResponse,
   type SearchResultCategory,
+  ConvictionFlagBadge,
 } from "@/components/search/search-results";
 import { cn, normalizeImageUrl } from "@/lib/utils";
+import { clickedResult, logSearch } from "@/components/search/log-search";
 
 const RECENT_SEARCHES_KEY = "poligraph-recent-searches";
 const MAX_RECENT_SEARCHES = 5;
@@ -138,25 +140,31 @@ export function CommandPalette() {
   const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([]);
 
   const resultsListRef = useRef<HTMLDivElement>(null);
+  // The last query that got an answer, logged once: on a result click, or when the palette closes.
+  const pendingLogRef = useRef<{ query: string; resultCount: number } | null>(null);
 
   // Compute flat list of all result items for keyboard nav
   const flatResults = results.flatMap((cat) => cat.results);
   const totalResults = flatResults.length;
 
-  // Reset state when opening
+  // Reset state when opening; a search left without a click is logged on close.
   useEffect(() => {
-    if (isOpen) {
-      setQuery("");
-      setResults([]);
-      setSelectedIndex(-1);
-      setIsLoading(false);
-      setRecentSearches(getRecentSearches());
-      // Focus input after Radix animation starts
-      const timer = setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
-      return () => clearTimeout(timer);
+    if (!isOpen) {
+      const pending = pendingLogRef.current;
+      pendingLogRef.current = null;
+      if (pending) logSearch({ surface: "PALETTE", ...pending });
+      return;
     }
+    setQuery("");
+    setResults([]);
+    setSelectedIndex(-1);
+    setIsLoading(false);
+    setRecentSearches(getRecentSearches());
+    // Focus input after Radix animation starts
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+    return () => clearTimeout(timer);
   }, [isOpen]);
 
   // Debounced search
@@ -181,7 +189,12 @@ export function CommandPalette() {
           return;
         }
         const data = (await res.json()) as GlobalSearchResponse;
-        setResults(categorizeResults(data, query));
+        const categories = categorizeResults(data, query);
+        setResults(categories);
+        pendingLogRef.current = {
+          query,
+          resultCount: categories.reduce((sum, cat) => sum + cat.results.length, 0),
+        };
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
           setResults([]);
@@ -209,10 +222,15 @@ export function CommandPalette() {
       if (query.length >= MIN_QUERY_LENGTH) {
         saveRecentSearch(query);
       }
+      const pending = pendingLogRef.current;
+      pendingLogRef.current = null;
+      if (pending) {
+        logSearch({ surface: "PALETTE", ...pending, ...clickedResult(results, href) });
+      }
       router.push(href);
       close();
     },
-    [router, close, query]
+    [router, close, query, results]
   );
 
   const handleKeyDown = useCallback(
@@ -229,6 +247,8 @@ export function CommandPalette() {
           const result = flatResults[selectedIndex];
           if (result) navigateToResult(result.href);
         } else if (query.length >= MIN_QUERY_LENGTH) {
+          // The /recherche page logs this search itself.
+          pendingLogRef.current = null;
           saveRecentSearch(query);
           router.push(`/recherche?q=${encodeURIComponent(query)}`);
           close();
@@ -423,6 +443,9 @@ export function CommandPalette() {
                                 {result.secondary}
                               </div>
                             )}
+                            {result.flags?.map((flag) => (
+                              <ConvictionFlagBadge key={flag.tone} flag={flag} />
+                            ))}
                           </div>
                           {result.badge && (
                             <span

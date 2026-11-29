@@ -139,3 +139,32 @@ describe("groupe Territoires de la recherche", () => {
     expect(categorizeResults(data).map((c) => c.key)).toEqual(["politicians", "territoires"]);
   });
 });
+
+describe("personnes dans les résultats de recherche", () => {
+  it("reprend les deux badges de condamnation définitive des fiches", () => {
+    const [people] = categorizeResults({
+      ...EMPTY,
+      politicians: [
+        { ...POLITICIAN, hasProbityConviction: true, hasPoliticalFinancingConviction: true },
+      ],
+    });
+    expect(people?.results[0]?.flags?.map((flag) => flag.label)).toEqual([
+      "Condamnation (probité)",
+      "Financement politique illégal",
+    ]);
+  });
+
+  it("n'affiche aucun badge sans condamnation définitive", () => {
+    const [people] = categorizeResults({ ...EMPTY, politicians: [POLITICIAN] });
+    expect(people?.results[0]?.flags).toEqual([]);
+  });
+
+  it("signale des noms seulement proches de la requête", () => {
+    const [people] = categorizeResults({
+      ...EMPTY,
+      politicians: [POLITICIAN],
+      politicianMatch: "approximate",
+    });
+    expect(people?.label).toBe("Politiques (orthographe proche)");
+  });
+});

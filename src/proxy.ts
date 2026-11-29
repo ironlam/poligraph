@@ -185,6 +185,8 @@ export function getRateLimitTier(pathname: string): RateLimitTier | null {
   if (pathname.startsWith("/api/elections/presidentielle-2027/recherche")) {
     return "autocomplete";
   }
+  // Search log beacons follow a search already counted: they must not spend the search quota.
+  if (pathname.startsWith("/api/search/log")) return "general";
   if (pathname.startsWith("/api/search")) return "search";
   if (pathname.startsWith("/api/")) return "general";
 

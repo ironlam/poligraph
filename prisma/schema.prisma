@@ -47,6 +47,11 @@ model Politician {
   // résultats d'élection ne donnent pas toujours le même, et une fiche n'en porte qu'un : sans
   // ce champ, une maire reconnue sous son nom marital reste introuvable sous l'autre.
   aliases      String[]  @default([])
+  // Nom, nom compacté et alias, normalisés (minuscules, sans accents ni ponctuation). Écrit par
+  // un trigger PostgreSQL (migration 20261129090000_politician_search_name) à chaque écriture,
+  // jamais par l'app : une valeur passée dans `data` est écrasée. Lue par la recherche de
+  // personnes (src/lib/search/politician-name.ts) à travers son index trigramme.
+  searchName   String?
   birthDate    DateTime?
   deathDate    DateTime? // Date of death (if deceased)
   birthPlace   String?
@@ -122,6 +127,7 @@ model Politician {
   @@index([currentPartyId])
   @@index([fullName])
   @@index([publicationStatus, prominenceScore])
+  @@index([searchName(ops: raw("gin_trgm_ops"))], type: Gin, map: "Politician_searchName_trgm_idx")
   @@index([publicationStatus, lastName]) // filter PUBLISHED + alpha sort
   @@index([publicationStatus, createdAt]) // filter PUBLISHED + recent sort
   @@index([photoCheckedAt]) // rotation cursor for sync:photos
@@ -3731,6 +3737,29 @@ model SearchDocument {
 // historical ChatEmbedding RAG table: public election search has stricter visibility, freshness
 // and provider-version requirements. Prisma cannot read or write the vector itself, so the
 // embedding service owns that column through parameterized SQL.
+enum SearchLogSurface {
+  PALETTE // Palette de recherche (Ctrl+K), sur toutes les pages
+  PAGE // Page /recherche
+}
+
+/// Une recherche interne terminée : ce que la personne a tapé, ce qu'elle a obtenu, ce
+/// qu'elle a ouvert. Sert à repérer les requêtes sans résultat et les clics en bas de liste.
+/// Aucune donnée d'identification : ni IP, ni session, ni user agent.
+model SearchQueryLog {
+  id              String           @id @default(cuid())
+  createdAt       DateTime         @default(now())
+  surface         SearchLogSurface
+  /// Requête normalisée (minuscules, sans accents ni ponctuation), 120 caractères au plus.
+  query           String
+  resultCount     Int
+  /// Catégorie du résultat ouvert ("politicians", "parties"...), null sans clic.
+  clickedCategory String?
+  /// Rang du résultat ouvert, à partir de 1, toutes catégories confondues.
+  clickedPosition Int?
+
+  @@index([createdAt])
+}
+
 model SearchEmbedding {
   id String @id @default(cuid())
 

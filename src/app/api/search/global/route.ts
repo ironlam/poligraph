@@ -5,7 +5,12 @@ import { withCache } from "@/lib/cache";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { parsePagination } from "@/lib/api/pagination";
 import { getPublicFactCheckSqlWhere, getPublicPartySqlWhere } from "@/lib/api/public-contract";
-import { getPublishedAffairSqlWhere } from "@/lib/affairs/public-filters";
+import {
+  getPoliticalFinancingBadgeSql,
+  getProbityConvictionBadgeSql,
+  getPublishedAffairSqlWhere,
+} from "@/lib/affairs/public-filters";
+import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
 import { normalizeDossierAlias } from "@/lib/legislation/alias";
 import { DEPARTMENTS, getDepartmentName, getDepartmentSlug } from "@/config/departments";
 
@@ -44,6 +49,8 @@ interface RawPolitician {
   partyShortName: string | null;
   partyColor: string | null;
   mandateType: string | null;
+  hasProbityConviction: boolean;
+  hasPoliticalFinancingConviction: boolean;
 }
 
 interface RawParty {
@@ -106,6 +113,7 @@ export const GET = withPublicRoute(async (request) => {
   if (query.length < 2) {
     return NextResponse.json({
       politicians: [],
+      politicianMatch: "exact",
       parties: [],
       affairs: [],
       scrutins: [],
@@ -124,25 +132,31 @@ export const GET = withPublicRoute(async (request) => {
     ? Prisma.sql`OR ${query.trim()} = ANY(c."postalCodes")`
     : Prisma.empty;
 
-  const [politicians, parties, affairs, scrutins, factchecks, dossiers, communes] =
+  const [politicianSearch, parties, affairs, scrutins, factchecks, dossiers, communes] =
     await Promise.all([
-      // Politicians: accent-insensitive on fullName/lastName/firstName
-      db.$queryRaw<RawPolitician[]>`
-        SELECT p."id", p."slug", p."fullName", p."photoUrl", p."blobPhotoUrl",
-               party."shortName" AS "partyShortName",
-               party."color" AS "partyColor",
-               (SELECT m."type" FROM "Mandate" m
-                WHERE m."politicianId" = p."id" AND m."isCurrent" = true
-                LIMIT 1) AS "mandateType"
-        FROM "Politician" p
-        LEFT JOIN "Party" party ON party."id" = p."currentPartyId"
-        WHERE p."publicationStatus" = 'PUBLISHED'
-          AND (unaccent(p."fullName") ILIKE unaccent(${pattern})
-            OR unaccent(p."lastName") ILIKE unaccent(${startsWithPattern})
-            OR unaccent(p."firstName") ILIKE unaccent(${startsWithPattern}))
-        ORDER BY p."prominenceScore" DESC NULLS LAST, p."lastName" ASC
-        LIMIT ${limit}
-      `,
+      // Politicians: shared name search (accents, word order, typos), then hydration in order.
+      searchPoliticianIdsByName(query, { limit }).then(async ({ ids, matchKind }) => {
+        if (ids.length === 0) return { rows: [] as RawPolitician[], matchKind };
+        const rows = await db.$queryRaw<RawPolitician[]>(Prisma.sql`
+          SELECT p."id", p."slug", p."fullName", p."photoUrl", p."blobPhotoUrl",
+                 party."shortName" AS "partyShortName",
+                 party."color" AS "partyColor",
+                 (SELECT m."type" FROM "Mandate" m
+                  WHERE m."politicianId" = p."id" AND m."isCurrent" = true
+                  LIMIT 1) AS "mandateType",
+                 EXISTS (SELECT 1 FROM "Affair" a
+                         WHERE a."politicianId" = p."id" AND ${getProbityConvictionBadgeSql()})
+                   AS "hasProbityConviction",
+                 EXISTS (SELECT 1 FROM "Affair" a
+                         WHERE a."politicianId" = p."id" AND ${getPoliticalFinancingBadgeSql()})
+                   AS "hasPoliticalFinancingConviction"
+          FROM "Politician" p
+          LEFT JOIN "Party" party ON party."id" = p."currentPartyId"
+          WHERE p."id" IN (${Prisma.join(ids)})
+            AND p."publicationStatus" = 'PUBLISHED'
+        `);
+        return { rows: orderByIds(rows, ids), matchKind };
+      }),
 
       // Parties: accent-insensitive on name/shortName; public member count only.
       db.$queryRaw<RawParty[]>(Prisma.sql`
@@ -229,7 +243,7 @@ export const GET = withPublicRoute(async (request) => {
 
   return withCache(
     NextResponse.json({
-      politicians: politicians.map((p) => ({
+      politicians: politicianSearch.rows.map((p) => ({
         id: p.id,
         slug: p.slug,
         fullName: p.fullName,
@@ -238,7 +252,10 @@ export const GET = withPublicRoute(async (request) => {
         party: p.partyShortName,
         partyColor: p.partyColor,
         mandate: p.mandateType,
+        hasProbityConviction: p.hasProbityConviction,
+        hasPoliticalFinancingConviction: p.hasPoliticalFinancingConviction,
       })),
+      politicianMatch: politicianSearch.matchKind,
       parties: parties.map((p) => ({
         slug: p.slug,
         name: p.name,

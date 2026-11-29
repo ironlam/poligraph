@@ -556,6 +556,7 @@ jobs:
       DIRECT_URL: postgresql://alias_test:alias_test@127.0.0.1:55485/alias_test
       ALIAS_TEST_DATABASE_URL: postgresql://alias_test:alias_test@127.0.0.1:55485/alias_test
       GOVERNMENT_SUPPORT_TEST_DATABASE_URL: postgresql://alias_test:alias_test@127.0.0.1:55485/alias_test
+      POLITICIAN_SEARCH_TEST_DATABASE_URL: postgresql://alias_test:alias_test@127.0.0.1:55485/alias_test
       DATABASE_SSL: "false"
     steps:
       - uses: actions/checkout@v4
@@ -573,6 +574,8 @@ jobs:
       # This migration also carries a CHECK constraint, RLS and grants that
       # Prisma's datamodel and db push cannot express.
       - run: npx vitest run src/lib/scrutins/__tests__/official-group-migration.integration.test.ts
+      # The person search reads a column written by a trigger that db push cannot create.
+      - run: npx vitest run src/lib/search/__tests__/politician-name.integration.test.ts
 
   build:
     name: Build

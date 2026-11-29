@@ -3,6 +3,30 @@ import { db } from "@/lib/db";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { withCache } from "@/lib/cache";
 import { PUBLIC_PARTY_WHERE, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
+import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
+
+/** Same name matching as the global search, keeping its relevance order. */
+async function findWatchlistPoliticians(q: string) {
+  const { ids } = await searchPoliticianIdsByName(q, { limit: 5 });
+  if (ids.length === 0) return [];
+  const rows = await db.politician.findMany({
+    where: { ...PUBLIC_POLITICIAN_WHERE, id: { in: ids } },
+    select: {
+      id: true,
+      slug: true,
+      fullName: true,
+      photoUrl: true,
+      blobPhotoUrl: true,
+      currentParty: { select: { shortName: true } },
+      mandates: {
+        where: { isCurrent: true },
+        select: { type: true },
+        take: 1,
+      },
+    },
+  });
+  return orderByIds(rows, ids);
+}
 
 export const GET = withPublicRoute(async (request: NextRequest) => {
   const q = request.nextUrl.searchParams.get("q")?.trim();
@@ -12,30 +36,7 @@ export const GET = withPublicRoute(async (request: NextRequest) => {
   }
 
   const [politicians, parties] = await Promise.all([
-    db.politician.findMany({
-      where: {
-        ...PUBLIC_POLITICIAN_WHERE,
-        OR: [
-          { fullName: { contains: q, mode: "insensitive" } },
-          { lastName: { contains: q, mode: "insensitive" } },
-          { firstName: { contains: q, mode: "insensitive" } },
-        ],
-      },
-      select: {
-        slug: true,
-        fullName: true,
-        photoUrl: true,
-        blobPhotoUrl: true,
-        currentParty: { select: { shortName: true } },
-        mandates: {
-          where: { isCurrent: true },
-          select: { type: true },
-          take: 1,
-        },
-      },
-      orderBy: { prominenceScore: "desc" },
-      take: 5,
-    }),
+    findWatchlistPoliticians(q),
     db.party.findMany({
       where: {
         ...PUBLIC_PARTY_WHERE,

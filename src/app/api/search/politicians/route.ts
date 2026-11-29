@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { withCache } from "@/lib/cache";
 import { withPublicRoute } from "@/lib/api/with-public-route";
+import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
 
 /**
  * @openapi
@@ -46,25 +47,13 @@ export const GET = withPublicRoute(async (request) => {
     return NextResponse.json([]);
   }
 
-  const nameConditions = [
-    { fullName: { contains: query, mode: "insensitive" as const } },
-    { lastName: { contains: query, mode: "insensitive" as const } },
-    { firstName: { contains: query, mode: "insensitive" as const } },
-  ];
+  const { ids } = await searchPoliticianIdsByName(query, { limit: 8, activeOnly });
+  if (ids.length === 0) {
+    return withCache(NextResponse.json([]), "none");
+  }
 
-  const activeConditions = activeOnly
-    ? [
-        { mandates: { some: { isCurrent: true } } },
-        {
-          OR: [{ currentPartyId: null }, { currentParty: { dissolvedDate: null } }],
-        },
-      ]
-    : [];
-
-  const politicians = await db.politician.findMany({
-    where: {
-      AND: [{ publicationStatus: "PUBLISHED" }, { OR: nameConditions }, ...activeConditions],
-    },
+  const rows = await db.politician.findMany({
+    where: { id: { in: ids }, publicationStatus: "PUBLISHED" },
     select: {
       id: true,
       fullName: true,
@@ -83,9 +72,8 @@ export const GET = withPublicRoute(async (request) => {
         take: 1,
       },
     },
-    orderBy: [{ prominenceScore: "desc" }, { lastName: "asc" }],
-    take: 8,
   });
+  const politicians = orderByIds(rows, ids);
 
   const results = politicians.map((p) => ({
     id: p.id,

@@ -50,3 +50,10 @@ describe("quota de la recherche de territoires", () => {
     );
   });
 });
+
+describe("journal des recherches", () => {
+  it("reste hors du quota de recherche : un clic sur un résultat ne coûte pas une recherche", () => {
+    expect(getRateLimitTier("/api/search/log")).toBe("general");
+    expect(getRateLimitTier("/api/search/global")).toBe("search");
+  });
+});
