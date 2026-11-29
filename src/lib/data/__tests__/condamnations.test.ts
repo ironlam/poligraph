@@ -187,10 +187,56 @@ describe("getCondamnations", () => {
     expect(args.take).toBe(30);
   });
 
-  it("default sort uses verdictDate desc then startDate desc", async () => {
+  it("le tri par date place les décisions non datées à la fin, sans date technique", async () => {
     await getCondamnations({});
     const args = mockFindMany.mock.calls[0]![0];
-    expect(args.orderBy[0]).toEqual({ verdictDate: "desc" });
+    expect(args.orderBy).toEqual([{ verdictDate: { sort: "desc", nulls: "last" } }, { id: "asc" }]);
+  });
+
+  it("classe les identifiants en base avant de charger une seule page de cartes", async () => {
+    mockQueryRaw.mockResolvedValue([{ id: "grave" }, { id: "recent" }]);
+    mockFindMany.mockResolvedValue([
+      { id: "recent", fineAmount: null, partyAtTime: null },
+      { id: "grave", fineAmount: null, partyAtTime: null },
+    ]);
+    mockCount.mockResolvedValue(62);
+    const result = await getCondamnations({
+      sort: "recent",
+      certainty: "etabli",
+      page: 2,
+      mandat: "depute",
+      partiSlug: "parti-public",
+    });
+    expect(result.affairs.map((a) => a.id)).toEqual(["grave", "recent"]);
+    expect(result).toMatchObject({ total: 62, totalPages: 3, page: 2 });
+    const sql = mockQueryRaw.mock.calls[0]![0];
+    expect(sql.sql).toContain('EXTRACT(YEAR FROM a."verdictDate") DESC NULLS LAST');
+    expect(sql.sql).toContain('a.severity ASC, a."verdictDate" DESC NULLS LAST, a.id ASC');
+    expect(sql.values.slice(-2)).toEqual([30, 30]);
+    expect(sql.values).toContain("PUBLISHED");
+    expect(sql.values).toContain("DIRECT");
+    expect(sql.values).toContain("PENAL");
+    expect(sql.values).toContainEqual(["CONDAMNATION_DEFINITIVE"]);
+    expect(sql.values).toContainEqual(["DEPUTE", "DEPUTE_EUROPEEN"]);
+    expect(sql.values).toContain("parti-public");
+    expect(sql.sql).toContain('FROM "Candidacy" public_party_candidacy');
+    expect(sql.sql).not.toMatch(/createdAt|updatedAt/);
+    expect(mockFindMany.mock.calls[0]![0]).toMatchObject({
+      where: {
+        id: { in: ["grave", "recent"] },
+        status: { in: ["CONDAMNATION_DEFINITIVE"] },
+        jurisdictionOrder: "PENAL",
+        politician: { publicationStatus: "PUBLISHED" },
+      },
+      skip: 0,
+      take: 30,
+    });
+  });
+
+  it("ne charge aucune autre affaire quand la page triée est vide", async () => {
+    mockQueryRaw.mockResolvedValue([]);
+    await getCondamnations({ sort: "recent" });
+    expect(mockFindMany.mock.calls[0]![0].where.id).toEqual({ in: [] });
   });
 
   it("sort=nom uses politician lastName asc", async () => {

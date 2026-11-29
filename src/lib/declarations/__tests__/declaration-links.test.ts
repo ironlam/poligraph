@@ -49,4 +49,20 @@ describe("groupDeclarationLinks", () => {
     ]);
     expect(g.interets[0]!.url).toBe("P");
   });
+
+  it("never links an asset declaration: its PDF is not published online", () => {
+    const g = groupDeclarationLinks([
+      { id: "a", type: "PATRIMOINE_DEBUT_MANDAT", year: 2025, hatvpUrl: "H", pdfUrl: "P" },
+      { id: "b", type: "PATRIMOINE_MODIFICATION", year: 2025, hatvpUrl: "H", pdfUrl: null },
+    ]);
+    expect(g.patrimoine.map((l) => l.url)).toEqual([null, null]);
+  });
+
+  it("keeps the President's asset declaration link: HATVP publishes it", () => {
+    const pdf = "https://www.hatvp.fr/livraison/dossiers/macron-emmanuel-dsp20722-president.pdf";
+    const g = groupDeclarationLinks([
+      { id: "a", type: "PATRIMOINE_DEBUT_MANDAT", year: 2022, hatvpUrl: "H", pdfUrl: pdf },
+    ]);
+    expect(g.patrimoine[0]!.url).toBe(pdf);
+  });
 });

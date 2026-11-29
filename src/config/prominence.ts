@@ -10,6 +10,7 @@ import type { MandateType, PartyRole } from "@/generated/prisma";
  *   mediaScore     (0–150) — recent press coverage volume
  *   affairsScore   (0–100) — judicial affairs (controversial but newsworthy)
  *   recencyBonus   (0–150) — boost for currently active politicians
+ *   candidacyBonus (0–300) — declared or official candidate in the 2027 presidential election
  */
 
 // === Mandate weights (higher = more important role) ===
@@ -98,6 +99,14 @@ export const RECENCY_CONFIG = {
   activePartyRoleBonus: 100,
   // Was active in last 5 years (ended mandate within 5y)
   recentlyActiveBonus: 50,
+};
+
+// === Presidential candidacy bonus ===
+
+export const CANDIDACY_CONFIG = {
+  // A declared 2027 candidate is who readers look for, whatever their mandates: without it Nathalie
+  // Arthaud (152) ranks behind every sitting deputy named Nathalie (about 450).
+  presidentialDeclaredBonus: 300,
 };
 
 // === Score caps (per component) ===

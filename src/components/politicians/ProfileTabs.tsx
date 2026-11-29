@@ -1,11 +1,11 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import type { ReactNode } from "react";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { User, Briefcase, Vote, Wallet, FileCheck, Scale } from "lucide-react";
-import { PROFILE_TABS_ANCHOR_ID } from "./profile-tabs-anchor";
+import { PROFILE_TABS_ANCHOR_ID, PROFILE_TAB_CHANGE_EVENT } from "./profile-tabs-anchor";
 
 const VALID_TABS = ["profil", "carriere", "votes", "patrimoine", "factchecks", "affaires"] as const;
 type TabValue = (typeof VALID_TABS)[number];
@@ -15,23 +15,23 @@ interface ProfileTabsProps {
   profileContent: ReactNode;
   careerContent: ReactNode;
   votesContent: ReactNode | null;
+  votesHref?: string;
   patrimoineContent: ReactNode | null;
   factchecksContent: ReactNode | null;
   affairsContent: ReactNode;
   affairsCount?: number;
 }
 
-function ProfileTabsInner({
+export function ProfileTabs({
   profileContent,
   careerContent,
   votesContent,
+  votesHref,
   patrimoineContent,
   factchecksContent,
   affairsContent,
   affairsCount,
 }: ProfileTabsProps) {
-  const searchParams = useSearchParams();
-
   const availableTabs = useMemo<readonly TabValue[]>(
     () =>
       VALID_TABS.filter((t) => {
@@ -43,31 +43,33 @@ function ProfileTabsInner({
     [votesContent, patrimoineContent, factchecksContent]
   );
 
-  const tabFromUrl = useMemo<TabValue>(() => {
-    const raw = searchParams.get("tab");
-    return availableTabs.includes(raw as TabValue) ? (raw as TabValue) : DEFAULT_TAB;
-  }, [searchParams, availableTabs]);
+  // Identical initial value on the server and during hydration keeps the page static.
+  const [tab, setTab] = useState<TabValue>(DEFAULT_TAB);
 
-  const [tab, setTab] = useState<TabValue>(tabFromUrl);
-
-  // Keep local state in sync when the URL changes externally
-  // (browser back/forward, in-page <Link href="?tab=...">).
   useEffect(() => {
-    setTab(tabFromUrl);
-  }, [tabFromUrl]);
-
-  // If the URL names a tab that isn't available (e.g. ?tab=patrimoine on a
-  // profile without declarations), drop ?tab so the URL matches the fallback
-  // tab instead of lying.
-  useEffect(() => {
-    const raw = searchParams.get("tab");
-    if (raw && !availableTabs.includes(raw as TabValue)) {
+    function syncFromUrl() {
       const params = new URLSearchParams(window.location.search);
-      params.delete("tab");
-      const qs = params.toString();
-      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+      const raw = params.get("tab");
+      const valid = availableTabs.includes(raw as TabValue);
+      setTab(valid ? (raw as TabValue) : DEFAULT_TAB);
+      if (raw && !valid) {
+        params.delete("tab");
+        const qs = params.toString();
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`
+        );
+      }
     }
-  }, [searchParams, availableTabs]);
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    window.addEventListener(PROFILE_TAB_CHANGE_EVENT, syncFromUrl);
+    return () => {
+      window.removeEventListener("popstate", syncFromUrl);
+      window.removeEventListener(PROFILE_TAB_CHANGE_EVENT, syncFromUrl);
+    };
+  }, [availableTabs]);
 
   function onTabChange(value: string) {
     const next = value as TabValue;
@@ -79,12 +81,15 @@ function ProfileTabsInner({
       params.set("tab", next);
     }
     const qs = params.toString();
-    window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`
+    );
   }
 
   return (
-    // Target of the "En bref" shortcuts. Mounted once, unlike the summary that
-    // links here, so the id stays unique. scroll-mt clears the sticky header.
+    // Target of the "En bref" shortcuts. scroll-mt clears the sticky header.
     <div id={PROFILE_TABS_ANCHOR_ID} tabIndex={-1} className="scroll-mt-20 outline-none">
       <Tabs value={tab} onValueChange={onTabChange}>
         <TabsList variant="line" className="w-full justify-start">
@@ -124,21 +129,54 @@ function ProfileTabsInner({
             )}
           </TabsTrigger>
         </TabsList>
+        {votesContent && votesHref && (
+          <Link
+            href={votesHref}
+            prefetch={false}
+            className="text-sm text-primary underline underline-offset-2"
+          >
+            Voir tous les votes parlementaires
+          </Link>
+        )}
         <TabsContent value="profil">{profileContent}</TabsContent>
-        <TabsContent value="carriere">{careerContent}</TabsContent>
+        <TabsContent
+          value="carriere"
+          forceMount
+          hidden={tab !== "carriere"}
+          className="data-[state=inactive]:hidden"
+        >
+          {careerContent}
+        </TabsContent>
         {votesContent && <TabsContent value="votes">{votesContent}</TabsContent>}
-        {patrimoineContent && <TabsContent value="patrimoine">{patrimoineContent}</TabsContent>}
-        {factchecksContent && <TabsContent value="factchecks">{factchecksContent}</TabsContent>}
-        <TabsContent value="affaires">{affairsContent}</TabsContent>
+        {patrimoineContent && (
+          <TabsContent
+            value="patrimoine"
+            forceMount
+            hidden={tab !== "patrimoine"}
+            className="data-[state=inactive]:hidden"
+          >
+            {patrimoineContent}
+          </TabsContent>
+        )}
+        {factchecksContent && (
+          <TabsContent
+            value="factchecks"
+            forceMount
+            hidden={tab !== "factchecks"}
+            className="data-[state=inactive]:hidden"
+          >
+            {factchecksContent}
+          </TabsContent>
+        )}
+        <TabsContent
+          value="affaires"
+          forceMount
+          hidden={tab !== "affaires"}
+          className="data-[state=inactive]:hidden"
+        >
+          {affairsContent}
+        </TabsContent>
       </Tabs>
     </div>
-  );
-}
-
-export function ProfileTabs(props: ProfileTabsProps & { affairsCount?: number }) {
-  return (
-    <Suspense>
-      <ProfileTabsInner {...props} />
-    </Suspense>
   );
 }

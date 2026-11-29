@@ -2,8 +2,10 @@ import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
 import type { MandateType, AffairStatus } from "@/generated/prisma";
+import type { CondamnationSort } from "@/lib/affairs/condamnation-list";
 import {
   PUBLIC_PARTY_WHERE,
+  getPublicPartySqlWhere,
   PUBLIC_POLITICIAN_PUBLICATION_STATUS,
   PUBLIC_POLITICIAN_WHERE,
 } from "@/lib/api/public-contract";
@@ -59,7 +61,7 @@ export interface CondamnationsFilters {
   certainty?: CertaintyKey;
   partiSlug?: string;
   page?: number;
-  sort?: "date" | "nom" | "severity";
+  sort?: CondamnationSort;
 }
 
 const PAGE_SIZE = 30;
@@ -94,11 +96,47 @@ export async function getCondamnations(filters: CondamnationsFilters) {
     },
   };
 
-  const orderBy = orderByForSort(sort);
+  // Only identifiers cross this first query; the card query stays bounded to PAGE_SIZE.
+  const totalPromise = db.affair.count({ where });
+  const rankedIds =
+    sort === "recent"
+      ? await db.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    SELECT a.id
+    FROM "Affair" a
+    JOIN "Politician" person ON person.id = a."politicianId"
+    WHERE ${getPublishedAffairSqlWhere()}
+      AND ${getAdverseInvolvementSql()}
+      AND a."jurisdictionOrder" = ${ADVERSE_JURISDICTION_ORDER}::"JurisdictionOrder"
+      AND person."publicationStatus" = ${PUBLIC_POLITICIAN_PUBLICATION_STATUS}
+      ${statuses !== "all" ? Prisma.sql`AND a.status = ANY(${statuses}::"AffairStatus"[])` : Prisma.empty}
+      ${
+        mandateTypes
+          ? Prisma.sql`AND EXISTS (
+        SELECT 1 FROM "Mandate" m WHERE m."politicianId" = person.id
+          AND m.type = ANY(${mandateTypes}::"MandateType"[])
+      )`
+          : Prisma.empty
+      }
+      ${
+        partiSlug
+          ? Prisma.sql`AND EXISTS (
+        SELECT 1 FROM "Party" p
+        WHERE p.slug = ${partiSlug}
+          AND (p.id = a."partyAtTimeId" OR p.id = person."currentPartyId")
+          AND ${getPublicPartySqlWhere()}
+      )`
+          : Prisma.empty
+      }
+    ORDER BY EXTRACT(YEAR FROM a."verdictDate") DESC NULLS LAST,
+      a.severity ASC, a."verdictDate" DESC NULLS LAST, a.id ASC
+    LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}
+  `)
+      : null;
 
-  const [affairs, total] = await Promise.all([
+  const [rows, total] = await Promise.all([
     db.affair.findMany({
-      where,
+      // Keep the ORM public boundary as well, including during concurrent moderation.
+      where: rankedIds ? { ...where, id: { in: rankedIds.map((row) => row.id) } } : where,
       include: {
         politician: {
           include: {
@@ -127,12 +165,14 @@ export async function getCondamnations(filters: CondamnationsFilters) {
         },
         sources: { select: { id: true } },
       },
-      orderBy,
-      skip: (page - 1) * PAGE_SIZE,
+      orderBy: orderByForSort(sort),
+      skip: rankedIds ? 0 : (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
-    db.affair.count({ where }),
+    totalPromise,
   ]);
+  const ranks = new Map(rankedIds?.map((row, index) => [row.id, index]));
+  const affairs = rankedIds ? rows.sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!) : rows;
 
   return {
     affairs: affairs.map((a) => {
@@ -159,17 +199,19 @@ export async function getCondamnations(filters: CondamnationsFilters) {
   };
 }
 
-function orderByForSort(
-  sort: "date" | "nom" | "severity"
-): Prisma.AffairOrderByWithRelationInput[] {
+function orderByForSort(sort: CondamnationSort): Prisma.AffairOrderByWithRelationInput[] {
   switch (sort) {
     case "nom":
-      return [{ politician: { lastName: "asc" } }, { politician: { firstName: "asc" } }];
+      return [
+        { politician: { lastName: "asc" } },
+        { politician: { firstName: "asc" } },
+        { id: "asc" },
+      ];
     case "severity":
-      return [{ severity: "asc" }, { verdictDate: "desc" }];
+      return [{ severity: "asc" }, { verdictDate: { sort: "desc", nulls: "last" } }, { id: "asc" }];
     case "date":
     default:
-      return [{ verdictDate: "desc" }, { startDate: "desc" }, { createdAt: "desc" }];
+      return [{ verdictDate: { sort: "desc", nulls: "last" } }, { id: "asc" }];
   }
 }
 

@@ -65,22 +65,36 @@ function SectionTotal({ items }: { items: Array<{ annualRevenues: { amount: numb
   );
 }
 
-function DeclarationLinkGroup({ title, links }: { title: string; links: DeclarationLink[] }) {
+function DeclarationLinkGroup({
+  title,
+  links,
+  note,
+}: {
+  title: string;
+  links: DeclarationLink[];
+  note?: string;
+}) {
   if (links.length === 0) return null;
   return (
     <div>
       <p className="text-xs font-semibold text-muted-foreground mb-1.5">{title}</p>
       <div className="flex flex-wrap gap-2">
-        {links.map((l) => (
-          <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer">
-            <Badge variant="outline" className="hover:bg-accent cursor-pointer">
-              {l.label}
-              {l.isMostRecentYear ? " · année la plus récente" : ""} ↗
-              <span className="sr-only"> (ouvre un nouvel onglet)</span>
+        {links.map((l) => {
+          const label = `${l.label}${l.isMostRecentYear ? " · année la plus récente" : ""}`;
+          return l.url ? (
+            <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer">
+              <Badge variant="outline" className="hover:bg-accent cursor-pointer">
+                {label} ↗<span className="sr-only"> (ouvre un nouvel onglet)</span>
+              </Badge>
+            </a>
+          ) : (
+            <Badge key={l.id} variant="outline" className="text-muted-foreground">
+              {label}
             </Badge>
-          </a>
-        ))}
+          );
+        })}
       </div>
+      {note && <p className="mt-1.5 text-xs text-muted-foreground">{note}</p>}
     </div>
   );
 }
@@ -248,7 +262,15 @@ export function DeclarationCard({ id, declarations }: DeclarationCardProps) {
         {/* Declaration links, grouped by type + sorted */}
         <div className="space-y-3 pt-4 border-t">
           <DeclarationLinkGroup title="Intérêts (DIA)" links={links.interets} />
-          <DeclarationLinkGroup title="Patrimoine (préfecture)" links={links.patrimoine} />
+          <DeclarationLinkGroup
+            title="Patrimoine (préfecture)"
+            links={links.patrimoine}
+            note={
+              links.patrimoine.some((l) => l.url === null)
+                ? "Déposées auprès de la HATVP, ces déclarations ne sont pas publiées en ligne. Elles se consultent à la préfecture."
+                : undefined
+            }
+          />
         </div>
       </CardContent>
     </Card>

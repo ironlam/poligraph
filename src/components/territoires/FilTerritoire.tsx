@@ -25,6 +25,19 @@ export function dateCourte(iso: string): string {
 }
 
 /**
+ * Official title of the publication, as ccomptes.fr writes it. Two reports published the same day
+ * on the same collectivity give the same sentence; the title is what tells them apart.
+ */
+export function TitreRapport({ titre }: { titre: string }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      <span className="sr-only">Titre du rapport : </span>
+      {titre}
+    </p>
+  );
+}
+
+/**
  * « Dernières nouvelles » of a territory: three dated lines at most, each with its sentence
  * (rendered by template) and its source. Renders nothing while no event is published.
  */
@@ -46,7 +59,10 @@ export function FilTerritoire({ evenements }: { evenements: FilEvenement[] }) {
             </time>
             <p className="mt-1 text-sm font-medium">{phraseEvenement(e.evenement)}</p>
             {e.evenement.type === "RAPPORT_CRC" && (
-              <p className="text-xs text-muted-foreground">{RAPPORT_CRC_REPONSE}</p>
+              <>
+                <TitreRapport titre={e.evenement.titre} />
+                <p className="text-xs text-muted-foreground">{RAPPORT_CRC_REPONSE}</p>
+              </>
             )}
             <a
               href={e.source.url}

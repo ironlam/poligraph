@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Collapsible } from "@/components/territoires/CommuneSections";
-import { dateCourte } from "@/components/territoires/FilTerritoire";
+import { dateCourte, TitreRapport } from "@/components/territoires/FilTerritoire";
 import { getJuridictionFinanciere, RAPPORT_CRC_REPONSE } from "@/config/juridictions-financieres";
 import type { FilEvenement } from "@/lib/data/territoire-fil";
 import { phraseEvenement } from "@/lib/territoires/evenements";
@@ -17,6 +17,7 @@ function Rapport({ r }: { r: FilEvenement }) {
         {dateCourte(r.date)}
       </time>
       <p className="text-sm font-medium">{phraseEvenement(r.evenement)}</p>
+      {r.evenement.type === "RAPPORT_CRC" && <TitreRapport titre={r.evenement.titre} />}
       <a
         href={r.source.url}
         target="_blank"

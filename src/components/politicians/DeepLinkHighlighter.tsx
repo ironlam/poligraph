@@ -23,7 +23,7 @@ export function DeepLinkHighlighter() {
 
     function reveal(id: string): boolean {
       const el = document.getElementById(id);
-      if (!el) return false;
+      if (!el || el.closest("[hidden]")) return false;
       // Centring a target taller than the viewport hides its top (a whole affairs section on a
       // phone): align such a target to the top instead, under its scroll margin.
       const block = el.getBoundingClientRect().height > window.innerHeight ? "start" : "center";
@@ -53,7 +53,12 @@ export function DeepLinkHighlighter() {
       observer = new MutationObserver(() => {
         if (reveal(id)) stopWaiting();
       });
-      observer.observe(document.body, { childList: true, subtree: true });
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["hidden"],
+      });
       waitTimer = setTimeout(stopWaiting, WAIT_MS);
     }
 

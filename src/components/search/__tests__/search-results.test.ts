@@ -168,3 +168,53 @@ describe("personnes dans les résultats de recherche", () => {
     expect(people?.label).toBe("Politiques (orthographe proche)");
   });
 });
+
+describe("raccourcis et requêtes de parti", () => {
+  const rn = {
+    slug: "rassemblement-national",
+    name: "Rassemblement National",
+    shortName: "RN",
+    color: null,
+    memberCount: 175,
+  };
+  const bernard = {
+    slug: "bernard",
+    fullName: "Bernard Durand",
+    photoUrl: null,
+    party: null,
+    partyColor: null,
+    mandate: null,
+  };
+
+  it("place les partis avant les personnes quand la requête nomme un parti", () => {
+    const keys = categorizeResults(
+      { ...EMPTY, politicians: [bernard], parties: [rn], partyQuery: true },
+      "rn"
+    ).map((c) => c.key);
+    expect(keys).toEqual(["parties", "politicians"]);
+  });
+
+  it("garde les personnes en tête sinon", () => {
+    const keys = categorizeResults({ ...EMPTY, politicians: [bernard], parties: [rn] }, "ber").map(
+      (c) => c.key
+    );
+    expect(keys).toEqual(["politicians", "parties"]);
+  });
+
+  it("met les raccourcis tout en haut", () => {
+    const categories = categorizeResults(
+      {
+        ...EMPTY,
+        parties: [rn],
+        partyQuery: true,
+        shortcuts: [{ label: "Candidats", href: "/c" }],
+      },
+      "candidats"
+    );
+    expect(categories[0]).toEqual({
+      key: "shortcuts",
+      label: "Raccourcis",
+      results: [{ href: "/c", primary: "Candidats" }],
+    });
+  });
+});

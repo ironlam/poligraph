@@ -104,6 +104,7 @@ function CategoryIcon({ categoryKey }: { categoryKey: string }) {
     dossiers: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300",
     factchecks: "bg-rose-100 text-rose-700 dark:bg-rose-900 dark:text-rose-300",
     territoires: "bg-primary/10 text-primary",
+    shortcuts: "bg-foreground text-background",
   };
 
   const iconLabels: Record<string, string> = {
@@ -114,6 +115,7 @@ function CategoryIcon({ categoryKey }: { categoryKey: string }) {
     dossiers: "D",
     factchecks: "F",
     territoires: "T",
+    shortcuts: "→",
   };
 
   return (

@@ -1,11 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("tab=carriere"),
   usePathname: () => "/politiques/alice-publique",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
@@ -39,6 +38,7 @@ const ROW: ParliamentaryPathRow = {
 };
 
 function renderBody(parliamentaryPath?: ParliamentaryPathRow[]) {
+  window.history.replaceState(null, "", "/politiques/alice-publique?tab=carriere");
   return render(
     <PoliticianProfileBody
       politician={IDENTITY}
@@ -72,6 +72,10 @@ beforeAll(() => {
     addListener: vi.fn(),
     removeListener: vi.fn(),
   }));
+});
+
+afterEach(() => {
+  window.history.replaceState(null, "", "/");
 });
 
 describe("PoliticianProfileBody, parcours parlementaire", () => {
