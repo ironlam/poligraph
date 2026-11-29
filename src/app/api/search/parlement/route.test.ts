@@ -33,27 +33,29 @@ describe("GET recherche du Parlement", () => {
   it("ne propose que des parlementaires publiés en exercice, et ne se met pas en cache", async () => {
     const response = await get("ciotti");
     expect(response.headers.get("cache-control")).toBe("no-store");
-    const politicians = queryRaw.mock.calls.map(sqlOf).find((s) => s.sql.includes('"Politician"'));
-    expect(politicians?.sql).toContain(`"publicationStatus" = 'PUBLISHED'`);
-    expect(politicians?.sql).toContain(`"isCurrent" = true AND m."type" IN ('DEPUTE', 'SENATEUR')`);
-    expect(politicians?.values).toEqual(["ciotti%", "% ciotti%", "%-ciotti%", 4]);
+    // Shared person search: published people with a current deputy or senator mandate.
+    const politicians = queryRaw.mock.calls
+      .map(sqlOf)
+      .find((s) => s.sql.includes('FROM "Politician"'));
+    expect(politicians?.sql).toContain(`p."publicationStatus" = 'PUBLISHED'`);
+    expect(politicians?.sql).toContain(`m."isCurrent" = true`);
+    expect(politicians?.values).toEqual(expect.arrayContaining(["DEPUTE", "SENATEUR", "%ciotti%"]));
   });
 
-  it("cherche chaque mot du scrutin, accents compris, et lie un scrutin sans slug par son id", async () => {
+  it("cherche chaque mot du scrutin sans accents ni mots outils, et lie un scrutin sans slug par son id", async () => {
     queryRaw.mockImplementation((...call: unknown[]) => {
       if (!sqlOf(call)?.sql.includes('FROM "Scrutin"')) return Promise.resolve([]);
       return Promise.resolve([
         { id: "c1", slug: null, title: "Sécurité", votingDate: new Date("2026-01-01") },
       ]);
     });
-    const body = (await (await get("securite globale")).json()) as {
+    const body = (await (await get("Sécurité de la globale")).json()) as {
       scrutins: { slug: string }[];
     };
     const scrutin = queryRaw.mock.calls.map(sqlOf).find((s) => s?.sql.includes('FROM "Scrutin"'));
-    expect(scrutin?.values).toEqual(
-      expect.arrayContaining(["s[eéèêëEÉÈÊË][cçCÇ][uùûüUÙÛÜ]r[iîïIÎÏ]t[eéèêëEÉÈÊË]"])
-    );
-    expect(scrutin?.values.length).toBeGreaterThanOrEqual(2);
+    expect(scrutin?.sql).toContain('public.search_name_normalize(s."title") LIKE');
+    expect(scrutin?.values).toEqual(expect.arrayContaining(["%securite%", "%globale%"]));
+    expect(scrutin?.values).not.toEqual(expect.arrayContaining(["%de%"]));
     expect(body.scrutins[0]?.slug).toBe("c1");
   });
 });

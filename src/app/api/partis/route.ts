@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { partyIdsMatching } from "@/lib/search/scopes/parties";
 import { db } from "@/lib/db";
 import { PoliticalPosition, Prisma } from "@/generated/prisma";
 import { withCache } from "@/lib/cache";
@@ -87,14 +88,11 @@ export const GET = withPublicRoute(async (request) => {
     return NextResponse.json({ error: "Filtre active invalide" }, { status: 400 });
   }
 
+  const searchIds = search ? await partyIdsMatching(search) : null;
   const where: Prisma.PartyWhereInput = {
     ...PUBLIC_PARTY_WHERE,
-    ...(search && {
-      OR: [
-        { name: { contains: search, mode: "insensitive" as const } },
-        { shortName: { contains: search, mode: "insensitive" as const } },
-      ],
-    }),
+    // Shared engine: accents, word order, sigles and usual names, typos.
+    ...(search && { id: { in: searchIds ?? [] } }),
     ...(position !== null && { politicalPosition: position as PoliticalPosition }),
     ...(active === "true" && { dissolvedDate: null }),
     ...(active === "false" && { dissolvedDate: { not: null } }),

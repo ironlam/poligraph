@@ -29,3 +29,34 @@ export function normalizeNameQuery(raw: string): string {
 export function nameQueryTokens(normalized: string): string[] {
   return [...new Set(normalized.split(" ").filter((t) => t.length > 0))].slice(0, MAX_TOKENS);
 }
+
+/**
+ * Mots outils : ils figurent dans presque chaque titre, les garder ne ferait qu'élargir la
+ * recherche (tous les scrutins pour « de ») sans préciser le sujet. Ils ne sont retirés que des
+ * recherches de titres ; dans un nom propre, « le » de « le pen » compte.
+ */
+export const STOP_WORDS: ReadonlySet<string> = new Set([
+  "au",
+  "aux",
+  "ce",
+  "ces",
+  "dans",
+  "de",
+  "des",
+  "du",
+  "en",
+  "et",
+  "la",
+  "le",
+  "les",
+  "leur",
+  "par",
+  "pour",
+  "sa",
+  "se",
+  "ses",
+  "son",
+  "sur",
+  "un",
+  "une",
+]);

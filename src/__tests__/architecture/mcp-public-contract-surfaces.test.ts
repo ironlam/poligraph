@@ -94,6 +94,10 @@ const PARTY_SURFACES = [
   "src/app/api/search/communes/route.ts",
   "src/app/api/search/filters/route.ts",
   "src/app/api/search/global/route.ts",
+  // Parliament suggestions: flagged through the shared person search, whose active-only clause
+  // reads "Party" to skip dissolved parties. The route uses the mandate filter only and returns
+  // no party data.
+  "src/app/api/search/parlement/route.ts",
   "src/app/api/search/parties/route.ts",
   "src/app/api/search/politicians/route.ts",
   "src/app/api/search/watchlist/route.ts",
@@ -417,7 +421,9 @@ describe("MCP-01 public contract surfaces", () => {
     expect(rssFactchecks).toContain("where: getPublicFactCheckWhere()");
     expect(globalStats).toContain("where: getPublicFactCheckWhere()");
     expect(globalSearch).toContain("getPublicFactCheckSqlWhere()");
-    expect(globalSearch).toContain('unaccent(fc."title") ILIKE unaccent(${pattern})');
+    expect(globalSearch).toMatch(
+      /WHERE \$\{getPublicFactCheckSqlWhere\(\)\}\s*AND \$\{factCheckMatch\.where\}/
+    );
     expect(factcheckExport).toContain("getPublicFactCheckWhere(source ?? undefined)");
     expect(staticParams).toContain("...getPublicFactCheckWhere()");
     expect(detailLoader).toContain("...getPublicFactCheckWhere()");
@@ -463,7 +469,7 @@ describe("MCP-01 public contract surfaces", () => {
     );
     expect(partyQuery).toMatch(/successors: \{\s*where: PUBLIC_PARTY_WHERE,/);
     expect(globalSearch).toMatch(
-      /WHERE \$\{getPublicPartySqlWhere\(\)\}\s*AND \(unaccent\(p\."name"\)[\s\S]*OR unaccent\(p\."shortName"\)[\s\S]*\)\)/
+      /WHERE \$\{getPublicPartySqlWhere\(\)\}\s*AND \(\$\{where\} OR \$\{aliasClause\}\)/
     );
   });
 

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   groupFindMany: vi.fn(),
   electionFindUnique: vi.fn(),
   candidacyCount: vi.fn(),
+  queryRaw: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -32,6 +33,8 @@ vi.mock("@/lib/db", () => ({
     parliamentaryGroup: { findMany: mocks.groupFindMany },
     election: { findUnique: mocks.electionFindUnique },
     candidacy: { count: mocks.candidacyCount },
+    // Matching ids from the shared search engine (lib/search/scopes/parties).
+    $queryRaw: mocks.queryRaw,
   },
 }));
 
@@ -55,6 +58,7 @@ describe("MCP party public boundary", () => {
     mocks.factCheckCount.mockResolvedValue(0);
     mocks.groupFindMany.mockResolvedValue([]);
     mocks.candidacyCount.mockResolvedValue(1);
+    mocks.queryRaw.mockResolvedValue([{ id: "party-public" }]);
   });
 
   it("exclut de la recherche un parti qui ne possède que des personnalités DRAFT", async () => {

@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { Prisma, type DataSource } from "@/generated/prisma";
 import { db } from "@/lib/db";
+import { parseSearchQuery, searchWithFallback, SEARCH_FIELDS } from "@/lib/search/engine";
 import { functionRank } from "@/lib/territoires/executif";
 import {
   PUBLIC_POLITICIAN_PUBLICATION_STATUS,
@@ -1363,10 +1364,6 @@ function fold(text: string): string {
     .trim();
 }
 
-function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
 type CommuneSearchRow = {
   id: string;
   name: string;
@@ -1403,28 +1400,20 @@ async function searchCommunes(query: string): Promise<CommuneSearchRow[]> {
       : byPostal;
   }
 
-  if (query.length < 2) return [];
-  const pattern = `${escapeLike(query)}%`;
-
-  // Indexed first (idx_commune_name_trgm serves ILIKE on the raw column). The accent-folding
-  // fallback scans the table, so it runs only when the indexed query finds nothing
-  // ("evreux" for "Évreux").
-  const indexed = await db.$queryRaw<CommuneSearchRow[]>(Prisma.sql`
-    SELECT c."id", c."name", c."postalCodes", c."population", c."departmentCode"
-    FROM "Commune" c
-    WHERE c."name" ILIKE ${pattern}
-    ORDER BY c."population" DESC NULLS LAST
-    LIMIT ${SEARCH_COMMUNE_LIMIT}
-  `);
-  if (indexed.length > 0) return indexed;
-
-  return db.$queryRaw<CommuneSearchRow[]>(Prisma.sql`
-    SELECT c."id", c."name", c."postalCodes", c."population", c."departmentCode"
-    FROM "Commune" c
-    WHERE unaccent(c."name") ILIKE unaccent(${pattern})
-    ORDER BY c."population" DESC NULLS LAST
-    LIMIT ${SEARCH_COMMUNE_LIMIT}
-  `);
+  // Shared engine (lib/search/engine): accents and hyphens folded, words in any order, typo
+  // pass ("marseile") when nothing matches. A name starting with the text comes first.
+  const parsed = parseSearchQuery(query, "name");
+  if (!parsed) return [];
+  const { rows } = await searchWithFallback(SEARCH_FIELDS.communeName, parsed, ({ where, order }) =>
+    db.$queryRaw<CommuneSearchRow[]>(Prisma.sql`
+      SELECT c."id", c."name", c."postalCodes", c."population", c."departmentCode"
+      FROM "Commune" c
+      WHERE ${where}
+      ORDER BY ${order}, c."population" DESC NULLS LAST
+      LIMIT ${SEARCH_COMMUNE_LIMIT}
+    `)
+  );
+  return rows;
 }
 
 /** Pure: departments matching a name or a code. Bounded by the config. */
@@ -1469,6 +1458,23 @@ const SUGGESTION_QUERY_MAX = 80;
  * postal code. Never cached (free text), always bounded, and scoped to a known department so the
  * accent-folding scan reads a few hundred rows at most.
  */
+/** Shared engine, scoped to one department: a few hundred rows at most. */
+async function suggestByName(departmentCode: string, query: string): Promise<CommuneSearchRow[]> {
+  const parsed = parseSearchQuery(query, "name");
+  if (!parsed) return [];
+  const { rows } = await searchWithFallback(SEARCH_FIELDS.communeName, parsed, ({ where, order }) =>
+    db.$queryRaw<CommuneSearchRow[]>(Prisma.sql`
+      SELECT c."id", c."name", c."postalCodes", c."population", c."departmentCode"
+      FROM "Commune" c
+      WHERE c."departmentCode" = ${departmentCode}
+        AND ${where}
+      ORDER BY ${order}, c."population" DESC NULLS LAST, c."name" ASC
+      LIMIT ${COMMUNE_SUGGESTIONS_LIMIT}
+    `)
+  );
+  return rows;
+}
+
 export async function suggestCommunesInDepartement(
   departmentCode: string,
   rawQuery: string
@@ -1483,15 +1489,7 @@ export async function suggestCommunesInDepartement(
         orderBy: [{ population: { sort: "desc", nulls: "last" } }, { name: "asc" }],
         take: COMMUNE_SUGGESTIONS_LIMIT,
       })
-    : await db.$queryRaw<CommuneSearchRow[]>(Prisma.sql`
-        SELECT c."id", c."name", c."postalCodes", c."population", c."departmentCode"
-        FROM "Commune" c
-        WHERE c."departmentCode" = ${departmentCode}
-          AND unaccent(replace(c."name", '-', ' ')) ILIKE unaccent(${`%${escapeLike(query.replace(/-/g, " "))}%`})
-        ORDER BY (unaccent(replace(c."name", '-', ' ')) ILIKE unaccent(${`${escapeLike(query.replace(/-/g, " "))}%`})) DESC,
-                 c."population" DESC NULLS LAST, c."name" ASC
-        LIMIT ${COMMUNE_SUGGESTIONS_LIMIT}
-      `);
+    : await suggestByName(departmentCode, query);
   return rows.map((row) => ({
     inseeCode: row.id,
     name: row.name,

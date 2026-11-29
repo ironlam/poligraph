@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { factCheckIdsMatching } from "@/lib/search/scopes/factchecks";
 import { db } from "@/lib/db";
 import { FactCheckRating, Prisma } from "@/generated/prisma";
 import { withCache } from "@/lib/cache";
@@ -94,8 +95,10 @@ export const GET = withPublicRoute(async (request) => {
   };
 
   if (search) {
+    const searchIds = await factCheckIdsMatching(search);
     where.OR = [
-      { title: { contains: search, mode: "insensitive" } },
+      // Title through the shared engine (accents, word order, typos).
+      ...(searchIds ? [{ id: { in: searchIds } }] : []),
       { claimText: { contains: search, mode: "insensitive" } },
     ];
   }

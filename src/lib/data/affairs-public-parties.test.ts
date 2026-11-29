@@ -13,6 +13,8 @@ vi.mock("@/lib/db", () => ({
   db: {
     party: { findMany: mocks.partyFindMany, findFirst: mocks.partyFindFirst },
     affair: { findMany: mocks.affairFindMany, count: mocks.affairCount },
+    // Matching ids from the shared search engine (lib/search/scopes/affairs).
+    $queryRaw: async () => [],
   },
 }));
 
