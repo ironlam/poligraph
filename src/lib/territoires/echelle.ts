@@ -2,7 +2,8 @@ import {
   getCollectivitesForDepartment,
   getCollectivitesForRegion,
 } from "@/config/collectivites-particulieres";
-import { TERRITOIRES_SANS_COMMUNE } from "@/config/regions";
+import { DEPARTMENTS, getDepartmentSlug } from "@/config/departments";
+import { REGIONS, TERRITOIRES_SANS_COMMUNE } from "@/config/regions";
 import {
   COMPETENCES_GRAND_PARIS,
   COMPETENCES_TERRITOIRES,
@@ -116,6 +117,56 @@ export function echelleCommune(dossier: CommuneDossier, comptes?: EchelleComptes
       comptesHref: comptes?.echelles.includes("REG")
         ? territoireRegionBudgetPath(region.slug)
         : undefined,
+    });
+  }
+  return barreaux;
+}
+
+/**
+ * Rungs for an intercommunality page (lot D): the body itself, then each department and region
+ * its members belong to (several when it spans a boundary). Same lines as on a commune page.
+ */
+export function echelleIntercommunalite(page: {
+  siren: string;
+  name: string;
+  nature: string;
+  departements: readonly string[];
+}): Barreau[] {
+  const grandParis = page.nature === "EPT" || page.siren === GRAND_PARIS_SIREN;
+  const barreaux: Barreau[] = [
+    {
+      niveau: "intercommunalite",
+      titre: "Intercommunalité",
+      nom: page.name,
+      competences: grandParis ? COMPETENCES_GRAND_PARIS : COMPETENCES_TERRITOIRES.intercommunalite,
+      ici: true,
+    },
+  ];
+  for (const code of page.departements) {
+    const name = DEPARTMENTS[code]?.name;
+    if (!name) continue;
+    const particulier = getCollectivitesForDepartment(code).length > 0;
+    barreaux.push({
+      niveau: "departement",
+      titre: particulier ? `Département, ${STATUT_PARTICULIER}` : "Département",
+      nom: `${name} (${code})`,
+      href: territoireDepartementPath(getDepartmentSlug(name)),
+      competences: particulier ? null : COMPETENCES_TERRITOIRES.departement,
+      ici: false,
+    });
+  }
+  const regions = REGIONS.filter((r) =>
+    r.departmentCodes.some((code) => page.departements.includes(code))
+  );
+  for (const region of regions) {
+    const particulier = getCollectivitesForRegion(region.code).length > 0;
+    barreaux.push({
+      niveau: "region",
+      titre: particulier ? `Région, ${STATUT_PARTICULIER}` : "Région",
+      nom: region.name,
+      href: territoireRegionPath(region.slug),
+      competences: particulier ? null : COMPETENCES_TERRITOIRES.region,
+      ici: false,
     });
   }
   return barreaux;

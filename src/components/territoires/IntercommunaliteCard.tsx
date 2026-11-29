@@ -1,13 +1,15 @@
+import Link from "next/link";
 import { TERRITOIRES_SANS_COMMUNE } from "@/config/regions";
 import type { CommuneDossier, SourceRef } from "@/lib/data/territoires";
 import type { IntercommunaliteBlock } from "@/lib/data/territoires-intercommunalites";
+import { territoireIntercommunalitePath } from "@/lib/territoires/paths";
 import { formatDateFrUTC } from "@/lib/utils";
-import { SOUS_BLOC } from "@/components/territoires/classes";
+import { LIEN, SOUS_BLOC } from "@/components/territoires/classes";
 
 /**
- * Intercommunality of a commune (#1052, lot 1.8): name, nature in words, situation date and
- * source. No link (Poligraph has no intercommunality page) and no competence: membership alone
- * says nothing about who exercises what.
+ * Intercommunality of a commune (#1052, lot 1.8): name linked to its page (lot D), nature in
+ * words, situation date and source. No competence: membership alone says nothing about who
+ * exercises what. The Métropole de Lyon has no page: it is no intercommunality.
  */
 
 /** "2026-01-01T00:00:00.000Z" -> "1er janvier 2026". The date is a calendar date: read in UTC. */
@@ -58,7 +60,15 @@ export function IntercommunaliteCard({ dossier }: { dossier: CommuneDossier }) {
       <ul className="space-y-2">
         {block.intercommunalites.map((b) => (
           <li key={b.siren}>
-            <p className="font-semibold">{b.name}</p>
+            <p className="font-semibold">
+              <Link
+                href={territoireIntercommunalitePath(b.siren, b.name)}
+                prefetch={false}
+                className={LIEN}
+              >
+                {b.name}
+              </Link>
+            </p>
             <p className="text-sm">
               {capitalize(b.natureLabel)}, situation au {situation}
             </p>

@@ -649,7 +649,7 @@ describe("intercommunalité", () => {
     return p?.parentElement ?? null;
   }
 
-  it("nomme la MGP et l'EPT, nature en toutes lettres, situation et source, sans lien ni compétence", async () => {
+  it("nomme la MGP et l'EPT, nature en toutes lettres, situation et source, sans compétence", async () => {
     const intercommunalite = interco("DISPONIBLE", [MGP, PLAINE]);
     // The reader adds the coverage entry with the block: the fixture does it here.
     const coverage = [
@@ -670,9 +670,12 @@ describe("intercommunalité", () => {
     expect(text).toContain("Plaine Commune");
     expect(text).toContain("Établissement public territorial, situation au 1er janvier 2026");
     expect(text).not.toMatch(/compétence/i);
-    // No link in the card: Poligraph has no intercommunality page, and the sources are named
-    // once on the line of the block, then dated in « Sources de cette page ».
-    expect(el?.querySelector("a")).toBeNull();
+    // Each body links to its page (lot D). The sources are named once on the line of the block,
+    // then dated in « Sources de cette page ».
+    expect([...(el?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"))).toEqual([
+      "/territoires/intercommunalites/metropole-du-grand-paris-200054781",
+      "/territoires/intercommunalites/plaine-commune-200057867",
+    ]);
     expect(text).not.toContain("Source");
     const bloc = [...document.querySelectorAll("#vos-elus > p")].at(-1)?.textContent ?? "";
     expect(bloc).toContain("INSEE, EPCI à fiscalité propre au 1er janvier 2026");
