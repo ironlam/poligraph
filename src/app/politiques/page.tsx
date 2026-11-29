@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Briefcase, Building2, Globe, Landmark, MapPin } from "lucide-react";
 import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
+import { searchPoliticianIdsByName } from "@/lib/search/politician-name";
 import {
   getPoliticalFinancingBadgeSql,
   getPoliticalFinancingBadgeWhere,
@@ -140,6 +141,9 @@ const POLITICIAN_INCLUDE = {
   },
 } as const;
 
+/** Upper bound of name matches a listing search pages through: far above any real homonym set. */
+const SEARCH_MATCH_LIMIT = 500;
+
 // Core query logic shared by cached and uncached paths
 async function queryPoliticians(
   search?: string,
@@ -161,13 +165,10 @@ async function queryPoliticians(
   conditions.push({ publicationStatus: "PUBLISHED" as const });
 
   if (search) {
-    conditions.push({
-      OR: [
-        { fullName: { contains: search, mode: "insensitive" } },
-        { lastName: { contains: search, mode: "insensitive" } },
-        { firstName: { contains: search, mode: "insensitive" } },
-      ],
-    });
+    // Same name matching as the global search (accents, word order, typos). The page keeps its
+    // own sort and pagination over the matching ids.
+    const { ids } = await searchPoliticianIdsByName(search, { limit: SEARCH_MATCH_LIMIT });
+    conditions.push({ id: { in: ids } });
   }
 
   if (partyId) {

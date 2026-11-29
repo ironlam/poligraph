@@ -2,18 +2,7 @@ import { db } from "@/lib/db";
 import { Prisma, MandateType } from "@/generated/prisma";
 import { findDepartmentCode } from "@/config/departments";
 import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
-
-// FTS result type from raw query
-interface FTSResult {
-  id: string;
-  slug: string;
-  fullName: string;
-  firstName: string;
-  lastName: string;
-  photoUrl: string | null;
-  currentPartyId: string | null;
-  relevance: number;
-}
+import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
 
 export interface SearchFilters {
   query: string;
@@ -54,158 +43,32 @@ export interface SearchResponse {
   suggestions?: string[];
 }
 
-/**
- * Search using PostgreSQL Full-Text Search.
- * The public search boundary is enforced in SQL before any IDs leave this query.
- */
-async function searchWithFTS(
-  filters: SearchFilters,
-  page: number,
-  limit: number
-): Promise<SearchResponse> {
-  const { query, partyId, mandateType, department, hasAffairs, isActive } = filters;
-  const skip = (page - 1) * limit;
+/** Upper bound of name matches the advanced search filters and pages through. */
+const NAME_MATCH_LIMIT = 500;
 
-  const ftsResults = await db.$queryRaw<FTSResult[]>`
-    SELECT
-      p.id,
-      p.slug,
-      p."fullName",
-      p."firstName",
-      p."lastName",
-      p."photoUrl",
-      p."currentPartyId",
-      ts_rank(p."searchVector", plainto_tsquery('french', unaccent(${query}))) as relevance
-    FROM "Politician" p
-    WHERE p."publicationStatus" = 'PUBLISHED'
-      AND (
-        p."searchVector" @@ plainto_tsquery('french', unaccent(${query}))
-        OR p."fullName" ILIKE ${`%${query}%`}
-        OR p."lastName" ILIKE ${`%${query}%`}
-      )
-    ORDER BY relevance DESC, p."lastName" ASC
-    LIMIT 500
-  `;
-
-  if (ftsResults.length === 0) {
-    const suggestions = await generateSuggestions(query);
-    return {
-      results: [],
-      total: 0,
-      page,
-      totalPages: 0,
-      suggestions,
-    };
-  }
-
-  let matchingIds = ftsResults.map((r) => r.id);
-
-  if (partyId || mandateType || department || hasAffairs !== undefined || isActive !== undefined) {
-    const additionalFilters: Prisma.PoliticianWhereInput[] = [
-      { id: { in: matchingIds }, publicationStatus: "PUBLISHED" },
-    ];
-
-    if (partyId) {
-      additionalFilters.push({ currentPartyId: partyId });
-    }
-
-    if (mandateType) {
-      additionalFilters.push({
-        mandates: { some: { type: mandateType, isCurrent: true } },
-      });
-    }
-
-    if (department) {
-      const deptCode = findDepartmentCode(department);
-      if (deptCode) {
-        additionalFilters.push({
-          mandates: { some: { departmentCode: deptCode, isCurrent: true } },
-        });
-      }
-    }
-
-    if (hasAffairs === true) {
-      additionalFilters.push({
-        affairs: { some: getPublishedAffairWhere() },
-      });
-    } else if (hasAffairs === false) {
-      additionalFilters.push({
-        affairs: { none: getPublishedAffairWhere() },
-      });
-    }
-
-    if (isActive === true) {
-      additionalFilters.push({ mandates: { some: { isCurrent: true } } });
-    } else if (isActive === false) {
-      additionalFilters.push({ mandates: { none: { isCurrent: true } } });
-    }
-
-    const filteredPoliticians = await db.politician.findMany({
-      where: { AND: additionalFilters },
-      select: { id: true },
-    });
-
-    matchingIds = filteredPoliticians.map((p) => p.id);
-  }
-
-  const total = matchingIds.length;
-
-  const orderedIds = ftsResults
-    .filter((r) => matchingIds.includes(r.id))
-    .slice(skip, skip + limit)
-    .map((r) => r.id);
-
-  const politicians = await db.politician.findMany({
-    where: { id: { in: orderedIds }, publicationStatus: "PUBLISHED" },
-    select: {
-      id: true,
-      slug: true,
-      fullName: true,
-      firstName: true,
-      lastName: true,
-      photoUrl: true,
-      currentParty: {
-        select: { id: true, name: true, shortName: true, color: true },
-      },
-      mandates: {
-        where: { isCurrent: true },
-        select: { type: true, constituency: true },
-        take: 1,
-      },
-      _count: {
-        select: { affairs: { where: getPublishedAffairWhere() } },
-      },
-    },
-  });
-
-  const politicianMap = new Map(politicians.map((p) => [p.id, p]));
-  const orderedPoliticians = orderedIds
-    .map((id) => politicianMap.get(id))
-    .filter(Boolean) as typeof politicians;
-
-  const results: SearchResult[] = orderedPoliticians.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    fullName: p.fullName,
-    firstName: p.firstName,
-    lastName: p.lastName,
-    photoUrl: p.photoUrl,
-    currentParty: p.currentParty,
-    currentMandate: p.mandates[0] || null,
-    affairsCount: p._count.affairs,
-  }));
-
-  return {
-    results,
-    total,
-    page,
-    totalPages: Math.ceil(total / limit),
-  };
-}
+const RESULT_SELECT = {
+  id: true,
+  slug: true,
+  fullName: true,
+  firstName: true,
+  lastName: true,
+  photoUrl: true,
+  currentParty: {
+    select: { id: true, name: true, shortName: true, color: true },
+  },
+  mandates: {
+    where: { isCurrent: true },
+    select: { type: true, constituency: true },
+    take: 1,
+  },
+  _count: {
+    select: { affairs: { where: getPublishedAffairWhere() } },
+  },
+} satisfies Prisma.PoliticianSelect;
 
 /**
- * Advanced public search using PostgreSQL full-text search for text queries,
- * combined with Prisma for other filters.
+ * Advanced public search: the shared name search for text queries, Prisma for the structured
+ * filters. Without text, results are listed alphabetically.
  */
 export async function searchPoliticians(
   filters: SearchFilters,
@@ -216,37 +79,7 @@ export async function searchPoliticians(
   const skip = (page - 1) * limit;
 
   const hasTextQuery = query.length >= 2;
-  if (hasTextQuery) {
-    try {
-      return await searchWithFTS(filters, page, limit);
-    } catch (error) {
-      const adapterError =
-        error instanceof Prisma.PrismaClientKnownRequestError
-          ? error.meta?.driverAdapterError
-          : undefined;
-      const cause = adapterError instanceof Error ? adapterError.cause : undefined;
-      if (
-        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-        error.code !== "P2010" ||
-        typeof cause !== "object" ||
-        cause === null ||
-        !("kind" in cause && cause.kind === "ColumnNotFound") ||
-        !("column" in cause && cause.column === "p.searchVector")
-      ) {
-        throw error;
-      }
-    }
-  }
-
   const whereConditions: Prisma.PoliticianWhereInput[] = [{ publicationStatus: "PUBLISHED" }];
-  if (hasTextQuery) {
-    whereConditions.push({
-      OR: [
-        { fullName: { contains: query, mode: "insensitive" } },
-        { lastName: { contains: query, mode: "insensitive" } },
-      ],
-    });
-  }
 
   if (partyId) {
     whereConditions.push({ currentPartyId: partyId });
@@ -292,38 +125,16 @@ export async function searchPoliticians(
     });
   }
 
+  if (hasTextQuery) {
+    return searchByName(query, whereConditions, page, limit);
+  }
+
   const where: Prisma.PoliticianWhereInput = { AND: whereConditions };
 
   const [politicians, total] = await Promise.all([
     db.politician.findMany({
       where,
-      select: {
-        id: true,
-        slug: true,
-        fullName: true,
-        firstName: true,
-        lastName: true,
-        photoUrl: true,
-        currentParty: {
-          select: {
-            id: true,
-            name: true,
-            shortName: true,
-            color: true,
-          },
-        },
-        mandates: {
-          where: { isCurrent: true },
-          select: {
-            type: true,
-            constituency: true,
-          },
-          take: 1,
-        },
-        _count: {
-          select: { affairs: { where: getPublishedAffairWhere() } },
-        },
-      },
+      select: RESULT_SELECT,
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
       skip,
       take: limit,
@@ -343,17 +154,66 @@ export async function searchPoliticians(
     affairsCount: p._count.affairs,
   }));
 
-  let suggestions: string[] | undefined;
-  if (results.length === 0 && query && query.length >= 2) {
-    suggestions = await generateSuggestions(query);
-  }
-
   return {
     results,
     total,
     page,
     totalPages: Math.ceil(total / limit),
-    suggestions,
+  };
+}
+
+/**
+ * Text query: the shared name search ranks, the structured filters narrow, the rank survives.
+ * Filters run as one id query over the ranked matches, so a page never reorders them.
+ */
+async function searchByName(
+  query: string,
+  filters: Prisma.PoliticianWhereInput[],
+  page: number,
+  limit: number
+): Promise<SearchResponse> {
+  const { ids } = await searchPoliticianIdsByName(query, { limit: NAME_MATCH_LIMIT });
+  if (ids.length === 0) {
+    return {
+      results: [],
+      total: 0,
+      page,
+      totalPages: 0,
+      suggestions: await generateSuggestions(query),
+    };
+  }
+
+  const allowed = await db.politician.findMany({
+    where: { AND: [...filters, { id: { in: ids } }] },
+    select: { id: true },
+  });
+  const allowedIds = new Set(allowed.map((p) => p.id));
+  const rankedIds = ids.filter((id) => allowedIds.has(id));
+  const pageIds = rankedIds.slice((page - 1) * limit, page * limit);
+
+  let rows: Prisma.PoliticianGetPayload<{ select: typeof RESULT_SELECT }>[] = [];
+  if (pageIds.length > 0) {
+    rows = await db.politician.findMany({
+      where: { id: { in: pageIds }, publicationStatus: "PUBLISHED" },
+      select: RESULT_SELECT,
+    });
+  }
+
+  return {
+    results: orderByIds(rows, pageIds).map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      fullName: p.fullName,
+      firstName: p.firstName,
+      lastName: p.lastName,
+      photoUrl: p.photoUrl,
+      currentParty: p.currentParty,
+      currentMandate: p.mandates[0] || null,
+      affairsCount: p._count.affairs,
+    })),
+    total: rankedIds.length,
+    page,
+    totalPages: Math.ceil(rankedIds.length / limit),
   };
 }
 
