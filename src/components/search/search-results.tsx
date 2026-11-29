@@ -45,6 +45,10 @@ export interface GlobalSearchResponse {
   }>;
   /** "approximate" when only the typo-tolerant pass found people. */
   politicianMatch?: "exact" | "approximate";
+  /** The query names a party by its sigle or usual name ("lfi", "en marche"). */
+  partyQuery?: boolean;
+  /** Links for a recognized intent ("candidats", "programme bardella", "condamnés RN"). */
+  shortcuts?: Array<{ label: string; href: string }>;
   parties: Array<{
     slug: string;
     name: string;
@@ -204,6 +208,11 @@ export function isTerritoireQuery(query: string, data: GlobalSearchResponse): bo
   return !personMatches && placeNames.some((name) => name.startsWith(q));
 }
 
+function moveFirst(categories: SearchResultCategory[], key: string): void {
+  const index = categories.findIndex((cat) => cat.key === key);
+  if (index > 0) categories.unshift(...categories.splice(index, 1));
+}
+
 export function categorizeResults(data: GlobalSearchResponse, query = ""): SearchResultCategory[] {
   const categories: SearchResultCategory[] = [
     {
@@ -290,8 +299,19 @@ export function categorizeResults(data: GlobalSearchResponse, query = ""): Searc
   ];
 
   if (isTerritoireQuery(query, data)) {
-    const index = categories.findIndex((cat) => cat.key === "territoires");
-    categories.unshift(...categories.splice(index, 1));
+    moveFirst(categories, "territoires");
+  } else if (data.partyQuery) {
+    // "rn" or "lfi" also matches names containing those letters: the party is what was meant.
+    moveFirst(categories, "parties");
+  }
+
+  const shortcuts = data.shortcuts ?? [];
+  if (shortcuts.length > 0) {
+    categories.unshift({
+      key: "shortcuts",
+      label: "Raccourcis",
+      results: shortcuts.map((s) => ({ href: s.href, primary: s.label })),
+    });
   }
 
   return categories.filter((cat) => cat.results.length > 0);

@@ -102,9 +102,16 @@ interface CommuneResult {
   population: number | null;
 }
 
+interface ShortcutResult {
+  label: string;
+  href: string;
+}
+
 interface SearchResults {
   politicians: PoliticianResult[];
   politicianMatch?: "exact" | "approximate";
+  partyQuery?: boolean;
+  shortcuts?: ShortcutResult[];
   parties: PartyResult[];
   affairs: AffairResult[];
   scrutins: ScrutinResult[];
@@ -320,7 +327,7 @@ export function SearchClient() {
     for (const { key } of SECTIONS) {
       c[key] = results[key].length;
     }
-    c.all = Object.values(c).reduce((sum, n) => sum + n, 0);
+    c.all = Object.values(c).reduce((sum, n) => sum + n, 0) + (results.shortcuts?.length ?? 0);
     return c as Record<TabKey, number>;
   }, [results]);
 
@@ -401,7 +408,8 @@ export function SearchClient() {
       <div className="max-w-2xl mx-auto" ref={resultsRef} onClickCapture={handleResultClick}>
         {results && counts && counts.all > 0 && (
           <div className="space-y-10">
-            {SECTIONS.map((section) => {
+            {activeTab === "all" && <ShortcutsSection shortcuts={results.shortcuts ?? []} />}
+            {orderedSections(results).map((section) => {
               const items = results[section.key] as { slug?: string; id?: string }[];
               if (!showSection(section.key, activeTab) || items.length === 0) return null;
               const RowComponent = ROW_COMPONENTS[section.key]!;
@@ -462,7 +470,39 @@ export function SearchClient() {
 // ---------------------------------------------------------------------------
 
 function countResults(results: SearchResults): number {
-  return SECTIONS.reduce((sum, { key }) => sum + results[key].length, 0);
+  const shortcuts = results.shortcuts?.length ?? 0;
+  return SECTIONS.reduce((sum, { key }) => sum + results[key].length, shortcuts);
+}
+
+/** A sigle or usual party name ("rn", "en marche") puts parties before people. */
+function orderedSections(results: SearchResults): SectionConfig[] {
+  if (!results.partyQuery) return SECTIONS;
+  return [
+    ...SECTIONS.filter((s) => s.key === "parties"),
+    ...SECTIONS.filter((s) => s.key !== "parties"),
+  ];
+}
+
+function ShortcutsSection({ shortcuts }: { shortcuts: ShortcutResult[] }) {
+  if (shortcuts.length === 0) return null;
+  return (
+    <section data-search-category="shortcuts" aria-label="Raccourcis">
+      <div className="space-y-2">
+        {shortcuts.map((shortcut) => (
+          <div key={shortcut.href} data-search-result>
+            <Link
+              href={shortcut.href}
+              className="flex items-center justify-between gap-3 rounded-xl border-2 border-primary/30 bg-primary/5 px-4 py-3 text-sm font-medium transition-colors hover:border-primary/60 hover:bg-primary/10"
+              prefetch={false}
+            >
+              <span>{shortcut.label}</span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            </Link>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function clickedCategoryAt(

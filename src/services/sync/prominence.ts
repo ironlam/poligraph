@@ -8,6 +8,7 @@
  *   mediaScore     (0–150) — recent press coverage (last 3 months)
  *   affairsScore   (0–100) — judicial affairs count
  *   recencyBonus   (0–150) — bonus for currently active politicians
+ *   candidacyBonus (0–300) — declared or official 2027 presidential candidate
  */
 
 import { db } from "@/lib/db";
@@ -22,8 +23,12 @@ import {
   MEDIA_CONFIG,
   AFFAIRS_CONFIG,
   RECENCY_CONFIG,
+  CANDIDACY_CONFIG,
   SCORE_CAPS,
 } from "@/config/prominence";
+import { PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE } from "@/lib/data/presidential-candidacy-policy";
+import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -137,6 +142,22 @@ function calcRecencyBonus(p: PoliticianData): number {
 // Main service
 // ---------------------------------------------------------------------------
 
+/** Politicians with a public, declared or official 2027 presidential candidacy. */
+async function loadPresidentialCandidateIds(
+  politicianScope: { in: string[] } | undefined
+): Promise<Set<string>> {
+  const electionId = await getElectionIdBySlug(PRESIDENTIELLE_2027_SLUG);
+  if (electionId === null) return new Set();
+  const where: Prisma.CandidacyWhereInput = {
+    ...PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE,
+    electionId,
+    status: { in: ["DECLARE", "OFFICIAL"] },
+  };
+  if (politicianScope) where.AND = [{ politicianId: politicianScope }];
+  const rows = await db.candidacy.findMany({ where, select: { politicianId: true } });
+  return new Set(rows.flatMap((r) => (r.politicianId ? [r.politicianId] : [])));
+}
+
 async function queryProminenceScores(
   politicianIds?: string[]
 ): Promise<{ id: string; score: number }[]> {
@@ -165,7 +186,7 @@ async function queryProminenceScores(
   const threeMonthsAgo = new Date();
   threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - MEDIA_CONFIG.recentMonths);
 
-  const [recentMentions, affairsBySeverity] = await Promise.all([
+  const [recentMentions, affairsBySeverity, presidentialCandidates] = await Promise.all([
     db.pressArticleMention.groupBy({
       by: ["politicianId"],
       where: {
@@ -179,6 +200,7 @@ async function queryProminenceScores(
       where: { ...getPublishedAffairWhere(), politicianId: politicianScope, involvement: "DIRECT" },
       _count: true,
     }),
+    loadPresidentialCandidateIds(politicianScope),
   ]);
 
   const recentMentionMap = new Map<string, number>();
@@ -202,9 +224,13 @@ async function queryProminenceScores(
     const severityCounts = affairSeverityMap.get(p.id) || {};
     const affairsScore = calcAffairsScore(severityCounts);
     const recencyBonus = calcRecencyBonus(p);
+    let candidacyBonus = 0;
+    if (presidentialCandidates.has(p.id)) {
+      candidacyBonus = CANDIDACY_CONFIG.presidentialDeclaredBonus;
+    }
 
     const total = cap(
-      mandateWeight + activityScore + mediaScore + affairsScore + recencyBonus,
+      mandateWeight + activityScore + mediaScore + affairsScore + recencyBonus + candidacyBonus,
       SCORE_CAPS.total
     );
 
@@ -232,7 +258,10 @@ export async function recalculateProminence(
   const { dryRun = false } = options;
   const updates = await queryProminenceScores();
 
-  // 4. Batch update using parameterized raw SQL (avoids Prisma transaction timeout on serverless)
+  // 4. Batch update using parameterized raw SQL (avoids Prisma transaction timeout on serverless).
+  // Only rows whose score moves are written: rewriting 50 000 unchanged rows on every run cost WAL,
+  // dead tuples and a trigger call per row for nothing.
+  let written = 0;
   if (!dryRun) {
     const CHUNK_SIZE = 500;
     for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
@@ -240,7 +269,8 @@ export async function recalculateProminence(
       // Politician.id is cuid (TEXT), not UUID. Casting to ::uuid breaks the
       // join in adapter-pg (error 42883: operator does not exist: text = uuid).
       const values = Prisma.join(chunk.map((u) => Prisma.sql`(${u.id}, ${u.score}::int)`));
-      await db.$executeRaw`UPDATE "Politician" p SET "prominenceScore" = c.score::int FROM (VALUES ${values}) AS c(id, score) WHERE p.id = c.id`;
+      written +=
+        await db.$executeRaw`UPDATE "Politician" p SET "prominenceScore" = c.score::int FROM (VALUES ${values}) AS c(id, score) WHERE p.id = c.id AND p."prominenceScore" IS DISTINCT FROM c.score::int`;
     }
   }
 
@@ -248,7 +278,7 @@ export async function recalculateProminence(
 
   return {
     totalPoliticians: updates.length,
-    updated: dryRun ? 0 : updates.length,
+    updated: written,
     maxScore: scores.length > 0 ? Math.max(...scores) : 0,
     averageScore:
       scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0,
