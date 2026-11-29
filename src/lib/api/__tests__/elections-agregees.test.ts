@@ -4,6 +4,7 @@ import { asyncBufferFromFile, parquetMetadataAsync } from "hyparquet";
 import { describe, expect, it } from "vitest";
 import {
   blocsDuScrutin,
+  departementCanonique,
   ElectionsAgregeesError,
   lireBureaux,
   type TableAgregee,
@@ -124,5 +125,17 @@ describe("lireBureaux", () => {
     expect(erreur).toBeInstanceOf(ElectionsAgregeesError);
     expect(erreur).toMatchObject({ kind: "SCHEMA" });
     expect((erreur as Error).message).toContain("no_panneau");
+  });
+});
+
+describe("departementCanonique", () => {
+  it("ramène les anciennes lettres de l'outre-mer aux codes du premier tour", () => {
+    expect(departementCanonique("ZA")).toBe("971");
+    expect(departementCanonique("ZD")).toBe("974");
+    expect(departementCanonique("ZN")).toBe("988");
+  });
+
+  it("laisse les autres codes, Français de l'étranger compris", () => {
+    for (const c of ["01", "2A", "971", "ZZ", "ZX"]) expect(departementCanonique(c)).toBe(c);
   });
 });

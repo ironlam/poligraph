@@ -162,6 +162,25 @@ function entier(v: unknown, colonne: string): number {
   return n;
 }
 
+/**
+ * Overseas departments under the ministry's former letter codes. The 2024 legislative round 2
+ * writes them so (measured 2026-11-29) while round 1 and every other file write 971, 972…; the
+ * commune codes stay right in both.
+ */
+const DEPARTEMENTS_LETTRES: Record<string, string> = {
+  ZA: "971",
+  ZB: "972",
+  ZC: "973",
+  ZD: "974",
+  ZM: "976",
+  ZN: "988",
+  ZP: "987",
+  ZS: "975",
+  ZW: "986",
+};
+
+export const departementCanonique = (code: string): string => DEPARTEMENTS_LETTRES[code] ?? code;
+
 function code(v: unknown, colonne: string): string {
   const s = texte(v);
   if (!s) throw new ElectionsAgregeesError("REPONSE", `Code vide dans ${colonne}`);
@@ -171,7 +190,7 @@ function code(v: unknown, colonne: string): string {
 const LECTEURS = {
   candidats: (r: Record<string, unknown>): LigneCandidatBureau => ({
     idElection: code(r.id_election, "id_election"),
-    codeDepartement: code(r.code_departement, "code_departement"),
+    codeDepartement: departementCanonique(code(r.code_departement, "code_departement")),
     codeCommune: code(r.code_commune, "code_commune"),
     codeBureau: code(r.code_bv, "code_bv"),
     noPanneau: entier(r.no_panneau, "no_panneau"),
@@ -187,7 +206,7 @@ const LECTEURS = {
   }),
   general: (r: Record<string, unknown>): LigneGeneraleBureau => ({
     idElection: code(r.id_election, "id_election"),
-    codeDepartement: code(r.code_departement, "code_departement"),
+    codeDepartement: departementCanonique(code(r.code_departement, "code_departement")),
     codeCommune: code(r.code_commune, "code_commune"),
     codeBureau: code(r.code_bv, "code_bv"),
     codeCirconscription: texte(r.code_circonscription),
