@@ -3004,6 +3004,8 @@ enum RepereTerritoryType {
   COM
   DEP
   REG
+  /// Intercommunality, keyed by its SIREN (comptes OFGL des groupements à fiscalité propre).
+  EPCI
 }
 
 /// What the figure is measured on, which is not always the commune: a distribution unit for water,
@@ -3065,7 +3067,7 @@ model RepereImport {
 model TerritoireRepere {
   id            String              @id @default(cuid())
   territoryType RepereTerritoryType
-  /// INSEE code of the commune, department or region.
+  /// INSEE code of the commune, department or region; SIREN of an intercommunality (EPCI).
   territoryCode String
   /// COG edition the perimeter refers to (e.g. "2025"), null for a series that has none.
   cogEdition    String?
@@ -4457,6 +4459,8 @@ enum ConseilNiveau {
   MUNICIPAL
   DEPARTEMENTAL
   REGIONAL
+  /// Conseil communautaire of an intercommunality; territoryCode holds its SIREN.
+  COMMUNAUTAIRE
 }
 
 /// One member of a municipal, departmental or regional council, as listed by the RNE
@@ -4466,7 +4470,8 @@ enum ConseilNiveau {
 model ConseilMembre {
   id               String        @id @default(cuid())
   niveau           ConseilNiveau
-  /// INSEE commune code (MUNICIPAL), department code (DEPARTEMENTAL), region code (REGIONAL).
+  /// INSEE commune code (MUNICIPAL), department code (DEPARTEMENTAL), region code (REGIONAL),
+  /// SIREN of the intercommunality (COMMUNAUTAIRE).
   territoryCode    String
   /// Canton (DEPARTEMENTAL) or departmental section (REGIONAL); null for MUNICIPAL.
   subdivisionCode  String?
