@@ -202,6 +202,9 @@ export const GET = withPublicRoute(async (request) => {
   const scrutinMatch = titleMatch("scrutinTitle", titleQuery);
   const factCheckMatch = titleMatch("factCheckTitle", titleQuery);
   const dossierMatch = titleMatch("dossierTitle", titleQuery);
+  // A literal constant would be read as a select-list position ("ORDER BY 0"): no rank, no key.
+  let dossierOrder = Prisma.empty;
+  if (dossierMatch) dossierOrder = Prisma.sql`${dossierMatch.rank} DESC,`;
 
   const [politicianSearch, parties, affairs, scrutins, factchecks, dossiers, communes, shortcuts] =
     await Promise.all([
@@ -309,7 +312,7 @@ export const GET = withPublicRoute(async (request) => {
            OR EXISTS (SELECT 1 FROM "LegislativeDossierAlias" a
                      WHERE a."dossierId" = d."id" AND a."status" = 'PUBLISHED'
                        AND a."normalizedLabel" = ${normalizedQuery})
-        ORDER BY ${dossierMatch?.rank ?? Prisma.sql`0`} DESC, d."filingDate" DESC NULLS LAST
+        ORDER BY ${dossierOrder} d."filingDate" DESC NULLS LAST
         LIMIT ${limit}
       `),
 

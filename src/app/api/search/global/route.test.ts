@@ -101,3 +101,18 @@ describe("GET recherche globale, territoires", () => {
     expect(coded.departements.map((d) => d.code)).toEqual(["2A"]);
   });
 });
+
+describe("GET recherche globale, saisie sans mot utile", () => {
+  it("n'ordonne jamais par une constante, lue comme une position de colonne", async () => {
+    queryRaw.mockReset().mockResolvedValue([]);
+    const response = await GET(
+      new NextRequest("https://poligraph.fr/api/search/global?q=--"),
+      context
+    );
+
+    expect(response.status).toBe(200);
+    for (const call of queryRaw.mock.calls) {
+      expect(sqlText(call).text).not.toMatch(/ORDER BY\s+\d/);
+    }
+  });
+});
