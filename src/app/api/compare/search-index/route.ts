@@ -32,7 +32,8 @@ type PoliticianCategory = "deputes" | "senateurs" | "ministres";
 
 async function getPoliticianIndex(cat: PoliticianCategory): Promise<ComparePoliticianEntry[]> {
   "use cache";
-  cacheTag("politicians");
+  // Le sigle et la couleur du parti sont affichés : sa modification doit aussi purger.
+  cacheTag("politicians", "parties");
   cacheLife("synced");
 
   const mandateTypes = CATEGORY_MANDATE_TYPES[cat]!;
@@ -70,7 +71,9 @@ async function getPoliticianIndex(cat: PoliticianCategory): Promise<ComparePolit
 
 async function getPartyIndex(): Promise<ComparePartyEntry[]> {
   "use cache";
-  cacheTag("parties");
+  // `PUBLIC_PARTY_WHERE` et le nombre de membres dépendent des fiches publiées : une modification
+  // de fiche (publication, parti actuel) ne purge que `politicians`.
+  cacheTag("parties", "politicians");
   cacheLife("synced");
 
   const parties = await db.party.findMany({
@@ -108,7 +111,8 @@ async function getPartyIndex(): Promise<ComparePartyEntry[]> {
 
 async function getGroupIndex(): Promise<CompareGroupEntry[]> {
   "use cache";
-  cacheTag("groups");
+  // Le nombre de membres suit les mandats en cours, purgés avec les fiches.
+  cacheTag("groups", "politicians");
   cacheLife("synced");
 
   const groups = await db.parliamentaryGroup.findMany({
