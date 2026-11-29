@@ -11,6 +11,7 @@ const mockPolitician = {
   lastName: "Dupont",
   fullName: "Jean Dupont",
   aliases: [],
+  searchName: null,
   birthDate: new Date("1970-01-15"),
   deathDate: null,
   birthPlace: "Paris",

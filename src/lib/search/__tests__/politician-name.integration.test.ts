@@ -115,6 +115,17 @@ describeSearchDb("recherche de personnes par le nom (base jetable)", () => {
     expect((await firstId("philipot")).first).toBe("ps-philippot");
   });
 
+  it("le filtre de listing compte toutes les fiches, sans plafond d'ids", async () => {
+    const where = search.lexicalNameWhere("Jean");
+    expect(where).not.toBeNull();
+    const ids = await db.politician.findMany({
+      where: { AND: [{ id: { startsWith: "ps-" } }, where!] },
+      select: { id: true },
+      orderBy: { id: "asc" },
+    });
+    expect(ids.map((p) => p.id)).toEqual(["ps-lanchon", "ps-melenchon"]);
+  });
+
   it("n'expose jamais une fiche non publiée", async () => {
     await pool.query(
       `UPDATE "Politician" SET "publicationStatus" = 'DRAFT' WHERE id = 'ps-bardella'`

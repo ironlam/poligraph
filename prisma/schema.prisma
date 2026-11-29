@@ -48,9 +48,10 @@ model Politician {
   // ce champ, une maire reconnue sous son nom marital reste introuvable sous l'autre.
   aliases      String[]  @default([])
   // Nom, nom compacté et alias, normalisés (minuscules, sans accents ni ponctuation). Écrit par
-  // un trigger PostgreSQL (migration 20261129090000_politician_search_name), jamais par l'app :
-  // c'est la seule colonne lue par la recherche de personnes et son index trigramme.
-  searchName   String?   @ignore
+  // un trigger PostgreSQL (migration 20261129090000_politician_search_name) à chaque écriture,
+  // jamais par l'app : une valeur passée dans `data` est écrasée. Lue par la recherche de
+  // personnes (src/lib/search/politician-name.ts) à travers son index trigramme.
+  searchName   String?
   birthDate    DateTime?
   deathDate    DateTime? // Date of death (if deceased)
   birthPlace   String?

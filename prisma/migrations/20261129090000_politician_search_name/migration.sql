@@ -31,6 +31,10 @@ AS $$
   )
 $$;
 
+-- Le trigger couvre toute écriture, pas seulement celles qui touchent le nom :
+-- une mise à jour qui recopie un ancien "searchName" dans ses données ne peut
+-- pas laisser la colonne en désaccord avec le nom.
+
 -- Nom complet, puis le nom compacté quand il contient un espace ou un tiret
 -- (« le pen » donne aussi « lepen »), puis les alias (nom de naissance, nom
 -- d'usage). Une requête tapée sous l'une de ces formes retrouve la fiche.
@@ -73,7 +77,7 @@ ALTER TABLE "Politician" ADD COLUMN IF NOT EXISTS "searchName" TEXT;
 
 DROP TRIGGER IF EXISTS politician_search_name_trigger ON "Politician";
 CREATE TRIGGER politician_search_name_trigger
-BEFORE INSERT OR UPDATE OF "fullName", "lastName", "aliases"
+BEFORE INSERT OR UPDATE
 ON "Politician"
 FOR EACH ROW
 EXECUTE FUNCTION public.politician_search_name_update();

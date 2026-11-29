@@ -146,6 +146,32 @@ export async function searchPoliticianIdsByName(
   return { ids: await searchApproximate(normalized, options), matchKind: "approximate" };
 }
 
+/**
+ * Passe lexicale sous forme de filtre Prisma, pour les listings qui gardent leur propre tri,
+ * leurs filtres et leur décompte : chaque mot tapé apparaît dans `searchName` (LIKE servi par
+ * l'index trigramme). Aucun plafond d'ids, donc filtres, total et pagination portent sur toutes
+ * les fiches qui correspondent. `null` sous deux caractères utiles.
+ */
+export function lexicalNameWhere(rawQuery: string): Prisma.PoliticianWhereInput | null {
+  const normalized = normalizeNameQuery(rawQuery);
+  const tokens = nameQueryTokens(normalized);
+  if (normalized.length < MIN_NAME_QUERY_LENGTH || tokens.length === 0) return null;
+  return { AND: tokens.map((t) => ({ searchName: { contains: t } })) };
+}
+
+/**
+ * Passe approchante seule, pour un listing dont la passe lexicale n'a rien donné. Une faute de
+ * frappe ne ramène qu'une poignée de noms proches : le plafond `limit` ne coupe rien d'utile.
+ */
+export async function searchApproximateNameIds(
+  rawQuery: string,
+  options: NameSearchOptions
+): Promise<string[]> {
+  const normalized = normalizeNameQuery(rawQuery);
+  if (normalized.length < MIN_NAME_QUERY_LENGTH) return [];
+  return searchApproximate(normalized, options);
+}
+
 /** Remet des lignes hydratées dans l'ordre des ids, en écartant celles qui ont disparu entre-temps. */
 export function orderByIds<T extends { id: string }>(
   rows: readonly T[],

@@ -5,6 +5,7 @@ vi.mock("@/lib/db", () => ({ db: { $queryRaw: queryRaw } }));
 
 import {
   lexicalNameSql,
+  lexicalNameWhere,
   nameQueryTokens,
   normalizeNameQuery,
   orderByIds,
@@ -32,6 +33,19 @@ describe("lexicalNameSql", () => {
     expect(where.sql).toBe('(p."searchName" LIKE ? AND p."searchName" LIKE ?)');
     expect(where.values).toEqual(["%melenchon%", "%jean%"]);
     expect(rank.values).toEqual(["melenchon jean%", "% melenchon%", "% jean%"]);
+  });
+});
+
+describe("lexicalNameWhere", () => {
+  it("donne un filtre Prisma sans plafond d'ids, un mot normalisé par condition", () => {
+    expect(lexicalNameWhere("Mélenchon Jean-Luc")).toEqual({
+      AND: [
+        { searchName: { contains: "melenchon" } },
+        { searchName: { contains: "jean" } },
+        { searchName: { contains: "luc" } },
+      ],
+    });
+    expect(lexicalNameWhere("é")).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 import { SEARCH_LOG_CATEGORIES, type SearchLogCategory } from "@/config/search-log";
 import type { SearchLogInput } from "@/lib/security/schemas/search-log";
 
-const ENDPOINT = "/api/search-events";
+const ENDPOINT = "/api/journal-recherche";
 
 /**
  * Sends one finished search to the log, without delaying navigation: `sendBeacon` survives the

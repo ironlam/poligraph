@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Briefcase, Building2, Globe, Landmark, MapPin } from "lucide-react";
 import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
-import { searchPoliticianIdsByName } from "@/lib/search/politician-name";
+import { lexicalNameWhere, searchApproximateNameIds } from "@/lib/search/politician-name";
 import {
   getPoliticalFinancingBadgeSql,
   getPoliticalFinancingBadgeWhere,
@@ -141,8 +141,8 @@ const POLITICIAN_INCLUDE = {
   },
 } as const;
 
-/** Upper bound of name matches a listing search pages through: far above any real homonym set. */
-const SEARCH_MATCH_LIMIT = 500;
+/** Typo fallback only: a misspelled name brings back a handful of close names, never hundreds. */
+const APPROXIMATE_MATCH_LIMIT = 100;
 
 // Core query logic shared by cached and uncached paths
 async function queryPoliticians(
@@ -163,13 +163,6 @@ async function queryPoliticians(
 
   // Only show PUBLISHED politicians by default
   conditions.push({ publicationStatus: "PUBLISHED" as const });
-
-  if (search) {
-    // Same name matching as the global search (accents, word order, typos). The page keeps its
-    // own sort and pagination over the matching ids.
-    const { ids } = await searchPoliticianIdsByName(search, { limit: SEARCH_MATCH_LIMIT });
-    conditions.push({ id: { in: ids } });
-  }
 
   if (partyId) {
     conditions.push({ currentPartyId: partyId });
@@ -210,22 +203,37 @@ async function queryPoliticians(
     });
   }
 
-  const where = conditions.length > 0 ? { AND: conditions } : {};
-
   // Get order by config
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const orderBy = (SORT_CONFIGS[sortOption] || SORT_CONFIGS[DEFAULT_POLITIQUES_SORT]) as any;
 
-  const [politicians, total] = await Promise.all([
-    db.politician.findMany({
-      where,
-      include: POLITICIAN_INCLUDE,
-      orderBy,
-      skip,
-      take: limit,
-    }),
-    db.politician.count({ where }),
-  ]);
+  const runListing = (nameCondition: Prisma.PoliticianWhereInput | null) => {
+    const where = { AND: [...conditions, ...[nameCondition].filter((c) => c !== null)] };
+    return Promise.all([
+      db.politician.findMany({
+        where,
+        include: POLITICIAN_INCLUDE,
+        orderBy,
+        skip,
+        take: limit,
+      }),
+      db.politician.count({ where }),
+    ]);
+  };
+
+  // Same name matching as the global search (accents, word order, typos). The name is one more
+  // filter of the listing: the other filters, the sort, the total and the pages cover every match.
+  let nameCondition: Prisma.PoliticianWhereInput | null = null;
+  if (search) {
+    nameCondition = lexicalNameWhere(search) ?? { id: { in: [] } };
+  }
+  let [politicians, total] = await runListing(nameCondition);
+
+  // Typo fallback, only when the exact pass finds nobody within the filters.
+  if (search && total === 0) {
+    const ids = await searchApproximateNameIds(search, { limit: APPROXIMATE_MATCH_LIMIT });
+    if (ids.length > 0) [politicians, total] = await runListing({ id: { in: ids } });
+  }
 
   // Transform to add hasConviction flag, current mandate, and significant party role
   const politiciansWithConviction = politicians.map((p) => {
