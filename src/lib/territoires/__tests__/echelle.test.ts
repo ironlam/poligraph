@@ -11,7 +11,37 @@ import {
   COMPETENCES_SOURCE,
   COMPETENCES_TERRITOIRES,
 } from "@/config/territoires-competences";
-import { echelleCommune } from "../echelle";
+import { echelleCommune, echelleIntercommunalite } from "../echelle";
+
+describe("échelle d'une intercommunalité", () => {
+  it("part de l'intercommunalité, puis son département et sa région, avec leurs pages", () => {
+    const b = echelleIntercommunalite({
+      siren: "242900314",
+      name: "Brest Métropole",
+      nature: "METRO",
+      departements: ["29"],
+    });
+    expect(b.map((x) => [x.titre, x.nom, x.href ?? null, x.ici])).toEqual([
+      ["Intercommunalité", "Brest Métropole", null, true],
+      ["Département", "Finistère (29)", "/territoires/departements/finistere", false],
+      ["Région", "Bretagne", "/territoires/regions/bretagne", false],
+    ]);
+    expect(b[0]!.competences).toBe(COMPETENCES_TERRITOIRES.intercommunalite);
+  });
+
+  it("donne chaque département et chaque région d'une intercommunalité à cheval", () => {
+    const b = echelleIntercommunalite({
+      siren: "200054781",
+      name: "Métropole du Grand Paris",
+      nature: "METRO",
+      departements: ["75", "91", "92", "93", "94", "95"],
+    });
+    expect(b.filter((x) => x.niveau === "departement")).toHaveLength(6);
+    expect(b.filter((x) => x.niveau === "region").map((x) => x.nom)).toEqual(["Île-de-France"]);
+    // The Grand Paris and its EPT share what one intercommunality holds elsewhere.
+    expect(b[0]!.competences).toBe(COMPETENCES_GRAND_PARIS);
+  });
+});
 
 const resume = (d: Parameters<typeof echelleCommune>[0]) =>
   echelleCommune(d).map((b) => [b.titre, b.nom, b.href ?? null, b.competences !== null]);

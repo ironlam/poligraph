@@ -105,6 +105,29 @@ export function territoireRegionBudgetPath(slug: string): string {
   return `${territoireRegionPath(slug)}/budget`;
 }
 
+/**
+ * `/territoires/intercommunalites/brest-metropole-242900314`. The SIREN is the key, the name in
+ * front is for the reader; same rule as the communes (`isIntercommunaliteSegment`).
+ */
+export function territoireIntercommunalitePath(siren: string, name: string): string {
+  const slug = slugify(name);
+  return `/territoires/intercommunalites/${slug ? `${slug}-` : ""}${encodeURIComponent(siren)}`;
+}
+
+/** SIREN of an intercommunality segment, readable or bare. */
+export function intercommunaliteSirenFromSegment(segment: string): string | null {
+  return decodeURIComponent(segment).match(/(?:^|-)([0-9]{9})$/)?.[1] ?? null;
+}
+
+/** The readable address letter for letter, or the bare SIREN; anything else is a 404. */
+export function isIntercommunaliteSegment(segment: string, siren: string, name: string): boolean {
+  const decoded = decodeURIComponent(segment);
+  return (
+    decoded === siren ||
+    `/territoires/intercommunalites/${decoded}` === territoireIntercommunalitePath(siren, name)
+  );
+}
+
 /** Exports, releases and licences of the section. */
 export const TERRITOIRES_DONNEES_PATH = "/territoires/donnees";
 

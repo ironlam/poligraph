@@ -55,6 +55,14 @@ export function territoireBudgetRobotsMetadata(
   return isIndexableTerritoireBudget(scale, code) ? {} : { robots: NOINDEX_FOLLOW };
 }
 
+/**
+ * Intercommunality pages (lot D): noindex,follow until production counts are read and the opening
+ * to indexing is agreed (lot D, step 12). Kept out of the sitemap meanwhile.
+ */
+export const TERRITOIRE_INTERCOMMUNALITE_ROBOTS: Pick<Metadata, "robots"> = {
+  robots: NOINDEX_FOLLOW,
+};
+
 /** `robots` fragment for a Territoires commune page: {} when indexable, noindex,follow otherwise. */
 export function territoireCommuneRobotsMetadata(
   signals: TerritoireCommuneIndexSignals
