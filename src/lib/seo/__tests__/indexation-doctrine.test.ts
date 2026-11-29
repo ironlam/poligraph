@@ -16,8 +16,11 @@ import {
 import { communeRobotsMetadata, COMMUNE_MIN_POPULATION } from "../commune-robots";
 import {
   territoireBudgetRobotsMetadata,
+  territoireCantonRobotsMetadata,
   territoireCommuneRobotsMetadata,
+  territoireIntercommunaliteRobotsMetadata,
   TERRITOIRE_COMMUNE_MIN_POPULATION,
+  TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS,
 } from "../territoire-robots";
 import { hasActiveListingFilter, listingRobotsMetadata } from "../listing-robots";
 import { voteDateArchiveRobotsMetadata } from "../parliament-robots";
@@ -253,6 +256,12 @@ describe("doctrine — strong surfaces stay indexable", () => {
     expect(territoireBudgetRobotsMetadata("DEP", "29")).toEqual({});
     expect(territoireBudgetRobotsMetadata("REG", "53")).toEqual({});
   });
+  it("Territoires intercommunality page with its council in the register", () => {
+    expect(territoireIntercommunaliteRobotsMetadata({ conseilEtabli: true })).toEqual(INDEXABLE);
+  });
+  it("Territoires canton page with results and a councillor in the register", () => {
+    expect(territoireCantonRobotsMetadata({ conseillers: 2, resultats: true })).toEqual(INDEXABLE);
+  });
   it("bare /affaires listing", () => {
     expect(listingRobots({}, AFFAIRES_LISTING_FILTER_KEYS)).toEqual(INDEXABLE);
   });
@@ -316,6 +325,22 @@ describe("doctrine — thin/duplicate surfaces stay out of the index", () => {
   });
   it("Territoires /budget of a commune: one series template on 10 000 pages", () => {
     expect(territoireBudgetRobotsMetadata("COM", "29019")).toEqual(NOINDEX_FOLLOW);
+  });
+  it("Territoires intercommunality page without a council in the register (the EPT)", () => {
+    expect(territoireIntercommunaliteRobotsMetadata({ conseilEtabli: false })).toEqual(
+      NOINDEX_FOLLOW
+    );
+  });
+  it("Territoires /budget of an intercommunality: one series template on 1 260 pages", () => {
+    expect(TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS).toEqual(NOINDEX_FOLLOW);
+  });
+  it("Territoires canton page without a councillor, or without results", () => {
+    expect(territoireCantonRobotsMetadata({ conseillers: 0, resultats: true })).toEqual(
+      NOINDEX_FOLLOW
+    );
+    expect(territoireCantonRobotsMetadata({ conseillers: 2, resultats: false })).toEqual(
+      NOINDEX_FOLLOW
+    );
   });
   it("Territoires /budget whose page only explains why it has no accounts of its own", () => {
     expect(territoireBudgetRobotsMetadata("DEP", "2A")).toEqual(NOINDEX_FOLLOW);
@@ -747,6 +772,46 @@ describe("doctrine — the Territoires shard mirrors isIndexableTerritoireCommun
     expect(page).toContain(
       "territoireCommuneElectionsPath(data.commune.inseeCode, data.commune.name)"
     );
+  });
+
+  it("lists the intercommunalities with a council in the register, as their page decides", () => {
+    expect(territoiresShard).toContain(`m."niveau" = 'COMMUNAUTAIRE'`);
+    expect(territoiresShard).toContain(`i."nature"::text <> 'MET69'`);
+    expect(territoiresShard).toContain('ci."validTo" IS NULL');
+    expect(territoiresShard).toContain("territoireIntercommunalitePath(i.siren, i.name)");
+    expect(territoiresShard).not.toMatch(/territoireIntercommunaliteBudgetPath/);
+    const page = readFileSync(
+      join(process.cwd(), "src/app/territoires/intercommunalites/[slug]/page.tsx"),
+      "utf8"
+    );
+    expect(page).toContain(
+      'territoireIntercommunaliteRobotsMetadata({ conseilEtabli: conseil.state === "DISPONIBLE" })'
+    );
+    const budget = readFileSync(
+      join(process.cwd(), "src/app/territoires/intercommunalites/[slug]/budget/page.tsx"),
+      "utf8"
+    );
+    expect(budget).toContain("...TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS");
+  });
+
+  it("lists the cantons with results and a councillor, as their page decides", () => {
+    expect(territoiresShard).toContain("${CANTON_ELECTION_SLUG}");
+    expect(territoiresShard).toContain(`m."niveau" = 'DEPARTEMENTAL'`);
+    expect(territoiresShard).toContain(
+      'EXISTS (SELECT 1 FROM "CommuneCandidacyResult" v WHERE v."candidacyId" = k."id")'
+    );
+    expect(territoiresShard).toContain("territoireCantonPath(c.code, c.name)");
+    const page = readFileSync(
+      join(process.cwd(), "src/app/territoires/cantons/[slug]/page.tsx"),
+      "utf8"
+    );
+    expect(page).toContain("conseillers: page.conseillers.length");
+    expect(page).toContain("resultats: page.tours.length > 0");
+  });
+
+  // A cast on the enum column bypasses its index: 1 s instead of 50 ms, measured 2026-11-30.
+  it("compares the council level without a cast", () => {
+    expect(territoiresShard).not.toMatch(/"niveau"::/);
   });
 
   it("never filters the mayors on publication before counting them", () => {

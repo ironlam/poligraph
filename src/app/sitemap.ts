@@ -44,6 +44,7 @@ import {
   TERRITOIRE_COMMUNE_MIN_POPULATION,
 } from "@/lib/seo/territoire-robots";
 import { getEchellesComptesPubliees } from "@/lib/data/territoire-comptes";
+import { CANTON_ELECTION_SLUG } from "@/lib/data/territoire-canton";
 import { parrainagesSitemapEntries } from "@/lib/seo/parrainages-robots";
 import { PARRAINAGES_ELECTIONS } from "@/config/parrainages";
 import { getParrainagesTableauDeBord } from "@/lib/data/parrainages";
@@ -64,8 +65,10 @@ import {
   TERRITOIRES_DONNEES_PATH,
   TERRITOIRES_METHODE_RAPPORTS_CRC_PATH,
   TERRITOIRES_PATH,
+  territoireCantonPath,
   territoireCommunePath,
   territoireCommuneElectionsPath,
+  territoireIntercommunalitePath,
   territoireRegionPath,
   territoireDepartementPath,
   territoireDepartementBudgetPath,
@@ -1029,7 +1032,8 @@ async function buildCommunesSitemap(): Promise<MetadataRoute.Sitemap> {
 // and the rule of getMaireStatus() (src/lib/data/elus.ts): exactly one current MAIRE mandate
 // outside any PLM sector, on a public profile. Counted before the public filter, so a commune with
 // two current mayors stays out even when only one of them is public. Unknown population stays out:
-// the page is not presumed rich. About 10,000 URLs, well under the 50,000 a sitemap file may hold.
+// the page is not presumed rich. Then the intercommunality and canton pages their predicates keep
+// (lot D). About 13,300 URLs, well under the 50,000 a sitemap file may hold.
 async function buildTerritoiresSitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
   cacheTag(...SITEMAP_SHARD_TAGS[5]);
@@ -1060,6 +1064,50 @@ async function buildTerritoiresSitemap(): Promise<MetadataRoute.Sitemap> {
       AND c."population" >= ${TERRITOIRE_COMMUNE_MIN_POPULATION}
     ORDER BY c."population" DESC, c."id"
   `);
+
+  // Intercommunality pages: isIndexableTerritoireIntercommunalite(), a communautaire council in
+  // the register. Same page conditions as getIntercommunalitePage(): not the Métropole de Lyon,
+  // at least one open membership. No cast on "niveau": it would bypass its index (1 s, not 50 ms).
+  const intercommunalites = await db.$queryRaw<
+    Array<{ siren: string; name: string; lastmod: Date }>
+  >(Prisma.sql`
+    SELECT i."siren", i."name", MAX(m."importedAt") AS "lastmod"
+    FROM "Intercommunalite" i
+    JOIN "ConseilMembre" m ON m."niveau" = 'COMMUNAUTAIRE' AND m."territoryCode" = i."siren"
+    WHERE i."nature"::text <> 'MET69'
+      AND EXISTS (
+        SELECT 1 FROM "CommuneIntercommunalite" ci
+        WHERE ci."siren" = i."siren" AND ci."validTo" IS NULL
+      )
+    GROUP BY i."siren", i."name"
+    ORDER BY i."siren"
+  `);
+
+  // Canton pages: isIndexableTerritoireCanton(), per-commune results for the canton AND at least
+  // one councillor in the register. One name per canton code in the candidacies (measured
+  // 2026-11-29), the name the page builds its address from. Each side is grouped by code before
+  // the join: joined row by row, the planner expected one row and looped 31 million times (9 s).
+  const cantons = await db.$queryRaw<Array<{ code: string; name: string; lastmod: Date }>>(
+    Prisma.sql`
+    WITH cantons AS (
+      SELECT substr(k."constituencyCode", 5) AS "code", MIN(k."constituencyName") AS "name"
+      FROM "Candidacy" k
+      JOIN "Election" e ON e."id" = k."electionId" AND e."slug" = ${CANTON_ELECTION_SLUG}
+      WHERE k."constituencyCode" LIKE 'CAN-%'
+        AND k."constituencyName" IS NOT NULL
+        AND EXISTS (SELECT 1 FROM "CommuneCandidacyResult" v WHERE v."candidacyId" = k."id")
+      GROUP BY 1
+    ), elus AS (
+      SELECT m."subdivisionCode" AS "code", MAX(m."importedAt") AS "lastmod"
+      FROM "ConseilMembre" m
+      WHERE m."niveau" = 'DEPARTEMENTAL' AND m."subdivisionCode" IS NOT NULL
+      GROUP BY 1
+    )
+    SELECT c."code", c."name", el."lastmod"
+    FROM cantons c JOIN elus el ON el."code" = c."code"
+    ORDER BY 1
+  `
+  );
 
   const sectionLastmod = communes.reduce<Date | null>(
     (latest, c) => (latest === null || c.lastmod > latest ? c.lastmod : latest),
@@ -1127,6 +1175,18 @@ async function buildTerritoiresSitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: c.lastmod,
       changeFrequency: "monthly" as const,
       priority: 0.5,
+    })),
+    ...intercommunalites.map((i) => ({
+      url: `${SITE_URL}${territoireIntercommunalitePath(i.siren, i.name)}`,
+      lastModified: i.lastmod,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+    ...cantons.map((c) => ({
+      url: `${SITE_URL}${territoireCantonPath(c.code, c.name)}`,
+      lastModified: c.lastmod,
+      changeFrequency: "monthly" as const,
+      priority: 0.4,
     })),
     // Dedicated elections page: same commune set, and only when results are recorded, so the
     // sitemap never lists a page that answers 404. Its lastmod follows the results, not the mayor.

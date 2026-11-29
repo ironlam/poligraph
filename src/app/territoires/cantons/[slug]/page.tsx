@@ -13,7 +13,7 @@ import { getCantonPage, type CantonPage as Page } from "@/lib/data/territoire-ca
 import { deCanton } from "@/lib/territoires/canton-nom";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { openGraph } from "@/lib/seo/open-graph";
-import { TERRITOIRE_CANTON_ROBOTS } from "@/lib/seo/territoire-robots";
+import { territoireCantonRobotsMetadata } from "@/lib/seo/territoire-robots";
 import type { PhraseSegment } from "@/lib/territoires/commune-bandeau";
 import { formatCount } from "@/lib/territoires/commune-display";
 import { compteEnMots } from "@/lib/territoires/departement-bandeau";
@@ -142,7 +142,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title,
     description,
-    ...TERRITOIRE_CANTON_ROBOTS,
+    ...territoireCantonRobotsMetadata({
+      conseillers: page.conseillers.length,
+      resultats: page.tours.length > 0,
+    }),
     openGraph: openGraph({ title, description, images: [TERRITOIRES_OG_IMAGE] }),
     alternates: { canonical: territoireCantonPath(page.code, page.name) },
   };

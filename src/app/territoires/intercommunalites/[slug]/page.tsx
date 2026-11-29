@@ -18,7 +18,7 @@ import {
 } from "@/lib/data/territoire-intercommunalite";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { openGraph } from "@/lib/seo/open-graph";
-import { TERRITOIRE_INTERCOMMUNALITE_ROBOTS } from "@/lib/seo/territoire-robots";
+import { territoireIntercommunaliteRobotsMetadata } from "@/lib/seo/territoire-robots";
 import type { PhraseSegment } from "@/lib/territoires/commune-bandeau";
 import { formatCount } from "@/lib/territoires/commune-display";
 import { compteEnMots } from "@/lib/territoires/departement-bandeau";
@@ -140,12 +140,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const page = await load(slug);
   if (!page) return missingEntityMetadata("Intercommunalité introuvable");
+  const conseil = await getConseilCommunautaire(page.siren);
   const title = page.name;
-  const description = `${capitalize(page.natureLabel)} de ${page.membres.length} communes : la liste des communes membres selon l'INSEE.`;
+  const description = `${capitalize(page.natureLabel)} de ${page.membres.length} communes : les communes membres selon l'INSEE${conseil.state === "DISPONIBLE" ? " et la composition du conseil communautaire d'après le répertoire national des élus" : ""}.`;
   return {
     title,
     description,
-    ...TERRITOIRE_INTERCOMMUNALITE_ROBOTS,
+    ...territoireIntercommunaliteRobotsMetadata({ conseilEtabli: conseil.state === "DISPONIBLE" }),
     openGraph: openGraph({ title, description, images: [TERRITOIRES_OG_IMAGE] }),
     alternates: { canonical: territoireIntercommunalitePath(page.siren, page.name) },
   };
