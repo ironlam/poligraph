@@ -35,9 +35,7 @@ const TONE: Record<SignalTone, string> = {
   neutral: "text-foreground",
 };
 
-// Compact summary rendered at two responsive locations (mobile before the
-// tabs, desktop in the right column). MUST NOT emit any fixed HTML id, since
-// it is mounted twice; a fixed id would duplicate identifiers in the DOM.
+// One summary, positioned responsively by the server-rendered profile grid.
 export function PoliticianSummary({
   signals,
   sources,

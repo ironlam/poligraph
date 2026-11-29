@@ -137,12 +137,16 @@ export function PoliticianProfileBody({
 
   return (
     <>
-      {/* Summary before the tabbed body on mobile (DOM order matches reading order). */}
-      <div className="lg:hidden mb-8">{summary}</div>
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* One summary in DOM order, placed in the right column on desktop. */}
+        <div className="lg:col-start-3 lg:row-start-1 space-y-6">
+          {summary}
+          <div className="hidden lg:block">
+            <BetaDisclaimer variant="profile" />
+          </div>
+        </div>
         {/* Main content */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 lg:col-start-1 lg:row-start-1">
           <ProfileTabs
             affairsCount={judicial.badgeCount}
             profileContent={
@@ -322,12 +326,6 @@ export function PoliticianProfileBody({
             }
             affairsContent={<AffairsSection affairs={affairs} civility={politician.civility} />}
           />
-        </div>
-
-        {/* Sidebar (desktop): same summary component, hidden on mobile where it renders above the tabs. */}
-        <div className="hidden lg:block space-y-6">
-          {summary}
-          <BetaDisclaimer variant="profile" />
         </div>
       </div>
     </>

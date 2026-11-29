@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { revealProfileTabs } from "./profile-tabs-anchor";
+import { revealProfileTabs, PROFILE_TAB_CHANGE_EVENT } from "./profile-tabs-anchor";
 
 /**
- * Tab bodies are already mounted in the profile's client boundary. Native
- * history updates useSearchParams without fetching the same document again.
+ * Tab bodies are already mounted in the profile's client boundary. A local
+ * event synchronizes the tabs without fetching the same document again.
  */
 export function TabShortcutLink({
   href,
@@ -34,6 +34,7 @@ export function TabShortcutLink({
 
         event.preventDefault();
         window.history.pushState(null, "", `${target.pathname}${target.search}${target.hash}`);
+        window.dispatchEvent(new Event(PROFILE_TAB_CHANGE_EVENT));
         revealProfileTabs();
       }}
     >
