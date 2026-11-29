@@ -128,6 +128,7 @@ describe("pré-rendu et hydratation des onglets", () => {
       factchecksContent={<p>Vérification témoin</p>}
       patrimoineContent={<p>Déclaration témoin</p>}
       votesContent={<p>Vote témoin</p>}
+      votesHref="/politiques/temoin/votes"
     />
   );
 
@@ -141,6 +142,9 @@ describe("pré-rendu et hydratation des onglets", () => {
     expect(container.textContent).toContain("Vérification témoin");
     expect(container.textContent).toContain("Déclaration témoin");
     expect(container.textContent).not.toContain("Vote témoin");
+    expect(container.querySelector('a[href="/politiques/temoin/votes"]')).toHaveTextContent(
+      "Voir tous les votes parlementaires"
+    );
     expect(container.querySelectorAll('[role="tabpanel"][hidden]')).toHaveLength(5);
     expect(container.querySelector('[role="tabpanel"]:not([hidden])')).toHaveTextContent(
       "Biographie témoin"

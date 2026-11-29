@@ -149,6 +149,7 @@ export function PoliticianProfileBody({
         <div className="lg:col-span-2 lg:col-start-1 lg:row-start-1">
           <ProfileTabs
             affairsCount={judicial.badgeCount}
+            votesHref={`/politiques/${politician.slug}/votes`}
             profileContent={
               <div className="space-y-8">
                 {/* Dashboard: clickable signals + computed presumption note */}
