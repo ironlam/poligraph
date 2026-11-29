@@ -1,35 +1,7 @@
+import { STOP_WORDS } from "@/lib/search/name-normalize";
+
 /** At most this many words are matched, so a pasted paragraph cannot build a huge query. */
 const MAX_TOKENS = 8;
-
-/**
- * French function words: they appear in nearly every scrutin title, so keeping them would only
- * widen the match (every id of the base for "de") without narrowing the subject.
- */
-const STOP_WORDS = new Set([
-  "au",
-  "aux",
-  "ce",
-  "ces",
-  "dans",
-  "de",
-  "des",
-  "du",
-  "en",
-  "et",
-  "la",
-  "le",
-  "les",
-  "leur",
-  "par",
-  "pour",
-  "sa",
-  "se",
-  "ses",
-  "son",
-  "sur",
-  "un",
-  "une",
-]);
 
 /**
  * Accent variants per base letter, upper case included so the match does not depend on the

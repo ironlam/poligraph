@@ -1,5 +1,6 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
+import { factCheckIdsMatching } from "@/lib/search/scopes/factchecks";
 import { factcheckStatsService } from "@/services/factcheckStats";
 import { decodeHtmlEntities } from "@/lib/parsing/html-utils";
 import { getPublicFactCheckWhere } from "@/lib/api/public-contract";
@@ -117,6 +118,7 @@ async function queryFactchecks(params: {
   const { page, limit, source, verdict, politicianSlug, search, directOnly } = params;
   const skip = (page - 1) * limit;
 
+  const searchIds = search ? await factCheckIdsMatching(search) : null;
   const where = {
     ...getPublicFactCheckWhere(source),
     ...(verdict && buildVerdictFilter(verdict)),
@@ -130,7 +132,8 @@ async function queryFactchecks(params: {
     }),
     ...(search && {
       OR: [
-        { title: { contains: search, mode: "insensitive" as const } },
+        // Title through the shared engine (accents, word order, typos); claim text unchanged.
+        ...(searchIds ? [{ id: { in: searchIds } }] : []),
         { claimText: { contains: search, mode: "insensitive" as const } },
       ],
     }),

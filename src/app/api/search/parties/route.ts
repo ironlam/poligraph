@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { partyIdsMatching } from "@/lib/search/scopes/parties";
 import { db } from "@/lib/db";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { PUBLIC_PARTY_WHERE, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
@@ -39,15 +40,14 @@ export const GET = withPublicRoute(async (request) => {
     return NextResponse.json([]);
   }
 
-  const nameConditions = [
-    { name: { contains: query, mode: "insensitive" as const } },
-    { shortName: { contains: query, mode: "insensitive" as const } },
-  ];
+  // Shared engine: accents, word order, sigles and usual names, typos.
+  const ids = (await partyIdsMatching(query)) ?? [];
 
   const parties = await db.party.findMany({
     where: {
       ...PUBLIC_PARTY_WHERE,
-      AND: [{ OR: nameConditions }, ...(activeOnly ? [{ dissolvedDate: null }] : [])],
+      id: { in: ids },
+      ...(activeOnly && { dissolvedDate: null }),
     },
     select: {
       id: true,

@@ -14,6 +14,14 @@ import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-n
 import { detectSearchIntent } from "@/lib/search/intents";
 import { normalizePartyQuery, partySlugsForAlias } from "@/lib/search/party-query";
 import { resolveSearchShortcuts } from "@/lib/search/shortcuts";
+import {
+  lexicalMatch,
+  parseSearchQuery,
+  searchWithFallback,
+  SEARCH_FIELDS,
+  type MatchClause,
+  type ParsedQuery,
+} from "@/lib/search/engine";
 import { normalizeDossierAlias } from "@/lib/legislation/alias";
 import { DEPARTMENTS, getDepartmentName, getDepartmentSlug } from "@/config/departments";
 
@@ -107,6 +115,43 @@ interface RawCommune {
   population: number | null;
 }
 
+async function searchParties(
+  parsed: ParsedQuery | null,
+  run: (clause: MatchClause) => Promise<RawParty[]>
+): Promise<RawParty[]> {
+  if (!parsed) return [];
+  const { rows } = await searchWithFallback(SEARCH_FIELDS.partyName, parsed, run);
+  return rows;
+}
+
+/** A postal code finds the communes it serves, several of them in rural areas. */
+async function searchCommunes(
+  parsed: ParsedQuery | null,
+  postalCode: string | null,
+  limit: number
+): Promise<RawCommune[]> {
+  if (postalCode) {
+    return db.$queryRaw<RawCommune[]>(Prisma.sql`
+      SELECT c."id", c."name", c."departmentCode", c."population"
+      FROM "Commune" c
+      WHERE ${postalCode} = ANY(c."postalCodes")
+      ORDER BY c."population" DESC NULLS LAST
+      LIMIT ${limit}
+    `);
+  }
+  if (!parsed) return [];
+  const { rows } = await searchWithFallback(SEARCH_FIELDS.communeName, parsed, ({ where, order }) =>
+    db.$queryRaw<RawCommune[]>(Prisma.sql`
+        SELECT c."id", c."name", c."departmentCode", c."population"
+        FROM "Commune" c
+        WHERE ${where}
+        ORDER BY ${order}, c."population" DESC NULLS LAST
+        LIMIT ${limit}
+      `)
+  );
+  return rows;
+}
+
 export const GET = withPublicRoute(async (request) => {
   const query = request.nextUrl.searchParams.get("q") || "";
   const { limit } = parsePagination(request.nextUrl.searchParams, {
@@ -130,13 +175,9 @@ export const GET = withPublicRoute(async (request) => {
     });
   }
 
-  const pattern = `%${query}%`;
-  const startsWithPattern = `${query}%`;
   const normalizedQuery = normalizeDossierAlias(query);
-  // A postal code also finds the communes it serves, several of them in rural areas.
-  const postalCodeClause = POSTAL_CODE.test(query.trim())
-    ? Prisma.sql`OR ${query.trim()} = ANY(c."postalCodes")`
-    : Prisma.empty;
+  let postalCode: string | null = null;
+  if (POSTAL_CODE.test(query.trim())) postalCode = query.trim();
 
   // « programme bardella » cherche aussi la personne : les résultats montrent Jordan Bardella.
   const intent = detectSearchIntent(query);
@@ -146,6 +187,21 @@ export const GET = withPublicRoute(async (request) => {
   const aliasSlugs = partySlugsForAlias(query);
   let aliasClause = Prisma.sql`false`;
   if (aliasSlugs.length > 0) aliasClause = Prisma.sql`p."slug" IN (${Prisma.join(aliasSlugs)})`;
+
+  // Same normalization and index-backed matching for every family (lib/search/engine).
+  // Titles keep the lexical pass only: a typo-tolerant pass on long titles brings noise into
+  // the palette and an extra query per keystroke. Names (parties, communes) get both passes.
+  const titleQuery = parseSearchQuery(query, "text");
+  const partyText = parseSearchQuery(partyQuery, "name");
+  const communeText = parseSearchQuery(query, "name");
+  const titleMatch = (field: keyof typeof SEARCH_FIELDS, parsed: ParsedQuery | null) => {
+    if (!parsed) return null;
+    return lexicalMatch(SEARCH_FIELDS[field], parsed);
+  };
+  const affairMatch = titleMatch("affairTitle", titleQuery);
+  const scrutinMatch = titleMatch("scrutinTitle", titleQuery);
+  const factCheckMatch = titleMatch("factCheckTitle", titleQuery);
+  const dossierMatch = titleMatch("dossierTitle", titleQuery);
 
   const [politicianSearch, parties, affairs, scrutins, factchecks, dossiers, communes, shortcuts] =
     await Promise.all([
@@ -173,58 +229,58 @@ export const GET = withPublicRoute(async (request) => {
         return { rows: orderByIds(rows, ids), matchKind };
       }),
 
-      // Parties: name contains the query, or sigle / usual name (config/party-search-aliases)
-      // equals it. Exact matches first, then the largest parties; public member count only.
-      db.$queryRaw<RawParty[]>(Prisma.sql`
-        SELECT q."slug", q."name", q."shortName", q."color", q."memberCount", q."exactMatch"
-        FROM (
+      // Parties: every word in the name or sigle (shared engine, typo pass when nothing matches),
+      // or a usual name (config/party-search-aliases) equal to the query. Exact matches first,
+      // then the largest parties; public member count only.
+      searchParties(partyText, ({ where, order }) =>
+        db.$queryRaw<RawParty[]>(Prisma.sql`
           SELECT p."slug", p."name", p."shortName", p."color",
                  (SELECT COUNT(*) FROM "Politician" pol
                   WHERE pol."currentPartyId" = p."id"
                     AND pol."publicationStatus" = 'PUBLISHED')::bigint AS "memberCount",
-                 (unaccent(p."shortName") ILIKE unaccent(${query})
-                   OR lower(unaccent(p."shortName")) = ${partyQuery}
-                   OR btrim(regexp_replace(lower(unaccent(p."name")), '[^a-z0-9]+', ' ', 'g'))
-                      = ${partyQuery}
+                 (public.search_name_normalize(p."shortName") = ${partyQuery}
+                   OR public.search_name_normalize(p."name") = ${partyQuery}
                    OR ${aliasClause}) AS "exactMatch"
           FROM "Party" p
           WHERE ${getPublicPartySqlWhere()}
-            AND (unaccent(p."name") ILIKE unaccent(${pattern})
-              OR unaccent(p."name") ILIKE unaccent(${`%${partyQuery}%`})
-              OR unaccent(p."shortName") ILIKE unaccent(${query})
-              OR lower(unaccent(p."shortName")) = ${partyQuery}
-              OR ${aliasClause})
-        ) q
-        ORDER BY q."exactMatch" DESC, q."memberCount" DESC, q."name" ASC
-        LIMIT ${limit}
-      `),
+            AND (${where} OR ${aliasClause})
+          ORDER BY "exactMatch" DESC, ${order}, "memberCount" DESC, p."name" ASC
+          LIMIT ${limit}
+        `)
+      ),
 
-      // Affairs: public affairs tied to public politicians only.
-      db.$queryRaw<RawAffair[]>`
-        SELECT a."slug", a."title", a."status", a."involvement",
-               pol."fullName" AS "politicianName",
-               pol."slug" AS "politicianSlug"
-        FROM "Affair" a
-        JOIN "Politician" pol ON pol."id" = a."politicianId"
-        WHERE ${getPublishedAffairSqlWhere()}
-          AND pol."publicationStatus" = 'PUBLISHED'
-          AND unaccent(a."title") ILIKE unaccent(${pattern})
-        ORDER BY a."createdAt" DESC
-        LIMIT ${limit}
-      `,
+      // Affairs: public affairs tied to public politicians only, matched on the title or the
+      // person's name, so « fillon » finds the affair.
+      affairMatch
+        ? db.$queryRaw<RawAffair[]>(Prisma.sql`
+            SELECT a."slug", a."title", a."status", a."involvement",
+                   pol."fullName" AS "politicianName",
+                   pol."slug" AS "politicianSlug"
+            FROM "Affair" a
+            JOIN "Politician" pol ON pol."id" = a."politicianId"
+            WHERE ${getPublishedAffairSqlWhere()}
+              AND pol."publicationStatus" = 'PUBLISHED'
+              AND ${affairMatch.where}
+            ORDER BY ${affairMatch.rank} DESC, a."createdAt" DESC
+            LIMIT ${limit}
+          `)
+        : Promise.resolve([] as RawAffair[]),
 
-      // Scrutins: accent-insensitive on title
-      db.$queryRaw<RawScrutin[]>`
-        SELECT s."id", s."slug", s."title", s."votingDate", s."chamber"
-        FROM "Scrutin" s
-        WHERE unaccent(s."title") ILIKE unaccent(${pattern})
-        ORDER BY s."votingDate" DESC, s."sequence" DESC
-        LIMIT ${limit}
-      `,
+      // Scrutins: every word in the title, most recent first at equal rank.
+      scrutinMatch
+        ? db.$queryRaw<RawScrutin[]>(Prisma.sql`
+            SELECT s."id", s."slug", s."title", s."votingDate", s."chamber"
+            FROM "Scrutin" s
+            WHERE ${scrutinMatch.where}
+            ORDER BY ${scrutinMatch.rank} DESC, s."votingDate" DESC, s."sequence" DESC
+            LIMIT ${limit}
+          `)
+        : Promise.resolve([] as RawScrutin[]),
 
-      // Fact-checks: preserve accent-insensitive search while composing the
-      // canonical public publication + allow-list predicate.
-      db.$queryRaw<RawFactCheck[]>(Prisma.sql`
+      // Fact-checks: shared engine on the title, composed with the canonical public
+      // publication + allow-list predicate.
+      factCheckMatch
+        ? db.$queryRaw<RawFactCheck[]>(Prisma.sql`
         SELECT fc."slug", fc."title", fc."source", fc."verdictRating", fc."publishedAt",
                (SELECT p."fullName"
                 FROM "FactCheckMention" m
@@ -234,38 +290,32 @@ export const GET = withPublicRoute(async (request) => {
                 LIMIT 1) AS "politicianName"
         FROM "FactCheck" fc
         WHERE ${getPublicFactCheckSqlWhere()}
-          AND unaccent(fc."title") ILIKE unaccent(${pattern})
-        ORDER BY fc."publishedAt" DESC
+          AND ${factCheckMatch.where}
+        ORDER BY ${factCheckMatch.rank} DESC, fc."publishedAt" DESC
         LIMIT ${limit}
-      `),
+      `)
+        : Promise.resolve([] as RawFactCheck[]),
 
       // Aliases are public only after editorial publication. Keep the legal
       // title and the alias in the result so the UI can explain the match.
-      db.$queryRaw<RawDossier[]>`
+      db.$queryRaw<RawDossier[]>(Prisma.sql`
         SELECT d."slug", d."title", d."shortTitle", d."status", d."filingDate",
                (SELECT a."label" FROM "LegislativeDossierAlias" a
                 WHERE a."dossierId" = d."id" AND a."status" = 'PUBLISHED'
                   AND a."normalizedLabel" = ${normalizedQuery}
                 ORDER BY a."isPreferred" DESC, a."label" ASC LIMIT 1) AS "aliasLabel"
         FROM "LegislativeDossier" d
-        WHERE unaccent(d."title") ILIKE unaccent(${pattern})
-           OR unaccent(COALESCE(d."shortTitle", '')) ILIKE unaccent(${pattern})
+        WHERE ${dossierMatch?.where ?? Prisma.sql`false`}
            OR EXISTS (SELECT 1 FROM "LegislativeDossierAlias" a
                      WHERE a."dossierId" = d."id" AND a."status" = 'PUBLISHED'
                        AND a."normalizedLabel" = ${normalizedQuery})
-        ORDER BY d."filingDate" DESC NULLS LAST
+        ORDER BY ${dossierMatch?.rank ?? Prisma.sql`0`} DESC, d."filingDate" DESC NULLS LAST
         LIMIT ${limit}
-      `,
+      `),
 
-      // Communes: accent-insensitive, startsWith for more relevant results
-      db.$queryRaw<RawCommune[]>`
-        SELECT c."id", c."name", c."departmentCode", c."population"
-        FROM "Commune" c
-        WHERE unaccent(c."name") ILIKE unaccent(${startsWithPattern})
-          ${postalCodeClause}
-        ORDER BY c."population" DESC NULLS LAST
-        LIMIT ${limit}
-      `,
+      // Communes: name starting with the query first, then the most populated; typo pass
+      // ("marseile") when nothing matches. A postal code is matched on its own.
+      searchCommunes(communeText, postalCode, limit),
 
       // Shortcuts: no database read unless the query reads as an intent.
       resolveSearchShortcuts(query, intent),

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { partyIdsMatching } from "@/lib/search/scopes/parties";
 import { db } from "@/lib/db";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { withCache } from "@/lib/cache";
@@ -35,33 +36,28 @@ export const GET = withPublicRoute(async (request: NextRequest) => {
     return NextResponse.json({ politicians: [], parties: [] });
   }
 
-  const [politicians, parties] = await Promise.all([
+  const [politicians, partyIds] = await Promise.all([
     findWatchlistPoliticians(q),
-    db.party.findMany({
-      where: {
-        ...PUBLIC_PARTY_WHERE,
-        OR: [
-          { name: { contains: q, mode: "insensitive" } },
-          { shortName: { contains: q, mode: "insensitive" } },
-        ],
-      },
-      select: {
-        slug: true,
-        name: true,
-        shortName: true,
-        color: true,
-        _count: {
-          select: {
-            partyMemberships: {
-              where: { endDate: null, politician: PUBLIC_POLITICIAN_WHERE },
-            },
+    partyIdsMatching(q),
+  ]);
+  const parties = await db.party.findMany({
+    where: { ...PUBLIC_PARTY_WHERE, id: { in: partyIds ?? [] } },
+    select: {
+      slug: true,
+      name: true,
+      shortName: true,
+      color: true,
+      _count: {
+        select: {
+          partyMemberships: {
+            where: { endDate: null, politician: PUBLIC_POLITICIAN_WHERE },
           },
         },
       },
-      orderBy: { name: "asc" },
-      take: 3,
-    }),
-  ]);
+    },
+    orderBy: { name: "asc" },
+    take: 3,
+  });
 
   const response = NextResponse.json({
     politicians: politicians.map((p) => ({

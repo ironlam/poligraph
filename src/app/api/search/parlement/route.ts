@@ -4,7 +4,8 @@ import { Prisma } from "@/generated/prisma";
 import { withCache } from "@/lib/cache";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { CURRENT_LEGISLATURE } from "@/config/scrutin-importance";
-import { accentInsensitivePattern, scrutinSearchTokens } from "@/lib/votes/scrutin-search";
+import { lexicalMatch, parseSearchQuery, SEARCH_FIELDS } from "@/lib/search/engine";
+import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
 
 /** Suggestions per family: the box lists four families, so a few of each keep it readable. */
 const PER_FAMILY = 4;
@@ -30,68 +31,70 @@ const PER_FAMILY = 4;
  */
 export const GET = withPublicRoute(async (request) => {
   const query = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
-  const tokens = scrutinSearchTokens(query);
+  // Shared engine (lib/search/engine): same accents, word order and typo rules as the global
+  // search, restricted to the Parliament: sitting members, current groups, scrutins, dossiers.
+  const titleQuery = parseSearchQuery(query, "text");
+  const groupQuery = parseSearchQuery(query, "name");
 
-  if (query.length < 2 || tokens.length === 0) {
+  if (!titleQuery || !groupQuery) {
     return NextResponse.json({ parlementaires: [], groupes: [], scrutins: [], dossiers: [] });
   }
 
-  const escaped = query.replace(/[\\%_]/g, "\\$&");
-  const pattern = `%${escaped}%`;
-  const startPattern = `${escaped}%`;
-  const wordStartPattern = `% ${escaped}%`;
-  const hyphenStartPattern = `%-${escaped}%`;
-  const scrutinConditions = tokens.map(
-    (token) => Prisma.sql`s."title" ~* ${accentInsensitivePattern(token)}`
-  );
+  const scrutinMatch = lexicalMatch(SEARCH_FIELDS.scrutinTitle, titleQuery);
+  const dossierMatch = lexicalMatch(SEARCH_FIELDS.dossierTitle, titleQuery);
+  const groupMatch = lexicalMatch(SEARCH_FIELDS.groupName, groupQuery);
 
   const [parlementaires, groupes, scrutins, dossiers] = await Promise.all([
     // Sitting deputies and senators only: their votes page is where the suggestion leads.
-    db.$queryRaw<{ slug: string; fullName: string; type: string }[]>`
-      SELECT p."slug", p."fullName", m."type"
-      FROM "Politician" p
-      JOIN "Mandate" m ON m."politicianId" = p."id"
-        AND m."isCurrent" = true AND m."type" IN ('DEPUTE', 'SENATEUR')
-      WHERE p."publicationStatus" = 'PUBLISHED'
-        -- Start of a word only: "lfi" must not suggest MontgoLFIer.
-        AND (unaccent(p."fullName") ILIKE unaccent(${startPattern})
-          OR unaccent(p."fullName") ILIKE unaccent(${wordStartPattern})
-          OR unaccent(p."fullName") ILIKE unaccent(${hyphenStartPattern}))
-      ORDER BY p."prominenceScore" DESC NULLS LAST, p."lastName" ASC
-      LIMIT ${PER_FAMILY}
-    `,
+    searchPoliticianIdsByName(query, {
+      limit: PER_FAMILY,
+      currentMandateTypes: ["DEPUTE", "SENATEUR"],
+    }).then(async ({ ids }) => {
+      if (ids.length === 0) return [];
+      const rows = await db.$queryRaw<
+        { id: string; slug: string; fullName: string; type: string }[]
+      >(
+        Prisma.sql`
+          SELECT p."id", p."slug", p."fullName", m."type"
+          FROM "Politician" p
+          JOIN LATERAL (
+            SELECT m."type" FROM "Mandate" m
+            WHERE m."politicianId" = p."id" AND m."isCurrent" = true
+              AND m."type" IN ('DEPUTE', 'SENATEUR')
+            LIMIT 1
+          ) m ON true
+          WHERE p."id" IN (${Prisma.join(ids)})
+        `
+      );
+      return orderByIds(rows, ids);
+    }),
     // Same perimeter as the groups listing: current legislature, or no legislature (Senate).
-    db.$queryRaw<{ slug: string; name: string; code: string; chamber: string }[]>`
+    db.$queryRaw<{ slug: string; name: string; code: string; chamber: string }[]>(Prisma.sql`
       SELECT g."slug", g."name", COALESCE(g."shortName", g."code") AS "code", g."chamber"
       FROM "ParliamentaryGroup" g
       WHERE g."slug" IS NOT NULL
         AND (g."legislature" = ${CURRENT_LEGISLATURE} OR g."legislature" IS NULL)
-        AND (unaccent(g."name") ILIKE unaccent(${pattern})
-          OR unaccent(g."code") ILIKE unaccent(${pattern})
-          OR unaccent(COALESCE(g."shortName", '')) ILIKE unaccent(${pattern}))
-      ORDER BY g."chamber" ASC, g."name" ASC
+        AND ${groupMatch.where}
+      ORDER BY ${groupMatch.rank} DESC, g."chamber" ASC, g."name" ASC
       LIMIT ${PER_FAMILY}
-    `,
-    // Composed with Prisma.sql, as the global search does: nested fragments are then inlined
-    // rather than sent as a bound value.
+    `),
     db.$queryRaw<{ id: string; slug: string | null; title: string; votingDate: Date }[]>(
       Prisma.sql`
         SELECT s."id", s."slug", s."title", s."votingDate"
         FROM "Scrutin" s
-        WHERE ${Prisma.join(scrutinConditions, " AND ")}
-        ORDER BY s."votingDate" DESC, s."sequence" DESC
+        WHERE ${scrutinMatch.where}
+        ORDER BY ${scrutinMatch.rank} DESC, s."votingDate" DESC, s."sequence" DESC
         LIMIT ${PER_FAMILY}
       `
     ),
-    db.$queryRaw<{ slug: string; title: string; shortTitle: string | null }[]>`
+    db.$queryRaw<{ slug: string; title: string; shortTitle: string | null }[]>(Prisma.sql`
       SELECT d."slug", d."title", d."shortTitle"
       FROM "LegislativeDossier" d
       WHERE d."slug" IS NOT NULL
-        AND (unaccent(d."title") ILIKE unaccent(${pattern})
-          OR unaccent(COALESCE(d."shortTitle", '')) ILIKE unaccent(${pattern}))
-      ORDER BY d."filingDate" DESC NULLS LAST
+        AND ${dossierMatch.where}
+      ORDER BY ${dossierMatch.rank} DESC, d."filingDate" DESC NULLS LAST
       LIMIT ${PER_FAMILY}
-    `,
+    `),
   ]);
 
   return withCache(

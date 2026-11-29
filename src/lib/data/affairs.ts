@@ -23,6 +23,7 @@ import {
   getDocumentaryAffairWhere,
   getPublishedAffairWhere,
 } from "@/lib/affairs/public-filters";
+import { affairIdsMatching } from "@/lib/search/scopes/affairs";
 
 export async function getPartiesWithAffairs() {
   "use cache";
@@ -65,6 +66,8 @@ export async function getPublicPartyMetadataBySlug(slug: string) {
 
 interface AffairFilterOpts {
   search?: string;
+  /** Ids matched by the shared search engine, resolved by `withSearchIds` before building. */
+  searchIds?: string[] | null;
   status?: string;
   superCategory?: AffairSuperCategory;
   category?: string;
@@ -72,6 +75,12 @@ interface AffairFilterOpts {
   involvements: Involvement[];
   partySlug?: string;
   certainty?: CertaintyLevel;
+}
+
+/** Resolves the free-text part through the shared search engine (lib/search/scopes). */
+async function withSearchIds<T extends AffairFilterOpts>(opts: T): Promise<T> {
+  if (!opts.search) return opts;
+  return { ...opts, searchIds: await affairIdsMatching(opts.search) };
 }
 
 // Single source of truth for the listing WHERE clause, shared by the paginated
@@ -115,7 +124,8 @@ function buildAffairWhere(opts: AffairFilterOpts) {
     ...(partySlug && { partyAtTime: { slug: partySlug, ...PUBLIC_PARTY_WHERE } }),
     ...(search && {
       OR: [
-        { title: { contains: search, mode: "insensitive" as const } },
+        // Title or person's name through the shared engine (accents, word order, typos).
+        ...(opts.searchIds ? [{ id: { in: opts.searchIds } }] : []),
         { description: { contains: search, mode: "insensitive" as const } },
       ],
     }),
@@ -139,16 +149,18 @@ async function queryAffairs(
   const limit = 20;
   const skip = (page - 1) * limit;
 
-  const where = buildAffairWhere({
-    search,
-    status,
-    superCategory,
-    category,
-    severity,
-    involvements,
-    partySlug,
-    certainty,
-  });
+  const where = buildAffairWhere(
+    await withSearchIds({
+      search,
+      status,
+      superCategory,
+      category,
+      severity,
+      involvements,
+      partySlug,
+      certainty,
+    })
+  );
 
   const orderBy = buildOrderBy(sort);
 
@@ -345,7 +357,7 @@ export async function getAffairs(
 export async function getAffairNeighborsList(
   opts: AffairFilterOpts & { sort?: string }
 ): Promise<Array<{ slug: string; title: string }>> {
-  const where = buildAffairWhere(opts);
+  const where = buildAffairWhere(await withSearchIds(opts));
   const orderBy = buildOrderBy(opts.sort);
   const rows = await db.affair.findMany({ where, orderBy, select: { slug: true, title: true } });
   return rows.flatMap((r) => (r.slug ? [{ slug: r.slug, title: r.title }] : []));

@@ -1,6 +1,7 @@
-import { Prisma } from "@/generated/prisma";
+import { Prisma, type MandateType } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { nameQueryTokens, normalizeNameQuery } from "./name-normalize";
+import { approximateMatch, lexicalMatch, SEARCH_FIELDS, WORD_START_MAX_LENGTH } from "./engine";
 
 export { nameQueryTokens, normalizeNameQuery };
 
@@ -37,6 +38,8 @@ export type NameSearchOptions = {
   limit: number;
   /** Mandat en cours et parti non dissous : les sélecteurs qui ne proposent que des élus actifs. */
   activeOnly?: boolean;
+  /** Mandat en cours d'un de ces types (députés et sénateurs pour la recherche du Parlement). */
+  currentMandateTypes?: readonly MandateType[];
 };
 
 export type NameSearchResult = {
@@ -47,6 +50,21 @@ export type NameSearchResult = {
 };
 
 const PUBLISHED = Prisma.sql`p."publicationStatus" = 'PUBLISHED'`;
+
+function filtersSql({ activeOnly, currentMandateTypes }: NameSearchOptions): Prisma.Sql {
+  return Prisma.sql`${activeOnlySql(activeOnly)} ${currentMandateSql(currentMandateTypes)}`;
+}
+
+/** Mandat en cours d'un de ces types : la recherche du Parlement ne propose que des élus siégeant. */
+function currentMandateSql(types: readonly MandateType[] | undefined): Prisma.Sql {
+  if (!types || types.length === 0) return Prisma.empty;
+  return Prisma.sql`
+    AND EXISTS (
+      SELECT 1 FROM "Mandate" m
+      WHERE m."politicianId" = p.id AND m."isCurrent" = true
+        AND m."type"::text IN (${Prisma.join(types)})
+    )`;
+}
 
 function activeOnlySql(activeOnly: boolean | undefined): Prisma.Sql {
   if (!activeOnly) return Prisma.empty;
@@ -59,11 +77,9 @@ function activeOnlySql(activeOnly: boolean | undefined): Prisma.Sql {
 }
 
 /**
- * Rang lexical, du plus fort au plus faible :
- * 3. le nom commence par toute la requête (« jean luc mel », « marine ») ;
- * 2. chaque mot tapé commence un mot du nom (« melenchon jean », « le pen ») ;
- * 1. chaque mot tapé apparaît dans le nom.
- * À rang égal, la notoriété (`prominenceScore`) départage, puis l'ordre alphabétique.
+ * Passe lexicale du moteur commun (`lexicalMatch`) sur `searchName` : chaque mot tapé apparaît
+ * dans le nom, un mot de trois lettres ou moins au début d'un mot. À rang égal, la notoriété
+ * (`prominenceScore`) départage, puis l'ordre alphabétique.
  */
 export function lexicalNameSql(
   normalized: string,
@@ -72,28 +88,13 @@ export function lexicalNameSql(
   where: Prisma.Sql;
   rank: Prisma.Sql;
 } {
-  const contains = Prisma.join(
-    tokens.map((t) => Prisma.sql`p."searchName" LIKE ${`%${t}%`}`),
-    " AND "
-  );
-  const wordStarts = Prisma.join(
-    tokens.map((t) => Prisma.sql`(' ' || p."searchName") LIKE ${`% ${t}%`}`),
-    " AND "
-  );
-  return {
-    where: Prisma.sql`(${contains})`,
-    rank: Prisma.sql`CASE
-      WHEN p."searchName" LIKE ${`${normalized}%`} THEN 3
-      WHEN ${wordStarts} THEN 2
-      ELSE 1
-    END`,
-  };
+  return lexicalMatch(SEARCH_FIELDS.politicianName, { normalized, tokens });
 }
 
 async function searchLexical(
   normalized: string,
   tokens: string[],
-  { limit, activeOnly }: NameSearchOptions
+  options: NameSearchOptions
 ): Promise<string[]> {
   const { where, rank } = lexicalNameSql(normalized, tokens);
   const rows = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
@@ -101,27 +102,30 @@ async function searchLexical(
     FROM "Politician" p
     WHERE ${PUBLISHED}
       AND ${where}
-      ${activeOnlySql(activeOnly)}
+      ${filtersSql(options)}
     ORDER BY ${rank} DESC, p."prominenceScore" DESC, p."lastName" ASC, p.id ASC
-    LIMIT ${limit}
+    LIMIT ${options.limit}
   `);
   return rows.map((r) => r.id);
 }
 
 async function searchApproximate(
   normalized: string,
-  { limit, activeOnly }: NameSearchOptions
+  options: NameSearchOptions
 ): Promise<string[]> {
+  const { where, score } = approximateMatch(SEARCH_FIELDS.politicianName, {
+    normalized,
+    tokens: nameQueryTokens(normalized),
+  });
   const rows = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
     SELECT p.id
     FROM "Politician" p
     WHERE ${PUBLISHED}
-      AND ${normalized} <<% p."searchName"
-      ${activeOnlySql(activeOnly)}
-    ORDER BY strict_word_similarity(${normalized}, p."searchName") * ${Prisma.raw(String(SIMILARITY_WEIGHT))}
-               + p."prominenceScore" DESC,
+      AND ${where}
+      ${filtersSql(options)}
+    ORDER BY ${score} * ${Prisma.raw(String(SIMILARITY_WEIGHT))} + p."prominenceScore" DESC,
              p."lastName" ASC, p.id ASC
-    LIMIT ${limit}
+    LIMIT ${options.limit}
   `);
   return rows.map((r) => r.id);
 }
@@ -156,7 +160,13 @@ export function lexicalNameWhere(rawQuery: string): Prisma.PoliticianWhereInput 
   const normalized = normalizeNameQuery(rawQuery);
   const tokens = nameQueryTokens(normalized);
   if (normalized.length < MIN_NAME_QUERY_LENGTH || tokens.length === 0) return null;
-  return { AND: tokens.map((t) => ({ searchName: { contains: t } })) };
+  return {
+    AND: tokens.map((t) => {
+      if (t.length > WORD_START_MAX_LENGTH) return { searchName: { contains: t } };
+      // Même règle que la passe lexicale SQL : un mot court commence un mot du nom.
+      return { OR: [{ searchName: { startsWith: t } }, { searchName: { contains: ` ${t}` } }] };
+    }),
+  };
 }
 
 /**

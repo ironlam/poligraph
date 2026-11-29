@@ -3,6 +3,7 @@ import { cacheTag, cacheLife } from "next/cache";
 import { Prisma, PoliticalPosition as PoliticalPositionEnum } from "@/generated/prisma";
 import { pickEnumValue } from "@/lib/data/enum-guards";
 import { db } from "@/lib/db";
+import { partyIdsMatching } from "@/lib/search/scopes/parties";
 import type { PoliticalPosition } from "@/types";
 import {
   getPublicPartySqlWhere,
@@ -202,12 +203,8 @@ async function queryParties(
   const conditions: Prisma.PartyWhereInput[] = [];
 
   if (search) {
-    conditions.push({
-      OR: [
-        { name: { contains: search, mode: "insensitive" } },
-        { shortName: { contains: search, mode: "insensitive" } },
-      ],
-    });
+    // Shared engine: accents, word order, sigles and usual names (« insoumis »), typos.
+    conditions.push({ id: { in: (await partyIdsMatching(search)) ?? [] } });
   }
 
   // An out-of-enum ?position= is dropped rather than filtered on: Prisma

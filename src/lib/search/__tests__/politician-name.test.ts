@@ -32,7 +32,19 @@ describe("lexicalNameSql", () => {
     const { where, rank } = lexicalNameSql("melenchon jean", ["melenchon", "jean"]);
     expect(where.sql).toBe('(p."searchName" LIKE ? AND p."searchName" LIKE ?)');
     expect(where.values).toEqual(["%melenchon%", "%jean%"]);
-    expect(rank.values).toEqual(["melenchon jean%", "% melenchon%", "% jean%"]);
+    expect(rank.values).toEqual([
+      "melenchon jean%",
+      "melenchon%",
+      "% melenchon%",
+      "jean%",
+      "% jean%",
+    ]);
+  });
+
+  it("n'accepte un mot de trois lettres qu'au début d'un mot du nom", () => {
+    const { where } = lexicalNameSql("lfi", ["lfi"]);
+    expect(where.sql).toBe('((p."searchName" LIKE ? OR p."searchName" LIKE ?))');
+    expect(where.values).toEqual(["lfi%", "% lfi%"]);
   });
 });
 
@@ -42,7 +54,7 @@ describe("lexicalNameWhere", () => {
       AND: [
         { searchName: { contains: "melenchon" } },
         { searchName: { contains: "jean" } },
-        { searchName: { contains: "luc" } },
+        { OR: [{ searchName: { startsWith: "luc" } }, { searchName: { contains: " luc" } }] },
       ],
     });
     expect(lexicalNameWhere("é")).toBeNull();

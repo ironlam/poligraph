@@ -920,17 +920,17 @@ describe("suggestCommunesInDepartement", () => {
     ]);
     const { sql, values } = sqlOf(mocks.queryRaw.mock.calls[0]!);
     expect(sql).toContain('c."departmentCode" =');
-    expect(sql).toContain("unaccent(replace(c.\"name\", '-', ' '))");
-    expect(values).toEqual(["29", "%Saint pol%", "Saint pol%", 8]);
+    // Shared engine: the indexed normalized name, every word, short words at a word start.
+    expect(sql).toContain('public.search_name_normalize(c."name") LIKE');
+    expect(values).toEqual(expect.arrayContaining(["29", "%saint%", "pol%", "% pol%", 8]));
   });
 
-  it("neutralise les jokers de LIKE saisis par l'utilisateur", async () => {
-    mocks.queryRaw.mockResolvedValueOnce([]);
+  it("réduit les jokers de LIKE saisis par l'utilisateur à des séparateurs", async () => {
+    mocks.queryRaw.mockResolvedValue([]);
     await suggestCommunesInDepartement("29", "100%_x");
-    expect(sqlOf(mocks.queryRaw.mock.calls[0]!).values.slice(1, 3)).toEqual([
-      "%100\\%\\_x%",
-      "100\\%\\_x%",
-    ]);
+    const { values } = sqlOf(mocks.queryRaw.mock.calls[0]!);
+    expect(values).toEqual(expect.arrayContaining(["100%", "x%"]));
+    expect(values.some((v) => typeof v === "string" && v.includes("_"))).toBe(false);
   });
 
   it("lit cinq chiffres comme un code postal du département", async () => {
@@ -952,8 +952,12 @@ describe("suggestCommunesInDepartement", () => {
   });
 
   it("coupe un texte démesuré avant la requête", async () => {
-    mocks.queryRaw.mockResolvedValueOnce([]);
+    mocks.queryRaw.mockResolvedValue([]);
     await suggestCommunesInDepartement("29", "a".repeat(500));
-    expect(String(sqlOf(mocks.queryRaw.mock.calls[0]!).values[2])).toHaveLength(81);
+    const lengths = sqlOf(mocks.queryRaw.mock.calls[0]!)
+      .values.filter((v): v is string => typeof v === "string")
+      .map((v) => v.length);
+    // Cut to 80 characters, plus the LIKE wildcards and the word-start space.
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(83);
   });
 });

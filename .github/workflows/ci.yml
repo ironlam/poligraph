@@ -576,6 +576,8 @@ jobs:
       - run: npx vitest run src/lib/scrutins/__tests__/official-group-migration.integration.test.ts
       # The person search reads a column written by a trigger that db push cannot create.
       - run: npx vitest run src/lib/search/__tests__/politician-name.integration.test.ts
+      # The shared search engine reads expression indexes that db push cannot create.
+      - run: npx vitest run src/lib/search/__tests__/engine.integration.test.ts
 
   build:
     name: Build
