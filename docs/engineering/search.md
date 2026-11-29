@@ -1,0 +1,126 @@
+# Recherche
+
+Comment fonctionne la recherche du site, et comment brancher une nouvelle page dessus.
+
+## Principe
+
+**Un seul moteur, un périmètre par page.** Toutes les surfaces cherchent de la même façon (accents, ordre des mots, fautes de frappe), mais chacune ne renvoie que ses propres objets :
+
+| Surface                                    | Ce qu'elle renvoie                                      |
+| ------------------------------------------ | ------------------------------------------------------- |
+| Barre globale (Cmd+K) et page `/recherche` | Tous les types, groupés par catégorie                   |
+| Listing `/politiques`, autocomplétion      | Personnes                                               |
+| Recherche du Parlement                     | Scrutins, dossiers législatifs, groupes, parlementaires |
+| Listings affaires, fact-checks, partis     | Uniquement les objets de la page                        |
+
+Seule la barre globale mélange les types. Sur `/affaires`, « fillon » liste les affaires Fillon, jamais sa fiche ni une commune.
+
+## Où vit le code
+
+| Fichier                              | Rôle                                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `src/lib/search/name-normalize.ts`   | Normalisation pure de la saisie, sans import de base (utilisable côté client)             |
+| `src/lib/search/engine.ts`           | Moteur commun : analyse de la saisie, passes lexicale et approchante, registre des champs |
+| `src/lib/search/politician-name.ts`  | Recherche de personnes, classée par notoriété                                             |
+| `src/lib/search/scopes/<domaine>.ts` | Périmètre d'un listing : ids correspondant à une saisie, un fichier par domaine           |
+| `src/lib/search/intents.ts`          | Détection textuelle des intentions (sans base)                                            |
+| `src/lib/search/shortcuts.ts`        | Résolution des raccourcis affichés au-dessus des résultats                                |
+| `src/lib/search/party-query.ts`      | Normalisation des requêtes de parti et index des noms usuels                              |
+| `src/config/party-search-aliases.ts` | Liste éditoriale des noms usuels des partis                                               |
+| `src/app/api/search/*`               | Routes publiques (global, politicians, parlement, parties, log...)                        |
+
+## Normalisation
+
+La saisie et la donnée sont ramenées à la même forme : minuscules, sans accents, ligatures dépliées, tout ce qui n'est ni lettre ni chiffre devient une espace. « Jean-Luc Mélenchon » donne `jean luc melenchon`.
+
+- Côté PostgreSQL : `public.search_name_normalize(text)`, déclarée `IMMUTABLE` (elle appelle `unaccent` avec un dictionnaire explicite). C'est ce qui la rend indexable, contrairement à `unaccent()` seule.
+- Côté TypeScript : `normalizeNameQuery()`, son miroir exact. Toute modification de l'une doit être reportée dans l'autre.
+
+Pour les titres (`kind: "text"`), les mots outils (`de`, `la`, `pour`...) sont retirés, sauf si la saisie ne contient qu'eux. Pour les noms (`kind: "name"`), tous les mots comptent : « le » de « Le Pen » est utile.
+
+## Le moteur commun (`engine.ts`)
+
+### Deux passes
+
+1. **Lexicale** : chaque mot tapé apparaît dans le champ, dans n'importe quel ordre. Un mot de trois lettres ou moins doit commencer un mot du champ (« lfi » ne trouve pas « Montgolfier »). Rang : le champ commence par toute la saisie (3), chaque mot commence un mot (2), sinon (1). L'appelant départage à rang égal.
+2. **Approchante** : similarité trigramme stricte (`<<%`, `strict_word_similarity`), pour les fautes (« melanchon »). Elle ne tourne **que si la passe lexicale ne trouve rien**, et ses résultats ne se mélangent jamais aux exacts.
+
+Le résultat porte un `matchKind` (`exact` ou `approximate`) que l'interface peut signaler (« orthographe proche »).
+
+### Registre `SEARCH_FIELDS`
+
+Chaque champ cherchable y est déclaré une fois. Sur une grande table, son expression est **exactement** celle d'un index GIN trigramme : si elle diverge d'un caractère, PostgreSQL revient au balayage complet sans erreur. Les petites tables (partis, groupes, affaires) n'ont pas d'index, le calcul à la volée y suffit.
+
+| Champ            | Source                                        | Index                                      |
+| ---------------- | --------------------------------------------- | ------------------------------------------ |
+| `politicianName` | `Politician.searchName` (colonne par trigger) | `Politician_searchName_trgm_idx`           |
+| `scrutinTitle`   | titre du scrutin                              | `Scrutin_title_search_trgm_idx`            |
+| `dossierTitle`   | titre légal et titre court                    | `LegislativeDossier_title_search_trgm_idx` |
+| `factCheckTitle` | titre du fact-check                           | `FactCheck_title_search_trgm_idx`          |
+| `communeName`    | nom de la commune                             | `Commune_name_search_trgm_idx`             |
+| `partyName`      | nom et sigle                                  | aucun                                      |
+| `groupName`      | nom, code et sigle du groupe                  | aucun                                      |
+| `affairTitle`    | titre de l'affaire et nom de la personne      | aucun                                      |
+
+### API
+
+- `parseSearchQuery(raw, kind)` : forme normalisée et mots, ou `null` sous deux caractères utiles (aucune requête).
+- `lexicalMatch(field, query)` / `approximateMatch(field, query)` : prédicat et rang SQL, à insérer dans la requête de la surface.
+- `searchWithFallback(field, query, run)` : enchaîne les deux passes ; `run` est la requête de la surface.
+- `listingIdsMatching(field, raw, kind, select)` : ids pour un listing qui garde son tri, ses filtres et son décompte (`{ id: { in: ids } }`). Plafonné à `LISTING_ID_CAP`.
+
+## Recherche de personnes
+
+`searchPoliticianIdsByName()` est partagée par la barre globale, l'autocomplétion, `/politiques` et la recherche avancée. Elle renvoie des ids triés ; chaque appelant hydrate ses champs puis remet l'ordre avec `orderByIds()`.
+
+- **`Politician.searchName`** est écrite par un trigger PostgreSQL : nom complet, nom compacté (« le pen » donne aussi « lepen ») et alias. Le trigger ne recalcule que si `fullName`, `lastName`, `aliases` ou `searchName` changent, pour qu'un recalcul de masse d'une autre colonne reste léger. Ne jamais écrire `searchName` à la main : la valeur est toujours écrasée.
+- **Classement** : à rang lexical égal, `prominenceScore` (0 à 1 000, voir `src/config/prominence.ts`) départage. Dans la passe approchante, la similarité pèse plus que la notoriété (`SIMILARITY_WEIGHT`) : la ressemblance au mot tapé prime.
+- **Listings** : `lexicalNameWhere()` donne la passe lexicale en filtre Prisma, sans plafond, pour que total et pagination restent justes.
+
+## Partis et raccourcis d'intention
+
+**Partis.** Un parti se trouve par son nom, son sigle, ou un nom usuel de `PARTY_SEARCH_ALIASES` (« fn », « lrem », « insoumis »). Les alias sont comparés en entier après normalisation : « fi » ne trouve pas « fibre ». C'est une liste éditoriale : un ajout se justifie (renommage officiel, usage courant), sans surnom péjoratif ni étiquette de coalition attribuée à un seul parti.
+
+**Raccourcis.** `detectSearchIntent()` reconnaît, sans base, trois intentions :
+
+| Saisie                                 | Raccourci                                                |
+| -------------------------------------- | -------------------------------------------------------- |
+| « candidats 2027 », « présidentielle » | Liste des candidats                                      |
+| « programme bardella »                 | Fiche candidat, si la candidature est publique           |
+| « condamnés RN »                       | Élus du parti, filtrés sur les condamnations définitives |
+
+`resolveSearchShortcuts()` ne fait de requête que si une intention est reconnue, et n'affiche le raccourci que si la cible existe. Une recherche ordinaire ne coûte rien de plus.
+
+## Journal des recherches
+
+`POST /api/search/log` enregistre une recherche terminée dans `SearchQueryLog` : requête normalisée, surface (palette ou page), nombre de résultats, catégorie et rang du résultat ouvert.
+
+- **Aucune donnée identifiante** : ni IP, ni session, ni user agent. La table est fermée à l'API Data (RLS, aucun privilège pour `anon` et `authenticated`).
+- Même origine uniquement. Le palier de rate limit `general` s'applique, pas `search`, pour que le journal ne consomme pas le quota des requêtes.
+- Un échec d'écriture répond 204 comme un succès : rien dans l'interface n'attend cet appel.
+- Purge quotidienne (Inngest, `purge-search-log`) des entrées de plus de 90 jours (`SEARCH_LOG_RETENTION_DAYS`).
+
+## Ajouter une recherche à une page
+
+1. **Le champ existe dans `SEARCH_FIELDS` ?** Utilise-le. Sinon, ajoute-le. Sur une table de plus de quelques milliers de lignes, crée l'index GIN trigramme dans une migration, avec la même expression caractère pour caractère :
+
+   ```sql
+   CREATE INDEX IF NOT EXISTS "MaTable_title_search_trgm_idx"
+     ON "MaTable" USING gin (public.search_name_normalize("title") gin_trgm_ops);
+   ```
+
+2. **Un listing** (tri, filtres et pagination propres) : crée `src/lib/search/scopes/<domaine>.ts` avec une fonction `xIdsMatching(search)` qui appelle `listingIdsMatching()` en appliquant les règles de publication du domaine. Un fichier par domaine : le test d'architecture `mcp-public-contract-surfaces.test.ts` suit le graphe d'imports de chaque route publique, et un fichier commun y ferait entrer les autres domaines.
+3. **Une autocomplétion ou une recherche classée** : `parseSearchQuery()` puis `searchWithFallback()`, avec un départage propre à la surface (date, population, notoriété).
+4. **Pas de `"use cache"`** sur une fonction qui reçoit une saisie libre (voir [ARCHITECTURE](../ARCHITECTURE.md#44-stratégie-de-cache)).
+5. **Vérifie le plan** avec `EXPLAIN` sur une base locale : la requête doit utiliser l'index, pas un `Seq Scan`.
+
+À ne pas faire : `unaccent(col) ILIKE '%q%'` (non indexable), `contains` Prisma sur une colonne brute (sensible aux accents), une regex par mot, ou un nouveau moteur propre à une page.
+
+## Tests
+
+- Unitaires (`npm run test:run`) : `src/lib/search/__tests__/*.test.ts` (analyse de la saisie, intentions, alias de partis) et les `route.test.ts` des routes de recherche.
+- Intégration sur un PostgreSQL 17 jetable (`npm run test:db:search`, Docker requis) : les `*.integration.test.ts` vérifient le comportement réel des index, du trigger et des fonctions SQL. Le script refuse toute base qui n'est pas son conteneur local.
+
+## Pas encore sur le moteur commun
+
+Ces surfaces gardent leur ancienne logique et sont à migrer : listing des scrutins, recherche de communes des municipales, filtres élus et déclarations, assistant conversationnel. Une contribution qui les migre doit suivre la section « Ajouter une recherche à une page ».
