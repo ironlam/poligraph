@@ -119,4 +119,21 @@ describe("population de l'intercommunalité", () => {
         ?.population
     ).toBeNull();
   });
+
+  it("garde le millésime en vigueur tant que le suivant n'est pas entré en vigueur", () => {
+    // Published in December 2026, in force on 1 January 2027: not shown on 29 November 2026.
+    const page = intercommunalitePage(
+      body,
+      rows,
+      [
+        pop("29019", 2023, 142346),
+        pop("29019", 2024, 143000),
+        pop("29075", 2023, 15538),
+        pop("29075", 2024, 15600),
+      ],
+      new Date("2026-11-29T12:00:00Z")
+    );
+    expect(page?.population?.vintage.millesime).toBe(2023);
+    expect(page?.membres.map((m) => m.population)).toEqual([142346, 15538]);
+  });
 });
