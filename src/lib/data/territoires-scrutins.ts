@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma, type ElectionType } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { ELECTIONS_AGREGEES_SOURCE, SCRUTINS_AGREGES } from "@/config/elections-agregees";
+import { isMissingResultTable } from "@/lib/data/territoires-presidentielle";
 
 /**
  * Results of one commune for the elections imported from the aggregated dataset (Territoires v2,
@@ -177,5 +178,12 @@ export function blocsScrutins(rows: ScrutinAgregeRow[]): ScrutinAgregeBlock[] {
 
 /** Empty when nothing is published for the commune: a type without data is absent, never zero. */
 export async function readCommuneScrutinsAgreges(inseeCode: string): Promise<ScrutinAgregeBlock[]> {
-  return blocsScrutins(await queryRows(inseeCode));
+  try {
+    return blocsScrutins(await queryRows(inseeCode));
+  } catch (error) {
+    // A database where the manual SQL creating CommuneCandidacyResult was never applied holds no
+    // result either: the commune page renders without them. Any other error propagates.
+    if (!isMissingResultTable(error)) throw error;
+    return [];
+  }
 }

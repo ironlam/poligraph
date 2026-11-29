@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/db", () => ({ db: {} }));
+const queryRaw = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/db", () => ({ db: { $queryRaw: queryRaw } }));
 
 import { resultatsAgregesSyncKey } from "@/config/elections-agregees";
-import { blocsScrutins, type ScrutinAgregeRow } from "@/lib/data/territoires-scrutins";
+import {
+  blocsScrutins,
+  readCommuneScrutinsAgreges,
+  type ScrutinAgregeRow,
+} from "@/lib/data/territoires-scrutins";
 
 // Brest (29019), legislative 2024: the first two rows as written on 2026-11-29, the third one
 // fictional, to put the commune across two constituencies.
@@ -128,5 +133,21 @@ describe("blocsScrutins", () => {
     expect(resultatsAgregesSyncKey("legislatives-2024", 2)).toBe(
       "resultats-agreges:legislatives-2024:t2"
     );
+  });
+});
+
+describe("readCommuneScrutinsAgreges", () => {
+  it("ne rend aucun scrutin tant que la table des résultats n'existe pas", async () => {
+    queryRaw.mockRejectedValueOnce(
+      new Error('Raw query failed. Code: `42P01`. relation "CommuneCandidacyResult" does not exist')
+    );
+    expect(await readCommuneScrutinsAgreges("29019")).toEqual([]);
+  });
+
+  it("laisse passer toute autre erreur de la base", async () => {
+    queryRaw.mockRejectedValueOnce(
+      new Error("Raw query failed. Code: `57014`. canceling statement")
+    );
+    await expect(readCommuneScrutinsAgreges("29019")).rejects.toThrow("57014");
   });
 });
