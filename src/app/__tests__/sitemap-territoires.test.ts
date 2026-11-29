@@ -32,6 +32,8 @@ const path = (url: string) => url.replace(/^https?:\/\/[^/]+/, "");
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Communes, then intercommunalities, then cantons: none unless a test says so.
+  h.queryRaw.mockResolvedValue([]);
 });
 
 describe("sitemap : rubrique Territoires", () => {
@@ -161,5 +163,28 @@ describe("sitemap : protocole des décisions des conseils", () => {
     expect(budget.filter((u) => u.startsWith("/territoires/regions/"))).toHaveLength(17);
     expect(budget.filter((u) => u.startsWith("/territoires/departements/"))).toHaveLength(97);
     expect(budget.some((u) => u.startsWith("/territoires/communes/"))).toBe(false);
+  });
+
+  it("annonce les intercommunalités et les cantons retenus, à leur adresse lisible", async () => {
+    h.queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { siren: "242900314", name: "Brest Métropole", lastmod: new Date("2026-11-29T00:00:00Z") },
+      ])
+      .mockResolvedValueOnce([
+        { code: "2901", name: "Brest-1", lastmod: new Date("2026-10-12T00:00:00Z") },
+        { code: "97101", name: "Les Abymes-1", lastmod: new Date("2026-10-12T00:00:00Z") },
+      ]);
+    const entries = await shard5();
+    const urls = entries.map((e) => path(e.url));
+    expect(urls).toContain("/territoires/intercommunalites/brest-metropole-242900314");
+    expect(urls).toContain("/territoires/cantons/brest-1-2901");
+    expect(urls).toContain("/territoires/cantons/les-abymes-1-97101");
+    expect(
+      urls.some((u) => u.startsWith("/territoires/intercommunalites/") && u.endsWith("/budget"))
+    ).toBe(false);
+    expect(entries.find((e) => e.url.endsWith("/brest-1-2901"))?.lastModified).toEqual(
+      new Date("2026-10-12T00:00:00Z")
+    );
   });
 });

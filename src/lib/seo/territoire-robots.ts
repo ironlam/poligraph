@@ -56,17 +56,51 @@ export function territoireBudgetRobotsMetadata(
 }
 
 /**
- * Intercommunality pages (lot D): noindex,follow until production counts are read and the opening
- * to indexing is agreed (lot D, step 12). Kept out of the sitemap meanwhile.
+ * Intercommunality pages (lot D), decided on 2026-11-30 on production counts: 1 263 pages, 1 251
+ * with a communautaire council in the national register (median 22 communes, 45 named members).
+ * Those are indexable. The other 12 (the 11 EPT of the Grand Paris among them) list their
+ * communes only and stay noindex,follow. No body has a single commune, so none repeats a commune
+ * page. The sitemap mirrors this predicate in SQL.
  */
-export const TERRITOIRE_INTERCOMMUNALITE_ROBOTS: Pick<Metadata, "robots"> = {
+export function isIndexableTerritoireIntercommunalite(signals: {
+  conseilEtabli: boolean;
+}): boolean {
+  return signals.conseilEtabli;
+}
+
+export function territoireIntercommunaliteRobotsMetadata(signals: {
+  conseilEtabli: boolean;
+}): Pick<Metadata, "robots"> {
+  return isIndexableTerritoireIntercommunalite(signals) ? {} : { robots: NOINDEX_FOLLOW };
+}
+
+/**
+ * Accounts of an intercommunality (/budget): one series template on some 1 260 pages, the case
+ * the communes' /budget already stays out of the index for (isIndexableTerritoireBudget).
+ */
+export const TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS: Pick<Metadata, "robots"> = {
   robots: NOINDEX_FOLLOW,
 };
 
-/** Canton pages (lot D): same rule as the intercommunality pages until step 12. */
-export const TERRITOIRE_CANTON_ROBOTS: Pick<Metadata, "robots"> = {
-  robots: NOINDEX_FOLLOW,
-};
+/**
+ * Canton pages (lot D), decided on 2026-11-30 on production counts: 2 028 pages, all with 2021
+ * results, 2 027 with at least one councillor in the register. Indexable when both are there.
+ * The 38 cantons made of one whole commune repeat its departmental results but carry the
+ * councillors in office, which the commune page does not: they stay in.
+ */
+export function isIndexableTerritoireCanton(signals: {
+  conseillers: number;
+  resultats: boolean;
+}): boolean {
+  return signals.conseillers > 0 && signals.resultats;
+}
+
+export function territoireCantonRobotsMetadata(signals: {
+  conseillers: number;
+  resultats: boolean;
+}): Pick<Metadata, "robots"> {
+  return isIndexableTerritoireCanton(signals) ? {} : { robots: NOINDEX_FOLLOW };
+}
 
 /** `robots` fragment for a Territoires commune page: {} when indexable, noindex,follow otherwise. */
 export function territoireCommuneRobotsMetadata(

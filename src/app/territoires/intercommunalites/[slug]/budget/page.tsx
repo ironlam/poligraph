@@ -6,7 +6,7 @@ import { getComptesTerritoire } from "@/lib/data/territoire-comptes";
 import { getIntercommunalitePage } from "@/lib/data/territoire-intercommunalite";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { openGraph } from "@/lib/seo/open-graph";
-import { TERRITOIRE_INTERCOMMUNALITE_ROBOTS } from "@/lib/seo/territoire-robots";
+import { TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS } from "@/lib/seo/territoire-robots";
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
 import {
   intercommunaliteSirenFromSegment,
@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title,
     description,
-    ...TERRITOIRE_INTERCOMMUNALITE_ROBOTS,
+    ...TERRITOIRE_INTERCOMMUNALITE_BUDGET_ROBOTS,
     openGraph: openGraph({ title, description, images: [TERRITOIRES_OG_IMAGE] }),
     alternates: { canonical: territoireIntercommunaliteBudgetPath(data.siren, data.name) },
   };
