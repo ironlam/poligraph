@@ -18,7 +18,7 @@ export interface IntercommunaliteMembre {
   inseeCode: string;
   name: string;
   departmentCode: string;
-  /** Population municipale of the latest vintage held for the commune, null when none. */
+  /** Population municipale of the vintage in force for the commune, null when none. */
   population: number | null;
 }
 
@@ -63,7 +63,7 @@ interface PopulationRow {
   sourceUrl: string;
 }
 
-/** Pure: the body, its open memberships and their latest populations to the page's shape. */
+/** Pure: the body, its open memberships and their populations in force to the page's shape. */
 export function intercommunalitePage(
   body: {
     siren: string;
@@ -74,13 +74,18 @@ export function intercommunalitePage(
     sourceUrl: string;
   },
   rows: readonly MembreRow[],
-  populations: readonly PopulationRow[] = []
+  populations: readonly PopulationRow[] = [],
+  today: Date = new Date()
 ): IntercommunalitePage | null {
   if (body.nature === "MET69" || rows.length === 0) return null;
+  // The vintage in force for each member: the latest one whose effective date has come, as on
+  // the commune page (readPopulationEnVigueur). A vintage published ahead is not shown yet.
+  const now = today.getTime();
   const byCommune = new Map<string, PopulationRow>();
   for (const p of populations) {
+    if (p.effectiveFrom.getTime() > now) continue;
     const held = byCommune.get(p.communeId);
-    if (!held || p.millesime > held.millesime) byCommune.set(p.communeId, p);
+    if (!held || p.effectiveFrom > held.effectiveFrom) byCommune.set(p.communeId, p);
   }
   const membres = rows
     .map((r) => ({
@@ -144,9 +149,9 @@ export async function getIntercommunalitePage(siren: string): Promise<Intercommu
     take: MAX_COMMUNES_MEMBRES,
   });
   if (rows.length === 0) return null;
-  // Every vintage of the members (a few each): the pure function keeps the latest.
+  // The vintages in force for the members (a few each): the pure function keeps the latest.
   const populations = await db.communePopulation.findMany({
-    where: { communeId: { in: rows.map((r) => r.communeId) } },
+    where: { communeId: { in: rows.map((r) => r.communeId) }, effectiveFrom: { lte: new Date() } },
     select: {
       communeId: true,
       millesime: true,

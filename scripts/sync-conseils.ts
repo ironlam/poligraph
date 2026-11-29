@@ -4,8 +4,8 @@
  * Usage :
  *   npx tsx --env-file=.env scripts/sync-conseils.ts --dry-run
  *   npx tsx --env-file=.env scripts/sync-conseils.ts
- *   Option : --niveau=DEPARTEMENTAL | REGIONAL | MUNICIPAL (departmental and regional by
- *   default: the municipal file is 65 MB and is asked for explicitly)
+ *   Option : --niveau=DEPARTEMENTAL | REGIONAL | MUNICIPAL | COMMUNAUTAIRE (departmental and
+ *   regional by default: the municipal and communautaire files are asked for explicitly)
  */
 import "dotenv/config";
 import { db } from "@/lib/db";
@@ -14,8 +14,9 @@ import { syncConseils, type ImportedNiveau } from "@/services/sync/conseils";
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const arg = process.argv.find((a) => a.startsWith("--niveau="))?.slice("--niveau=".length);
-  if (arg && arg !== "DEPARTEMENTAL" && arg !== "REGIONAL" && arg !== "MUNICIPAL") {
-    throw new Error("--niveau attend DEPARTEMENTAL, REGIONAL ou MUNICIPAL");
+  const NIVEAUX = ["DEPARTEMENTAL", "REGIONAL", "MUNICIPAL", "COMMUNAUTAIRE"];
+  if (arg && !NIVEAUX.includes(arg)) {
+    throw new Error("--niveau attend DEPARTEMENTAL, REGIONAL, MUNICIPAL ou COMMUNAUTAIRE");
   }
   const niveaux: ImportedNiveau[] = arg ? [arg as ImportedNiveau] : ["DEPARTEMENTAL", "REGIONAL"];
   console.log(`Conseils RNE${dryRun ? " [DRY-RUN, aucune écriture]" : ""}`);
