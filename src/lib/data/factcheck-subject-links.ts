@@ -19,8 +19,10 @@ export interface FactCheckSubjectLinks {
    */
   factCheckCount: number;
   /**
-   * At least one asset declaration (not INTERETS) with its document online. A row the HATVP
-   * lists as "publication à venir" has no PDF yet: it gives the reader nothing to open.
+   * At least one asset declaration (not INTERETS) the HATVP lists with a file. A row listed as
+   * "publication à venir" has none and may never become a real deposit. The file itself is not
+   * online for parliamentarians (prefecture consultation only): the fiche lists the declaration
+   * without a link.
    */
   hasPublishedAssetDeclaration: boolean;
   /** Sourced presidential 2027 candidacy, same rule as the candidacy block. */

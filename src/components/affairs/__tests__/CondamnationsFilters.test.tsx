@@ -59,4 +59,45 @@ describe("CondamnationsFilters", () => {
     const statsLink = screen.getByRole("radio", { name: "Taux par parti" });
     expect(statsLink.getAttribute("href")).toBe("/affaires/condamnations?view=stats");
   });
+  it("conserve les filtres dans les tris et le tri dans les filtres, en revenant à la première page", () => {
+    render(
+      <CondamnationsFilters
+        current={{
+          mandat: "depute",
+          certainty: "etabli",
+          parti: "rn",
+          sort: "date",
+          view: "list",
+          page: 2,
+        }}
+        parties={parties}
+      />
+    );
+    expect(screen.getByRole("radio", { name: "Gravité" })).toHaveAttribute(
+      "href",
+      "/affaires/condamnations?mandat=depute&certainty=etabli&parti=rn&sort=severity"
+    );
+    expect(screen.getByRole("radio", { name: "Sénateurs" })).toHaveAttribute(
+      "href",
+      "/affaires/condamnations?mandat=senateur&certainty=etabli&parti=rn&sort=date"
+    );
+    expect(screen.getByRole("radio", { name: "Récentes et graves" })).toHaveAttribute(
+      "href",
+      "/affaires/condamnations?mandat=depute&certainty=etabli&parti=rn"
+    );
+  });
+
+  it("ne propose pas de tri dans la vue statistique", () => {
+    render(
+      <CondamnationsFilters
+        current={{ certainty: "etabli", sort: "severity", view: "stats" }}
+        parties={parties}
+      />
+    );
+    expect(screen.queryByRole("radiogroup", { name: "Trier par" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Liste" })).toHaveAttribute(
+      "href",
+      "/affaires/condamnations"
+    );
+  });
 });

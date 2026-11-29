@@ -13,6 +13,12 @@ import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import { getConvictionOnlyWhere } from "@/lib/affairs/public-filters";
 import { buildListTitle, buildDescription, buildCanonical } from "@/lib/seo/condamnations-metadata";
 import { CollectionPageJsonLd, AffairItemListJsonLd, DatasetJsonLd } from "@/components/seo/JsonLd";
+import { SimplePagination } from "@/components/ui/SimplePagination";
+import {
+  buildCondamnationListHref,
+  CONDAMNATION_SORTS,
+  DEFAULT_CONDAMNATION_SORT,
+} from "@/lib/affairs/condamnation-list";
 import { SITE_URL } from "@/config/site";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
@@ -27,7 +33,7 @@ const searchParamsSchema = z.object({
     .optional(),
   view: z.enum(["list", "stats"]).default("list"),
   page: z.coerce.number().int().min(1).max(100).default(1),
-  sort: z.enum(["date", "nom", "severity"]).default("date"),
+  sort: z.enum(CONDAMNATION_SORTS).catch(DEFAULT_CONDAMNATION_SORT),
 });
 
 interface PageProps {
@@ -256,6 +262,7 @@ export default async function CondamnationsPage({ searchParams }: PageProps) {
             certainty: params.certainty,
             parti: params.parti,
             view: params.view,
+            sort: params.sort,
           }}
           parties={parties.map((p) => ({
             slug: p.slug as string,
@@ -263,6 +270,13 @@ export default async function CondamnationsPage({ searchParams }: PageProps) {
             name: p.name,
           }))}
         />
+
+        <p className="text-xs text-muted-foreground mb-4">
+          {params.sort === "recent"
+            ? "Par année de décision décroissante, puis par gravité selon la méthodologie de PoliGraph."
+            : "Les dates indiquées sont celles des décisions et des faits, lorsqu’elles sont connues."}{" "}
+          Les décisions non datées suivent les décisions datées dans le tri chronologique.
+        </p>
 
         {listDef && listDef.affairs.length > 0 && (
           <section aria-labelledby="heading-definitives" className="mb-10">
@@ -298,6 +312,12 @@ export default async function CondamnationsPage({ searchParams }: PageProps) {
             </div>
           </section>
         )}
+
+        <SimplePagination
+          page={params.page}
+          totalPages={Math.max(listDef?.totalPages ?? 1, listNonDef?.totalPages ?? 1)}
+          buildUrl={(page) => buildCondamnationListHref({ ...params, page })}
+        />
 
         <PresidentialAffairsLink />
 

@@ -5,8 +5,10 @@
  * they render above the tabs, so the panel they open is off screen and the
  * click looks like a no-op. Both sides agree on this id so a shortcut can bring
  * the tabs into view. It lives on `ProfileTabs`, mounted once, never on the
- * summary, which is mounted twice.
+ * summary.
  */
+export const PROFILE_TAB_CHANGE_EVENT = "poligraph:profile-tab-change";
+
 export const PROFILE_TABS_ANCHOR_ID = "fiche-onglets";
 
 export function revealProfileTabs() {

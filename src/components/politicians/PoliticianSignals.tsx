@@ -28,8 +28,8 @@ const ICONS: Record<
 };
 
 const TONE: Record<SignalTone, string> = {
-  danger: "text-red-600 dark:text-red-400",
-  warning: "text-amber-600 dark:text-amber-400",
+  danger: "text-brand-on-surface",
+  warning: "text-warning-foreground",
   neutral: "text-foreground",
 };
 

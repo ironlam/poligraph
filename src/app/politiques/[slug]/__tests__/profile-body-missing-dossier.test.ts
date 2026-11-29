@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 
 // Hoisted: `vi.mock` factories run before the module body, so the spies cannot be plain consts.
 const mocks = vi.hoisted(() => ({
@@ -16,7 +18,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
 vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled: async () => false }));
-vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
+vi.mock("next/navigation", () => ({
+  notFound: mocks.notFound,
+  usePathname: () => "/politiques/alice-publique",
+}));
 vi.mock("@/lib/data/politician-profile", () => ({
   getPoliticianProfile: mocks.getPoliticianProfile,
   readProfileSnapshot: vi.fn(),
@@ -100,4 +105,62 @@ describe("fiche politicien, dossier introuvable", () => {
 
     expect(notFound).not.toHaveBeenCalled();
   });
+});
+
+it("pré-rend le mandat et l'affaire dans les vrais panneaux, avec un seul résumé", () => {
+  const html = renderToString(
+    createElement(PoliticianProfileBody, {
+      politician: {
+        ...(IDENTITY as unknown as Record<string, unknown>),
+        mandates: [
+          {
+            id: "mandat-temoin",
+            type: "MAIRE",
+            title: "Maire de Ville témoin",
+            startDate: new Date("2020-01-01"),
+            endDate: null,
+            isCurrent: true,
+            constituency: null,
+            party: null,
+            parliamentaryData: null,
+            europeanData: null,
+          },
+        ],
+      } as unknown as Parameters<typeof PoliticianProfileBody>[0]["politician"],
+      dossier: {
+        affairs: [
+          {
+            id: "affaire-temoin",
+            slug: "affaire-temoin",
+            title: "Affaire fictive de régression",
+            description: "Données fictives pour le test du rendu.",
+            status: "RELAXE",
+            category: "AUTRE",
+            involvement: "DIRECT",
+            jurisdictionOrder: "JUDICIAIRE",
+            createdAt: new Date("2024-01-01"),
+            verdictDate: new Date("2024-01-01"),
+            events: [],
+            sources: [],
+            linkedBy: [],
+          },
+        ],
+        factCheckMentions: [],
+        dossierAuthors: [],
+      } as unknown as Parameters<typeof PoliticianProfileBody>[0]["dossier"],
+      voteStats: null,
+      currentParliamentaryMandate: null,
+      currentGroup: null,
+      isActiveParliamentarian: false,
+      isChamberPresident: false,
+    })
+  );
+  const dom = document.createElement("div");
+  dom.innerHTML = html;
+  expect([...dom.querySelectorAll("h2")].filter((h) => h.textContent === "En bref")).toHaveLength(
+    1
+  );
+  const panels = [...dom.querySelectorAll('[role="tabpanel"][hidden]')];
+  expect(panels.some((p) => p.textContent?.includes("Maire de Ville témoin"))).toBe(true);
+  expect(panels.some((p) => p.textContent?.includes("Affaire fictive de régression"))).toBe(true);
 });

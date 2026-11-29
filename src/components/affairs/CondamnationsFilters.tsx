@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import {
+  buildCondamnationListHref,
+  CONDAMNATION_SORT_OPTIONS,
+  DEFAULT_CONDAMNATION_SORT,
+  type CondamnationListParams,
+} from "@/lib/affairs/condamnation-list";
 
-type FilterValues = {
-  mandat?: string;
-  certainty: string;
-  parti?: string;
-  view: string;
-};
+type FilterValues = CondamnationListParams;
 
 const MANDAT_OPTIONS = [
   { key: "", label: "Tous mandats" },
@@ -38,21 +39,11 @@ export function CondamnationsFilters({
 }) {
   const buildHref = useMemo(
     () => (patch: Partial<FilterValues>) => {
-      const params = new URLSearchParams();
-      // The rate view ignores party and certainty: never carry them out of it, or a
-      // bookmarked ?view=stats&parti=rn would silently filter the list on the way back.
       const base =
-        current.view === "stats" ? { ...current, certainty: "tous", parti: undefined } : current;
-      const next = { ...base, ...patch };
-      if (next.mandat) params.set("mandat", next.mandat);
-      // The per-party rate counts final convictions only (#957).
-      if (next.view !== "stats" && next.certainty && next.certainty !== "tous")
-        params.set("certainty", next.certainty);
-      // The rate table lists every party, so a party filter does not apply there.
-      if (next.view !== "stats" && next.parti) params.set("parti", next.parti);
-      if (next.view === "stats") params.set("view", "stats");
-      const qs = params.toString();
-      return `/affaires/condamnations${qs ? `?${qs}` : ""}`;
+        current.view === "stats"
+          ? { ...current, certainty: "tous", parti: undefined, sort: undefined }
+          : current;
+      return buildCondamnationListHref({ ...base, ...patch, page: 1 });
     },
     [current]
   );
@@ -83,6 +74,14 @@ export function CondamnationsFilters({
         currentKey={current.view}
         onHref={(key) => buildHref({ view: key })}
       />
+      {current.view !== "stats" && (
+        <FilterGroup
+          legend="Trier par"
+          options={CONDAMNATION_SORT_OPTIONS}
+          currentKey={current.sort ?? DEFAULT_CONDAMNATION_SORT}
+          onHref={(key) => buildHref({ sort: key as FilterValues["sort"] })}
+        />
+      )}
       {current.view !== "stats" && (
         <details className="text-sm">
           <summary className="cursor-pointer font-medium py-2">Filtrer par parti</summary>

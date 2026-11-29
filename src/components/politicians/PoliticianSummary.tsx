@@ -30,14 +30,12 @@ const ICONS: Record<
   filetext: FileText,
 };
 const TONE: Record<SignalTone, string> = {
-  danger: "text-red-600 dark:text-red-400",
-  warning: "text-amber-600 dark:text-amber-400",
+  danger: "text-brand-on-surface",
+  warning: "text-warning-foreground",
   neutral: "text-foreground",
 };
 
-// Compact summary rendered at two responsive locations (mobile before the
-// tabs, desktop in the right column). MUST NOT emit any fixed HTML id, since
-// it is mounted twice; a fixed id would duplicate identifiers in the DOM.
+// One summary, positioned responsively by the server-rendered profile grid.
 export function PoliticianSummary({
   signals,
   sources,
