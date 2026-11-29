@@ -347,6 +347,13 @@ const DAILY_STEPS: DailyStep[] = [
   // lambda that also serves page requests. src/__tests__/architecture/compute-stats-single-owner.test.ts
   // fails if it comes back, or if the workflow stops running it.
   {
+    name: "purge-search-log",
+    run: async () => {
+      const { purgeSearchQueryLog } = await import("@/services/sync/purge-search-log");
+      return purgeSearchQueryLog();
+    },
+  },
+  {
     name: "compute-municipales-snapshots",
     run: async () => {
       const { computeMunicipalesSnapshots } =
