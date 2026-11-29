@@ -867,7 +867,7 @@ async function readPresidence(where: Prisma.MandateWhereInput): Promise<Presiden
 export interface ConseilMembreRef {
   lastName: string;
   firstName: string;
-  /** Section départementale (regional) or canton (departmental) label. */
+  /** Section départementale (regional), canton (departmental) or commune (communautaire). */
   subdivisionLabel: string | null;
   functionLabel: string | null;
 }
@@ -888,8 +888,9 @@ const RNE_CONSEILS_SOURCE: SourceRef = {
   url: "https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1",
 };
 
-async function readConseil(
-  niveau: "MUNICIPAL" | "DEPARTEMENTAL" | "REGIONAL",
+/** Uncached: read inside the caller's "use cache" boundary. */
+export async function readConseil(
+  niveau: "MUNICIPAL" | "DEPARTEMENTAL" | "REGIONAL" | "COMMUNAUTAIRE",
   territoryCode: string
 ): Promise<ConseilBlock> {
   const empty: ConseilBlock = {
@@ -910,7 +911,8 @@ async function readConseil(
         functionLabel: true,
         registerDate: true,
       },
-      // The largest councils: 209 seats (Île-de-France region), 163 (Paris).
+      // The largest councils: 209 seats (Île-de-France region), 163 (Paris), 238 (communautaire,
+      // 2026-11-29).
       take: 300,
     });
   } catch (error) {
