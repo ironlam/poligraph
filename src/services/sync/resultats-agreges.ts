@@ -108,6 +108,15 @@ export const rattacherRegionales: Rattachement = (c) => {
  * A departmental pair runs in one canton, published as one string ("Mme CHMARA Patricia et M.
  * MATHIAS Patrick"), kept as published. The canton comes from the turnout row of the station.
  */
+/**
+ * One pair written two ways by the source (2021, canton 29-20): COLLONGES in round 1, COLLONGUES
+ * in round 2, same panel, nuance and partner. Measured 2026-11-29: the only case out of 3 788.
+ * The candidacy keeps the round 1 spelling, as published.
+ */
+const MEME_BINOME: Record<string, string> = {
+  "CAN-2920|Mme COLLONGUES Sylvie et M. RIOU Thierry": "Mme COLLONGES Sylvie et M. RIOU Thierry",
+};
+
 export const rattacherDepartementales: Rattachement = (c) => {
   if (!c.binome || !c.perimetre || !c.libellePerimetre) {
     throw new Error(
@@ -115,9 +124,10 @@ export const rattacherDepartementales: Rattachement = (c) => {
     );
   }
   const constituencyCode = `CAN-${c.codeDepartement}${c.perimetre}`;
+  const binome = MEME_BINOME[`${constituencyCode}|${c.binome}`] ?? c.binome;
   return {
-    cle: `${constituencyCode}|${normaliser(c.binome)}`,
-    candidateName: c.binome,
+    cle: `${constituencyCode}|${normaliser(binome)}`,
+    candidateName: binome,
     listName: null,
     partyLabel: c.nuance,
     constituencyCode,
