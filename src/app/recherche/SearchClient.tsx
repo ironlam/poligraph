@@ -18,8 +18,15 @@ import {
 } from "lucide-react";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { MANDATE_TYPE_LABELS, CHAMBER_SHORT_LABELS, DOSSIER_STATUS_LABELS } from "@/config/labels";
-import { affairResultBadge } from "@/components/search/search-results";
+import {
+  affairResultBadge,
+  ConvictionFlagBadge,
+  politicianConvictionFlags,
+  politicianSectionLabel,
+} from "@/components/search/search-results";
 import { formatDateShort } from "@/lib/utils";
+import { logSearch } from "@/components/search/log-search";
+import { SEARCH_LOG_CATEGORIES, type SearchLogCategory } from "@/config/search-log";
 import { territoireCommunePath } from "@/lib/territoires/paths";
 import type {
   MandateType,
@@ -41,6 +48,8 @@ interface PoliticianResult {
   party: string | null;
   partyColor: string | null;
   mandate: MandateType | null;
+  hasProbityConviction?: boolean;
+  hasPoliticalFinancingConviction?: boolean;
 }
 
 interface PartyResult {
@@ -95,6 +104,7 @@ interface CommuneResult {
 
 interface SearchResults {
   politicians: PoliticianResult[];
+  politicianMatch?: "exact" | "approximate";
   parties: PartyResult[];
   affairs: AffairResult[];
   scrutins: ScrutinResult[];
@@ -202,6 +212,9 @@ export function SearchClient() {
   const [results, setResults] = useState<SearchResults | null>(null);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("all");
+  const resultsRef = useRef<HTMLDivElement>(null);
+  // The last answered query, logged once: on a result click, or when the reader leaves the page.
+  const pendingLogRef = useRef<{ query: string; resultCount: number } | null>(null);
 
   // Auto-focus on mount
   useEffect(() => {
@@ -242,6 +255,7 @@ export function SearchClient() {
         .then((data: SearchResults) => {
           setResults(data);
           setLoading(false);
+          pendingLogRef.current = { query, resultCount: countResults(data) };
         })
         .catch((err) => {
           if (err.name === "AbortError") return;
@@ -255,6 +269,38 @@ export function SearchClient() {
       controller.abort();
     };
   }, [query]);
+
+  // A search left without a click is logged when the page is hidden or left.
+  useEffect(() => {
+    function flush() {
+      const pending = pendingLogRef.current;
+      pendingLogRef.current = null;
+      if (pending) logSearch({ surface: "PAGE", ...pending });
+    }
+    function onVisibilityChange() {
+      if (document.visibilityState === "hidden") flush();
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      flush();
+    };
+  }, []);
+
+  function handleResultClick(event: React.MouseEvent<HTMLDivElement>) {
+    const pending = pendingLogRef.current;
+    const link = (event.target as HTMLElement).closest("[data-search-result] a");
+    const container = resultsRef.current;
+    if (!pending || !link || !container) return;
+    const links = Array.from(container.querySelectorAll("[data-search-result] a"));
+    const category = link.closest("[data-search-category]")?.getAttribute("data-search-category");
+    pendingLogRef.current = null;
+    logSearch({
+      surface: "PAGE",
+      ...pending,
+      ...clickedCategoryAt(category, links.indexOf(link) + 1),
+    });
+  }
 
   // Debounced URL sync
   useEffect(() => {
@@ -271,7 +317,7 @@ export function SearchClient() {
   const counts = useMemo(() => {
     if (!results) return null;
     const c: Record<string, number> = {};
-    for (const key of Object.keys(results) as (keyof SearchResults)[]) {
+    for (const { key } of SECTIONS) {
       c[key] = results[key].length;
     }
     c.all = Object.values(c).reduce((sum, n) => sum + n, 0);
@@ -352,7 +398,7 @@ export function SearchClient() {
       )}
 
       {/* ── Results ───────────────────────────────────────────── */}
-      <div className="max-w-2xl mx-auto">
+      <div className="max-w-2xl mx-auto" ref={resultsRef} onClickCapture={handleResultClick}>
         {results && counts && counts.all > 0 && (
           <div className="space-y-10">
             {SECTIONS.map((section) => {
@@ -360,16 +406,18 @@ export function SearchClient() {
               if (!showSection(section.key, activeTab) || items.length === 0) return null;
               const RowComponent = ROW_COMPONENTS[section.key]!;
               return (
-                <section key={section.key}>
+                <section key={section.key} data-search-category={section.key}>
                   <SectionHeader
                     icon={section.icon}
-                    label={section.label}
+                    label={sectionLabel(section, results)}
                     count={counts[section.key]}
                     accent={section.accent}
                   />
                   <div className="divide-y divide-border/50">
                     {items.map((item) => (
-                      <RowComponent key={item.slug || item.id} result={item} />
+                      <div key={item.slug || item.id} data-search-result>
+                        <RowComponent result={item} />
+                      </div>
                     ))}
                   </div>
                   {activeTab === "all" && section.footerHref && section.footerLabel && (
@@ -412,6 +460,24 @@ export function SearchClient() {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+function countResults(results: SearchResults): number {
+  return SECTIONS.reduce((sum, { key }) => sum + results[key].length, 0);
+}
+
+function clickedCategoryAt(
+  category: string | null | undefined,
+  position: number
+): { clickedCategory?: SearchLogCategory; clickedPosition?: number } {
+  const known = SEARCH_LOG_CATEGORIES.find((key) => key === category);
+  if (!known || position < 1) return {};
+  return { clickedCategory: known, clickedPosition: position };
+}
+
+function sectionLabel(section: SectionConfig, results: SearchResults): string {
+  if (section.key !== "politicians") return section.label;
+  return politicianSectionLabel(section.label, results.politicianMatch);
+}
 
 function showSection(section: TabKey, activeTab: TabKey) {
   return activeTab === "all" || activeTab === section;
@@ -503,6 +569,9 @@ function PoliticianRow({ result }: { result: PoliticianResult }) {
         className="w-8 h-8 text-xs shrink-0"
       />
       <span className="font-medium text-sm">{result.fullName}</span>
+      {politicianConvictionFlags(result).map((flag) => (
+        <ConvictionFlagBadge key={flag.tone} flag={flag} />
+      ))}
       {result.party && (
         <span
           className="text-xs px-2 py-0.5 rounded-full shrink-0"

@@ -3736,6 +3736,29 @@ model SearchDocument {
 // historical ChatEmbedding RAG table: public election search has stricter visibility, freshness
 // and provider-version requirements. Prisma cannot read or write the vector itself, so the
 // embedding service owns that column through parameterized SQL.
+enum SearchLogSurface {
+  PALETTE // Palette de recherche (Ctrl+K), sur toutes les pages
+  PAGE // Page /recherche
+}
+
+/// Une recherche interne terminée : ce que la personne a tapé, ce qu'elle a obtenu, ce
+/// qu'elle a ouvert. Sert à repérer les requêtes sans résultat et les clics en bas de liste.
+/// Aucune donnée d'identification : ni IP, ni session, ni user agent.
+model SearchQueryLog {
+  id              String           @id @default(cuid())
+  createdAt       DateTime         @default(now())
+  surface         SearchLogSurface
+  /// Requête normalisée (minuscules, sans accents ni ponctuation), 120 caractères au plus.
+  query           String
+  resultCount     Int
+  /// Catégorie du résultat ouvert ("politicians", "parties"...), null sans clic.
+  clickedCategory String?
+  /// Rang du résultat ouvert, à partir de 1, toutes catégories confondues.
+  clickedPosition Int?
+
+  @@index([createdAt])
+}
+
 model SearchEmbedding {
   id String @id @default(cuid())
 

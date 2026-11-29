@@ -20,7 +20,15 @@ export interface SearchResultCategory {
     badge?: string;
     badgeColor?: string;
     avatarUrl?: string | null;
+    /** Definitive conviction flags, worded as on the profile cards. */
+    flags?: ConvictionFlag[];
   }>;
+}
+
+export interface ConvictionFlag {
+  label: string;
+  title: string;
+  tone: "probity" | "financing";
 }
 
 export interface GlobalSearchResponse {
@@ -31,7 +39,12 @@ export interface GlobalSearchResponse {
     party: string | null;
     partyColor: string | null;
     mandate: string | null;
+    /** Optional: older responses did not carry them. */
+    hasProbityConviction?: boolean;
+    hasPoliticalFinancingConviction?: boolean;
   }>;
+  /** "approximate" when only the typo-tolerant pass found people. */
+  politicianMatch?: "exact" | "approximate";
   parties: Array<{
     slug: string;
     name: string;
@@ -97,6 +110,58 @@ export function affairResultBadge(affair: { status: string; involvement: string 
   return AFFAIR_STATUS_LABELS[affair.status as AffairStatus] ?? affair.status;
 }
 
+/**
+ * Same two badges as `PoliticianCard`: definitive convictions only, so a search result never
+ * says more than the profile it links to (presumption of innocence).
+ */
+export function politicianConvictionFlags(p: {
+  hasProbityConviction?: boolean;
+  hasPoliticalFinancingConviction?: boolean;
+}): ConvictionFlag[] {
+  const flags: ConvictionFlag[] = [];
+  if (p.hasProbityConviction) {
+    flags.push({
+      label: "Condamnation (probité)",
+      title: "Condamnation définitive pour atteinte à la probité",
+      tone: "probity",
+    });
+  }
+  if (p.hasPoliticalFinancingConviction) {
+    flags.push({
+      label: "Financement politique illégal",
+      title: "Condamnation définitive pour financement politique illégal",
+      tone: "financing",
+    });
+  }
+  return flags;
+}
+
+const FLAG_CLASSES: Record<ConvictionFlag["tone"], string> = {
+  probity: "text-destructive/80 border-destructive/40 bg-destructive/5",
+  financing:
+    "text-orange-700 border-orange-300 bg-orange-50 dark:text-orange-400 dark:border-orange-800 dark:bg-orange-950/30",
+};
+
+export function ConvictionFlagBadge({ flag }: { flag: ConvictionFlag }) {
+  return (
+    <span
+      title={flag.title}
+      className={`mr-1 mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px] font-medium ${FLAG_CLASSES[flag.tone]}`}
+    >
+      {flag.label}
+    </span>
+  );
+}
+
+/** Section title for people, which says when the names only resemble the query. */
+export function politicianSectionLabel(
+  base: string,
+  match: "exact" | "approximate" | undefined
+): string {
+  if (match === "approximate") return `${base} (orthographe proche)`;
+  return base;
+}
+
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("fr-FR", {
     day: "numeric",
@@ -143,7 +208,7 @@ export function categorizeResults(data: GlobalSearchResponse, query = ""): Searc
   const categories: SearchResultCategory[] = [
     {
       key: "politicians",
-      label: "Politiques",
+      label: politicianSectionLabel("Politiques", data.politicianMatch),
       results: data.politicians.map((p) => ({
         href: `/politiques/${p.slug}`,
         primary: p.fullName,
@@ -153,6 +218,7 @@ export function categorizeResults(data: GlobalSearchResponse, query = ""): Searc
         badge: p.party ?? undefined,
         badgeColor: p.partyColor ?? undefined,
         avatarUrl: p.photoUrl,
+        flags: politicianConvictionFlags(p),
       })),
     },
     {
