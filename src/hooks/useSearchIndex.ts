@@ -1,163 +1,150 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import { CATEGORY_MANDATE_TYPES } from "@/types/compare";
+import { useCallback, useReducer, useState } from "react";
+import { nameQueryTokens, normalizeNameQuery } from "@/lib/search/name-normalize";
+import type {
+  CompareCategory,
+  CompareGroupEntry,
+  ComparePartyEntry,
+  ComparePoliticianEntry,
+  CompareSearchIndex,
+} from "@/types/compare";
 
-export interface PoliticianEntry {
-  slug: string;
-  fullName: string;
-  photoUrl: string | null;
-  partyShortName: string | null;
-  partyColor: string | null;
-  mandateType: string | null;
-  parliamentaryGroupId: string | null;
+/**
+ * Index du sélecteur de la page Comparer, chargé à la demande et une catégorie à la fois.
+ *
+ * Rien n'est téléchargé tant que la personne ne touche pas au champ : une URL de comparaison
+ * partagée (les deux noms déjà choisis) n'en a pas besoin. Au premier focus, seule la catégorie
+ * affichée arrive (573 députés au plus, quelques dizaines de Ko), depuis une entrée CDN partagée.
+ * La recherche se fait ensuite dans le navigateur, sans requête par frappe.
+ */
+
+export type CompareSearchEntry =
+  | { kind: "politician"; entry: ComparePoliticianEntry }
+  | { kind: "party"; entry: ComparePartyEntry }
+  | { kind: "group"; entry: CompareGroupEntry };
+
+interface IndexedEntry {
+  item: CompareSearchEntry;
+  /** Identifiant passé dans l'URL (slug, ou id pour un groupe). */
+  key: string;
+  /** Tous les libellés cherchables, normalisés comme le moteur serveur. */
+  haystack: string;
 }
 
-export interface PartyEntry {
-  slug: string;
-  name: string;
-  shortName: string | null;
-  color: string | null;
-  logoUrl: string | null;
-  memberCount: number;
+const MAX_RESULTS = 8;
+
+// Cache de module, partagé par les deux sélecteurs et conservé d'une catégorie à l'autre.
+const cache = new Map<CompareCategory, IndexedEntry[]>();
+const pending = new Map<CompareCategory, Promise<IndexedEntry[] | null>>();
+
+function toIndexed(data: CompareSearchIndex): IndexedEntry[] {
+  const haystack = (...parts: (string | null)[]) =>
+    normalizeNameQuery(parts.filter(Boolean).join(" "));
+
+  if ("politicians" in data) {
+    return data.politicians.map((entry) => ({
+      item: { kind: "politician", entry },
+      key: entry.slug,
+      haystack: haystack(entry.fullName),
+    }));
+  }
+  if ("parties" in data) {
+    return data.parties.map((entry) => ({
+      item: { kind: "party", entry },
+      key: entry.slug,
+      haystack: haystack(entry.name, entry.shortName),
+    }));
+  }
+  return data.groups.map((entry) => ({
+    item: { kind: "group", entry },
+    key: entry.id,
+    haystack: haystack(entry.name, entry.shortName, entry.code),
+  }));
 }
 
-export interface GroupEntry {
-  id: string;
-  code: string;
-  name: string;
-  shortName: string | null;
-  color: string | null;
-  chamber: string;
-  memberCount: number;
-}
+function loadIndex(category: CompareCategory): Promise<IndexedEntry[] | null> {
+  const cached = cache.get(category);
+  if (cached) return Promise.resolve(cached);
+  const inFlight = pending.get(category);
+  if (inFlight) return inFlight;
 
-interface SearchIndex {
-  politicians: PoliticianEntry[];
-  parties: PartyEntry[];
-  groups: GroupEntry[];
-}
-
-// Module-level cache — shared across all hook instances
-let cachedIndex: SearchIndex | null = null;
-let fetchPromise: Promise<SearchIndex | null> | null = null;
-
-async function fetchIndex(): Promise<SearchIndex | null> {
-  if (cachedIndex) return cachedIndex;
-  if (fetchPromise) return fetchPromise;
-
-  fetchPromise = fetch("/api/compare/search-index")
+  const request = fetch(`/api/compare/search-index?cat=${category}`)
     .then((res) => {
-      if (!res.ok) throw new Error("Failed to fetch search index");
-      return res.json();
+      if (!res.ok) throw new Error(`index ${res.status}`);
+      return res.json() as Promise<CompareSearchIndex>;
     })
-    .then((data: SearchIndex) => {
-      cachedIndex = data;
-      return data;
+    .then((data) => {
+      const indexed = toIndexed(data);
+      cache.set(category, indexed);
+      return indexed;
     })
-    .catch(() => {
-      fetchPromise = null; // Allow retry on failure
-      return null;
-    });
+    .catch(() => null) // un prochain focus réessaiera
+    .finally(() => pending.delete(category));
 
-  return fetchPromise;
+  pending.set(category, request);
+  return request;
 }
 
-function normalizeQuery(q: string): string {
-  return q
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
+/**
+ * Chaque mot tapé doit figurer dans le libellé, dans n'importe quel ordre : « luc jean » trouve
+ * « Jean-Luc », « melenchon » trouve « Mélenchon ». L'ordre du serveur (notoriété, taille du
+ * parti) est conservé.
+ */
+export function searchIndexed(
+  entries: readonly IndexedEntry[],
+  query: string,
+  excludeKey?: string
+): CompareSearchEntry[] {
+  const tokens = nameQueryTokens(normalizeNameQuery(query));
+  if (tokens.join("").length < 2) return [];
 
-function matchesPolitician(p: PoliticianEntry, normalized: string): boolean {
-  const name = normalizeQuery(p.fullName);
-  return name.includes(normalized);
-}
-
-function matchesParty(p: PartyEntry, normalized: string): boolean {
-  const name = normalizeQuery(p.name);
-  const short = p.shortName ? normalizeQuery(p.shortName) : "";
-  return name.includes(normalized) || short.includes(normalized);
-}
-
-function matchesGroup(g: GroupEntry, normalized: string): boolean {
-  const name = normalizeQuery(g.name);
-  const short = g.shortName ? normalizeQuery(g.shortName) : "";
-  const code = normalizeQuery(g.code);
-  return name.includes(normalized) || short.includes(normalized) || code.includes(normalized);
-}
-
-export function useSearchIndex() {
-  const [isReady, setIsReady] = useState(cachedIndex !== null);
-  const mountedRef = useRef(true);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    if (!cachedIndex) {
-      fetchIndex().then(() => {
-        if (mountedRef.current) setIsReady(true);
-      });
+  const results: CompareSearchEntry[] = [];
+  for (const e of entries) {
+    if (e.key === excludeKey) continue;
+    if (tokens.every((t) => e.haystack.includes(t))) {
+      results.push(e.item);
+      if (results.length === MAX_RESULTS) break;
     }
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
+  }
+  return results;
+}
 
-  const searchPoliticians = useCallback(
-    (query: string, excludeSlug?: string): PoliticianEntry[] => {
-      if (!cachedIndex || query.length < 2) return [];
-      const normalized = normalizeQuery(query);
-      return cachedIndex.politicians
-        .filter((p) => p.slug !== excludeSlug && matchesPolitician(p, normalized))
-        .slice(0, 8);
+/** Pour les tests : repartir d'un état vierge. */
+export function resetCompareSearchIndexForTests(): void {
+  cache.clear();
+  pending.clear();
+}
+
+export function useSearchIndex(category: CompareCategory) {
+  // L'état vit dans le cache de module ; ce compteur ne sert qu'à redessiner à l'arrivée.
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const [failedCategory, setFailedCategory] = useState<CompareCategory | null>(null);
+
+  /** À appeler au focus du champ : télécharge l'index de la catégorie s'il manque. */
+  const ensureLoaded = useCallback(() => {
+    // Déjà chargé (par l'autre sélecteur, par exemple) : `isReady` le lit au prochain rendu.
+    if (cache.has(category)) return;
+    setFailedCategory(null);
+    loadIndex(category).then((indexed) => {
+      if (indexed === null) setFailedCategory(category);
+      rerender();
+    });
+  }, [category]);
+
+  const search = useCallback(
+    (query: string, excludeKey?: string): CompareSearchEntry[] => {
+      const indexed = cache.get(category);
+      if (!indexed) return [];
+      return searchIndexed(indexed, query, excludeKey);
     },
-    []
-  );
-
-  const searchParties = useCallback((query: string, excludeSlug?: string): PartyEntry[] => {
-    if (!cachedIndex || query.length < 2) return [];
-    const normalized = normalizeQuery(query);
-    return cachedIndex.parties
-      .filter((p) => p.slug !== excludeSlug && matchesParty(p, normalized))
-      .slice(0, 8);
-  }, []);
-
-  const searchGroups = useCallback((query: string, excludeId?: string): GroupEntry[] => {
-    if (!cachedIndex || query.length < 2) return [];
-    const normalized = normalizeQuery(query);
-    return cachedIndex.groups
-      .filter((g) => g.id !== excludeId && matchesGroup(g, normalized))
-      .slice(0, 8);
-  }, []);
-
-  const searchPoliticiansByCategory = useCallback(
-    (
-      query: string,
-      category: "deputes" | "senateurs" | "ministres",
-      excludeSlug?: string
-    ): PoliticianEntry[] => {
-      if (!cachedIndex || query.length < 2) return [];
-      const normalized = normalizeQuery(query);
-      const mandateTypes = CATEGORY_MANDATE_TYPES[category]!;
-      return cachedIndex.politicians
-        .filter(
-          (p) =>
-            p.slug !== excludeSlug &&
-            matchesPolitician(p, normalized) &&
-            p.mandateType !== null &&
-            mandateTypes.includes(p.mandateType)
-        )
-        .slice(0, 8);
-    },
-    []
+    [category]
   );
 
   return {
-    isReady,
-    searchPoliticians,
-    searchParties,
-    searchGroups,
-    searchPoliticiansByCategory,
+    isReady: cache.has(category),
+    hasFailed: failedCategory === category,
+    ensureLoaded,
+    search,
   };
 }

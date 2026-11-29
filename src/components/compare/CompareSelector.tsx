@@ -5,8 +5,15 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Search, X, User, Building2, Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSearchIndex } from "@/hooks/useSearchIndex";
-import type { PoliticianEntry, PartyEntry, GroupEntry } from "@/hooks/useSearchIndex";
-import type { CompareCategory } from "@/types/compare";
+import type { CompareSearchEntry } from "@/hooks/useSearchIndex";
+import { MANDATE_TYPE_LABELS } from "@/config/labels";
+import type { MandateType } from "@/types";
+import type {
+  CompareCategory,
+  CompareGroupEntry,
+  ComparePartyEntry,
+  ComparePoliticianEntry,
+} from "@/types/compare";
 import { isCategoryPolitician } from "@/types/compare";
 
 /* ------------------------------------------------------------------ */
@@ -46,10 +53,10 @@ export interface CompareSelectorProps {
 /*  Mapping helpers: index entries -> SearchResult                     */
 /* ------------------------------------------------------------------ */
 
-function mapPolitician(p: PoliticianEntry): SearchResult {
+function mapPolitician(p: ComparePoliticianEntry): SearchResult {
   const parts: string[] = [];
   if (p.partyShortName) parts.push(p.partyShortName);
-  if (p.mandateType) parts.push(p.mandateType);
+  parts.push(MANDATE_TYPE_LABELS[p.mandateType as MandateType] ?? p.mandateType);
   return {
     key: p.slug,
     paramValue: p.slug,
@@ -61,7 +68,7 @@ function mapPolitician(p: PoliticianEntry): SearchResult {
   };
 }
 
-function mapParty(p: PartyEntry): SearchResult {
+function mapParty(p: ComparePartyEntry): SearchResult {
   return {
     key: p.slug,
     paramValue: p.slug,
@@ -76,8 +83,9 @@ function mapParty(p: PartyEntry): SearchResult {
   };
 }
 
-function mapGroup(g: GroupEntry): SearchResult {
-  const chamber = g.chamber === "ASSEMBLEE_NATIONALE" ? "AN" : "Sénat";
+function mapGroup(g: CompareGroupEntry): SearchResult {
+  // Valeurs de l'enum Prisma `Chamber` : AN ou SENAT.
+  const chamber = g.chamber === "AN" ? "AN" : "Sénat";
   return {
     key: g.id,
     paramValue: g.id,
@@ -90,6 +98,17 @@ function mapGroup(g: GroupEntry): SearchResult {
     color: g.color,
     icon: "users",
   };
+}
+
+function mapEntry(e: CompareSearchEntry): SearchResult {
+  switch (e.kind) {
+    case "politician":
+      return mapPolitician(e.entry);
+    case "party":
+      return mapParty(e.entry);
+    case "group":
+      return mapGroup(e.entry);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -163,7 +182,7 @@ export function CompareSelector({ category, side, preview }: CompareSelectorProp
   const [isPending, startTransition] = useTransition();
   const [isNavigating, setIsNavigating] = useState(false);
 
-  const { isReady, searchPoliticiansByCategory, searchParties, searchGroups } = useSearchIndex();
+  const { isReady, hasFailed, ensureLoaded, search } = useSearchIndex(category);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -205,47 +224,21 @@ export function CompareSelector({ category, side, preview }: CompareSelectorProp
       return;
     }
 
+    // Recherche locale (quelques centaines d'entrées) : un court délai suffit à ne pas recalculer
+    // à chaque frappe d'un mot tapé vite.
     debounceRef.current = setTimeout(() => {
       const otherSide = side === "a" ? "b" : "a";
       const otherValue = searchParams.get(otherSide) || undefined;
-
-      let mapped: SearchResult[];
-
-      if (isCategoryPolitician(category)) {
-        const matches = searchPoliticiansByCategory(
-          query,
-          category as "deputes" | "senateurs" | "ministres",
-          otherValue
-        );
-        mapped = matches.map(mapPolitician);
-      } else if (category === "partis") {
-        const matches = searchParties(query, otherValue);
-        mapped = matches.map(mapParty);
-      } else {
-        // groupes
-        const matches = searchGroups(query, otherValue);
-        mapped = matches.map(mapGroup);
-      }
-
-      setResults(mapped);
+      setResults(search(query, otherValue).map(mapEntry));
       setActiveIndex(-1);
-    }, 300);
+    }, 120);
 
     return () => {
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
     };
-  }, [
-    query,
-    category,
-    side,
-    isReady,
-    searchPoliticiansByCategory,
-    searchParties,
-    searchGroups,
-    searchParams,
-  ]);
+  }, [query, side, isReady, search, searchParams]);
 
   /* ---------- Click outside ---------- */
 
@@ -409,10 +402,14 @@ export function CompareSelector({ category, side, preview }: CompareSelectorProp
           type="text"
           value={query}
           onChange={(e) => {
+            ensureLoaded();
             setQuery(e.target.value);
             setIsOpen(true);
           }}
-          onFocus={() => setIsOpen(true)}
+          onFocus={() => {
+            ensureLoaded();
+            setIsOpen(true);
+          }}
           onKeyDown={handleKeyDown}
           placeholder={PLACEHOLDER[category]}
           className="w-full pl-10 pr-4 py-3 min-h-[44px] border border-input rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary text-sm"
@@ -422,7 +419,7 @@ export function CompareSelector({ category, side, preview }: CompareSelectorProp
           aria-activedescendant={activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
           aria-autocomplete="list"
         />
-        {!isReady && query.length >= 2 && (
+        {!isReady && !hasFailed && query.length >= 2 && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
             <div className="animate-spin h-5 w-5 border-2 border-primary border-t-transparent rounded-full" />
           </div>
@@ -431,8 +428,17 @@ export function CompareSelector({ category, side, preview }: CompareSelectorProp
 
       {/* Not ready message */}
       {isOpen && !isReady && query.length >= 2 && (
-        <div className="absolute z-10 w-full mt-1 bg-background border border-input rounded-lg shadow-lg p-4 text-center text-muted-foreground text-sm">
-          {"Chargement de l'index de recherche..."}
+        <div
+          role="status"
+          className="absolute z-10 w-full mt-1 bg-background border border-input rounded-lg shadow-lg p-4 text-center text-muted-foreground text-sm"
+        >
+          {hasFailed ? (
+            <button type="button" className="underline" onClick={ensureLoaded}>
+              La liste n&apos;a pas pu être chargée. Réessayer
+            </button>
+          ) : (
+            "Chargement de la liste..."
+          )}
         </div>
       )}
 
