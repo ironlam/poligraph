@@ -17,17 +17,19 @@ Seule la barre globale mélange les types. Sur `/affaires`, « fillon » liste l
 
 ## Où vit le code
 
-| Fichier                              | Rôle                                                                                      |
-| ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `src/lib/search/name-normalize.ts`   | Normalisation pure de la saisie, sans import de base (utilisable côté client)             |
-| `src/lib/search/engine.ts`           | Moteur commun : analyse de la saisie, passes lexicale et approchante, registre des champs |
-| `src/lib/search/politician-name.ts`  | Recherche de personnes, classée par notoriété                                             |
-| `src/lib/search/scopes/<domaine>.ts` | Périmètre d'un listing : ids correspondant à une saisie, un fichier par domaine           |
-| `src/lib/search/intents.ts`          | Détection textuelle des intentions (sans base)                                            |
-| `src/lib/search/shortcuts.ts`        | Résolution des raccourcis affichés au-dessus des résultats                                |
-| `src/lib/search/party-query.ts`      | Normalisation des requêtes de parti et index des noms usuels                              |
-| `src/config/party-search-aliases.ts` | Liste éditoriale des noms usuels des partis                                               |
-| `src/app/api/search/*`               | Routes publiques (global, politicians, parlement, parties, log...)                        |
+| Fichier                                  | Rôle                                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `src/lib/search/name-normalize.ts`       | Normalisation pure de la saisie, sans import de base (utilisable côté client)             |
+| `src/lib/search/engine.ts`               | Moteur commun : analyse de la saisie, passes lexicale et approchante, registre des champs |
+| `src/lib/search/politician-name.ts`      | Recherche de personnes, classée par notoriété                                             |
+| `src/lib/search/scopes/<domaine>.ts`     | Périmètre d'un listing : ids correspondant à une saisie, un fichier par domaine           |
+| `src/lib/search/intents.ts`              | Détection textuelle des intentions (sans base)                                            |
+| `src/lib/search/shortcuts.ts`            | Résolution des raccourcis affichés au-dessus des résultats                                |
+| `src/lib/search/party-query.ts`          | Normalisation des requêtes de parti et index des noms usuels                              |
+| `src/lib/search/popular-index.ts`        | Index des personnes les plus connues, servi au navigateur                                 |
+| `src/components/search/popular-index.ts` | Recherche instantanée dans cet index, côté navigateur (Orama)                             |
+| `src/config/party-search-aliases.ts`     | Liste éditoriale des noms usuels des partis                                               |
+| `src/app/api/search/*`                   | Routes publiques (global, politicians, parlement, parties, log...)                        |
 
 ## Normalisation
 
@@ -77,6 +79,16 @@ Chaque champ cherchable y est déclaré une fois. Sur une grande table, son expr
 - **Classement** : à rang lexical égal, `prominenceScore` (0 à 1 000, voir `src/config/prominence.ts`) départage. Dans la passe approchante, la similarité pèse plus que la notoriété (`SIMILARITY_WEIGHT`) : la ressemblance au mot tapé prime.
 - **Listings** : `lexicalNameWhere()` donne la passe lexicale en filtre Prisma, sans plafond, pour que total et pagination restent justes.
 
+### Noms connus dès la frappe (palette)
+
+La palette affiche les personnes les plus connues avant même la réponse du serveur.
+
+- **Index** : `GET /api/search/popular` renvoie les `POPULAR_INDEX_SIZE` fiches publiées de plus forte notoriété, avec les champs que la palette affiche. Une seule URL sans paramètre, donc une seule entrée de cache CDN partagée par tous. La lecture en base est en `"use cache"` et purgée par les tags `politicians` et `affairs`. Palier de rate limit `general`, comme le journal.
+- **Recherche locale** : à l'ouverture de la palette, [Orama](https://docs.orama.com/) est importé dynamiquement (rien dans le bundle des autres pages) et indexe les noms normalisés par `normalizeNameQuery`. Chaque frappe y cherche sans aller-retour : tous les mots doivent correspondre, une faute est tolérée à partir de quatre caractères, la notoriété départage.
+- **Le serveur reste la source de vérité** : la réponse de `/api/search/global` remplace les résultats locaux dès qu'elle arrive, et elle seule couvre la longue traîne et les autres catégories. La sélection clavier suit le résultat choisi, pas sa position. Si l'index ne charge pas, la palette fonctionne comme avant, avec le serveur seul.
+
+Augmenter `POPULAR_INDEX_SIZE` alourdit le téléchargement pour chaque visiteur qui ouvre la palette : la longue traîne doit rester au serveur.
+
 ## Partis et raccourcis d'intention
 
 **Partis.** Un parti se trouve par son nom, son sigle, ou un nom usuel de `PARTY_SEARCH_ALIASES` (« fn », « lrem », « insoumis »). Les alias sont comparés en entier après normalisation : « fi » ne trouve pas « fibre ». C'est une liste éditoriale : un ajout se justifie (renommage officiel, usage courant), sans surnom péjoratif ni étiquette de coalition attribuée à un seul parti.
@@ -118,7 +130,7 @@ Chaque champ cherchable y est déclaré une fois. Sur une grande table, son expr
 
 ## Tests
 
-- Unitaires (`npm run test:run`) : `src/lib/search/__tests__/*.test.ts` (analyse de la saisie, intentions, alias de partis) et les `route.test.ts` des routes de recherche.
+- Unitaires (`npm run test:run`) : `src/lib/search/__tests__/*.test.ts` (analyse de la saisie, intentions, alias de partis), `src/components/search/__tests__/popular-index.test.ts` (recherche locale) et les `route.test.ts` des routes de recherche.
 - Intégration sur un PostgreSQL 17 jetable (`npm run test:db:search`, Docker requis) : les `*.integration.test.ts` vérifient le comportement réel des index, du trigger et des fonctions SQL. Le script refuse toute base qui n'est pas son conteneur local.
 
 ## Pas encore sur le moteur commun
