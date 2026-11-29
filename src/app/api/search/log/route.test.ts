@@ -10,7 +10,7 @@ const context = { params: Promise.resolve({}) };
 
 function post(body: unknown, origin = "https://poligraph.fr") {
   return POST(
-    new NextRequest("https://poligraph.fr/api/journal-recherche", {
+    new NextRequest("https://poligraph.fr/api/search/log", {
       method: "POST",
       body: JSON.stringify(body),
       headers: { host: "poligraph.fr", origin },
