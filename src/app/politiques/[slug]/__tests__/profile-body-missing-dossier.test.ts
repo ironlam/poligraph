@@ -111,7 +111,7 @@ it("pré-rend le mandat et l'affaire dans les vrais panneaux, avec un seul résu
   const html = renderToString(
     createElement(PoliticianProfileBody, {
       politician: {
-        ...IDENTITY,
+        ...(IDENTITY as unknown as Record<string, unknown>),
         mandates: [
           {
             id: "mandat-temoin",
