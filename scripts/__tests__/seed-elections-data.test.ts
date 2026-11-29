@@ -103,3 +103,28 @@ describe("seed élections : invariants généraux", () => {
     }
   });
 });
+
+describe("seed élections : scrutins passés du lot D des Territoires", () => {
+  it.each(["europeennes-2024", "regionales-2021", "departementales-2021"])(
+    "%s est terminé, ce qui l'empêche d'apparaître parmi les scrutins à venir",
+    (slug) => {
+      const e = ELECTIONS.find((x) => x.slug === slug);
+      expect(e?.status).toBe("COMPLETED");
+      expect(e?.dateConfirmed).toBe(true);
+    }
+  );
+
+  it("place les régionales et les départementales de 2021 les 20 et 27 juin", () => {
+    for (const slug of ["regionales-2021", "departementales-2021"]) {
+      const e = ELECTIONS.find((x) => x.slug === slug);
+      expect(e?.round1Date?.toISOString().slice(0, 10)).toBe("2021-06-20");
+      expect(e?.round2Date?.toISOString().slice(0, 10)).toBe("2021-06-27");
+    }
+  });
+
+  it("place les européennes de 2024 le 9 juin, en un seul tour", () => {
+    const e = ELECTIONS.find((x) => x.slug === "europeennes-2024");
+    expect(e?.round1Date?.toISOString().slice(0, 10)).toBe("2024-06-09");
+    expect(e?.round2Date).toBeNull();
+  });
+});

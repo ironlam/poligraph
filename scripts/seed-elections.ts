@@ -1,5 +1,5 @@
 /**
- * Seed script for upcoming French elections
+ * Seed script for French elections: upcoming ones, and past ones whose results are imported
  *
  * Idempotent: uses upsert on slug, safe to run multiple times.
  *
@@ -35,6 +35,7 @@ async function main() {
       ...(election.campaignStartDate && { campaignStartDate: election.campaignStartDate }),
       ...(election.sourceUrl && { sourceUrl: election.sourceUrl }),
       ...(election.decreeUrl && { decreeUrl: election.decreeUrl }),
+      ...(election.status && { status: election.status }),
     };
 
     const result = await db.election.upsert({
