@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   affairResultBadge,
   categorizeResults,
+  indexOfResultHref,
   isTerritoireQuery,
   type GlobalSearchResponse,
 } from "../search-results";
@@ -216,5 +217,28 @@ describe("raccourcis et requêtes de parti", () => {
       label: "Raccourcis",
       results: [{ href: "/c", primary: "Candidats" }],
     });
+  });
+});
+
+describe("indexOfResultHref", () => {
+  const categories = [
+    { key: "shortcuts", label: "Raccourcis", results: [{ href: "/a", primary: "A" }] },
+    {
+      key: "politicians",
+      label: "Politiques",
+      results: [
+        { href: "/politiques/x", primary: "X" },
+        { href: "/politiques/y", primary: "Y" },
+      ],
+    },
+  ];
+
+  it("suit le résultat choisi quand le serveur réordonne la liste", () => {
+    expect(indexOfResultHref(categories, "/politiques/y")).toBe(2);
+  });
+
+  it("ne sélectionne rien si le résultat a disparu ou si rien n'était choisi", () => {
+    expect(indexOfResultHref(categories, "/politiques/z")).toBe(-1);
+    expect(indexOfResultHref(categories, null)).toBe(-1);
   });
 });
