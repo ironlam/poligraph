@@ -21,6 +21,7 @@ const general = (
   codeBureau,
   codeCirconscription: null,
   codeCanton: null,
+  libelleCanton: null,
   inscrits: exprimes + 300,
   votants: exprimes + 20,
   blancs: 15,
@@ -159,6 +160,28 @@ describe("conclure", () => {
       "2021_dpmt_t1"
     );
     expect(p.tours[0]?.perimetres).toEqual(["2905", "2908"]);
+  });
+
+  it("garde le canton du bureau dans l'identité d'un binôme", () => {
+    const dpmt = (bureau: string, canton: string) =>
+      general("29019", bureau, 427, {
+        idElection: "2021_dpmt_t1",
+        codeCanton: canton,
+        libelleCanton: `Brest-${Number(canton)}`,
+      });
+    const p = plan(
+      [dpmt("0001", "05"), dpmt("0002", "06")],
+      [
+        candidat("29019", "0001", 1, "A", 427, { binome: "Mme A et M. B" }),
+        candidat("29019", "0002", 1, "A", 427, { binome: "Mme A et M. B" }),
+      ],
+      "2021_dpmt_t1"
+    );
+    expect(p.candidats.map((c) => [c.perimetre, c.libellePerimetre])).toEqual([
+      ["05", "Brest-5"],
+      ["06", "Brest-6"],
+    ]);
+    expect(p.resultats).toHaveLength(2);
   });
 
   it("ne donne aucun périmètre pour un scrutin qui n'est pas découpé", () => {

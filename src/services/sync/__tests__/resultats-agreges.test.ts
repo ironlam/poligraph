@@ -7,6 +7,7 @@ import {
   apparier,
   rattacherEuropeennes,
   rattacherLegislatives,
+  rattacherDepartementales,
   rattacherRegionales,
 } from "@/services/sync/resultats-agreges";
 
@@ -22,6 +23,8 @@ const liste = (codeDepartement: string, noPanneau = 5): IdentiteCandidat => ({
   libelleEtenduListe: "LA FRANCE REVIENT ! AVEC JORDAN BARDELLA ET MARINE LE PEN",
   nomTeteListe: null,
   binome: null,
+  perimetre: null,
+  libellePerimetre: null,
   nuance: "LRN",
 });
 
@@ -158,5 +161,53 @@ describe("rattacherRegionales", () => {
 
   it("s'arrête sur un département sans région", () => {
     expect(() => rattacherRegionales(tete("ZZ"))).toThrow("Département sans région");
+  });
+});
+
+describe("rattacherDepartementales", () => {
+  // Round 1 in L'Abergement-Clémenciat (Ain), as the dataset gives it.
+  const binome = (perimetre: string | null, libellePerimetre: string | null): IdentiteCandidat => ({
+    ...liste("01", 1),
+    cle: "01|1||||Mme CHMARA Patricia et M. MATHIAS Patrick|08",
+    libelleAbregeListe: null,
+    libelleEtenduListe: null,
+    binome: "Mme CHMARA Patricia et M. MATHIAS Patrick",
+    perimetre,
+    libellePerimetre,
+    nuance: "BC-UCD",
+  });
+
+  it("rattache le binôme à son canton, au nom tel que publié", () => {
+    expect(rattacherDepartementales(binome("08", "Châtillon-sur-Chalaronne"))).toEqual({
+      cle: "CAN-0108|MME CHMARA PATRICIA ET M. MATHIAS PATRICK",
+      candidateName: "Mme CHMARA Patricia et M. MATHIAS Patrick",
+      listName: null,
+      partyLabel: "BC-UCD",
+      constituencyCode: "CAN-0108",
+      constituencyName: "Châtillon-sur-Chalaronne",
+    });
+  });
+
+  it("relie les deux graphies d'un même binôme du canton 29-20 à une seule candidature", () => {
+    const tour = (nom: string): IdentiteCandidat => ({
+      ...binome("20", "Plouigneau"),
+      codeDepartement: "29",
+      binome: nom,
+    });
+    const a = apparier(
+      [
+        tour("Mme COLLONGES Sylvie et M. RIOU Thierry"),
+        tour("Mme COLLONGUES Sylvie et M. RIOU Thierry"),
+      ],
+      rattacherDepartementales,
+      []
+    );
+    expect(a.aCreer.map((c) => c.candidateName)).toEqual([
+      "Mme COLLONGES Sylvie et M. RIOU Thierry",
+    ]);
+  });
+
+  it("s'arrête sur un binôme dont le canton n'est pas connu", () => {
+    expect(() => rattacherDepartementales(binome(null, null))).toThrow("sans canton");
   });
 });

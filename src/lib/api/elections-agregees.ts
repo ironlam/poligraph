@@ -60,6 +60,8 @@ export interface LigneGeneraleBureau {
   /** Empty for every station of the 2024 legislative election (measured 2026-11-29). */
   codeCirconscription: string | null;
   codeCanton: string | null;
+  /** Official name of the canton: "Brest-1". */
+  libelleCanton: string | null;
   inscrits: number;
   votants: number;
   blancs: number;
@@ -91,6 +93,7 @@ const COLONNES = {
     "code_bv",
     "code_circonscription",
     "code_canton",
+    "libelle_canton",
     "inscrits",
     "votants",
     "blancs",
@@ -211,6 +214,7 @@ const LECTEURS = {
     codeBureau: code(r.code_bv, "code_bv"),
     codeCirconscription: texte(r.code_circonscription),
     codeCanton: texte(r.code_canton),
+    libelleCanton: texte(r.libelle_canton),
     inscrits: entier(r.inscrits, "inscrits"),
     votants: entier(r.votants, "votants"),
     blancs: entier(r.blancs, "blancs"),

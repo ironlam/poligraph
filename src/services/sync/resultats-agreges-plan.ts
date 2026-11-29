@@ -24,6 +24,12 @@ export interface IdentiteCandidat {
   libelleEtenduListe: string | null;
   nomTeteListe: string | null;
   binome: string | null;
+  /**
+   * Canton (departmental) or constituency (legislative) of the stations where the candidate
+   * stands, read from the turnout rows: they must be added before the candidates.
+   */
+  perimetre: string | null;
+  libellePerimetre: string | null;
   /** Nuance given by the ministry of the Interior. */
   nuance: string | null;
 }
@@ -80,7 +86,14 @@ export interface Agregation {
   idElection: string;
   /** "legi" | "dpmt" | …: which code of the turnout row draws the perimeter. */
   type: string;
-  bureaux: Map<string, Participation & { codeCommune: string; perimetre: string | null }>;
+  bureaux: Map<
+    string,
+    Participation & {
+      codeCommune: string;
+      perimetre: string | null;
+      libellePerimetre: string | null;
+    }
+  >;
   voixParBureau: Map<string, number>;
   candidats: Map<string, IdentiteCandidat>;
   /** codeCommune → candidate key → votes. */
@@ -115,6 +128,7 @@ export function ajouterGeneraux(a: Agregation, lignes: LigneGeneraleBureau[]): v
     a.bureaux.set(cleBureau(l.codeCommune, l.codeBureau), {
       codeCommune: l.codeCommune,
       perimetre,
+      libellePerimetre: a.type === "dpmt" ? l.libelleCanton : null,
       inscrits: l.inscrits,
       votants: l.votants,
       blancs: l.blancs,
@@ -128,7 +142,9 @@ export function ajouterCandidats(a: Agregation, lignes: LigneCandidatBureau[]): 
   for (const l of lignes) {
     const bureau = cleBureau(l.codeCommune, l.codeBureau);
     a.voixParBureau.set(bureau, (a.voixParBureau.get(bureau) ?? 0) + l.voix);
-    const cle = cleCandidat(l);
+    const b = a.bureaux.get(bureau);
+    // Panel numbers restart in each canton: the canton is part of who the candidate is.
+    const cle = `${cleCandidat(l)}|${b?.perimetre ?? ""}`;
     if (!a.candidats.has(cle)) {
       a.candidats.set(cle, {
         cle,
@@ -141,6 +157,8 @@ export function ajouterCandidats(a: Agregation, lignes: LigneCandidatBureau[]): 
         libelleEtenduListe: l.libelleEtenduListe,
         nomTeteListe: l.nomTeteListe,
         binome: l.binome,
+        perimetre: b?.perimetre ?? null,
+        libellePerimetre: b?.libellePerimetre ?? null,
         nuance: l.nuance,
       });
     }
