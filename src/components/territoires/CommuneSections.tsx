@@ -413,7 +413,8 @@ export function ParlementSection({ dossier }: { dossier: CommuneDossier }) {
 
 // ─── Élections ──────────────────────────────────────────────────
 
-const ELECTION_MAX_LINES = 4;
+/** Six types of ballot, one line each. */
+const ELECTION_MAX_LINES = 6;
 
 export function ElectionsSection({
   dossier,
@@ -429,7 +430,7 @@ export function ElectionsSection({
   const { municipales2026: block, presidentielles } = dossier.elections;
   const { agregatTerritoire } = presidentielles;
   const code = dossier.identity.inseeCode;
-  const all = scrutins ?? communeScrutins(dossier.elections, code);
+  const all = scrutins ?? communeScrutins(dossier.elections, code, [], dossier.scrutinsAgreges);
   // One folded line per type, so the section never grows with the years (kit spec).
   const lines = latestScrutinPerType(all).slice(0, ELECTION_MAX_LINES);
 

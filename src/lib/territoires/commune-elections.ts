@@ -1,5 +1,6 @@
 import type { CommuneDossier, MunicipalesBlock, SourceRef } from "@/lib/data/territoires";
 import type { PresidentielleCommuneBlock } from "@/lib/data/territoires-presidentielle";
+import type { ScrutinAgregeBlock } from "@/lib/data/territoires-scrutins";
 
 /**
  * Elections of a commune flattened into one shape, shared by the compact section of the commune
@@ -9,11 +10,22 @@ import type { PresidentielleCommuneBlock } from "@/lib/data/territoires-presiden
  * the list, never a zero or an empty row.
  */
 
-export type ScrutinType = "MUNICIPALES" | "PRESIDENTIELLE";
+export type ScrutinType =
+  | "MUNICIPALES"
+  | "PRESIDENTIELLE"
+  | "LEGISLATIVES"
+  | "EUROPEENNES"
+  | "REGIONALES"
+  | "DEPARTEMENTALES";
 
+/** Also the order of the types on the elections page. */
 export const SCRUTIN_TYPE_LABELS: Record<ScrutinType, string> = {
   MUNICIPALES: "Municipales",
   PRESIDENTIELLE: "Présidentielle",
+  LEGISLATIVES: "Législatives",
+  EUROPEENNES: "Européennes",
+  REGIONALES: "Régionales",
+  DEPARTEMENTALES: "Départementales",
 };
 
 export interface ScrutinRow {
@@ -54,7 +66,9 @@ export interface CommuneScrutin {
   /** Date of the first round, null when unknown. Orders the list. */
   date: string | null;
   /** What a row is called in "Autres ... (n)": lists for the municipales, candidates otherwise. */
-  rowsNoun: "listes" | "candidats";
+  rowsNoun: "listes" | "candidats" | "binômes";
+  /** Sentences shown above the source, written by template (nuance, shared commune). */
+  notes?: string[];
   /** Round 1 then round 2, only the rounds with at least one row. */
   tours: ScrutinTour[];
   source: SourceRef;
@@ -173,6 +187,109 @@ function presidentielle(block: PresidentielleCommuneBlock): CommuneScrutin | nul
   };
 }
 
+/** Said under every block that shows a nuance (Territoires v2, D23). */
+export const NUANCE_NOTE =
+  "Le code qui suit chaque nom est la nuance attribuée par le ministère de l'Intérieur : les candidats ne la choisissent pas.";
+
+/** "2ème circonscription (Finistère)" -> "2ème circonscription": the department is the commune's own. */
+const sansDepartement = (p: { code: string; name: string | null }): string =>
+  (p.name ?? p.code).replace(/\s*\([^()]*\)$/, "");
+
+const enumerer = (noms: string[]): string =>
+  noms.length <= 1 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
+
+/**
+ * A commune lying across several constituencies or cantons: the results add up all its polling
+ * stations, each candidate stood in one part only, and no elected member follows from the commune.
+ */
+export function noteCommunePartagee(
+  type: ScrutinType,
+  perimetres: Array<{ code: string; name: string | null }>
+): string | null {
+  if (perimetres.length < 2) return null;
+  const noms = perimetres.map(sansDepartement);
+  if (type === "LEGISLATIVES") {
+    return `La commune s'étend sur ${perimetres.length} circonscriptions : ${enumerer(noms)}. Ces résultats additionnent tous ses bureaux de vote ; chaque candidat ne se présentait que dans une circonscription, et aucun député n'est rattaché à la commune sur cette seule base.`;
+  }
+  if (type === "DEPARTEMENTALES") {
+    return `La commune s'étend sur ${perimetres.length} cantons : ${enumerer(noms)}. Ces résultats additionnent tous ses bureaux de vote ; chaque binôme ne se présentait que dans un canton, et aucun conseiller départemental n'est rattaché à la commune sur cette seule base.`;
+  }
+  return null;
+}
+
+const TYPE_AGREGE: Partial<Record<ScrutinAgregeBlock["type"], ScrutinType>> = {
+  LEGISLATIVES: "LEGISLATIVES",
+  EUROPEENNES: "EUROPEENNES",
+  REGIONALES: "REGIONALES",
+  DEPARTEMENTALES: "DEPARTEMENTALES",
+};
+
+/** Legislative and European 2024, regional and departmental 2021 (Territoires v2, lot D). */
+export function scrutinAgrege(block: ScrutinAgregeBlock): CommuneScrutin | null {
+  const type = TYPE_AGREGE[block.type];
+  if (!type) return null;
+  const partagee = block.perimetres.length > 1;
+  const tours = block.tours
+    .filter((t) => t.candidats.length > 0)
+    .map(
+      (t): ScrutinTour => ({
+        round: t.round,
+        date: t.date,
+        source: null,
+        participationRate: t.participationRate,
+        registeredVoters: t.registeredVoters,
+        actualVoters: t.actualVoters,
+        validVotes: t.validVotes,
+        rows: t.candidats.map((c, i) => ({
+          key: `${c.name}-${c.perimetre?.code ?? ""}-${i}`,
+          label:
+            type === "EUROPEENNES"
+              ? (c.listName ?? c.name)
+              : type === "REGIONALES"
+                ? `Liste conduite par ${c.name}`
+                : c.name,
+          detail:
+            [
+              c.nuance ? `nuance ${c.nuance}` : null,
+              partagee && c.perimetre ? sansDepartement(c.perimetre) : null,
+            ]
+              .filter((d): d is string => d !== null)
+              .join(", ") || null,
+          pct: c.pct,
+          votes: c.votes,
+          status: null,
+        })),
+      })
+    );
+  if (tours.length === 0) return null;
+  const coupes = block.tours
+    .filter((t) => t.candidatsTotal > t.candidats.length)
+    .map(
+      (t) =>
+        `${t.round === 1 ? "1er" : "2d"} tour : seuls les ${t.candidats.length} plus hauts résultats sur ${t.candidatsTotal} sont repris ici.`
+    );
+  const lus = block.tours.map((t) => t.importedAt).filter((d): d is string => d !== null);
+  return {
+    type,
+    slug: block.electionSlug,
+    title: block.title,
+    date: block.round1Date,
+    rowsNoun:
+      type === "DEPARTEMENTALES" ? "binômes" : type === "LEGISLATIVES" ? "candidats" : "listes",
+    tours,
+    notes: [
+      NUANCE_NOTE,
+      ...[noteCommunePartagee(type, block.perimetres)].filter((n): n is string => n !== null),
+      ...coupes,
+    ],
+    source: { label: block.source.label, url: block.source.url },
+    importedAt: lus.length > 0 ? lus.reduce((a, b) => (a > b ? a : b)) : null,
+    electedSource: null,
+    resultsHref: `/elections/${block.electionSlug}`,
+    resultsLabel: "Résultats nationaux de cette élection",
+  };
+}
+
 /**
  * One list or one candidate of a past municipal ballot (2020, 2014), as read by the existing
  * per-commune readers. Party labels are deliberately absent from this shape.
@@ -280,12 +397,14 @@ export function historicalMunicipales(input: HistoricalMunicipales): CommuneScru
 export function communeScrutins(
   elections: CommuneDossier["elections"],
   inseeCode: string,
-  historique: CommuneScrutin[] = []
+  historique: CommuneScrutin[] = [],
+  agreges: ScrutinAgregeBlock[] = []
 ): CommuneScrutin[] {
   const all = [
     municipales(elections.municipales2026, inseeCode),
     ...historique,
     ...elections.presidentielles.blocks.map(presidentielle),
+    ...agreges.map(scrutinAgrege),
   ].filter((s): s is CommuneScrutin => s !== null);
   return all.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 }
