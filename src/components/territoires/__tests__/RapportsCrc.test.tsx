@@ -35,7 +35,7 @@ describe("RapportsCrc", () => {
     expect(container.textContent).toContain(
       "La chambre régionale des comptes Grand Est a publié un rapport sur le département de la Meuse."
     );
-    expect(container.textContent).not.toContain("thème");
+    expect(container.textContent).toContain("Département de la Meuse - thème 1");
     const lien = container.querySelector('a[href^="https://www.ccomptes.fr"]')!;
     expect(lien.getAttribute("href")).toBe("https://www.ccomptes.fr/fr/publications/meuse-1");
     expect(lien.getAttribute("rel")).toBe("noopener noreferrer");
@@ -44,6 +44,17 @@ describe("RapportsCrc", () => {
     expect(
       container.querySelector('a[href="/territoires/methode/rapports-des-chambres-des-comptes"]')
     ).not.toBeNull();
+  });
+
+  it("distingue par leur titre officiel deux rapports du même jour sur la même collectivité", () => {
+    const a = rapport(1);
+    const b = { ...rapport(2), date: a.date };
+    const { container } = render(<RapportsCrc rapports={[a, b]} />);
+    const items = [...container.querySelectorAll("li")];
+    const phrases = items.map((li) => li.querySelector("p.font-medium")?.textContent);
+    expect(phrases[0]).toBe(phrases[1]);
+    expect(items[0]!.textContent).toContain("Département de la Meuse - thème 1");
+    expect(items[1]!.textContent).toContain("Département de la Meuse - thème 2");
   });
 
   it("montre trois rapports et replie les suivants", () => {
@@ -78,6 +89,7 @@ describe("FilTerritoire, rapport de chambre des comptes", () => {
     const { container } = render(<FilTerritoire evenements={[rapport(1), maire]} />);
     const [ligneRapport, ligneMaire] = [...container.querySelectorAll("li")];
     expect(ligneRapport?.textContent).toContain(RAPPORT_CRC_REPONSE);
+    expect(ligneRapport?.textContent).toContain("Département de la Meuse - thème 1");
     expect(ligneMaire?.textContent).not.toContain(RAPPORT_CRC_REPONSE);
   });
 });
