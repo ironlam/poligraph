@@ -42,7 +42,7 @@ export function CommunesMembres({ membres }: { membres: CommuneMembreCarte[] }) 
       {membres.length >= FILTRE_A_PARTIR_DE && (
         <div className="relative mb-4 max-w-sm">
           <label htmlFor={inputId} className="sr-only">
-            Chercher une commune membre
+            Chercher une commune de la liste
           </label>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -65,7 +65,7 @@ export function CommunesMembres({ membres }: { membres: CommuneMembreCarte[] }) 
           : ""}
       </p>
       {visibles.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Aucune commune membre ne porte ce nom.</p>
+        <p className="text-sm text-muted-foreground">Aucune commune de la liste ne porte ce nom.</p>
       ) : (
         // Two columns from the phone up: 130 communes stay a short scroll.
         <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3">

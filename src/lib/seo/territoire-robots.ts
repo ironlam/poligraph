@@ -63,6 +63,11 @@ export const TERRITOIRE_INTERCOMMUNALITE_ROBOTS: Pick<Metadata, "robots"> = {
   robots: NOINDEX_FOLLOW,
 };
 
+/** Canton pages (lot D): same rule as the intercommunality pages until step 12. */
+export const TERRITOIRE_CANTON_ROBOTS: Pick<Metadata, "robots"> = {
+  robots: NOINDEX_FOLLOW,
+};
+
 /** `robots` fragment for a Territoires commune page: {} when indexable, noindex,follow otherwise. */
 export function territoireCommuneRobotsMetadata(
   signals: TerritoireCommuneIndexSignals

@@ -1,6 +1,8 @@
 import type { CommuneDossier, MunicipalesBlock, SourceRef } from "@/lib/data/territoires";
 import type { PresidentielleCommuneBlock } from "@/lib/data/territoires-presidentielle";
 import type { ScrutinAgregeBlock } from "@/lib/data/territoires-scrutins";
+import { deCanton } from "@/lib/territoires/canton-nom";
+import { territoireCantonPath } from "@/lib/territoires/paths";
 
 /**
  * Elections of a commune flattened into one shape, shared by the compact section of the commune
@@ -80,6 +82,8 @@ export interface CommuneScrutin {
   resultsHref: string;
   /** Says what the link leads to: the commune's lists, or the national page of the election. */
   resultsLabel: string;
+  /** Pages of the cantons the commune votes in (departmental only). */
+  perimetreLinks?: Array<{ label: string; href: string }>;
 }
 
 function municipales(block: MunicipalesBlock | null, inseeCode: string): CommuneScrutin | null {
@@ -287,6 +291,15 @@ export function scrutinAgrege(block: ScrutinAgregeBlock): CommuneScrutin | null 
     electedSource: null,
     resultsHref: `/elections/${block.electionSlug}`,
     resultsLabel: "Résultats nationaux de cette élection",
+    ...(type === "DEPARTEMENTALES" && {
+      perimetreLinks: block.perimetres.flatMap((p) => {
+        const code = p.code.replace(/^CAN-/, "");
+        const name = p.name ? sansDepartement(p) : null;
+        return name && /^[0-9]{4,5}$/.test(code)
+          ? [{ label: `Canton ${deCanton(name)}`, href: territoireCantonPath(code, name) }]
+          : [];
+      }),
+    }),
   };
 }
 

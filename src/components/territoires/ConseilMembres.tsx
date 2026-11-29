@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { LIEN } from "@/components/territoires/classes";
 import type { ConseilBlock, ConseilMembreRef } from "@/lib/data/territoires";
 import { formatDate } from "@/lib/utils";
 
@@ -21,6 +23,15 @@ function MembreLine({ m }: { m: ConseilMembreRef }) {
   );
 }
 
+function GroupTitle({ label, href }: { label: string; href: string | null }) {
+  if (!href) return <>{label}</>;
+  return (
+    <Link href={href} prefetch={false} className={`inline-flex min-h-11 items-center ${LIEN}`}>
+      {label}
+    </Link>
+  );
+}
+
 /**
  * Members of a council as listed by the RNE: name and function, no link to a profile (the register
  * does not identify a person across files). Grouped by canton or departmental section.
@@ -28,10 +39,13 @@ function MembreLine({ m }: { m: ConseilMembreRef }) {
 export function ConseilMembres({
   conseil,
   groupLabel,
+  groupHref,
 }: {
   conseil: ConseilBlock;
   /** Noun for the groups: "canton" or "section départementale". */
   groupLabel: string;
+  /** Page of a group (the canton page), from its code and label; none when it has no page. */
+  groupHref?: (code: string, label: string) => string | null;
 }) {
   if (conseil.state !== "DISPONIBLE") return null;
   const groups = groupBySubdivision(conseil.membres);
@@ -54,7 +68,14 @@ export function ConseilMembres({
             groups.map(([label, list]) => (
               <section key={label || "sans"} className="py-2">
                 <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  {label || `Sans ${groupLabel}`}
+                  <GroupTitle
+                    label={label || `Sans ${groupLabel}`}
+                    href={
+                      label && list[0]?.subdivisionCode && groupHref
+                        ? groupHref(list[0].subdivisionCode, label)
+                        : null
+                    }
+                  />
                 </h3>
                 <ul className="divide-y divide-border">
                   {list.map((m) => (

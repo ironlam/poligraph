@@ -5,6 +5,7 @@ import { SectionCard } from "@/components/territoires/CommuneSections";
 import { ConseilMembres } from "@/components/territoires/ConseilMembres";
 import { Executif } from "@/components/territoires/Executif";
 import { rangsExecutif } from "@/lib/territoires/executif";
+import { territoireCantonPath } from "@/lib/territoires/paths";
 
 /**
  * Collectivités that exercise the departmental competences in place of a departmental council:
@@ -158,7 +159,7 @@ export function DepartementConseil({ territoire }: DepartementConseilProps) {
             titre="Vice-présidence du conseil départemental"
             rangs={rangsExecutif(conseil.membres)}
           />
-          <ConseilMembres conseil={conseil} groupLabel="canton" />
+          <ConseilMembres conseil={conseil} groupLabel="canton" groupHref={territoireCantonPath} />
         </>
       ) : (
         <p className="text-sm">

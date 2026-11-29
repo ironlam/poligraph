@@ -171,3 +171,16 @@ export function echelleIntercommunalite(
   }
   return barreaux;
 }
+
+/**
+ * Rungs for a canton page (lot D). A canton is an electoral district, not a body: the ladder
+ * starts at the department whose council it elects, then its region.
+ */
+export function echelleCanton(departmentCode: string): Barreau[] {
+  return echelleIntercommunalite({
+    siren: "",
+    name: "",
+    nature: "",
+    departements: [departmentCode],
+  }).slice(1);
+}
