@@ -103,7 +103,10 @@ export async function getEchellesComptesPubliees(): Promise<RepereTerritoryKind[
   "use cache";
   cacheTag("territoires", "comptes:echelles");
   cacheLife("synced");
-  const scales = Object.keys(COMPTES_DATASETS) as RepereTerritoryKind[];
+  // The « échelle des territoires » links the three scales that have a /budget sub-page.
+  const scales = (Object.keys(COMPTES_DATASETS) as (keyof typeof COMPTES_DATASETS)[]).filter(
+    (s): s is RepereTerritoryKind => s !== "EPCI"
+  );
   const byUrl = new Map(scales.map((s) => [compteRepereSource(s).resourceUrl, s]));
   try {
     const published = await db.repereImport.findMany({

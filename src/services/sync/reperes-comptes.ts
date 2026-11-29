@@ -1,5 +1,6 @@
 /**
- * Import of "Les comptes de la collectivité" (Territoires v2, lot C) into `TerritoireRepere`.
+ * Import of "Les comptes de la collectivité" (Territoires v2, lot C; intercommunalities, lot D)
+ * into `TerritoireRepere`.
  * Rules: ./reperes-comptes-plan.ts. Network: @/lib/api/ofgl.
  *
  * One batch per scale, written DRAFT and nothing else: a person reads a sample and the counts in
@@ -16,8 +17,8 @@ import {
   COMPTES_INDICATOR_PREFIX,
   COMPTES_PREMIER_EXERCICE,
   compteRepereSource,
+  type ComptesScale,
 } from "@/config/territoire-comptes";
-import type { RepereTerritoryKind } from "@/config/territoire-reperes";
 import { REGIONS } from "@/config/regions";
 import { TERRITOIRE_COMMUNE_MIN_POPULATION } from "@/lib/seo/territoire-robots";
 import { createOfglClient, type OfglRow } from "@/lib/api/ofgl";
@@ -36,17 +37,18 @@ export const COMPTES_MIN_COUVERTURE = 0.9;
 /** Fields the plan reads, plus the code field of each scale. */
 const SELECT =
   "exer,siren,agregat,montant,montant_bp,montant_ba,montant_flux,euros_par_habitant,ptot";
-const CODE_FIELD: Record<RepereTerritoryKind, string> = {
+const CODE_FIELD: Record<ComptesScale, string> = {
   COM: "insee",
   DEP: "dep_code",
   REG: "reg_code",
+  EPCI: "siren_25",
 };
 
 export type ComptesPerimetre = "COMMUNES_INDEXABLES" | "TOUTES";
 
 export interface ComptesImportResult {
   dryRun: boolean;
-  scale: RepereTerritoryKind;
+  scale: ComptesScale;
   territories: number;
   plans: { exercice: number; plan: ComptesPlan }[];
   rowsPlanned: number;
@@ -60,7 +62,7 @@ export interface ComptesSource {
   disponibilite(exercice: number): Promise<OfglRow[]>;
 }
 
-function ofglSource(scale: RepereTerritoryKind): ComptesSource {
+function ofglSource(scale: ComptesScale): ComptesSource {
   const client = createOfglClient();
   return {
     rows: (exercice) =>
@@ -87,11 +89,18 @@ export function exercicesOfSeries(): number[] {
  * population floor (a superset of the indexable pages, which also need an established mayor):
  * the rest waits for a measure of the first batch.
  */
-async function territoryCodes(
-  scale: RepereTerritoryKind,
-  perimetre: ComptesPerimetre
-): Promise<string[]> {
+async function territoryCodes(scale: ComptesScale, perimetre: ComptesPerimetre): Promise<string[]> {
   if (scale === "REG") return REGIONS.map((r) => r.code);
+  if (scale === "EPCI") {
+    // Intercommunalities of today: those with a current member commune. 1 264 on 2026-11-29.
+    const bodies = await db.communeIntercommunalite.findMany({
+      where: { validTo: null, siren: { not: null } },
+      distinct: ["siren"],
+      select: { siren: true },
+      orderBy: { siren: "asc" },
+    });
+    return bodies.flatMap((b) => (b.siren ? [b.siren] : []));
+  }
   if (scale === "DEP") return REGIONS.flatMap((r) => [...r.departmentCodes]);
   const communes = await db.commune.findMany({
     where:
@@ -109,7 +118,7 @@ function agregatFilter(): string {
 }
 
 export async function syncReperesComptes(opts: {
-  scale: RepereTerritoryKind;
+  scale: ComptesScale;
   dryRun: boolean;
   exercices?: number[];
   perimetre?: ComptesPerimetre;

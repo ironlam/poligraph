@@ -11,6 +11,9 @@
  *   "villages morts" of the Meuse) has none.
  * - Each territory carries the five aggregates or none: a partial set is an anomaly, never a zero
  *   (OFGL once removed rows whose amount was nil).
+ * - Intercommunalities (read on 2026-11-29): each row gives the SIREN of the body of that year and
+ *   `siren_25`, the body of today it became. A row is today's body's own only when both are the
+ *   same; the accounts of the bodies merged into it are not shown as its own.
  */
 import {
   ARRONDISSEMENT_PLM,
@@ -26,12 +29,18 @@ import {
   type CompteAbsenceReason,
   type CompteAgregat,
   type CompteMesure,
+  type ComptesScale,
 } from "@/config/territoire-comptes";
-import type { RepereTerritoryKind } from "@/config/territoire-reperes";
 import type { OfglRow } from "@/lib/api/ofgl";
 
 /** Tolerance of the consolidation identity, in euros (amounts carry cents). */
 const CONSOLIDATION_TOLERANCE = 0.05;
+/**
+ * Relative tolerance of the same identity. The intercommunalities' 2022 amounts are published with
+ * ten significant digits (52 rows of 6 330, read on 2026-11-29): 0.80 euro at most on more than
+ * 100 million, under one billionth.
+ */
+const CONSOLIDATION_TOLERANCE_REL = 1e-9;
 /** Relative tolerance between `euros_par_habitant` and `montant / ptot`. */
 const PER_HAB_TOLERANCE = 1e-6;
 
@@ -109,10 +118,14 @@ function indexDisponibilite(rows: readonly OfglRow[], exercice: number): Commune
 
 /** Poligraph territories an OFGL row belongs to. */
 function territoriesOf(
-  scale: RepereTerritoryKind,
+  scale: ComptesScale,
   row: OfglRow,
   communes: CommuneIndex | null
 ): readonly string[] {
+  if (scale === "EPCI") {
+    const own = siren(row.siren);
+    return own && own === siren(row.siren_25) ? [own] : [];
+  }
   if (scale === "COM") {
     const code = communes?.codeBySiren.get(str(row.siren));
     return code ? [code] : [];
@@ -132,12 +145,16 @@ function period(exercice: number, agregat: CompteAgregat) {
 
 /** Why a territory has no row; null when the source says its account exists (an anomaly). */
 function absenceReason(
-  scale: RepereTerritoryKind,
+  scale: ComptesScale,
   code: string,
-  communes: CommuneIndex | null
+  communes: CommuneIndex | null,
+  epciFormedLater: ReadonlySet<string>
 ): CompteAbsenceReason | null {
   const fixed = COMPTES_ABSENCES[scale][code];
   if (fixed) return fixed;
+  if (scale === "EPCI") {
+    return epciFormedLater.has(code) ? "INTERCOMMUNALITE_FORMEE_APRES" : "COMPTE_NON_PUBLIE";
+  }
   if (scale !== "COM" || !communes) return "COMPTE_NON_PUBLIE";
   if (ARRONDISSEMENT_PLM.test(code)) return "ARRONDISSEMENT_SANS_COMPTE";
   if (HORS_PERIMETRE_OFGL.test(code)) return "HORS_PERIMETRE_OFGL";
@@ -148,7 +165,7 @@ function absenceReason(
 }
 
 export function planComptes(input: {
-  scale: RepereTerritoryKind;
+  scale: ComptesScale;
   exercice: number;
   rows: readonly OfglRow[];
   /** Poligraph territories of the scale to cover. */
@@ -166,6 +183,13 @@ export function planComptes(input: {
     throw new Error("Communes : la disponibilité des comptes de l'exercice est requise");
   }
   const communes = scale === "COM" ? indexDisponibilite(input.disponibilite ?? [], exercice) : null;
+  // Intercommunalities of today whose rows that year are only those of their predecessors.
+  const epciFormedLater = new Set<string>();
+  if (scale === "EPCI") {
+    for (const r of input.rows) {
+      if (siren(r.siren) !== siren(r.siren_25)) epciFormedLater.add(siren(r.siren_25));
+    }
+  }
   const known = new Set(input.territoryCodes);
   const byName = new Map(COMPTES_AGREGATS.map((a) => [a.ofglAgregat, a]));
   const plan: ComptesPlan = { rows: [], covered: 0, absent: {}, horsTerritoire: [], anomalies: [] };
@@ -197,7 +221,11 @@ export function planComptes(input: {
       anomaly("montant_bp, montant_ba ou montant_flux absent : la consolidation ne se vérifie pas");
       continue;
     }
-    if (Math.abs(bp + ba - flux - montant) > CONSOLIDATION_TOLERANCE) {
+    const tolerance = Math.max(
+      CONSOLIDATION_TOLERANCE,
+      CONSOLIDATION_TOLERANCE_REL * Math.abs(montant)
+    );
+    if (Math.abs(bp + ba - flux - montant) > tolerance) {
       anomaly(`consolidation : ${bp} + ${ba} - ${flux} ne donne pas ${montant}`);
       continue;
     }
@@ -244,7 +272,7 @@ export function planComptes(input: {
   for (const code of input.territoryCodes) {
     const own = found.get(code);
     if (!own) {
-      const reason = absenceReason(scale, code, communes);
+      const reason = absenceReason(scale, code, communes, epciFormedLater);
       if (reason === null) {
         plan.anomalies.push({
           code,
