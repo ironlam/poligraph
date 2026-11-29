@@ -6,6 +6,9 @@ import { db } from "@/lib/db";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { SENATORIALES_2026_SLUG } from "@/lib/data/senatoriales";
+import { vueCandidatures } from "@/lib/elections/vue-candidatures";
+import { TERRITOIRES_PATH } from "@/lib/territoires/paths";
+import { NUANCE_NOTE } from "@/lib/territoires/commune-elections";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
@@ -87,7 +90,18 @@ const getElection = cache(async function getElection(slug: string) {
     const totalCandidacies = await db.candidacy.count({
       where: { electionId: election.id },
     });
-    return { ...election, candidacies: [] as never[], totalCandidacies };
+    return {
+      ...election,
+      candidacies: [] as never[],
+      totalCandidacies,
+      resultatsAgreges: false,
+    };
+  }
+
+  const totalCandidacies = await db.candidacy.count({ where: { electionId: election.id } });
+  const { resultatsAgreges, liste } = vueCandidatures(slug, totalCandidacies);
+  if (!liste) {
+    return { ...election, candidacies: [] as never[], totalCandidacies, resultatsAgreges };
   }
 
   const candidaciesRaw = await db.candidacy.findMany({
@@ -112,6 +126,7 @@ const getElection = cache(async function getElection(slug: string) {
       },
     },
     orderBy: { candidateName: "asc" },
+    // CANDIDACIES_LIST_MAX, written as a literal: the read-bounds guard only proves literals.
     take: 500,
   });
   // Prisma Decimal ne traverse pas la frontière RSC, on serialize ici.
@@ -119,9 +134,10 @@ const getElection = cache(async function getElection(slug: string) {
     ...c,
     round1Pct: c.round1Pct == null ? null : Number(c.round1Pct),
     round2Pct: c.round2Pct == null ? null : Number(c.round2Pct),
+    partyLabel: resultatsAgreges && c.partyLabel ? `nuance ${c.partyLabel}` : c.partyLabel,
   }));
 
-  return { ...election, candidacies, totalCandidacies: candidacies.length };
+  return { ...election, candidacies, totalCandidacies, resultatsAgreges };
 });
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -325,43 +341,75 @@ export default async function ElectionDetailPage({ params }: PageProps) {
             {isPhaseAtLeast(election.status, "CANDIDACIES") && election.type !== "MUNICIPALES" && (
               <section>
                 <h2 className="text-lg font-semibold mb-4">Candidatures</h2>
-                {election.candidacies.length > 0 ? (
+                {election.totalCandidacies > 0 ? (
                   <>
                     {/* Stats bar */}
-                    <div className="grid grid-cols-3 gap-3 mb-6">
+                    <div
+                      className={`grid ${election.resultatsAgreges ? "grid-cols-1" : "grid-cols-3"} gap-3 mb-6`}
+                    >
                       <Card>
                         <CardContent className="py-3 text-center">
                           <p className="text-xl font-bold tabular-nums">
-                            {election.candidacies.length}
+                            {election.totalCandidacies.toLocaleString("fr-FR")}
                           </p>
                           <p className="text-xs text-muted-foreground">candidats</p>
                         </CardContent>
                       </Card>
-                      <Card>
-                        <CardContent className="py-3 text-center">
-                          <p className="text-xl font-bold tabular-nums">
-                            {
-                              new Set(election.candidacies.map((c) => c.partyLabel).filter(Boolean))
-                                .size
-                            }
-                          </p>
-                          <p className="text-xs text-muted-foreground">partis</p>
-                        </CardContent>
-                      </Card>
-                      <Card>
-                        <CardContent className="py-3 text-center">
-                          <p className="text-xl font-bold tabular-nums">
-                            {election.candidacies.filter((c) => c.isElected).length}
-                          </p>
-                          <p className="text-xs text-muted-foreground">élus</p>
-                        </CardContent>
-                      </Card>
+                      {!election.resultatsAgreges && (
+                        <>
+                          <Card>
+                            <CardContent className="py-3 text-center">
+                              <p className="text-xl font-bold tabular-nums">
+                                {
+                                  new Set(
+                                    election.candidacies.map((c) => c.partyLabel).filter(Boolean)
+                                  ).size
+                                }
+                              </p>
+                              <p className="text-xs text-muted-foreground">partis</p>
+                            </CardContent>
+                          </Card>
+                          <Card>
+                            <CardContent className="py-3 text-center">
+                              <p className="text-xl font-bold tabular-nums">
+                                {election.candidacies.filter((c) => c.isElected).length}
+                              </p>
+                              <p className="text-xs text-muted-foreground">élus</p>
+                            </CardContent>
+                          </Card>
+                        </>
+                      )}
                     </div>
+                    {election.resultatsAgreges && (
+                      <p className="mb-4 text-sm text-muted-foreground">
+                        Les élus de ce scrutin ne sont pas repris sur cette page.
+                        {election.candidacies.length > 0 && ` ${NUANCE_NOTE}`}
+                      </p>
+                    )}
+                    {election.candidacies.length === 0 && (
+                      <p className="text-sm">
+                        La liste des {election.totalCandidacies.toLocaleString("fr-FR")}{" "}
+                        candidatures n{"'"}est pas affichée sur cette page. Les résultats se
+                        consultent commune par commune, dans la rubrique{" "}
+                        <Link
+                          href={TERRITOIRES_PATH}
+                          prefetch={false}
+                          className="underline underline-offset-2 hover:text-primary"
+                        >
+                          Territoires
+                        </Link>
+                        .
+                      </p>
+                    )}
                     {/* Grouped candidacies */}
                     {(() => {
                       const groups = new Map<string, typeof election.candidacies>();
                       for (const c of election.candidacies) {
-                        const key = c.constituencyName || c.partyLabel || "Autres";
+                        // A nuance is not a party: it never names a group.
+                        const key =
+                          c.constituencyName ||
+                          (election.resultatsAgreges ? null : c.partyLabel) ||
+                          "Autres";
                         if (!groups.has(key)) groups.set(key, []);
                         groups.get(key)!.push(c);
                       }
