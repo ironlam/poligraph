@@ -32,7 +32,10 @@ vi.mock("@/lib/db", async () => {
   };
 });
 
-const MIGRATION = "prisma/migrations/20261129090000_politician_search_name/migration.sql";
+const MIGRATIONS = [
+  "prisma/migrations/20261129090000_politician_search_name/migration.sql",
+  "prisma/migrations/20261129100000_politician_search_name_skip_unchanged/migration.sql",
+];
 
 const PEOPLE = [
   { id: "ps-melenchon", first: "Jean-Luc", last: "Mélenchon", score: 530 },
@@ -58,7 +61,7 @@ describeSearchDb("recherche de personnes par le nom (base jetable)", () => {
     await pool.query(
       `DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; END IF; IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated; END IF; END $$`
     );
-    await pool.query(readFileSync(MIGRATION, "utf8"));
+    for (const migration of MIGRATIONS) await pool.query(readFileSync(migration, "utf8"));
     await pool.query(`DELETE FROM "Politician" WHERE id LIKE 'ps-%'`);
     for (const p of PEOPLE) {
       await pool.query(
@@ -86,6 +89,15 @@ describeSearchDb("recherche de personnes par le nom (base jetable)", () => {
     await pool.query(
       `UPDATE "Politician" SET aliases = ARRAY['Marion Anne'] WHERE id = 'ps-le-pen'`
     );
+    const { rows } = await pool.query(
+      `SELECT "searchName" FROM "Politician" WHERE id = 'ps-le-pen'`
+    );
+    expect(rows[0].searchName).toBe("marine le pen lepen marion anne");
+  });
+
+  it("ne recalcule pas le nom quand une écriture ne le touche pas, et écrase une valeur forcée", async () => {
+    await pool.query(`UPDATE "Politician" SET "prominenceScore" = 741 WHERE id = 'ps-le-pen'`);
+    await pool.query(`UPDATE "Politician" SET "searchName" = 'faux' WHERE id = 'ps-le-pen'`);
     const { rows } = await pool.query(
       `SELECT "searchName" FROM "Politician" WHERE id = 'ps-le-pen'`
     );
