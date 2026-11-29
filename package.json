@@ -271,6 +271,7 @@
     "d3-shape": "^3.2.0",
     "dotenv": "^17.2.3",
     "fast-xml-parser": "^5.7.0",
+    "hyparquet": "1.33.2",
     "inngest": "^3.54.2",
     "lucide-react": "^0.563.0",
     "mjml": "^5.4.0",
