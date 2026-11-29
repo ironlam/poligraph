@@ -187,6 +187,8 @@ export function getRateLimitTier(pathname: string): RateLimitTier | null {
   }
   // Search log beacons follow a search already counted: they must not spend the search quota.
   if (pathname.startsWith("/api/search/log")) return "general";
+  // The palette's local index: one shared CDN entry loaded once per tab, not a search.
+  if (pathname === "/api/search/popular") return "general";
   if (pathname.startsWith("/api/search")) return "search";
   if (pathname.startsWith("/api/")) return "general";
 

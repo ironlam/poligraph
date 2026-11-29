@@ -94,6 +94,7 @@ const PARTY_SURFACES = [
   "src/app/api/search/communes/route.ts",
   "src/app/api/search/filters/route.ts",
   "src/app/api/search/global/route.ts",
+  "src/app/api/search/popular/route.ts",
   // Parliament suggestions: flagged through the shared person search, whose active-only clause
   // reads "Party" to skip dissolved parties. The route uses the mandate filter only and returns
   // no party data.
@@ -267,6 +268,7 @@ const AFFAIR_SURFACES = [
   "src/app/api/search/advanced/route.ts",
   "src/app/api/search/filters/route.ts",
   "src/app/api/search/global/route.ts",
+  "src/app/api/search/popular/route.ts",
   "src/app/api/stats/route.ts",
   "src/app/comparer/page.tsx",
   "src/app/elections/[slug]/page.tsx",

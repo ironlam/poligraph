@@ -7,18 +7,27 @@ import { useRouter } from "next/navigation";
 
 import { useCommandPalette } from "@/components/search/CommandPaletteProvider";
 import {
+  categorizeLocalPoliticians,
   categorizeResults,
+  indexOfResultHref,
   type GlobalSearchResponse,
   type SearchResultCategory,
   ConvictionFlagBadge,
 } from "@/components/search/search-results";
 import { cn, normalizeImageUrl } from "@/lib/utils";
 import { clickedResult, logSearch } from "@/components/search/log-search";
+import {
+  isPopularIndexReady,
+  loadPopularIndex,
+  searchPopular,
+} from "@/components/search/popular-index";
 
 const RECENT_SEARCHES_KEY = "poligraph-recent-searches";
 const MAX_RECENT_SEARCHES = 5;
 const DEBOUNCE_MS = 250;
 const MIN_QUERY_LENGTH = 2;
+/** Same count per section as the server call (`limit=3`). */
+const RESULTS_PER_SECTION = 3;
 
 interface RecentSearch {
   query: string;
@@ -140,14 +149,24 @@ export function CommandPalette() {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([]);
+  // Flips once the local index of well-known people is usable (loaded on first opening).
+  const [popularIndexReady, setPopularIndexReady] = useState(isPopularIndexReady);
 
   const resultsListRef = useRef<HTMLDivElement>(null);
   // The last query that got an answer, logged once: on a result click, or when the palette closes.
   const pendingLogRef = useRef<{ query: string; resultCount: number } | null>(null);
+  // The query the server last answered: a local pass that lands later must not overwrite it.
+  const serverAnsweredRef = useRef<string | null>(null);
+  // The href under the keyboard selection, so a server answer that reorders the list keeps it.
+  const selectedHrefRef = useRef<string | null>(null);
 
   // Compute flat list of all result items for keyboard nav
   const flatResults = results.flatMap((cat) => cat.results);
   const totalResults = flatResults.length;
+
+  useEffect(() => {
+    selectedHrefRef.current = flatResults[selectedIndex]?.href ?? null;
+  });
 
   // Reset state when opening; a search left without a click is logged on close.
   useEffect(() => {
@@ -158,16 +177,31 @@ export function CommandPalette() {
       return;
     }
     setQuery("");
+    serverAnsweredRef.current = null;
     setResults([]);
     setSelectedIndex(-1);
     setIsLoading(false);
     setRecentSearches(getRecentSearches());
+    // Known names answer from the browser while the server is asked; loaded once per tab.
+    void loadPopularIndex().then((ok) => {
+      if (ok) setPopularIndexReady(true);
+    });
     // Focus input after Radix animation starts
     const timer = setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
     return () => clearTimeout(timer);
   }, [isOpen]);
+
+  // Instant pass: well-known people from the local index, before the debounce. It also runs
+  // when the index finishes loading after the last keystroke. The server answer replaces it
+  // whole and stays the source of truth, so a late local pass never overwrites that answer.
+  useEffect(() => {
+    if (!popularIndexReady || query.length < MIN_QUERY_LENGTH) return;
+    if (serverAnsweredRef.current === query) return;
+    const local = searchPopular(query, RESULTS_PER_SECTION);
+    if (local.length > 0) setResults(categorizeLocalPoliticians(local, query));
+  }, [query, popularIndexReady]);
 
   // Debounced search
   useEffect(() => {
@@ -183,16 +217,22 @@ export function CommandPalette() {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search/global?q=${encodeURIComponent(query)}&limit=3`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          `/api/search/global?q=${encodeURIComponent(query)}&limit=${RESULTS_PER_SECTION}`,
+          {
+            signal: controller.signal,
+          }
+        );
         if (!res.ok) {
           setResults([]);
           return;
         }
         const data = (await res.json()) as GlobalSearchResponse;
         const categories = categorizeResults(data, query);
+        serverAnsweredRef.current = query;
         setResults(categories);
+        // The server ranks differently from the local pass: follow the selected result, not its row.
+        setSelectedIndex(indexOfResultHref(categories, selectedHrefRef.current));
         pendingLogRef.current = {
           query,
           resultCount: categories.reduce((sum, cat) => sum + cat.results.length, 0),

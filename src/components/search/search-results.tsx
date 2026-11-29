@@ -213,6 +213,34 @@ function moveFirst(categories: SearchResultCategory[], key: string): void {
   if (index > 0) categories.unshift(...categories.splice(index, 1));
 }
 
+/** Position of `href` in the flattened list, or -1: keeps a keyboard selection across a re-rank. */
+export function indexOfResultHref(categories: SearchResultCategory[], href: string | null): number {
+  if (!href) return -1;
+  return categories.flatMap((cat) => cat.results).findIndex((r) => r.href === href);
+}
+
+/**
+ * Les seules personnes de l'index local, mises en forme comme une réponse serveur : la palette
+ * les affiche dès la frappe, puis la réponse de /api/search/global les remplace.
+ */
+export function categorizeLocalPoliticians(
+  politicians: GlobalSearchResponse["politicians"],
+  query: string
+): SearchResultCategory[] {
+  return categorizeResults(
+    {
+      politicians,
+      parties: [],
+      affairs: [],
+      scrutins: [],
+      factchecks: [],
+      dossiers: [],
+      communes: [],
+    },
+    query
+  );
+}
+
 export function categorizeResults(data: GlobalSearchResponse, query = ""): SearchResultCategory[] {
   const categories: SearchResultCategory[] = [
     {
