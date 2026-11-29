@@ -17,7 +17,8 @@ const NO_FUNCTION_RANK = 1000;
 export function functionRank(label: string | null): number {
   if (!label) return NO_FUNCTION_RANK;
   if (/^présidente? du conseil\b/i.test(label) || /^maire$/i.test(label)) return HEAD_RANK;
-  const m = label.match(/^(\d+)(?:er|ère|ème|e)\b/i);
+  // The communautaire file writes "2eme", without the accent (read on 2026-11-29).
+  const m = label.match(/^(\d+)(?:er|ère|ème|eme|e)\b/i);
   if (m) return Number(m[1]);
   return OTHER_FUNCTION_RANK;
 }

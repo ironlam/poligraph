@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { IntercommunaliteNature } from "@/generated/prisma";
 import { INTERCOMMUNALITE_NATURE_LABELS } from "@/config/intercommunalites";
 import { db } from "@/lib/db";
-import type { SourceRef } from "@/lib/data/territoires";
+import { readConseil, type ConseilBlock, type SourceRef } from "@/lib/data/territoires";
 
 /**
  * Page of one intercommunality (Territoires v2, lot D): its nature, its member communes as the
@@ -162,4 +162,15 @@ export async function getIntercommunalitePage(siren: string): Promise<Intercommu
     },
   });
   return intercommunalitePage(body, rows, populations);
+}
+
+/**
+ * Conseil communautaire as the national register of elected officials lists it (lot D, D22: no
+ * link to a profile). Not established for the EPT, which the register file does not cover.
+ */
+export async function getConseilCommunautaire(siren: string): Promise<ConseilBlock> {
+  "use cache";
+  cacheTag("territoires", `intercommunalite:${siren}`);
+  cacheLife("synced");
+  return readConseil("COMMUNAUTAIRE", siren);
 }

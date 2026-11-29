@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DEPARTMENTS, getDepartmentSlug } from "@/config/departments";
 import { BudgetResume } from "@/components/territoires/BudgetResume";
 import { CommunesMembres } from "@/components/territoires/CommunesMembres";
+import { ConseilCommunautaire } from "@/components/territoires/ConseilCommunautaire";
 import { SectionCard } from "@/components/territoires/CommuneSections";
 import { EchelleTerritoires } from "@/components/territoires/EchelleTerritoires";
 import { formatSituation } from "@/components/territoires/IntercommunaliteCard";
@@ -11,6 +12,7 @@ import { LigneSource } from "@/components/territoires/LigneSource";
 import { TerritoireBandeau, type BandeauFait } from "@/components/territoires/TerritoireBandeau";
 import { getComptesTerritoire } from "@/lib/data/territoire-comptes";
 import {
+  getConseilCommunautaire,
   getIntercommunalitePage,
   type IntercommunalitePage as Page,
 } from "@/lib/data/territoire-intercommunalite";
@@ -154,7 +156,10 @@ export default async function IntercommunalitePage({ params }: PageProps) {
   const page = await load(slug);
   if (!page) notFound();
 
-  const comptes = await getComptesTerritoire("EPCI", page.siren);
+  const [comptes, conseil] = await Promise.all([
+    getComptesTerritoire("EPCI", page.siren),
+    getConseilCommunautaire(page.siren),
+  ]);
   const budgetHref = territoireIntercommunaliteBudgetPath(page.siren, page.name);
   const situation = formatSituation(page.situationDate);
   const plusieurs = page.departements.length > 1;
@@ -186,6 +191,8 @@ export default async function IntercommunalitePage({ params }: PageProps) {
       <div className="territoire-lecture container mx-auto max-w-6xl px-4 py-6 md:py-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="min-w-0 space-y-6">
+            {/* Who decides first, as on the commune page. */}
+            <ConseilCommunautaire conseil={conseil} />
             <SectionCard id="communes" title="Les communes membres">
               <p className="mb-4 text-sm text-muted-foreground">
                 Par ordre alphabétique. Chaque commune a sa page.

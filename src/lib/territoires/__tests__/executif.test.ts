@@ -17,6 +17,14 @@ describe("functionRank", () => {
     expect(functionRank(null)).toBe(1000);
   });
 
+  // Brest Métropole, 2026-11-29: the communautaire file writes "2eme"; the page listed the
+  // first vice-president only.
+  it("lit le rang écrit sans accent", () => {
+    expect(functionRank("Président du conseil communautaire")).toBe(0);
+    expect(functionRank("2eme Vice-président du conseil communautaire")).toBe(2);
+    expect(functionRank("20eme Vice-président du conseil communautaire")).toBe(20);
+  });
+
   // Morbihan and Vendée, 2026-11-15: the page named a commission president as the president
   // of the departmental council, because the label also starts with "Président".
   it("ne prend ni un président de commission ni un maire délégué pour la tête du conseil", () => {
