@@ -57,3 +57,9 @@ describe("journal des recherches", () => {
     expect(getRateLimitTier("/api/search/global")).toBe("search");
   });
 });
+
+describe("index local de la palette", () => {
+  it("reste hors du quota de recherche : il se charge une fois par onglet, ce n'est pas une recherche", () => {
+    expect(getRateLimitTier("/api/search/popular")).toBe("general");
+  });
+});

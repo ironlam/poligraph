@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { useCommandPalette } from "@/components/search/CommandPaletteProvider";
 import {
+  categorizeLocalPoliticians,
   categorizeResults,
   type GlobalSearchResponse,
   type SearchResultCategory,
@@ -14,11 +15,14 @@ import {
 } from "@/components/search/search-results";
 import { cn, normalizeImageUrl } from "@/lib/utils";
 import { clickedResult, logSearch } from "@/components/search/log-search";
+import { loadPopularIndex, searchPopular } from "@/components/search/popular-index";
 
 const RECENT_SEARCHES_KEY = "poligraph-recent-searches";
 const MAX_RECENT_SEARCHES = 5;
 const DEBOUNCE_MS = 250;
 const MIN_QUERY_LENGTH = 2;
+/** Same count per section as the server call (`limit=3`). */
+const RESULTS_PER_SECTION = 3;
 
 interface RecentSearch {
   query: string;
@@ -162,6 +166,8 @@ export function CommandPalette() {
     setSelectedIndex(-1);
     setIsLoading(false);
     setRecentSearches(getRecentSearches());
+    // Known names answer from the browser while the server is asked; loaded once per tab.
+    void loadPopularIndex();
     // Focus input after Radix animation starts
     const timer = setTimeout(() => {
       inputRef.current?.focus();
@@ -180,12 +186,20 @@ export function CommandPalette() {
     setIsLoading(true);
     setSelectedIndex(-1);
 
+    // Instant pass: well-known people from the local index, before the debounce. The server
+    // answer below replaces it whole, so it stays the source of truth for every section.
+    const local = searchPopular(query, RESULTS_PER_SECTION);
+    if (local.length > 0) setResults(categorizeLocalPoliticians(local, query));
+
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search/global?q=${encodeURIComponent(query)}&limit=3`, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          `/api/search/global?q=${encodeURIComponent(query)}&limit=${RESULTS_PER_SECTION}`,
+          {
+            signal: controller.signal,
+          }
+        );
         if (!res.ok) {
           setResults([]);
           return;

@@ -51,6 +51,7 @@ const STATIC_PATHS = new Set([
   "/api/search/global",
   "/api/search/parties",
   "/api/search/politicians",
+  "/api/search/popular",
   "/api/search/watchlist",
   "/api/stats",
   "/api/stats/departments",
