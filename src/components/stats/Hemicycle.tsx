@@ -218,7 +218,7 @@ export function Hemicycle({ groups }: HemicycleProps) {
       {/* Tooltip */}
       {tooltip && (
         <div
-          className="pointer-events-none absolute z-10 rounded-lg border bg-popover px-3 py-2 text-sm shadow-md max-w-[220px]"
+          className="pointer-events-none absolute z-10 rounded-lg border bg-popover text-popover-foreground px-3 py-2 text-sm shadow-md max-w-[220px]"
           style={{
             left: `clamp(100px, ${tooltip.x}px, calc(100% - 100px))`,
             top: Math.max(0, tooltip.y - 10),

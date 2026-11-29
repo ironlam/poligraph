@@ -320,7 +320,7 @@ export function CommuneSearch({
           <div
             id="commune-search-results"
             role="listbox"
-            className="absolute top-full left-0 right-0 mt-1 bg-popover border rounded-lg shadow-lg z-50 overflow-hidden"
+            className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground border rounded-lg shadow-lg z-50 overflow-hidden"
           >
             {results.length > 0 ? (
               <ul className="py-1">

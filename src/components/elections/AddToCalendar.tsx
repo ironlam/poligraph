@@ -153,7 +153,7 @@ export function AddToCalendar({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-md border bg-popover p-1 shadow-md"
+          className="absolute right-0 top-full mt-1 z-50 min-w-[180px] rounded-md border bg-popover text-popover-foreground p-1 shadow-md"
         >
           <a
             role="menuitem"

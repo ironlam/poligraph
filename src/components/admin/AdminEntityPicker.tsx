@@ -248,7 +248,7 @@ export function AdminEntityPicker<T extends AdminEntityPickerResult>({
             />
           )}
           {open && (query.trim().length >= 2 || loading || error) && (
-            <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border bg-popover shadow-md">
+            <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md">
               <div className="sr-only" aria-live="polite">
                 {announcement}
               </div>

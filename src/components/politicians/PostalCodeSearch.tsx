@@ -384,7 +384,7 @@ export function PostalCodeSearch() {
           <div
             role="listbox"
             aria-label="Sélectionnez votre commune"
-            className="absolute top-full left-0 right-0 mt-1 bg-popover border rounded-lg shadow-lg z-50 overflow-hidden"
+            className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground border rounded-lg shadow-lg z-50 overflow-hidden"
           >
             <p className="px-3 py-2 text-xs text-muted-foreground border-b">
               Plusieurs communes trouvées — sélectionnez la vôtre :

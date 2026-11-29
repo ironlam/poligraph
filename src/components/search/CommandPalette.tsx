@@ -325,11 +325,11 @@ export function CommandPalette() {
         <Dialog.Content
           className={cn(
             // Mobile: full screen
-            "fixed inset-0 z-50 flex flex-col bg-background",
+            "fixed inset-0 z-50 flex flex-col bg-background text-foreground",
             // Desktop: centered modal
             "sm:inset-auto sm:top-[15%] sm:left-1/2 sm:-translate-x-1/2",
             "sm:w-full sm:max-w-[600px] sm:max-h-[480px]",
-            "sm:rounded-xl sm:border sm:bg-popover sm:shadow-2xl",
+            "sm:rounded-xl sm:border sm:bg-popover sm:text-popover-foreground sm:shadow-2xl",
             // Animations
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
