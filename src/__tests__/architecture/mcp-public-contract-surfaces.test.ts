@@ -198,6 +198,11 @@ const PARTY_SURFACES = [
   // Elections sub-page: `getCommuneDossier` through `getCommuneElections`, which keeps list names,
   // head-of-list names, candidate names and shares. No party read, no label, no colour.
   "src/app/territoires/communes/[code]/elections/page.tsx",
+  // Intercommunality page and its budget sub-page: flagged through `readConseil` from the
+  // territoires readers. The communautaire council keeps names, commune and function label from
+  // the RNE, which gives no party. The accounts reader holds OFGL figures only.
+  "src/app/territoires/intercommunalites/[slug]/page.tsx",
+  "src/app/territoires/intercommunalites/[slug]/budget/page.tsx",
   // Territoires entry, search and region pages: flagged through the same territoires readers
   // (and `getElections` on the region page, which selects election rows only). No party data.
   "src/app/territoires/page.tsx",
