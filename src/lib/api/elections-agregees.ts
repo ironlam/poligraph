@@ -45,6 +45,8 @@ export interface LigneCandidatBureau {
   prenom: string | null;
   liste: string | null;
   libelleAbregeListe: string | null;
+  /** The only name of a European list: `liste` and `nom_tete_liste` are empty in 2024. */
+  libelleEtenduListe: string | null;
   nomTeteListe: string | null;
   binome: string | null;
 }
@@ -78,6 +80,7 @@ const COLONNES = {
     "prenom",
     "liste",
     "libelle_abrege_liste",
+    "libelle_etendu_liste",
     "nom_tete_liste",
     "binome",
   ],
@@ -178,6 +181,7 @@ const LECTEURS = {
     prenom: texte(r.prenom),
     liste: texte(r.liste),
     libelleAbregeListe: texte(r.libelle_abrege_liste),
+    libelleEtenduListe: texte(r.libelle_etendu_liste),
     nomTeteListe: texte(r.nom_tete_liste),
     binome: texte(r.binome),
   }),

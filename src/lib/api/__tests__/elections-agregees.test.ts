@@ -65,6 +65,7 @@ describe("lireBureaux", () => {
       prenom: "Didier",
       liste: null,
       libelleAbregeListe: null,
+      libelleEtenduListe: null,
       nomTeteListe: null,
       binome: null,
     });
