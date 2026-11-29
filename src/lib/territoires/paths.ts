@@ -133,6 +133,26 @@ export function isIntercommunaliteSegment(segment: string, siren: string, name: 
   );
 }
 
+/**
+ * `/territoires/cantons/brest-1-2901` (lot D). The canton code of the national register (`2901`,
+ * `97101` overseas) is the key, the name in front is for the reader; same rule as the communes.
+ */
+export function territoireCantonPath(code: string, name: string): string {
+  const slug = slugify(name);
+  return `/territoires/cantons/${slug ? `${slug}-` : ""}${encodeURIComponent(code)}`;
+}
+
+/** Canton code of a segment, readable or bare. */
+export function cantonCodeFromSegment(segment: string): string | null {
+  return decodeURIComponent(segment).match(/(?:^|-)([0-9]{4,5})$/)?.[1] ?? null;
+}
+
+/** The readable address letter for letter, or the bare code; anything else is a 404. */
+export function isCantonSegment(segment: string, code: string, name: string): boolean {
+  const decoded = decodeURIComponent(segment);
+  return decoded === code || `/territoires/cantons/${decoded}` === territoireCantonPath(code, name);
+}
+
 /** Exports, releases and licences of the section. */
 export const TERRITOIRES_DONNEES_PATH = "/territoires/donnees";
 

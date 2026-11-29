@@ -869,6 +869,8 @@ export interface ConseilMembreRef {
   firstName: string;
   /** Section départementale (regional), canton (departmental) or commune (communautaire). */
   subdivisionLabel: string | null;
+  /** Code of that subdivision: the canton code of the register (`2901`), null when none. */
+  subdivisionCode?: string | null;
   functionLabel: string | null;
 }
 
@@ -908,6 +910,7 @@ export async function readConseil(
         lastName: true,
         firstName: true,
         subdivisionLabel: true,
+        subdivisionCode: true,
         functionLabel: true,
         registerDate: true,
       },

@@ -154,6 +154,14 @@ describe("scrutinAgrege", () => {
     expect(s.source).toEqual(SOURCE);
   });
 
+  it("renvoie aux pages des cantons où vote la commune, départementales seulement", () => {
+    expect(scrutinAgrege(DEPARTEMENTALES)!.perimetreLinks).toEqual([
+      { label: "Canton de Brest-1", href: "/territoires/cantons/brest-1-2901" },
+      { label: "Canton de Brest-2", href: "/territoires/cantons/brest-2-2902" },
+    ]);
+    expect(scrutinAgrege(EUROPEENNES)!.perimetreLinks).toBeUndefined();
+  });
+
   it("n'existe pas sans aucun résultat", () => {
     expect(
       scrutinAgrege({ ...EUROPEENNES, tours: [{ ...EUROPEENNES.tours[0]!, candidats: [] }] })

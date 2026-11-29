@@ -192,6 +192,11 @@ function Detail({ scrutin }: { scrutin: CommuneScrutin }) {
       ))}
       <Sources scrutin={scrutin} />
       <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
+        {scrutin.perimetreLinks?.map((l) => (
+          <Link key={l.href} href={l.href} prefetch={false} className={`${TAP} ${LINK}`}>
+            {l.label}
+          </Link>
+        ))}
         <Link href={scrutin.resultsHref} prefetch={false} className={`${TAP} ${LINK}`}>
           {scrutin.resultsLabel}
         </Link>
