@@ -9,11 +9,11 @@
  *   npx tsx --env-file=.env scripts/sync-reperes-comptes.ts --echelle=REG
  *   npx tsx --env-file=.env scripts/sync-reperes-comptes.ts --echelle=COM --exercices=2024
  *   npx tsx --env-file=.env scripts/sync-reperes-comptes.ts --echelle=DEP --write
+ *   npx tsx --env-file=.env scripts/sync-reperes-comptes.ts --echelle=EPCI
  *   --toutes-communes : toutes les communes, et non celles de 1 000 habitants et plus.
  */
 import "dotenv/config";
 import { db } from "@/lib/db";
-import type { RepereTerritoryKind } from "@/config/territoire-reperes";
 import { exercicesOfSeries, syncReperesComptes } from "@/services/sync/reperes-comptes";
 
 function arg(name: string): string | undefined {
@@ -22,8 +22,8 @@ function arg(name: string): string | undefined {
 
 async function main() {
   const echelle = arg("echelle");
-  if (echelle !== "COM" && echelle !== "DEP" && echelle !== "REG") {
-    throw new Error("--echelle=COM, DEP ou REG est obligatoire");
+  if (echelle !== "COM" && echelle !== "DEP" && echelle !== "REG" && echelle !== "EPCI") {
+    throw new Error("--echelle=COM, DEP, REG ou EPCI est obligatoire");
   }
   const exercices = arg("exercices")?.split(",").map(Number) ?? exercicesOfSeries();
   const write = process.argv.includes("--write");
@@ -32,7 +32,7 @@ async function main() {
   );
 
   const r = await syncReperesComptes({
-    scale: echelle as RepereTerritoryKind,
+    scale: echelle,
     dryRun: !write,
     exercices,
     perimetre: process.argv.includes("--toutes-communes") ? "TOUTES" : "COMMUNES_INDEXABLES",

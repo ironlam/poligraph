@@ -274,3 +274,74 @@ describe("plan d'import des comptes", () => {
     }
   });
 });
+
+describe("plan d'import des comptes, intercommunalités", () => {
+  // Real rows of 2018 (fixtures/ofgl-comptes-gfp-2018.csv): Brest Métropole, and the Agen
+  // agglomeration of 2018, merged since into 200096956.
+  const lines = readFileSync(join(__dirname, "fixtures/ofgl-comptes-gfp-2018.csv"), "utf8")
+    .split("\n")
+    .filter((l) => l && !l.startsWith("#"));
+  const header = (lines[0] as string).split(";");
+  const rows: OfglRow[] = lines.slice(1).map((line) => {
+    const cells = line.split(";");
+    return Object.fromEntries(
+      header.map((h, i) => [h, NUMERIC.has(h) ? Number(cells[i]) : (cells[i] ?? "")])
+    );
+  });
+  const plan = planComptes({
+    scale: "EPCI",
+    exercice: 2018,
+    rows,
+    territoryCodes: ["242900314", "200096956", "200000172"],
+  });
+
+  it("lit les comptes d'une intercommunalité sous son SIREN", () => {
+    expect(plan.anomalies).toEqual([]);
+    expect(plan.covered).toBe(1);
+    expect(get(plan, "242900314", "encours_dette", "MONTANT")).toMatchObject({
+      value: 331541378.17,
+      state: "ETABLI",
+      scopeId: "242900314",
+    });
+    expect(get(plan, "242900314", "encours_dette", "PAR_HABITANT")?.value).toBe(1553.16);
+  });
+
+  it("ne lui donne pas les comptes des intercommunalités qu'elle a remplacées", () => {
+    expect(plan.absent.INTERCOMMUNALITE_FORMEE_APRES).toEqual(["200096956"]);
+    expect(get(plan, "200096956", "encours_dette", "MONTANT")).toMatchObject({
+      value: null,
+      state: "NON_ETABLI",
+      reason: "INTERCOMMUNALITE_FORMEE_APRES",
+    });
+    expect(plan.horsTerritoire).toEqual(["200035459"]);
+  });
+
+  it("admet l'arrondi à dix chiffres des montants de 2022, pas un écart d'un euro", () => {
+    // Real 2022 row of 242500361: the amount lost its last cent digit in the source.
+    const row = {
+      exer: "2022",
+      siren: "242500361",
+      siren_25: "242500361",
+      agregat: "Dépenses de fonctionnement",
+      montant_bp: 96515004.04,
+      montant_ba: 103380797.7,
+      montant_flux: 7304126.89,
+      euros_par_habitant: null,
+      ptot: null,
+    };
+    const consolidation = (montant: number) =>
+      planComptes({
+        scale: "EPCI",
+        exercice: 2022,
+        rows: [{ ...row, montant }],
+        territoryCodes: [],
+      }).anomalies.filter((a) => a.detail.startsWith("consolidation"));
+    expect(consolidation(192591674.8)).toEqual([]);
+    expect(consolidation(192591673.85)).toHaveLength(1);
+  });
+
+  it("dit « non publié », jamais zéro, pour une intercommunalité sans ligne", () => {
+    expect(plan.absent.COMPTE_NON_PUBLIE).toEqual(["200000172"]);
+    expect(get(plan, "200000172", "epargne_brute", "MONTANT")?.value).toBeNull();
+  });
+});

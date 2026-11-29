@@ -359,12 +359,13 @@ export const TERRITOIRES_SOURCES: readonly TerritoireSource[] = [
   },
   ...(
     [
-      ["communes", "communes 2018-2025"],
-      ["departements", "départements 2012-2025"],
-      ["regions", "régions 2012-2025"],
+      ["communes", "communes 2018-2025", "2026-11-21"],
+      ["departements", "départements 2012-2025", "2026-11-21"],
+      ["regions", "régions 2012-2025", "2026-11-21"],
+      ["gfp", "groupements à fiscalité propre 2018-2025", "2026-11-29"],
     ] as const
   ).map(
-    ([key, label]): TerritoireSource => ({
+    ([key, label, verifiedAt]): TerritoireSource => ({
       id: `ofgl-comptes-${key}`,
       name: `Comptes consolidés des ${label}`,
       producer: "Observatoire des finances et de la gestion publique locales (OFGL)",
@@ -372,7 +373,7 @@ export const TERRITOIRES_SOURCES: readonly TerritoireSource[] = [
       licence: {
         ...LICENCE_OUVERTE_2,
         verifiedOn: `https://data.ofgl.fr/api/explore/v2.1/catalog/datasets/ofgl-base-${key}-consolidee`,
-        verifiedAt: "2026-11-21",
+        verifiedAt,
         note: "Licence lue dans les métadonnées du jeu : « Licence Ouverte v2.0 (Etalab) ».",
       },
       attribution: OFGL_ATTRIBUTION,
