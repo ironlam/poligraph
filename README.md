@@ -76,7 +76,8 @@ Poligraph centralise les informations publiques sur les responsables politiques 
 
 ### Exploration
 
-- Recherche par nom, code postal, département
+- Recherche tolérante aux accents, à l'ordre des mots et aux fautes de frappe (personnes, partis, affaires, scrutins, communes)
+- Recherche par code postal et département
 - Filtres par parti, mandat, statut, chambre
 - Comparateur de politiques (votes, patrimoine)
 - Carte interactive des élus
