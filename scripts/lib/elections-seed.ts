@@ -6,7 +6,12 @@
  * (as it is in CI). Type-only imports below keep this module free of runtime deps.
  */
 
-import type { ElectionType, ElectionScope, SuffrageType } from "../../src/generated/prisma";
+import type {
+  ElectionType,
+  ElectionScope,
+  ElectionStatus,
+  SuffrageType,
+} from "../../src/generated/prisma";
 
 export interface ElectionSeed {
   slug: string;
@@ -26,9 +31,56 @@ export interface ElectionSeed {
   campaignStartDate?: Date;
   sourceUrl?: string;
   decreeUrl?: string;
+  /** Past elections only: left out, the database default (UPCOMING) applies. */
+  status?: ElectionStatus;
 }
 
+/** Results by commune of the past elections below come from this dataset (Territoires v2, lot D). */
+const ELECTIONS_AGREGEES = "https://www.data.gouv.fr/datasets/donnees-des-elections-agregees/";
+
 export const ELECTIONS: ElectionSeed[] = [
+  {
+    slug: "europeennes-2024",
+    type: "EUROPEENNES",
+    title: "Élections européennes de 2024",
+    shortTitle: "Européennes 2024",
+    scope: "EUROPEAN",
+    round1Date: new Date("2024-06-09"),
+    round2Date: null,
+    dateConfirmed: true,
+    totalSeats: 81,
+    suffrage: "DIRECT",
+    sourceUrl: ELECTIONS_AGREGEES,
+    status: "COMPLETED",
+  },
+  {
+    slug: "regionales-2021",
+    type: "REGIONALES",
+    title: "Élections régionales de 2021",
+    shortTitle: "Régionales 2021",
+    scope: "REGIONAL",
+    round1Date: new Date("2021-06-20"),
+    round2Date: new Date("2021-06-27"),
+    dateConfirmed: true,
+    totalSeats: null,
+    suffrage: "DIRECT",
+    sourceUrl: ELECTIONS_AGREGEES,
+    status: "COMPLETED",
+  },
+  {
+    slug: "departementales-2021",
+    type: "DEPARTEMENTALES",
+    title: "Élections départementales de 2021",
+    shortTitle: "Départementales 2021",
+    scope: "DEPARTMENTAL",
+    round1Date: new Date("2021-06-20"),
+    round2Date: new Date("2021-06-27"),
+    dateConfirmed: true,
+    totalSeats: null,
+    suffrage: "DIRECT",
+    sourceUrl: ELECTIONS_AGREGEES,
+    status: "COMPLETED",
+  },
   {
     slug: "municipales-2026",
     type: "MUNICIPALES",
