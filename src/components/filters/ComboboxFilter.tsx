@@ -114,7 +114,7 @@ export function ComboboxFilter({
       </button>
 
       {open && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-md border bg-popover shadow-md">
+        <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-md border bg-popover text-popover-foreground shadow-md">
           {/* Search input */}
           <div className="p-2 border-b">
             <input

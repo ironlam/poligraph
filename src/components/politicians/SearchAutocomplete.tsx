@@ -204,7 +204,7 @@ export function SearchAutocomplete({
         <div
           id="search-results"
           role="listbox"
-          className="absolute top-full left-0 right-0 mt-1 bg-popover border rounded-lg shadow-lg z-50 overflow-hidden"
+          className="absolute top-full left-0 right-0 mt-1 bg-popover text-popover-foreground border rounded-lg shadow-lg z-50 overflow-hidden"
         >
           <ul className="py-1">
             {results.map((result, index) => (
