@@ -13,6 +13,8 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests/visual",
+  // Storybook-only checks use playwright.profile-a11y.config.ts and port 6006.
+  testIgnore: "**/profile-accessibility.spec.ts",
   outputDir: "./tests/visual/test-results",
 
   // Fail the build on CI if you accidentally left test.only in the source code

@@ -10,6 +10,7 @@ on:
       - ".storybook/**"
       - "tests/visual/profile-accessibility.spec.ts"
       - "playwright.profile-a11y.config.ts"
+      - "playwright.config.ts"
       - ".github/workflows/profile-accessibility.yml"
       - "package*.json"
   push:
@@ -21,6 +22,7 @@ on:
       - ".storybook/**"
       - "tests/visual/profile-accessibility.spec.ts"
       - "playwright.profile-a11y.config.ts"
+      - "playwright.config.ts"
       - ".github/workflows/profile-accessibility.yml"
       - "package*.json"
 
