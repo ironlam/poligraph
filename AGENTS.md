@@ -167,6 +167,7 @@ Pages import and render. Data modules query and cache. Business logic sits in se
 
 - **Data functions** live in `src/lib/data/`, one file per domain (politicians, affairs, parties, elections, scrutins, etc.).
 - Convention: `queryX()` private uncached, `getXFiltered()` cached with bounded params, `searchX()` uncached for free-text, `getX()` router choosing between them.
+- **Free-text search** goes through the shared engine in `src/lib/search/engine.ts`: a field from `SEARCH_FIELDS` (its expression must match its trigram index exactly), and for a listing a scope in `src/lib/search/scopes/<domain>.ts`. Never `unaccent(col) ILIKE`, a Prisma `contains` on a raw column, or a page-specific engine. See `docs/engineering/search.md`.
 - **Prisma Decimal fields** (e.g. `Affair.fineAmount`) cannot cross the RSC/Client boundary. Convert with `Number()` in the data function, not in the component.
 
 ### Where does my code go?

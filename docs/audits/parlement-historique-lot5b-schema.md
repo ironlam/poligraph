@@ -1,7 +1,7 @@
 # Lot 5B : schéma des affiliations historiques, rapport et plan de vérification
 
 Statut : **SQL et modèles Prisma écrits, exécutés sur une base locale jetable uniquement** (étapes 1
-à 7 du plan, rapport dans `parlement-historique-lot5b-execution.md`). Rien n'a été exécuté sur la
+à 7 du plan). Rien n'a été exécuté sur la
 préproduction ni la production, et rien ne le sera sans un accord explicite. Les sections 1 à 8
 ci-dessous sont le rapport initial, mis à jour là où l'exécution l'a changé.
 
@@ -328,5 +328,5 @@ PostgreSQL renvoie (`pg_get_constraintdef`, défauts de colonne), que je n'ai pa
 ## 9. Exécution sur base locale jetable
 
 Le plan des étapes 1 à 7 a été exécuté le 18 octobre sur un conteneur local dédié, avec votre accord.
-Résultats, erreurs découvertes, corrections apportées et mesures : `parlement-historique-lot5b-execution.md`.
+Le rapport détaillé de cette exécution reste consultable dans l'historique Git.
 Les étapes 8 (préproduction) et 9 (production) n'ont pas été lancées et ne sont pas autorisées.

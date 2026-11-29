@@ -113,7 +113,7 @@ src/
 │   ├── elections/          #   Municipales, countdown, cartes
 │   ├── filters/            #   FilterBarShell, SelectFilter (composants réutilisables)
 │   ├── compare/            #   Comparaison côte-à-côte
-│   ├── search/             #   Recherche globale (Cmd+K)
+│   ├── search/             #   Barre de recherche globale (Cmd+K)
 │   ├── admin/              #   Formulaires admin, éditeurs
 │   └── seo/                #   JsonLd, SeoIntro
 │
@@ -144,6 +144,7 @@ src/
 │   ├── social/             #   Auto-post Twitter/Bluesky
 │   ├── security/           #   Validation Zod, audit logging
 │   ├── identity/           #   Identity Resolution Engine
+│   ├── search/             #   Moteur de recherche commun et périmètres par page
 │   ├── cache.ts            #   invalidateEntity(), cacheTag helpers
 │   ├── db.ts               #   Prisma singleton (pg pool)
 │   └── utils.ts            #   Helpers (formatDate, slugify...)
@@ -436,7 +437,11 @@ L'API Anthropic est utilisée par certains scripts d'enrichissement. Toute inter
 
 Le matching cross-source passe par `batchResolve()` depuis `@/lib/identity/`. Seules les décisions avec confiance >= 0.95 sont auto-liées. Les décisions sont journalisées dans `IdentityDecision`. Voir `docs/DATA-MATCHING.md` et `docs/identity-strategy.md`.
 
-### 6.8 Newsletter
+### 6.8 Recherche
+
+Un moteur commun (`src/lib/search/engine.ts`), un périmètre par page : la barre globale mélange les types, chaque listing ne cherche que ses propres objets. Saisie et données sont normalisées par la même fonction (`search_name_normalize` en SQL, `normalizeNameQuery` en TypeScript) et servies par des index GIN trigramme. Passe lexicale d'abord, passe approchante (fautes de frappe) seulement si elle ne trouve rien. Les personnes sont départagées par `prominenceScore`. Détails et marche à suivre pour une nouvelle page : `docs/engineering/search.md`.
+
+### 6.9 Newsletter
 
 Newsletter hebdomadaire "Alerte Vote" envoyée chaque lundi via Inngest + Mailjet :
 
@@ -445,7 +450,7 @@ Newsletter hebdomadaire "Alerte Vote" envoyée chaque lundi via Inngest + Mailje
 - Template MJML compilé en HTML
 - Envoi via Campaign Draft API Mailjet (pour gestion des désinscriptions)
 
-### 6.9 Auto-post social
+### 6.10 Auto-post social
 
 Circuit à l'arrêt depuis novembre 2026. Les deux fonctions planifiées (génération de brouillons deux fois par jour, publication des brouillons approuvés toutes les 15 minutes) ont été retirées : plus rien n'était approuvé ni publié depuis le printemps, et elles tournaient à vide.
 
@@ -457,7 +462,7 @@ Ce qui reste en place :
 
 Pour relancer le circuit, il faut réintroduire un planificateur qui appelle `generateBatchDrafts` et `postToBothPlatforms`.
 
-### 6.10 Tracker promesses 2027
+### 6.11 Tracker promesses 2027
 
 Pilier prototype Q4 2026, backend uniquement (pas de page publique avant Q1 2027).
 
@@ -468,7 +473,7 @@ Pilier prototype Q4 2026, backend uniquement (pas de page publique avant Q1 2027
 - **Préparation Q1** : champ `linkedVoteId?` réservé sur `Promise` pour la future jointure « promesse vs réalité » (issue #202).
 - **Pas de feature flag** : aucune surface publique en Q4, donc rien à gater.
 
-### 6.11 Profil candidat présidentielle
+### 6.12 Profil candidat présidentielle
 
 Pilier prototype Q4 2026, admin-gated. Surface publique différée à Q1 2027.
 
