@@ -7,6 +7,7 @@ import {
   apparier,
   rattacherEuropeennes,
   rattacherLegislatives,
+  rattacherRegionales,
 } from "@/services/sync/resultats-agreges";
 
 // Panel 5 of the 2024 European election, as the dataset gives it in two departments.
@@ -121,5 +122,43 @@ describe("rattacherLegislatives", () => {
     expect(() => rattacherLegislatives(circonscriptions)({ ...maitre, noPanneau: 3 })).toThrow(
       "Candidat absent du fichier par circonscription"
     );
+  });
+});
+
+describe("rattacherRegionales", () => {
+  // Round 2 in Ain, as the dataset gives it: no list name, only the head of the list.
+  const tete = (codeDepartement: string): IdentiteCandidat => ({
+    ...liste(codeDepartement, 2),
+    cle: `${codeDepartement}|2|GREBERT|Fabienne||`,
+    nom: "GREBERT",
+    prenom: "Fabienne",
+    libelleAbregeListe: null,
+    libelleEtenduListe: null,
+    nuance: "LUG",
+  });
+
+  it("nomme la liste par sa tête, dans sa région, sans nom de liste inventé", () => {
+    expect(rattacherRegionales(tete("01"))).toEqual({
+      cle: "REG-84|FABIENNE GREBERT",
+      candidateName: "Fabienne GREBERT",
+      listName: null,
+      partyLabel: "LUG",
+      constituencyCode: "REG-84",
+      constituencyName: "Auvergne-Rhône-Alpes",
+    });
+  });
+
+  it("réunit les sections départementales d'une même liste", () => {
+    const a = apparier([tete("01"), tete("69"), tete("63")], rattacherRegionales, []);
+    expect(a.aCreer).toHaveLength(1);
+  });
+
+  it("place l'outre-mer dans sa propre région", () => {
+    expect(rattacherRegionales(tete("971")).constituencyCode).toBe("REG-01");
+    expect(rattacherRegionales(tete("2A")).constituencyCode).toBe("REG-94");
+  });
+
+  it("s'arrête sur un département sans région", () => {
+    expect(() => rattacherRegionales(tete("ZZ"))).toThrow("Département sans région");
   });
 });

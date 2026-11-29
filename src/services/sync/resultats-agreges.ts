@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
+import { getRegionForDepartment } from "@/config/regions";
 import { lireBureaux } from "@/lib/api/elections-agregees";
 import {
   fetchCirconscriptions,
@@ -82,6 +83,28 @@ export function rattacherLegislatives(circonscriptions: CandidatCirconscription[
 }
 
 /**
+ * A regional list runs in the whole region, with departmental sections. The dataset gives no list
+ * name for 2021, only its head and the nuance: the list is named by its head, never by a name
+ * written here. Corsica, Martinique and Guiana elect their single assembly the same day.
+ */
+export const rattacherRegionales: Rattachement = (c) => {
+  const region = getRegionForDepartment(c.codeDepartement);
+  if (!region) throw new Error(`Département sans région : ${c.codeDepartement}`);
+  const candidateName = `${c.prenom ?? ""} ${c.nom ?? ""}`.trim();
+  if (!candidateName)
+    throw new Error(`Tête de liste sans nom : ${c.codeDepartement}, panneau ${c.noPanneau}`);
+  const constituencyCode = `REG-${region.code}`;
+  return {
+    cle: `${constituencyCode}|${normaliser(candidateName)}`,
+    candidateName,
+    listName: null,
+    partyLabel: c.nuance,
+    constituencyCode,
+    constituencyName: region.name,
+  };
+};
+
+/**
  * A departmental pair runs in one canton, published as one string ("Mme CHMARA Patricia et M.
  * MATHIAS Patrick"), kept as published. The canton comes from the turnout row of the station.
  */
@@ -115,6 +138,16 @@ export const RESULTATS_AGREGES: Record<
     prefixe: "2024_legi",
     tours: [1, 2],
     preparer: async (tour) => rattacherLegislatives(await fetchCirconscriptions(tour)),
+  },
+  "regionales-2021": {
+    prefixe: "2021_regi",
+    tours: [1, 2],
+    preparer: async () => rattacherRegionales,
+  },
+  "departementales-2021": {
+    prefixe: "2021_dpmt",
+    tours: [1, 2],
+    preparer: async () => rattacherDepartementales,
   },
 };
 
