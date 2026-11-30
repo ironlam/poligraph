@@ -146,6 +146,25 @@ describe("robots.txt (production)", () => {
       expect(blocking).toEqual([]);
     });
 
+    // Subtopics x candidates: a multiplicative space of noindex pages rendered on demand.
+    it("blocks the candidate filter of a presidential subtopic listing", () => {
+      const url =
+        "/elections/presidentielle-2027/recherche?sous-theme=retraites&candidat=camille-riviere";
+      expect(disallow().some((pattern) => matchesRobotsPattern(pattern, url))).toBe(true);
+    });
+
+    // The rule stops at the search route: the same key filters other presidential pages.
+    it.each([
+      "/elections/presidentielle-2027/recherche?sous-theme=retraites",
+      "/elections/presidentielle-2027/comparer?candidat=camille-riviere&candidat=alex-martin",
+      "/elections/presidentielle-2027/affaires-judiciaires?candidat=camille-riviere",
+      "/elections/presidentielle-2027/candidats/camille-riviere",
+      "/elections/presidentielle-2027/themes/retraites",
+    ])("leaves %s crawlable", (url) => {
+      const blocking = disallow().filter((pattern) => matchesRobotsPattern(pattern, url));
+      expect(blocking).toEqual([]);
+    });
+
     // These facets carry the largest share of the site's organic clicks, so their
     // duplicate handling is canonical-only, never a crawl block.
     it.each(["mandat", "parti", "certainty", "view"])(

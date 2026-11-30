@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const search = vi.fn();
@@ -6,7 +6,42 @@ vi.mock("@/lib/presidentielle/corpus-search", () => ({
   searchPresidentialCorpus: (...args: unknown[]) => search(...args),
 }));
 
-import PresidentialSearchPage, { metadata } from "./page";
+import PresidentialSearchPage, { generateMetadata } from "./page";
+
+const SUBTOPIC_RESULT = {
+  query: "Accès aux soins",
+  total: 74,
+  subjects: [],
+  candidacies: [],
+  measures: [
+    {
+      type: "measure",
+      id: "m2",
+      text: "Ouvrir des centres de santé",
+      url: "/elections/presidentielle-2027/mesures/m2",
+      candidateName: "Camille Rivière",
+      candidateSlug: "camille-riviere",
+      theme: "SANTE",
+      precision: null,
+      sourceLabel: null,
+      sourceUrl: null,
+    },
+  ],
+  filter: {
+    type: "subtopic",
+    slug: "acces-aux-soins",
+    label: "Accès aux soins",
+    theme: "SANTE",
+    subtopicTotal: 74,
+    candidates: [
+      { slug: "alex-martin", name: "Alex Martin", count: 44 },
+      { slug: "camille-riviere", name: "Camille Rivière", count: 30 },
+    ],
+    candidate: null,
+  },
+  page: 1,
+  totalPages: 2,
+};
 
 describe("page complète de recherche présidentielle", () => {
   beforeEach(() => {
@@ -33,9 +68,42 @@ describe("page complète de recherche présidentielle", () => {
     });
   });
 
-  it("reste partageable mais noindex avec un canonical sans requête", () => {
+  it("reste partageable mais noindex avec un canonical sans requête", async () => {
+    const metadata = await generateMetadata({ searchParams: Promise.resolve({ q: "logement" }) });
     expect(metadata.robots).toEqual({ index: false, follow: true });
     expect(metadata.alternates?.canonical).toBe("/elections/presidentielle-2027/recherche");
+    expect(metadata.title).toBe("Recherche dans le corpus présidentielle 2027");
+    // Naming a free-text search in the title would cost a second retrieval call.
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("nomme le sous-thème dans le titre sans le rendre indexable, filtre candidat compris", async () => {
+    search.mockResolvedValue(SUBTOPIC_RESULT);
+    const metadata = await generateMetadata({
+      searchParams: Promise.resolve({ "sous-theme": "acces-aux-soins" }),
+    });
+    expect(metadata.title).toBe("Accès aux soins : mesures des candidats à la présidentielle 2027");
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+    expect(metadata.alternates?.canonical).toBe("/elections/presidentielle-2027/recherche");
+
+    search.mockResolvedValue({
+      ...SUBTOPIC_RESULT,
+      total: 30,
+      filter: {
+        ...SUBTOPIC_RESULT.filter,
+        candidate: { slug: "camille-riviere", name: "Camille Rivière" },
+      },
+    });
+    const filtered = await generateMetadata({
+      searchParams: Promise.resolve({
+        "sous-theme": "acces-aux-soins",
+        candidat: "camille-riviere",
+      }),
+    });
+    expect(filtered.title).toBe(
+      "Accès aux soins : mesures de Camille Rivière, présidentielle 2027"
+    );
+    expect(filtered.robots).toEqual({ index: false, follow: true });
   });
 
   it("affiche un état HTML accessible sans lancer la recherche lorsque le quota est atteint", async () => {
@@ -128,34 +196,7 @@ describe("page complète de recherche présidentielle", () => {
   });
 
   it("transmet le slug validé et affiche la pagination d'un sous-thème", async () => {
-    search.mockResolvedValue({
-      query: "Accès aux soins",
-      total: 74,
-      subjects: [],
-      candidacies: [],
-      measures: [
-        {
-          type: "measure",
-          id: "m2",
-          text: "Ouvrir des centres de santé",
-          url: "/elections/presidentielle-2027/mesures/m2",
-          candidateName: "Camille Rivière",
-          candidateSlug: "camille-riviere",
-          theme: "SANTE",
-          precision: null,
-          sourceLabel: null,
-          sourceUrl: null,
-        },
-      ],
-      filter: {
-        type: "subtopic",
-        slug: "acces-aux-soins",
-        label: "Accès aux soins",
-        theme: "SANTE",
-      },
-      page: 1,
-      totalPages: 2,
-    });
+    search.mockResolvedValue(SUBTOPIC_RESULT);
 
     render(
       await PresidentialSearchPage({
@@ -175,16 +216,23 @@ describe("page complète de recherche présidentielle", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Mesures sur « Accès aux soins »" })
     ).toBeInTheDocument();
-    expect(screen.getByText("Sous-thème")).toBeInTheDocument();
+    // The trail is the single way back to the theme: no eyebrow, no second "back" link, no
+    // "in <theme>" line repeating it under the title.
+    expect(screen.getAllByRole("link", { name: "Santé" })).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Santé" })).toHaveAttribute(
       "href",
       "/elections/presidentielle-2027/themes/sante"
     );
+    expect(screen.queryByText("Sous-thème")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Retour à la thématique|Retour au hub/)).not.toBeInTheDocument();
+    expect(screen.getByText("74 mesures de 2 candidats")).toBeInTheDocument();
 
-    // A subtopic belongs to one theme, already named in the header: the candidate leads the group.
-    expect(screen.queryByRole("heading", { level: 3, name: "Santé" })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: /Camille Rivière/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Camille Rivière" })).toHaveAttribute(
+    // Candidates come right under the h1: no generic "Mesures" title, no theme title.
+    expect(screen.queryByRole("heading", { name: "Mesures" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Santé" })).not.toBeInTheDocument();
+    const candidateHeading = screen.getByRole("heading", { level: 2, name: /Camille Rivière/ });
+    const candidateLink = within(candidateHeading).getByRole("link", { name: "Camille Rivière" });
+    expect(candidateLink).toHaveAttribute(
       "href",
       "/elections/presidentielle-2027/candidats/camille-riviere"
     );
@@ -192,7 +240,7 @@ describe("page complète de recherche présidentielle", () => {
     const measureLink = screen.getByRole("link", { name: "Ouvrir des centres de santé" });
     // The smaller type must not shrink the tap area below the 44 px minimum (AGENTS.md).
     expect(measureLink).toHaveClass("min-h-11");
-    expect(screen.getByRole("link", { name: "Camille Rivière" })).toHaveClass("min-h-11");
+    expect(candidateLink).toHaveClass("min-h-11");
     const newSearch = screen.getByRole("search");
     expect(
       screen.getByRole("searchbox", { name: /mesure, un thème ou un candidat/ })
@@ -200,6 +248,89 @@ describe("page complète de recherche présidentielle", () => {
     expect(
       measureLink.compareDocumentPosition(newSearch) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+
+  it("propose chaque candidat du sous-thème en lien de filtre rendu côté serveur", async () => {
+    search.mockResolvedValue(SUBTOPIC_RESULT);
+    render(
+      await PresidentialSearchPage({
+        searchParams: Promise.resolve({ "sous-theme": "acces-aux-soins" }),
+      })
+    );
+
+    const filter = screen.getByRole("navigation", { name: "Filtrer par candidat" });
+    expect(within(filter).getByText("Filtrer par candidat")).toBeInTheDocument();
+    const all = within(filter).getByRole("link", { name: /Tous les candidats/ });
+    expect(all).toHaveAttribute(
+      "href",
+      "/elections/presidentielle-2027/recherche?sous-theme=acces-aux-soins"
+    );
+    expect(all).toHaveAttribute("aria-current", "true");
+    const alex = within(filter).getByRole("link", { name: /Alex Martin/ });
+    expect(alex).toHaveTextContent("44");
+    expect(alex).toHaveAttribute(
+      "href",
+      "/elections/presidentielle-2027/recherche?sous-theme=acces-aux-soins&candidat=alex-martin"
+    );
+    // Subtopics x candidates is a multiplicative space of noindex pages: not offered to crawlers.
+    expect(alex).toHaveAttribute("rel", "nofollow");
+    expect(alex).toHaveClass("min-h-11");
+    // Two names fit on any screen: the search field only appears on long lists.
+    expect(within(filter).queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("transmet le candidat choisi, l'annonce et le conserve dans la pagination", async () => {
+    search.mockResolvedValue({
+      ...SUBTOPIC_RESULT,
+      total: 30,
+      filter: {
+        ...SUBTOPIC_RESULT.filter,
+        candidate: { slug: "camille-riviere", name: "Camille Rivière" },
+      },
+      page: 1,
+      totalPages: 2,
+    });
+    render(
+      await PresidentialSearchPage({
+        searchParams: Promise.resolve({
+          "sous-theme": "acces-aux-soins",
+          candidat: "camille-riviere",
+        }),
+      })
+    );
+
+    expect(search).toHaveBeenCalledWith("presidentielle-2027", "", 50, {
+      subtopicSlug: "acces-aux-soins",
+      candidateSlug: "camille-riviere",
+      page: 1,
+      strategy: "lexical",
+    });
+    expect(screen.getByText("30 mesures de Camille Rivière sur 74")).toBeInTheDocument();
+    const filter = screen.getByRole("navigation", { name: "Filtrer par candidat" });
+    expect(within(filter).getByRole("link", { name: /Camille Rivière/ })).toHaveAttribute(
+      "aria-current",
+      "true"
+    );
+    expect(
+      within(filter).getByRole("link", { name: "Voir les 74 mesures de tous les candidats" })
+    ).toHaveAttribute(
+      "href",
+      "/elections/presidentielle-2027/recherche?sous-theme=acces-aux-soins"
+    );
+    expect(screen.getByRole("link", { name: "Suivant" })).toHaveAttribute(
+      "href",
+      "/elections/presidentielle-2027/recherche?sous-theme=acces-aux-soins&candidat=camille-riviere&page=2"
+    );
+  });
+
+  it("n'envoie pas de filtre candidat à une recherche libre", async () => {
+    render(
+      await PresidentialSearchPage({
+        searchParams: Promise.resolve({ q: "logement", candidat: "camille-riviere" }),
+      })
+    );
+    expect(search.mock.calls[0]?.[3]).toMatchObject({ candidateSlug: undefined });
+    expect(screen.getByRole("link", { name: /Retour au hub/ })).toBeInTheDocument();
   });
 
   it("présente un thème comme un résultat sans message vide ni promesse de comparabilité", async () => {
