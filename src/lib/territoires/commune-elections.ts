@@ -57,7 +57,24 @@ export interface ScrutinTour {
   registeredVoters: number | null;
   actualVoters: number | null;
   validVotes: number | null;
-  /** Sorted by share, descending. */
+  /** Sorted by share, descending. Empty when the round is split into `groupes`. */
+  rows: ScrutinRow[];
+  /**
+   * Commune shared between constituencies or cantons: one group per perimeter, each ranked on its
+   * own, since its candidates never faced those of another group.
+   */
+  groupes?: ScrutinGroupe[];
+  /** Perimeters of the commune with no result in this round (no second round held there). */
+  perimetresSansResultat?: string[];
+}
+
+export interface ScrutinGroupe {
+  key: string;
+  /** "2ème circonscription", "Canton de Brest-1". */
+  label: string;
+  /** Page of the perimeter when the site has one. */
+  href: string | null;
+  /** Sorted by votes, descending. */
   rows: ScrutinRow[];
 }
 
@@ -84,6 +101,11 @@ export interface CommuneScrutin {
   resultsLabel: string;
   /** Pages of the cantons the commune votes in (departmental only). */
   perimetreLinks?: Array<{ label: string; href: string }>;
+  /**
+   * Commune lying across several constituencies or cantons. `mention` replaces the leading row on
+   * the folded line ("2 circonscriptions"), `note` is said above the groups.
+   */
+  partage?: { mention: string; note: string };
 }
 
 function municipales(block: MunicipalesBlock | null, inseeCode: string): CommuneScrutin | null {
@@ -203,22 +225,75 @@ const enumerer = (noms: string[]): string =>
   noms.length <= 1 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms.at(-1)}`;
 
 /**
- * A commune lying across several constituencies or cantons: the results add up all its polling
- * stations, each candidate stood in one part only, and no elected member follows from the commune.
+ * A commune lying across several constituencies or cantons: each candidate stood in one part only,
+ * so the candidates are ranked per part. The valid votes are stored per commune, not per part:
+ * without that denominator a share would be computed on the whole commune, so only votes are shown.
+ * No elected member follows from the commune.
  */
 export function noteCommunePartagee(
   type: ScrutinType,
   perimetres: Array<{ code: string; name: string | null }>
 ): string | null {
   if (perimetres.length < 2) return null;
-  const noms = perimetres.map(sansDepartement);
+  const noms = enumerer(perimetres.map(sansDepartement));
+  const voix =
+    "Les résultats sont donnés en voix : les suffrages exprimés de chaque partie de la commune ne sont pas établis ici. La participation additionne tous ses bureaux de vote.";
   if (type === "LEGISLATIVES") {
-    return `La commune s'étend sur ${perimetres.length} circonscriptions : ${enumerer(noms)}. Ces résultats additionnent tous ses bureaux de vote ; chaque candidat ne se présentait que dans une circonscription, et aucun député n'est rattaché à la commune sur cette seule base.`;
+    return `La commune s'étend sur ${perimetres.length} circonscriptions : ${noms}. Chaque candidat ne se présentait que dans l'une d'elles, les candidats sont donc classés par circonscription. ${voix} Aucun député n'est rattaché à la commune sur cette seule base.`;
   }
   if (type === "DEPARTEMENTALES") {
-    return `La commune s'étend sur ${perimetres.length} cantons : ${enumerer(noms)}. Ces résultats additionnent tous ses bureaux de vote ; chaque binôme ne se présentait que dans un canton, et aucun conseiller départemental n'est rattaché à la commune sur cette seule base.`;
+    return `La commune s'étend sur ${perimetres.length} cantons : ${noms}. Chaque binôme ne se présentait que dans l'un d'eux, les binômes sont donc classés par canton. ${voix} Aucun conseiller départemental n'est rattaché à la commune sur cette seule base.`;
   }
   return null;
+}
+
+type Perimetre = { code: string; name: string | null };
+
+/** Canton page of a departmental perimeter ("CAN-2901"), null when the code cannot name one. */
+function lienCanton(p: Perimetre): { label: string; href: string } | null {
+  const code = p.code.replace(/^CAN-/, "");
+  const name = p.name ? sansDepartement(p) : null;
+  return name && /^[0-9]{4,5}$/.test(code)
+    ? { label: `Canton ${deCanton(name)}`, href: territoireCantonPath(code, name) }
+    : null;
+}
+
+/**
+ * Rows of one round split by perimeter, in the order of the perimeters (sorted by code). The
+ * perimeters are read from the candidates' own codes (blocsScrutins), and the import rejects a
+ * legislative or departmental candidate without one: every row lands in a group.
+ */
+function groupesParPerimetre(
+  type: ScrutinType,
+  perimetres: Perimetre[],
+  candidats: Array<{ perimetre: Perimetre | null; row: ScrutinRow }>
+): { groupes: ScrutinGroupe[]; sansResultat: string[] } {
+  const groupes: ScrutinGroupe[] = [];
+  const sansResultat: string[] = [];
+  for (const p of perimetres) {
+    const rows = candidats
+      .filter((c) => c.perimetre?.code === p.code)
+      .map((c) => c.row)
+      .sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+    // No constituency page on the site yet: a constituency is named, not linked.
+    const { label, href } = (type === "DEPARTEMENTALES" && lienCanton(p)) || {
+      label: sansDepartement(p),
+      href: null,
+    };
+    if (rows.length === 0) sansResultat.push(label);
+    else groupes.push({ key: p.code, label, href, rows });
+  }
+  return { groupes, sansResultat };
+}
+
+/**
+ * What a folded line or a comparison table says in front of a ballot: the shared-commune mention,
+ * else the leading row of the deciding round. Never a candidate ranked across perimeters.
+ */
+export function enTete(scrutin: CommuneScrutin): { label: string; pct: number | null } | null {
+  if (scrutin.partage) return { label: scrutin.partage.mention, pct: null };
+  const lead = decidingTour(scrutin).rows[0];
+  return lead ? { label: lead.label, pct: lead.pct } : null;
 }
 
 const TYPE_AGREGE: Partial<Record<ScrutinAgregeBlock["type"], ScrutinType>> = {
@@ -232,19 +307,17 @@ const TYPE_AGREGE: Partial<Record<ScrutinAgregeBlock["type"], ScrutinType>> = {
 export function scrutinAgrege(block: ScrutinAgregeBlock): CommuneScrutin | null {
   const type = TYPE_AGREGE[block.type];
   if (!type) return null;
-  const partagee = block.perimetres.length > 1;
+  const note = noteCommunePartagee(type, block.perimetres);
+  const n = block.perimetres.length;
+  const partage = note
+    ? { mention: `${n} ${type === "LEGISLATIVES" ? "circonscriptions" : "cantons"}`, note }
+    : null;
   const tours = block.tours
     .filter((t) => t.candidats.length > 0)
-    .map(
-      (t): ScrutinTour => ({
-        round: t.round,
-        date: t.date,
-        source: null,
-        participationRate: t.participationRate,
-        registeredVoters: t.registeredVoters,
-        actualVoters: t.actualVoters,
-        validVotes: t.validVotes,
-        rows: t.candidats.map((c, i) => ({
+    .map((t): ScrutinTour => {
+      const candidats = t.candidats.map((c, i) => ({
+        perimetre: c.perimetre,
+        row: {
           key: `${c.name}-${c.perimetre?.code ?? ""}-${i}`,
           label:
             type === "EUROPEENNES"
@@ -252,19 +325,32 @@ export function scrutinAgrege(block: ScrutinAgregeBlock): CommuneScrutin | null 
               : type === "REGIONALES"
                 ? `Liste conduite par ${c.name}`
                 : c.name,
-          detail:
-            [
-              c.nuance ? `nuance ${c.nuance}` : null,
-              partagee && c.perimetre ? sansDepartement(c.perimetre) : null,
-            ]
-              .filter((d): d is string => d !== null)
-              .join(", ") || null,
-          pct: c.pct,
+          detail: c.nuance ? `nuance ${c.nuance}` : null,
+          // A shared commune has no denominator per perimeter: a share of the whole commune's
+          // valid votes would understate every candidate, so the row carries its votes only.
+          pct: partage ? null : c.pct,
           votes: c.votes,
           status: null,
-        })),
-      })
-    );
+        },
+      }));
+      const tour: ScrutinTour = {
+        round: t.round,
+        date: t.date,
+        source: null,
+        participationRate: t.participationRate,
+        registeredVoters: t.registeredVoters,
+        actualVoters: t.actualVoters,
+        validVotes: t.validVotes,
+        rows: partage ? [] : candidats.map((c) => c.row),
+      };
+      if (!partage) return tour;
+      const { groupes, sansResultat } = groupesParPerimetre(type, block.perimetres, candidats);
+      return {
+        ...tour,
+        groupes,
+        ...(sansResultat.length > 0 && { perimetresSansResultat: sansResultat }),
+      };
+    });
   if (tours.length === 0) return null;
   const coupes = block.tours
     .filter((t) => t.candidatsTotal > t.candidats.length)
@@ -281,25 +367,21 @@ export function scrutinAgrege(block: ScrutinAgregeBlock): CommuneScrutin | null 
     rowsNoun:
       type === "DEPARTEMENTALES" ? "binômes" : type === "LEGISLATIVES" ? "candidats" : "listes",
     tours,
-    notes: [
-      NUANCE_NOTE,
-      ...[noteCommunePartagee(type, block.perimetres)].filter((n): n is string => n !== null),
-      ...coupes,
-    ],
+    notes: [NUANCE_NOTE, ...coupes],
     source: { label: block.source.label, url: block.source.url },
     importedAt: lus.length > 0 ? lus.reduce((a, b) => (a > b ? a : b)) : null,
     electedSource: null,
     resultsHref: `/elections/${block.electionSlug}`,
     resultsLabel: "Résultats nationaux de cette élection",
-    ...(type === "DEPARTEMENTALES" && {
-      perimetreLinks: block.perimetres.flatMap((p) => {
-        const code = p.code.replace(/^CAN-/, "");
-        const name = p.name ? sansDepartement(p) : null;
-        return name && /^[0-9]{4,5}$/.test(code)
-          ? [{ label: `Canton ${deCanton(name)}`, href: territoireCantonPath(code, name) }]
-          : [];
+    ...(partage && { partage }),
+    // A shared commune links each canton from its group heading instead.
+    ...(type === "DEPARTEMENTALES" &&
+      !partage && {
+        perimetreLinks: block.perimetres.flatMap((p) => {
+          const lien = lienCanton(p);
+          return lien ? [lien] : [];
+        }),
       }),
-    }),
   };
 }
 

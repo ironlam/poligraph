@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import {
   decidingTour,
+  enTete,
   type CommuneScrutin,
   type ScrutinRow,
   type ScrutinTour,
@@ -80,8 +81,6 @@ function TourResults({
   solidBy: "status" | "leader";
   showTitle: boolean;
 }) {
-  const visible = tour.rows.slice(0, VISIBLE_ROWS);
-  const rest = tour.rows.slice(VISIBLE_ROWS);
   return (
     <div className="mt-3 first:mt-0">
       {showTitle && (
@@ -94,6 +93,48 @@ function TourResults({
       {votersText(tour) && (
         <p className="mt-0.5 text-sm text-muted-foreground">{votersText(tour)}</p>
       )}
+      {tour.groupes ? (
+        <>
+          {tour.groupes.map((g) => (
+            <div key={g.key} className="mt-3">
+              <h5 className="text-sm font-semibold">
+                {g.href ? (
+                  <Link href={g.href} prefetch={false} className={`${TAP} ${LINK}`}>
+                    {g.label}
+                  </Link>
+                ) : (
+                  g.label
+                )}
+              </h5>
+              <Rows rows={g.rows} rowsNoun={rowsNoun} solidBy={solidBy} />
+            </div>
+          ))}
+          {tour.perimetresSansResultat && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {`Pas de ${tourLabel(tour.round)} dans : ${tour.perimetresSansResultat.join(", ")}.`}
+            </p>
+          )}
+        </>
+      ) : (
+        <Rows rows={tour.rows} rowsNoun={rowsNoun} solidBy={solidBy} />
+      )}
+    </div>
+  );
+}
+
+function Rows({
+  rows,
+  rowsNoun,
+  solidBy,
+}: {
+  rows: ScrutinRow[];
+  rowsNoun: string;
+  solidBy: "status" | "leader";
+}) {
+  const visible = rows.slice(0, VISIBLE_ROWS);
+  const rest = rows.slice(VISIBLE_ROWS);
+  return (
+    <>
       <ul>
         {visible.map((row, i) => (
           <ResultRow
@@ -123,7 +164,7 @@ function TourResults({
           </ul>
         </details>
       )}
-    </div>
+    </>
   );
 }
 
@@ -176,6 +217,7 @@ function Detail({ scrutin }: { scrutin: CommuneScrutin }) {
   const tours = [...scrutin.tours].reverse();
   return (
     <div className="border-t px-4 py-3">
+      {scrutin.partage && <p className="mb-3 text-sm leading-relaxed">{scrutin.partage.note}</p>}
       {tours.map((tour) => (
         <TourResults
           key={tour.round}
@@ -220,7 +262,7 @@ export function ScrutinLine({
   defaultOpen?: boolean;
 }) {
   const tour = decidingTour(scrutin);
-  const lead = tour.rows[0];
+  const lead = enTete(scrutin);
   return (
     <details className="group rounded-xl border" open={defaultOpen}>
       <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
@@ -230,10 +272,17 @@ export function ScrutinLine({
             {tourLabel(tour.round)}
             {tour.date && `, ${formatDate(tour.date)}`}
           </span>
-          {lead && lead.pct != null && (
-            <span className="block truncate text-xs text-muted-foreground md:text-sm">
-              {lead.label} <span className="font-medium tabular-nums">{formatPct(lead.pct)}</span>
+          {scrutin.partage ? (
+            <span className="block text-xs text-muted-foreground md:text-sm">
+              {scrutin.partage.mention}
             </span>
+          ) : (
+            lead &&
+            lead.pct != null && (
+              <span className="block truncate text-xs text-muted-foreground md:text-sm">
+                {lead.label} <span className="font-medium tabular-nums">{formatPct(lead.pct)}</span>
+              </span>
+            )
           )}
         </span>
         {/* The one figure read without unfolding: the turnout of the deciding round. */}

@@ -5,6 +5,7 @@ import type { CommuneElections } from "@/lib/data/territoire-elections";
 import { formatPct } from "@/lib/territoires/commune-display";
 import {
   decidingTour,
+  enTete,
   SCRUTIN_TYPE_LABELS,
   type CommuneScrutin,
   type ScrutinType,
@@ -99,7 +100,7 @@ function TypeLinks({ scrutins }: { scrutins: CommuneScrutin[] }) {
 }
 
 function leadText(s: CommuneScrutin): { label: string; pct: string | null } {
-  const lead = decidingTour(s).rows[0];
+  const lead = enTete(s);
   return {
     label: lead?.label ?? "Non établi",
     pct: lead?.pct != null ? formatPct(lead.pct) : null,
