@@ -209,4 +209,32 @@ describe("creerBrouillonVeille", () => {
     await creerBrouillonVeille(corps({ territoryCode: "55" }), META);
     expect(h.lock.mock.calls[0]?.slice(1)).toEqual(["veille:DEP:55:"]);
   });
+
+  it("laisse une personne saisir sans drapeau ni plafond, avec le même registre et la même clé", async () => {
+    h.flag.mockResolvedValue(null);
+    h.count.mockResolvedValue(VEILLE_PLAFOND_JOUR);
+    expect(await creerBrouillonVeille(corps(), META, "saisie")).toEqual({
+      statut: "CREE",
+      id: "ev-1",
+    });
+    expect(h.flag).not.toHaveBeenCalled();
+    expect(h.count).not.toHaveBeenCalled();
+    expect(h.create.mock.calls[0]?.[0].data).toMatchObject({
+      status: "DRAFT",
+      dedupeKey: veilleDedupeKey(corps()),
+    });
+    const audit = h.audit.mock.calls[0]?.[0].data;
+    expect(audit.changes).toMatchObject({ origine: "saisie", status: "DRAFT" });
+    expect(audit).not.toHaveProperty("userId");
+
+    expect(
+      await creerBrouillonVeille(corps({ sourceUrl: "https://blog.exemple.org/x" }), META, "saisie")
+    ).toEqual({ statut: "SOURCE_REFUSEE" });
+    h.findUnique.mockResolvedValueOnce({ id: "ev-0" });
+    expect(await creerBrouillonVeille(corps(), META, "saisie")).toEqual({
+      statut: "DEJA_CONNU",
+      id: "ev-0",
+    });
+    expect(h.create).toHaveBeenCalledTimes(1);
+  });
 });

@@ -64,15 +64,24 @@ export function veilleDedupeKey(
 const veillePrefixe = (input: Pick<VeilleBrouillon, "territoryType" | "territoryCode">) =>
   `${VEILLE_CLE}${input.territoryType}:${input.territoryCode}:`;
 
+/**
+ * `origine` says who is writing. The routine ("veille") answers to the kill switch and to the
+ * daily cap. A person typing in the admin ("saisie") answers to neither: both exist to contain a
+ * machine. Everything else is the same for both, the source register and idempotence included.
+ */
 export async function creerBrouillonVeille(
   input: VeilleBrouillon,
-  meta: RequestMeta
+  meta: RequestMeta,
+  origine: "veille" | "saisie" = "veille"
 ): Promise<VeilleResultat> {
-  const flag = await db.featureFlag.findUnique({
-    where: { name: VEILLE_FLAG },
-    select: { enabled: true },
-  });
-  if (!flag?.enabled) return { statut: "COUPEE" };
+  const machine = origine === "veille";
+  if (machine) {
+    const flag = await db.featureFlag.findUnique({
+      where: { name: VEILLE_FLAG },
+      select: { enabled: true },
+    });
+    if (!flag?.enabled) return { statut: "COUPEE" };
+  }
 
   const { territoryType, territoryCode } = input;
   if (!territoireExiste(territoryType, territoryCode)) return { statut: "TERRITOIRE_INCONNU" };
@@ -100,15 +109,17 @@ export async function creerBrouillonVeille(
 
     // The territory columns lead the table's index: the count reads the rows of one territory,
     // a handful for a department or a region, and never scans on the key prefix.
-    const duJour = await tx.territoireEvenement.count({
-      where: {
-        territoryType,
-        territoryCode,
-        dedupeKey: { startsWith: prefixe },
-        createdAt: { gte: debutJour },
-      },
-    });
-    if (duJour >= VEILLE_PLAFOND_JOUR) return { statut: "PLAFOND" };
+    if (machine) {
+      const duJour = await tx.territoireEvenement.count({
+        where: {
+          territoryType,
+          territoryCode,
+          dedupeKey: { startsWith: prefixe },
+          createdAt: { gte: debutJour },
+        },
+      });
+      if (duJour >= VEILLE_PLAFOND_JOUR) return { statut: "PLAFOND" };
+    }
 
     const cree = await tx.territoireEvenement.create({
       data: {
@@ -130,14 +141,14 @@ export async function creerBrouillonVeille(
         entityType: "TerritoireEvenement",
         entityId: cree.id,
         changes: {
-          origine: "veille",
+          origine,
           type,
           territoryType,
           territoryCode,
           status: "DRAFT",
           sourceUrl: input.sourceUrl,
         },
-        userId: "veille",
+        ...(machine && { userId: "veille" }),
         ipAddress: meta.ip,
         userAgent: meta.userAgent,
       },
