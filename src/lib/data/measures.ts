@@ -250,6 +250,8 @@ export type ListPublicPresidentialMeasuresOptions = {
   subtopicSlug?: string;
   query?: string;
   includeWithdrawn?: boolean;
+  /** Keeps one candidate's measures together across pages, for listings grouped by candidate. */
+  groupedByCandidate?: boolean;
   page: number;
   limit: number;
 };
@@ -320,13 +322,90 @@ function toPublicPresidentialMeasure(
 export async function listPublicPresidentialMeasures(
   options: ListPublicPresidentialMeasuresOptions
 ): Promise<PublicPresidentialMeasurePage> {
+  const where = buildPublicPresidentialMeasureWhere(options);
+
+  const [total, rows] = await Promise.all([
+    db.measure.count({ where }),
+    db.measure.findMany({
+      where,
+      select: PUBLIC_PRESIDENTIAL_MEASURE_SELECT,
+      orderBy: [
+        ...(options.groupedByCandidate
+          ? [{ candidacy: { candidateName: "asc" as const } }, { candidacyId: "asc" as const }]
+          : []),
+        { createdAt: "asc" },
+        { id: "asc" },
+      ],
+      skip: (options.page - 1) * options.limit,
+      take: options.limit,
+    }),
+  ]);
+
+  return {
+    total,
+    data: rows
+      .map((row) => toPublicPresidentialMeasure(row, options.electionSlug))
+      .filter((measure): measure is PublicPresidentialMeasure => measure !== null),
+  };
+}
+
+export type PublicMeasureCandidateFacet = { slug: string; name: string; count: number };
+
+/**
+ * Candidates holding at least one public measure in a subtopic, with their count.
+ *
+ * Built on the same predicate as the listing, so a facet count always equals the total its
+ * filtered listing returns. Alphabetical order: no candidate is ranked by volume.
+ */
+export async function getPublicMeasureCandidateFacetsBySubtopic(options: {
+  electionId: string;
+  subtopicSlug: string;
+}): Promise<PublicMeasureCandidateFacet[]> {
+  const groups = await db.measure.groupBy({
+    by: ["candidacyId"],
+    where: buildPublicPresidentialMeasureWhere(options),
+    _count: { _all: true },
+  });
+  const counts = new Map<string, number>();
+  for (const group of groups) {
+    if (group.candidacyId !== null) counts.set(group.candidacyId, group._count._all);
+  }
+  if (counts.size === 0) return [];
+
+  const candidacies = await db.candidacy.findMany({
+    where: { id: { in: [...counts.keys()] } },
+    select: { id: true, candidateName: true, politician: { select: { slug: true } } },
+    // One presidential election: a few dozen public candidacies at most.
+    take: 200,
+  });
+  return candidacies
+    .flatMap((candidacy) =>
+      candidacy.politician
+        ? [
+            {
+              slug: candidacy.politician.slug,
+              name: candidacy.candidateName,
+              count: counts.get(candidacy.id) ?? 0,
+            },
+          ]
+        : []
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
+function buildPublicPresidentialMeasureWhere(
+  options: Pick<
+    ListPublicPresidentialMeasuresOptions,
+    "electionId" | "candidateSlug" | "theme" | "subtopicSlug" | "query" | "includeWithdrawn"
+  >
+): Prisma.MeasureWhereInput {
   const candidacyWhere: Prisma.CandidacyWhereInput = options.includeWithdrawn
     ? {
         ...getPublicTrackedPresidentialCandidacyWhere(options.candidateSlug),
         ...PUBLIC_CANDIDACY_WHERE,
       }
     : getPublicPresidentialFicheWhere(options.candidateSlug);
-  const where: Prisma.MeasureWhereInput = {
+  return {
     electionId: options.electionId,
     ...(options.theme ? { theme: options.theme } : {}),
     ...PUBLIC_MEASURE_WHERE,
@@ -359,24 +438,6 @@ export async function listPublicPresidentialMeasures(
       : {}),
     ...withdrawalFilter(options),
     candidacy: { is: candidacyWhere },
-  };
-
-  const [total, rows] = await Promise.all([
-    db.measure.count({ where }),
-    db.measure.findMany({
-      where,
-      select: PUBLIC_PRESIDENTIAL_MEASURE_SELECT,
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      skip: (options.page - 1) * options.limit,
-      take: options.limit,
-    }),
-  ]);
-
-  return {
-    total,
-    data: rows
-      .map((row) => toPublicPresidentialMeasure(row, options.electionSlug))
-      .filter((measure): measure is PublicPresidentialMeasure => measure !== null),
   };
 }
 

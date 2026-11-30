@@ -68,7 +68,18 @@ export type PresidentialCorpusSearchResult = {
   measures: PresidentialMeasureSearchResult[];
   /** Unified hydrated order used when a retrieval strategy must be evaluated without UI grouping. */
   rankedResults?: Array<PresidentialCandidacySearchResult | PresidentialMeasureSearchResult>;
-  filter?: { type: "subtopic"; slug: string; label: string; theme: ThemeCategory };
+  filter?: {
+    type: "subtopic";
+    slug: string;
+    label: string;
+    theme: ThemeCategory;
+    /** Measures of the whole subtopic, whatever the candidate filter. */
+    subtopicTotal: number;
+    /** Every candidate holding a measure in the subtopic, alphabetical, unaffected by the filter. */
+    candidates: Array<{ slug: string; name: string; count: number }>;
+    /** Set only when the requested candidate holds a measure in this subtopic. */
+    candidate: { slug: string; name: string } | null;
+  };
   page?: number;
   totalPages?: number;
   searchStrategy?: "lexical" | "semantic" | "hybrid" | "lexical-fallback";
@@ -77,6 +88,8 @@ export type PresidentialCorpusSearchResult = {
 
 export type PresidentialCorpusSearchOptions = {
   subtopicSlug?: string;
+  /** Narrows a subtopic listing to one candidate. Ignored outside a subtopic. */
+  candidateSlug?: string;
   page?: number;
   strategy?: PresidentialSearchStrategy;
   bypassEmbeddingCache?: boolean;
@@ -140,7 +153,8 @@ export async function searchPresidentialCorpus(
   if (subtopicSlug) {
     // The data module carries Next's `server-only` guard. Load it only for the web-only subtopic
     // path so the lexical evaluation CLI can exercise the same search implementation.
-    const { listPublicPresidentialMeasures } = await import("@/lib/data/measures");
+    const { getPublicMeasureCandidateFacetsBySubtopic, listPublicPresidentialMeasures } =
+      await import("@/lib/data/measures");
     const subtopic = await db.measureSubtopic.findUnique({
       where: { slug: subtopicSlug },
       select: { slug: true, label: true, theme: true, active: true },
@@ -149,25 +163,29 @@ export async function searchPresidentialCorpus(
       return { query: "", total: 0, subjects: [], candidacies: [], measures: [] };
     }
 
-    let page = Math.min(Math.max(Math.trunc(options.page ?? 1), 1), 1_000);
-    const pageSize = clampLimit(limit);
-    let measurePage = await listPublicPresidentialMeasures({
+    const candidates = await getPublicMeasureCandidateFacetsBySubtopic({
+      electionId: election.id,
+      subtopicSlug: subtopic.slug,
+    });
+    // Matched against the facets, never trusted from the URL: an unknown slug shows the full
+    // subtopic instead of an empty page that would read as "this candidate proposes nothing".
+    const requestedCandidate = options.candidateSlug?.trim().slice(0, 100);
+    const candidate = candidates.find((facet) => facet.slug === requestedCandidate) ?? null;
+    const listing = {
       electionId: election.id,
       electionSlug: election.slug,
       subtopicSlug: subtopic.slug,
-      page,
-      limit: pageSize,
-    });
+      ...(candidate ? { candidateSlug: candidate.slug } : {}),
+      groupedByCandidate: true,
+    };
+
+    let page = Math.min(Math.max(Math.trunc(options.page ?? 1), 1), 1_000);
+    const pageSize = clampLimit(limit);
+    let measurePage = await listPublicPresidentialMeasures({ ...listing, page, limit: pageSize });
     const totalPages = Math.max(1, Math.ceil(measurePage.total / pageSize));
     if (page > totalPages) {
       page = totalPages;
-      measurePage = await listPublicPresidentialMeasures({
-        electionId: election.id,
-        electionSlug: election.slug,
-        subtopicSlug: subtopic.slug,
-        page,
-        limit: pageSize,
-      });
+      measurePage = await listPublicPresidentialMeasures({ ...listing, page, limit: pageSize });
     }
     const measures: PresidentialMeasureSearchResult[] = measurePage.data.map((measure) => ({
       type: "measure",
@@ -193,6 +211,9 @@ export async function searchPresidentialCorpus(
         slug: subtopic.slug,
         label: subtopic.label,
         theme: subtopic.theme,
+        subtopicTotal: candidates.reduce((sum, facet) => sum + facet.count, 0),
+        candidates,
+        candidate: candidate ? { slug: candidate.slug, name: candidate.name } : null,
       },
       page,
       totalPages,
