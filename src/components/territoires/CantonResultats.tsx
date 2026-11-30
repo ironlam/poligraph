@@ -20,9 +20,7 @@ const tourLabel = (round: 1 | 2) => (round === 1 ? "1er tour" : "2d tour");
 function BinomeLigne({ b, enTete }: { b: CantonBinome; enTete: boolean }) {
   return (
     <li
-      className={
-        enTete ? "-mx-3 rounded-xl bg-primary/5 px-3 py-3" : "border-t border-border/60 py-3"
-      }
+      className={enTete ? "-mx-3 rounded-xl bg-teinte px-3 py-3" : "border-t border-border/60 py-3"}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="min-w-0 text-sm">
