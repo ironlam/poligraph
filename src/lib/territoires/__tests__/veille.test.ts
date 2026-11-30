@@ -21,7 +21,9 @@ vi.mock("@/lib/db", () => {
   return { db };
 });
 
-import { isVeilleSourceUrl } from "@/config/veille-sources";
+import { DEPARTMENTS } from "@/config/departments";
+import { REGIONS } from "@/config/regions";
+import { isVeilleSourceUrl, VEILLE_HOTES_TERRITOIRE } from "@/config/veille-sources";
 import { parseEvenementPayload, phraseEvenement } from "@/lib/territoires/evenements";
 import {
   creerBrouillonVeille,
@@ -104,6 +106,36 @@ describe("isVeilleSourceUrl", () => {
       "pas une adresse",
     ]) {
       expect(isVeilleSourceUrl(url, "DEP", "29", registre), url).toBe(false);
+    }
+  });
+});
+
+describe("VEILLE_HOTES_TERRITOIRE", () => {
+  const entrees = Object.entries(VEILLE_HOTES_TERRITOIRE);
+
+  it("ne nomme que des territoires qui existent, chacun avec ses hôtes nus", () => {
+    expect(entrees.length).toBeGreaterThan(0);
+    for (const [cle, hotes] of entrees) {
+      const [type, code = ""] = cle.split(":");
+      const existe = type === "DEP" ? code in DEPARTMENTS : REGIONS.some((r) => r.code === code);
+      expect(type === "DEP" || type === "REG", cle).toBe(true);
+      expect(existe, cle).toBe(true);
+      expect(hotes.length, cle).toBeGreaterThan(0);
+      for (const hote of hotes) expect(hote, cle).toMatch(/^(?!www\.)[a-z0-9-]+(\.[a-z0-9-]+)+$/);
+    }
+  });
+
+  it("ne prête le site d'une collectivité à aucune autre", () => {
+    const tous = entrees.flatMap(([, hotes]) => hotes);
+    expect(new Set(tous).size).toBe(tous.length);
+    for (const [cle, hotes] of entrees) {
+      const [type, code] = cle.split(":") as ["DEP" | "REG", string];
+      for (const [autre] of entrees) {
+        const [t, c] = autre.split(":") as ["DEP" | "REG", string];
+        expect(isVeilleSourceUrl(`https://www.${hotes[0]}/seances`, t, c), `${cle} ${autre}`).toBe(
+          t === type && c === code
+        );
+      }
     }
   });
 });

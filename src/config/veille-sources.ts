@@ -14,8 +14,25 @@ import { isVerifiedAffairPressUrl } from "@/config/affair-sources";
 
 const HOTES_COMMUNS: readonly string[] = ["ccomptes.fr"];
 
-/** Key `DEP:<code>` or `REG:<code>`. Filled with the pilot collectivities (lot E, step 4). */
-export const VEILLE_HOTES_TERRITOIRE: Readonly<Record<string, readonly string[]>> = {};
+/**
+ * Key `DEP:<code>` or `REG:<code>`. The ten collectivities of the pilot (lot E, step 4): four
+ * regions and six departments, of varied sizes, two of them overseas. Each address is the one
+ * the State's directory of administrations (lannuaire.service-public.gouv.fr) gives for the
+ * council, read on 2026-11-30. Collectivities with a particular status are left out: the event
+ * sentences name a "conseil départemental" or a "conseil régional".
+ */
+export const VEILLE_HOTES_TERRITOIRE: Readonly<Record<string, readonly string[]>> = {
+  "REG:04": ["regionreunion.com"],
+  "REG:11": ["iledefrance.fr"],
+  "REG:24": ["centre-valdeloire.fr"],
+  "REG:53": ["bretagne.bzh"],
+  "DEP:29": ["finistere.fr"],
+  "DEP:48": ["lozere.fr"],
+  "DEP:55": ["meuse.fr"],
+  "DEP:59": ["lenord.fr"],
+  "DEP:93": ["seinesaintdenis.fr"],
+  "DEP:971": ["cg971.fr"],
+};
 
 const matches = (hostname: string, allowed: string) =>
   hostname === allowed || hostname.endsWith(`.${allowed}`);
