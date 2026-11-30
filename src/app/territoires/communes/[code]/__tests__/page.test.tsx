@@ -271,6 +271,23 @@ describe("/territoires/communes/[code]", () => {
     expect(text).not.toMatch(/partie (nord|sud)/);
   });
 
+  it("donne le style bloc, avec sa flèche, aux liens seuls sur leur ligne", async () => {
+    const { document } = await render(dossier());
+    // A body-text paragraph holding one link and nothing else: a name in a title is not one.
+    const seuls = [...document.querySelectorAll("p.text-sm")]
+      .map((p) => ({ p, a: p.children[0] }))
+      .filter(({ p, a }) => p.children.length === 1 && a?.tagName === "A")
+      .filter(({ p, a }) => p.textContent?.trim() === a!.textContent?.trim())
+      .map(({ a }) => a!);
+    expect(seuls.map((a) => a.textContent)).toContain(
+      "Ille-et-Vilaine (35) : sénateurs et députés"
+    );
+    for (const a of seuls) {
+      expect(a.className, a.textContent ?? "").not.toMatch(/(^| )underline( |$)/);
+      expect(a.querySelector("svg"), a.textContent ?? "").not.toBeNull();
+    }
+  });
+
   it("accorde la fonction à la civilité enregistrée", async () => {
     const { document, text } = await render(dossier());
     expect(text).toContain("Députée : Dominique Député");

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ReportLink } from "@/components/feedback/ReportLink";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { DATA_SOURCE_URLS } from "@/config/labels";
 import { TERRITOIRES_SANS_COMMUNE } from "@/config/regions";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
@@ -40,7 +40,13 @@ import {
 } from "@/lib/territoires/paths";
 import { formatEffectiveDate, populationVintageLabel } from "@/lib/territoires/population-label";
 import type { ChiffresSourceLigne } from "@/components/territoires/TerritoireChiffres";
-import { LIEN, SECTION, SECTION_TITRE, SOUS_BLOC } from "@/components/territoires/classes";
+import {
+  LIEN,
+  LIEN_BLOC,
+  SECTION,
+  SECTION_TITRE,
+  SOUS_BLOC,
+} from "@/components/territoires/classes";
 
 /**
  * Sections of the Territoires commune page (#1052). Server components only: no map, no client
@@ -401,9 +407,10 @@ export function ParlementSection({ dossier }: { dossier: CommuneDossier }) {
           <Link
             href={territoireDepartementPath(department.slug)}
             prefetch={false}
-            className={`${TAP} ${LINK}`}
+            className={LIEN_BLOC}
           >
             {department.name} ({department.code}) : sénateurs et députés
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
         </p>
       )}
@@ -516,18 +523,21 @@ function ReutiliserContent({ code }: { code: string }) {
         municipales 2014 et 2020 n{"'"}y figure pas.
       </p>
       <p className="mt-2 text-sm">
-        <a href={`/api/v1/territoires/communes/${code}`} className={`${TAP} ${LINK}`}>
+        <a href={`/api/v1/territoires/communes/${code}`} className={LIEN_BLOC}>
           Données de la commune (API v1, JSON)
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </a>
       </p>
       <p className="text-sm">
-        <Link href="/docs/api" prefetch={false} className={`${TAP} ${LINK}`}>
+        <Link href="/docs/api" prefetch={false} className={LIEN_BLOC}>
           Documentation de l{"'"}API
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Link>
       </p>
       <p className="text-sm">
-        <Link href={TERRITOIRES_DONNEES_PATH} prefetch={false} className={`${TAP} ${LINK}`}>
+        <Link href={TERRITOIRES_DONNEES_PATH} prefetch={false} className={LIEN_BLOC}>
           Fichiers CSV et licences
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Link>
       </p>
       <p className="mt-1 text-xs text-muted-foreground">Identifiant : code INSEE {code}</p>
@@ -541,8 +551,9 @@ function ErreurContent() {
       <p className="text-sm">Toute personne citée peut demander une correction.</p>
       <ReportLink className="mt-3 flex min-h-11 items-center justify-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted" />
       <p className="mt-1 text-sm">
-        <Link href="/methodologie" prefetch={false} className={`${TAP} ${LINK}`}>
+        <Link href="/methodologie" prefetch={false} className={LIEN_BLOC}>
           Sources et méthode
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Link>
       </p>
     </>
