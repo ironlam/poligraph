@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  ArrowRight,
   ChevronDown,
   CloudRain,
   Home,
@@ -26,7 +27,7 @@ import type { RepereRow, RepereState } from "@/lib/data/territoire-reperes";
 import { formatPct, formatPopulation } from "@/lib/territoires/commune-display";
 import { evolutionSentence, type EvolutionRefusal } from "@/lib/territoires/population-evolution";
 import { populationVintageLabel, formatEffectiveDate } from "@/lib/territoires/population-label";
-import { LIEN, SOUS_BLOC } from "@/components/territoires/classes";
+import { LIEN, LIEN_BLOC, SOUS_BLOC } from "@/components/territoires/classes";
 
 /**
  * "Le territoire en chiffres" (#1052, kit v3). Server component, no client state.
@@ -73,8 +74,9 @@ function Card({
       <h4 className="text-sm text-muted-foreground">{title}</h4>
       {children}
       <p className="mt-2 text-sm">
-        <Link href={repereMethodePath(methodSlug)} prefetch={false} className={`${TAP} ${LINK}`}>
+        <Link href={repereMethodePath(methodSlug)} prefetch={false} className={LIEN_BLOC}>
           Méthode
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Link>
       </p>
     </div>
