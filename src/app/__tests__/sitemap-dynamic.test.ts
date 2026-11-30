@@ -11,8 +11,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const h = vi.hoisted(() => {
   const calls: string[] = [];
   const electionFindUnique = vi.fn(async () => null as { id: string } | null);
+  const affairFindMany = vi.fn(async () => [] as unknown[]);
   const dbHandler: ProxyHandler<Record<string, unknown>> = {
     get(_t, model: string) {
+      if (model === "affair") return { findMany: affairFindMany, findFirst: async () => null };
       if (model === "election") return { findUnique: electionFindUnique, findMany: async () => [] };
       if (model === "$queryRaw" || model === "$queryRawUnsafe") {
         return async () => {
@@ -36,6 +38,7 @@ const h = vi.hoisted(() => {
   return {
     calls,
     electionFindUnique,
+    affairFindMany,
     connection: vi.fn(async () => {
       calls.push("connection");
     }),
@@ -58,6 +61,7 @@ import { SITEMAP_SHARD_IDS, SITEMAP_SHARD_TAGS } from "@/lib/seo/sitemap-tags";
 
 beforeEach(() => {
   h.calls.length = 0;
+  h.affairFindMany.mockResolvedValue([]);
   vi.clearAllMocks();
   h.electionFindUnique.mockResolvedValue(null);
 });
@@ -161,6 +165,35 @@ describe("the scrutins shard", () => {
     const entries = await sitemap({ id: Promise.resolve("3") });
     expect(entries.map((e) => e.url)).toContain(
       "https://poligraph.fr/parlement/motions-de-censure"
+    );
+  });
+});
+
+describe("affair sitemap freshness", () => {
+  it("annonce la publication d'une étape récente avec le filtre public", async () => {
+    const june = new Date("2026-06-05");
+    const november = new Date("2026-11-30");
+    h.affairFindMany.mockResolvedValueOnce([
+      {
+        slug: "affaire-test",
+        createdAt: june,
+        verifiedAt: june,
+        updatedAt: june,
+        events: [
+          { status: "PUBLISHED", publishedAt: november, createdAt: november, updatedAt: november },
+        ],
+      },
+    ]);
+    const entries = await sitemap({ id: Promise.resolve("1") });
+    expect(entries.find((e) => e.url.endsWith("/affaires/affaire-test"))?.lastModified).toEqual(
+      november
+    );
+    expect(h.affairFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          events: expect.objectContaining({ where: { status: "PUBLISHED" } }),
+        }),
+      })
     );
   });
 });
