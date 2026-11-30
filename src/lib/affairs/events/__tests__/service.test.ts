@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const h = vi.hoisted(() => ({
   db: {
-    affair: { findUnique: vi.fn() },
+    affair: { findUnique: vi.fn(), update: vi.fn() },
     affairEvent: {
       findUnique: vi.fn(),
       create: vi.fn(),
@@ -74,6 +74,7 @@ function storedEvent(overrides: Record<string, unknown> = {}) {
 }
 
 function expectNoWrite() {
+  expect(db.affair.update).not.toHaveBeenCalled();
   expect(db.affairEvent.create).not.toHaveBeenCalled();
   expect(db.affairEvent.update).not.toHaveBeenCalled();
   expect(db.affairEvent.delete).not.toHaveBeenCalled();
@@ -219,6 +220,10 @@ describe("publishEvent", () => {
     });
     expect(db.auditLog.create.mock.calls[0]![0].data.action).toBe("UPDATE");
     expect(auditChanges()).toMatchObject({ op: "publish", affairId: "aff_1" });
+    expect(db.affair.update).toHaveBeenCalledWith({
+      where: { id: "aff_1" },
+      data: { updatedAt: NOW },
+    });
   });
 
   it("refuse un brouillon sans source, avec les raisons", async () => {
@@ -253,6 +258,10 @@ describe("retractEvent", () => {
     expect(db.affairEvent.update).toHaveBeenCalledWith({
       where: { id: "evt_1" },
       data: { status: "RETRACTED", retractedAt: NOW, retractionReason: "Audience reportée" },
+    });
+    expect(db.affair.update).toHaveBeenCalledWith({
+      where: { id: "aff_1" },
+      data: { updatedAt: NOW },
     });
     expect(auditChanges()).toMatchObject({
       op: "retract",
@@ -332,6 +341,10 @@ describe("confirmEvent", () => {
       new Date("2026-10-07T22:30:00Z")
     );
     expect(result).toMatchObject({ ok: true });
+    expect(db.affair.update).toHaveBeenCalledWith({
+      where: { id: "aff_1" },
+      data: { updatedAt: new Date("2026-10-07T22:30:00Z") },
+    });
   });
 
   it("exige une source différente de celle de l'annonce", async () => {

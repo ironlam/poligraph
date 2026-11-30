@@ -59,6 +59,17 @@ const VOTES_FACET_DISALLOW = VOTES_LISTING_FILTER_KEYS.map((key) => `/parlement/
 const POLITICIAN_TAB_DISALLOW = ["/politiques/*?*tab=", "/politiques/*/votes?*type="];
 
 /**
+ * The candidate filter of a presidential subtopic listing (`?sous-theme=…&candidat=…`).
+ * Subtopics x candidates is a multiplicative space of noindex pages, each one running the
+ * facet and listing queries on demand. The links carry `nofollow`, which does not stop a
+ * fetch. Scoped to the search route: `?candidat=` on the comparison and judicial-affairs
+ * pages, and the unfiltered subtopic listing, stay crawlable.
+ */
+const PRESIDENTIAL_SUBTOPIC_CANDIDATE_DISALLOW = [
+  "/elections/presidentielle-2027/recherche?*candidat=",
+];
+
+/**
  * Note on what is deliberately NOT blocked: the `/affaires/condamnations` facets
  * (?mandat, ?parti, ?certainty, ?view). They look like the same faceted-navigation
  * pattern, but they carry by far the largest share of the site's organic clicks: they are
@@ -71,6 +82,7 @@ const INDEXER_DISALLOW = [
   ...OG_IMAGE_DISALLOW_PATHS,
   ...VOTES_FACET_DISALLOW,
   ...POLITICIAN_TAB_DISALLOW,
+  ...PRESIDENTIAL_SUBTOPIC_CANDIDATE_DISALLOW,
 ];
 
 /**

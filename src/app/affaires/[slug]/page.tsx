@@ -4,6 +4,7 @@ import { cacheTag, cacheLife } from "next/cache";
 import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { getAffairContentDates } from "@/lib/affairs/content-dates";
 import { PUBLIC_EVENT_WHERE } from "@/lib/affairs/events/public";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -243,11 +244,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : affair.title;
   const description = stripMarkdown(affair.description).slice(0, 160);
 
+  const { publishedAt, modifiedAt } = getAffairContentDates(affair);
+
   return {
     title,
     description,
     alternates: { canonical: `/affaires/${affair.slug}` },
-    openGraph: openGraph({ title, description, type: "article", images: SEGMENT_IMAGE_FILE }),
+    openGraph: openGraph({
+      title,
+      description,
+      type: "article",
+      images: SEGMENT_IMAGE_FILE,
+      publishedTime: publishedAt.toISOString(),
+      modifiedTime: modifiedAt.toISOString(),
+    }),
   };
 }
 
@@ -262,6 +272,8 @@ export default async function AffairDetailPage({ params }: PageProps) {
   if (!affair) {
     notFound();
   }
+
+  const { publishedAt, modifiedAt } = getAffairContentDates(affair);
 
   // Identifiants lus depuis les décisions rattachées (#545). `court` et
   // `verdictDate` restent lus depuis l'affaire : ils sont éditoriaux.
@@ -354,8 +366,8 @@ export default async function AffairDetailPage({ params }: PageProps) {
       <ArticleJsonLd
         headline={accused ? `${affair.title} - ${affair.politician.fullName}` : affair.title}
         description={stripMarkdown(affair.description).slice(0, 300)}
-        datePublished={affair.factsDate?.toISOString()}
-        dateModified={affair.updatedAt?.toISOString()}
+        datePublished={publishedAt.toISOString()}
+        dateModified={modifiedAt.toISOString()}
         url={`${SITE_URL}/affaires/${affair.slug}`}
         image={`${SITE_URL}/affaires/${affair.slug}/opengraph-image`}
         about={{
@@ -430,6 +442,10 @@ export default async function AffairDetailPage({ params }: PageProps) {
           <h1 className="text-3xl font-display font-extrabold tracking-tight mb-4">
             {affair.title}
           </h1>
+
+          <p className="mb-4 text-sm text-muted-foreground">
+            Mis à jour le <time dateTime={modifiedAt.toISOString()}>{formatDate(modifiedAt)}</time>
+          </p>
 
           <AffairContextBand
             politicianSlug={affair.politician.slug}
@@ -733,8 +749,9 @@ export default async function AffairDetailPage({ params }: PageProps) {
                 <span className="font-medium">Information vérifiée</span>
               </div>
               <p className="text-sm text-green-700 dark:text-green-300 mt-1">
-                Vérifié le {formatDate(affair.verifiedAt)}
-                {affair.verifiedBy && ` par Poligraph Moderation`}
+                Publication validée le{" "}
+                <time dateTime={publishedAt.toISOString()}>{formatDate(publishedAt)}</time>
+                {affair.verifiedBy && ` par la modération Poligraph`}
               </p>
             </CardContent>
           </Card>

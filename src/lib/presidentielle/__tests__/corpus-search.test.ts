@@ -5,6 +5,7 @@ const findCandidacies = vi.fn();
 const findMeasures = vi.fn();
 const findSubtopic = vi.fn();
 const listMeasures = vi.fn();
+const candidateFacets = vi.fn();
 const searchPublicPage = vi.fn();
 const searchPresidentialPage = vi.fn();
 vi.mock("@/lib/db", () => ({
@@ -17,6 +18,7 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/data/measures", () => ({
   listPublicPresidentialMeasures: (...args: unknown[]) => listMeasures(...args),
+  getPublicMeasureCandidateFacetsBySubtopic: (...args: unknown[]) => candidateFacets(...args),
 }));
 vi.mock("@/lib/search/query", () => ({
   searchPublicPage: (...args: unknown[]) => searchPublicPage(...args),
@@ -174,15 +176,25 @@ describe("searchPresidentialCorpus", () => {
       ],
     });
 
+    candidateFacets.mockResolvedValue([
+      { slug: "alice-martin", name: "Alice Martin", count: 44 },
+      { slug: "bruno-petit", name: "Bruno Petit", count: 30 },
+    ]);
+
     const result = await searchPresidentialCorpus("presidentielle-test", "", 50, {
       subtopicSlug: "acces-aux-soins",
       page: 2,
     });
 
+    expect(candidateFacets).toHaveBeenCalledWith({
+      electionId: "election-1",
+      subtopicSlug: "acces-aux-soins",
+    });
     expect(listMeasures).toHaveBeenCalledWith({
       electionId: "election-1",
       electionSlug: "presidentielle-test",
       subtopicSlug: "acces-aux-soins",
+      groupedByCandidate: true,
       page: 2,
       limit: 50,
     });
@@ -197,8 +209,50 @@ describe("searchPresidentialCorpus", () => {
         slug: "acces-aux-soins",
         label: "Accès aux soins",
         theme: "SANTE",
+        subtopicTotal: 74,
+        candidates: [
+          { slug: "alice-martin", name: "Alice Martin", count: 44 },
+          { slug: "bruno-petit", name: "Bruno Petit", count: 30 },
+        ],
+        candidate: null,
       },
     });
+  });
+
+  it("restreint un sous-thème à un candidat qui y porte une mesure, et ignore un slug inconnu", async () => {
+    findSubtopic.mockResolvedValue({
+      slug: "acces-aux-soins",
+      label: "Accès aux soins",
+      theme: "SANTE",
+      active: true,
+    });
+    candidateFacets.mockResolvedValue([
+      { slug: "alice-martin", name: "Alice Martin", count: 44 },
+      { slug: "bruno-petit", name: "Bruno Petit", count: 30 },
+    ]);
+    listMeasures.mockResolvedValue({ total: 30, data: [] });
+
+    const filtered = await searchPresidentialCorpus("presidentielle-test", "", 50, {
+      subtopicSlug: "acces-aux-soins",
+      candidateSlug: "bruno-petit",
+    });
+    expect(listMeasures).toHaveBeenLastCalledWith(
+      expect.objectContaining({ subtopicSlug: "acces-aux-soins", candidateSlug: "bruno-petit" })
+    );
+    expect(filtered?.total).toBe(30);
+    expect(filtered?.filter).toMatchObject({
+      subtopicTotal: 74,
+      candidate: { slug: "bruno-petit", name: "Bruno Petit" },
+    });
+
+    // A slug absent from the facets must not produce an empty page that reads as "proposes nothing".
+    listMeasures.mockResolvedValue({ total: 74, data: [] });
+    const unknown = await searchPresidentialCorpus("presidentielle-test", "", 50, {
+      subtopicSlug: "acces-aux-soins",
+      candidateSlug: "inconnu",
+    });
+    expect(listMeasures.mock.lastCall?.[0]).not.toHaveProperty("candidateSlug");
+    expect(unknown?.filter?.candidate).toBeNull();
   });
 
   it("retire la formulation d’une question avant la recherche lexicale", async () => {

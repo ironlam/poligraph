@@ -29,6 +29,21 @@ describe("FilTerritoire", () => {
     expect(lien.textContent).toContain("(nouvel onglet)");
   });
 
+  it("propose le flux du territoire quand il en a un, et seulement alors", () => {
+    const sans = render(<FilTerritoire evenements={[evenement(1)]} />).container;
+    expect(sans.querySelector('a[type="application/rss+xml"]')).toBeNull();
+
+    const avec = render(
+      <FilTerritoire
+        evenements={[evenement(1)]}
+        fluxHref="/api/rss/territoires/departements/finistere"
+      />
+    ).container;
+    const lien = avec.querySelector('a[type="application/rss+xml"]')!;
+    expect(lien.getAttribute("href")).toBe("/api/rss/territoires/departements/finistere");
+    expect(lien.textContent).toBe("Suivre ce territoire(flux RSS)");
+  });
+
   it("titre la section et la relie à son titre", () => {
     const { container } = render(<FilTerritoire evenements={[evenement(1)]} />);
     const section = container.querySelector("section")!;

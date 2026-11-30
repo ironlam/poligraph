@@ -114,7 +114,7 @@ export const CERTAINTY_SORT_ORDER: Record<CertaintyLevel, number> = {
 export const CERTAINTY_DESCRIPTIONS: Record<CertaintyLevel, string> = {
   ETABLI: "Culpabilité établie par décision définitive, voies de recours épuisées.",
   PRONONCE:
-    "Verdict rendu en première instance, appel possible ou en cours. La présomption d'innocence s'applique.",
+    "Condamnation prononcée en première instance ou en appel, sans caractère définitif établi. La présomption d'innocence s'applique.",
   EN_COURS:
     "Procédure judiciaire active. Aucun jugement n'a été rendu. La présomption d'innocence s'applique.",
   CLOS_SANS_CHARGE:

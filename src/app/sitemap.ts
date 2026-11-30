@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import { Prisma } from "@/generated/prisma";
 import { SITEMAP_SHARD_IDS, SITEMAP_SHARD_TAGS, type SitemapShardId } from "@/lib/seo/sitemap-tags";
 import { db } from "@/lib/db";
+import { getAffairContentDates } from "@/lib/affairs/content-dates";
+import { PUBLIC_EVENT_WHERE } from "@/lib/affairs/events/public";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { getPublishedAffairSqlWhere, getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 import { DEPARTMENTS, getDepartmentSlug } from "@/config/departments";
@@ -619,7 +621,17 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
     [
       db.affair.findMany({
         where: getPublishedAffairWhere(),
-        select: { slug: true, updatedAt: true },
+        // Same content dates as the detail page, including published chronology changes.
+        select: {
+          slug: true,
+          createdAt: true,
+          updatedAt: true,
+          verifiedAt: true,
+          events: {
+            where: PUBLIC_EVENT_WHERE,
+            select: { status: true, publishedAt: true, createdAt: true, updatedAt: true },
+          },
+        },
         orderBy: { updatedAt: "desc" },
       }),
       // Same gate as the party page itself, so the sitemap never lists a URL that 404s.
@@ -689,7 +701,7 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
 
   const affairPages: MetadataRoute.Sitemap = affairs.map((a) => ({
     url: `${SITE_URL}/affaires/${a.slug}`,
-    lastModified: a.updatedAt,
+    lastModified: getAffairContentDates(a).modifiedAt,
     changeFrequency: "monthly" as const,
     priority: 0.7,
   }));

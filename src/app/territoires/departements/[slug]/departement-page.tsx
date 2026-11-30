@@ -17,7 +17,7 @@ import {
 } from "@/lib/data/territoire-votes";
 import { getFilTerritoire, getRapportsCrcTerritoire } from "@/lib/data/territoire-fil";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
-import { territoireDepartementBudgetPath } from "@/lib/territoires/paths";
+import { territoireDepartementBudgetPath, territoireFluxPath } from "@/lib/territoires/paths";
 import { CommuneIndex } from "@/components/territoires/CommuneIndex";
 import {
   DepartementConseil,
@@ -116,7 +116,7 @@ export async function DepartementPageBody({
       />
       <div className="territoire-lecture container mx-auto grid max-w-6xl items-start gap-5 px-4 pt-5 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5">
-          <FilTerritoire evenements={fil} />
+          <FilTerritoire evenements={fil} fluxHref={territoireFluxPath("departements", slug)} />
           <DepartementConseil territoire={territoire} />
           {/* Under the first tab: the accounts of the collectivity that holds the council. */}
           <BudgetResume
