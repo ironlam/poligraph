@@ -13,6 +13,8 @@ import type { RequestMeta } from "@/lib/security/audit";
 
 /** Read from the database on every call, never from a cache. Absent or off: nothing is written. */
 export const VEILLE_FLAG = "veille-ecriture";
+/** Every event the watch wrote carries this at the head of its `dedupeKey`. */
+export const VEILLE_CLE = "veille:";
 /** Drafts one territory may receive per UTC day. */
 export const VEILLE_PLAFOND_JOUR = 5;
 
@@ -48,7 +50,11 @@ function territoireExiste(type: "DEP" | "REG", code: string): boolean {
 }
 
 /** Idempotence on (territory, type, source address): the fragment of the address is ignored. */
-export function veilleDedupeKey(input: VeilleBrouillon): string {
+export function veilleDedupeKey(
+  input: Pick<VeilleBrouillon, "territoryType" | "territoryCode" | "sourceUrl"> & {
+    evenement: { type: string };
+  }
+): string {
   const url = new URL(input.sourceUrl);
   url.hash = "";
   const empreinte = createHash("sha256").update(url.href).digest("hex").slice(0, 32);
@@ -56,7 +62,7 @@ export function veilleDedupeKey(input: VeilleBrouillon): string {
 }
 
 const veillePrefixe = (input: Pick<VeilleBrouillon, "territoryType" | "territoryCode">) =>
-  `veille:${input.territoryType}:${input.territoryCode}:`;
+  `${VEILLE_CLE}${input.territoryType}:${input.territoryCode}:`;
 
 export async function creerBrouillonVeille(
   input: VeilleBrouillon,

@@ -163,6 +163,14 @@ const entries: readonly AdminNavigationEntry[] = [
     icon: Landmark,
   },
   {
+    id: "territory-watch",
+    href: "/admin/territoires/veille",
+    label: "Veille des territoires",
+    description: "Brouillons de la veille : source, territoire, publication, rejet.",
+    group: "content",
+    icon: Landmark,
+  },
+  {
     id: "factchecks",
     href: "/admin/factchecks",
     label: "Fact-checks",
