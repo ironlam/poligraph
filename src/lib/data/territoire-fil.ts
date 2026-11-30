@@ -57,6 +57,35 @@ export async function getFilTerritoire(
   return lignes(rows).slice(0, FIL_LIMIT);
 }
 
+/** Entries of the RSS feed of one territory. */
+export const FLUX_LIMIT = 50;
+
+/**
+ * Published events of one territory for its RSS feed, most recent first. Same rows, same filter
+ * and same tags as the fil, only more of them: whatever invalidates the block refreshes the feed.
+ */
+export async function getFluxTerritoire(
+  type: RepereTerritoryKind,
+  code: string
+): Promise<FilEvenement[]> {
+  "use cache";
+  cacheLife("synced");
+  cacheTag("territoires", territoireTag(type, code));
+
+  try {
+    const rows = await db.territoireEvenement.findMany({
+      where: { territoryType: type, territoryCode: code, status: "PUBLISHED" },
+      orderBy: [{ occurredOn: "desc" }, { createdAt: "desc" }],
+      take: FLUX_LIMIT,
+      select: SELECT,
+    });
+    return lignes(rows);
+  } catch (error) {
+    if (isMissingTableError(error)) return [];
+    throw error;
+  }
+}
+
 /** The audit chamber reports listed under the accounts block: the most recent ones, bounded. */
 export const RAPPORTS_CRC_LIMIT = 20;
 

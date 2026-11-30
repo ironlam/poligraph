@@ -4,7 +4,11 @@ import { cache } from "react";
 import { getRegionTerritoire } from "@/lib/data/territoires";
 import { getElections } from "@/lib/data/elections";
 import { REGIONS } from "@/config/regions";
-import { territoireRegionBudgetPath, territoireRegionPath } from "@/lib/territoires/paths";
+import {
+  territoireFluxPath,
+  territoireRegionBudgetPath,
+  territoireRegionPath,
+} from "@/lib/territoires/paths";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { Agir } from "@/components/territoires/Agir";
 import { FilTerritoire } from "@/components/territoires/FilTerritoire";
@@ -51,7 +55,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${region.name} : départements, communes et élus`,
     description,
-    alternates: { canonical: territoireRegionPath(region.slug) },
+    alternates: {
+      canonical: territoireRegionPath(region.slug),
+      types: {
+        "application/rss+xml": [
+          { url: territoireFluxPath("regions", region.slug), title: `Poligraph : ${region.name}` },
+        ],
+      },
+    },
     openGraph: openGraph({
       title: region.name,
       description,
@@ -109,7 +120,10 @@ export default async function RegionPage({ params }: PageProps) {
       <TerritoireOnglets onglets={onglets} />
       <div className="territoire-lecture container mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
-          <FilTerritoire evenements={fil} />
+          <FilTerritoire
+            evenements={fil}
+            fluxHref={territoireFluxPath("regions", data.region.slug)}
+          />
           <RegionCollectivites data={data} />
           <RegionConseil data={data} />
           {/* Under the first tab (« Conseil » or « Collectivité »), after the council. */}
