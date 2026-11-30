@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import type { RequestMeta } from "@/lib/security/audit";
 import type { VeilleRelectureInput } from "@/lib/security/schemas/veille-relecture";
 import { parseEvenementPayload } from "@/lib/territoires/evenements";
-import { VEILLE_CLE } from "@/lib/territoires/veille";
+import { VEILLE_CLE, veilleDedupeKey } from "@/lib/territoires/veille";
 
 /**
  * Review of the drafts left by the territorial watch (Territoires v2, D27). Only a person
@@ -61,10 +61,33 @@ export async function traiterBrouillonVeille(
         message: "La source n'est pas admise pour ce territoire. Rejetez le brouillon.",
       };
     }
+    if (territoryType === current.territoryType && territoryCode === current.territoryCode) {
+      return { ok: false, httpStatus: 400, message: "C'est déjà son territoire." };
+    }
+    // The key follows the territory, so that the watch sending the same fact for the corrected
+    // territory is told it is known, and the daily cap counts the draft where it now sits.
+    const dedupeKey = veilleDedupeKey({
+      territoryType,
+      territoryCode,
+      sourceUrl: current.sourceUrl,
+      evenement: { type: current.type },
+    });
+    const doublon = await db.territoireEvenement.findUnique({
+      where: { dedupeKey },
+      select: { id: true },
+    });
+    if (doublon) {
+      return {
+        ok: false,
+        httpStatus: 409,
+        message: "Ce fait est déjà connu pour ce territoire. Rejetez ce brouillon comme doublon.",
+      };
+    }
     const payload = typeof current.payload === "object" ? current.payload : {};
     data = {
       territoryType,
       territoryCode,
+      dedupeKey,
       // The sentence names the council of the territory: it follows the correction.
       payload: { ...payload, conseil: territoryType === "DEP" ? "DEPARTEMENTAL" : "REGIONAL" },
     };

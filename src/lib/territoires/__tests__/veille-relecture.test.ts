@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   findFirst: vi.fn(),
+  findUnique: vi.fn(),
   updateMany: vi.fn(),
   audit: vi.fn(),
   revalidate: vi.fn(),
@@ -10,7 +11,11 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => {
   const db = {
-    territoireEvenement: { findFirst: h.findFirst, updateMany: h.updateMany },
+    territoireEvenement: {
+      findFirst: h.findFirst,
+      findUnique: h.findUnique,
+      updateMany: h.updateMany,
+    },
     auditLog: { create: h.audit },
     $transaction: async (fn: (tx: unknown) => unknown) => fn(db),
   };
@@ -19,6 +24,7 @@ vi.mock("@/lib/db", () => {
 vi.mock("@/lib/cache", () => ({ revalidateTags: h.revalidate }));
 
 import { veilleRelectureSchema } from "@/lib/security/schemas/veille-relecture";
+import { veilleDedupeKey } from "../veille";
 import { traiterBrouillonVeille } from "../veille-relecture";
 
 const META = { ip: "127.0.0.1", userAgent: "test" };
@@ -38,6 +44,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.ordre.length = 0;
   h.findFirst.mockResolvedValue(brouillon());
+  h.findUnique.mockResolvedValue(null);
   h.updateMany.mockImplementation(async () => (h.ordre.push("écriture"), { count: 1 }));
   h.audit.mockImplementation(async () => void h.ordre.push("audit"));
   h.revalidate.mockImplementation(() => void h.ordre.push("cache"));
@@ -101,7 +108,14 @@ describe("traiterBrouillonVeille", () => {
     expect(h.revalidate).not.toHaveBeenCalled();
   });
 
-  it("corrige le territoire, le conseil de la phrase suit, l'ancien reste dans l'audit", async () => {
+  it("corrige le territoire : le conseil et la clé d'idempotence suivent, l'ancien reste dans l'audit", async () => {
+    // The key the watch would compute if it sent the same fact for the corrected territory.
+    const cle = veilleDedupeKey({
+      territoryType: "REG",
+      territoryCode: "53",
+      sourceUrl: brouillon().sourceUrl,
+      evenement: { type: "BUDGET_ADOPTE" },
+    });
     const r = await traiterBrouillonVeille(
       "e1",
       { action: "RATTACHER", territoryType: "REG", territoryCode: "53" },
@@ -111,13 +125,34 @@ describe("traiterBrouillonVeille", () => {
     expect(h.updateMany.mock.calls[0]?.[0].data).toEqual({
       territoryType: "REG",
       territoryCode: "53",
+      dedupeKey: cle,
       payload: { exercice: 2027, conseil: "REGIONAL" },
     });
+    expect(h.findUnique.mock.calls[0]?.[0].where).toEqual({ dedupeKey: cle });
     expect(h.audit.mock.calls[0]?.[0].data.changes).toEqual({
       from: { territoryType: "DEP", territoryCode: "29" },
       to: { territoryType: "REG", territoryCode: "53" },
     });
     expect(h.revalidate).not.toHaveBeenCalled();
+  });
+
+  it("refuse un rattachement vers un fait déjà connu du territoire, ou vers le même territoire", async () => {
+    h.findUnique.mockResolvedValueOnce({ id: "e0" });
+    expect(
+      await traiterBrouillonVeille(
+        "e1",
+        { action: "RATTACHER", territoryType: "REG", territoryCode: "53" },
+        META
+      )
+    ).toMatchObject({ httpStatus: 409 });
+    expect(
+      await traiterBrouillonVeille(
+        "e1",
+        { action: "RATTACHER", territoryType: "DEP", territoryCode: "29" },
+        META
+      )
+    ).toMatchObject({ httpStatus: 400 });
+    expect(h.updateMany).not.toHaveBeenCalled();
   });
 
   it("refuse un territoire inconnu et une source qui n'est pas admise pour le nouveau", async () => {

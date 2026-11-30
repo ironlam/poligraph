@@ -50,7 +50,11 @@ function territoireExiste(type: "DEP" | "REG", code: string): boolean {
 }
 
 /** Idempotence on (territory, type, source address): the fragment of the address is ignored. */
-export function veilleDedupeKey(input: VeilleBrouillon): string {
+export function veilleDedupeKey(
+  input: Pick<VeilleBrouillon, "territoryType" | "territoryCode" | "sourceUrl"> & {
+    evenement: { type: string };
+  }
+): string {
   const url = new URL(input.sourceUrl);
   url.hash = "";
   const empreinte = createHash("sha256").update(url.href).digest("hex").slice(0, 32);
