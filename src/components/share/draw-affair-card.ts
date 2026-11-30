@@ -142,18 +142,22 @@ export function drawAffairCard(
   // The site's own notice for this level, then the sentence when a court pronounced one.
   const textWidth = CARD_INNER - BOX_PADDING * 2;
   const bodyFont = `400 27px ${fonts.body}`;
-  const wrap = (text: string, maxLines: number) =>
+  const sentenceFont = `700 27px ${fonts.body}`;
+  // Wrapping must measure the rendered weight: bold text is wider than the notice.
+  const wrap = (text: string, maxLines: number, font: string) =>
     fitLines(
       (_, t) => {
-        ctx.font = bodyFont;
+        ctx.font = font;
         return ctx.measureText(t).width;
       },
       text,
       textWidth,
       [{ size: 27, maxLines }]
     ).lines;
-  const noticeLines = wrap(input.notice, 5);
-  const sentenceLines = input.sentence ? wrap(`Peine prononcée : ${input.sentence}`, 3) : [];
+  const noticeLines = wrap(input.notice, 5, bodyFont);
+  const sentenceLines = input.sentence
+    ? wrap(`Peine prononcée : ${input.sentence}`, 3, sentenceFont)
+    : [];
   const lineHeight = 36;
   const gap = sentenceLines.length > 0 ? 14 : 0;
   const boxTop = y + 36;
@@ -173,7 +177,7 @@ export function drawAffairCard(
     line += lineHeight;
   }
   line += gap;
-  ctx.font = `700 27px ${fonts.body}`;
+  ctx.font = sentenceFont;
   for (const text of sentenceLines) {
     ctx.fillText(text, CARD_MARGIN + BOX_PADDING, line);
     line += lineHeight;
