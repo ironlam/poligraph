@@ -27,6 +27,18 @@ describe("/affaires/[slug] metadata", () => {
       title: "Affaire réelle",
       description: "Description de l'affaire.",
       involvement: "TEMOIN",
+      createdAt: new Date("2026-06-01"),
+      verifiedAt: new Date("2026-06-05"),
+      updatedAt: new Date("2026-06-05"),
+      events: [
+        {
+          status: "PUBLISHED",
+          publishedAt: new Date("2026-11-30"),
+          createdAt: new Date("2026-11-30"),
+          updatedAt: new Date("2026-11-30"),
+        },
+      ],
+      factsDate: new Date("2012-01-01"),
       fineAmount: null,
       partyAtTime: null,
       politician: { fullName: "Jean Dupont", slug: "jean-dupont" },
@@ -38,5 +50,9 @@ describe("/affaires/[slug] metadata", () => {
     expect(m.description).toBe("Description de l'affaire.");
     expect(m.alternates?.canonical).toBe("/affaires/affaire-reelle");
     expect(m.robots).toBeUndefined();
+    expect(m.openGraph).toMatchObject({
+      publishedTime: "2026-06-05T00:00:00.000Z",
+      modifiedTime: "2026-11-30T00:00:00.000Z",
+    });
   });
 });

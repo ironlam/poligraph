@@ -224,6 +224,7 @@ export async function publishEvent(
       where: { id: eventId },
       data: { status: "PUBLISHED", publishedAt: now },
     });
+    await tx.affair.update({ where: { id: affairId }, data: { updatedAt: now } });
     await audit(tx, "UPDATE", eventId, "publish", affairId, { publishedAt: now }, meta);
     return done(tx, affairId, eventId);
   });
@@ -257,6 +258,7 @@ export async function retractEvent(
       where: { id: eventId },
       data: { status: "RETRACTED", retractedAt: now, retractionReason: trimmed },
     });
+    await tx.affair.update({ where: { id: affairId }, data: { updatedAt: now } });
     await audit(tx, "UPDATE", eventId, "retract", affairId, { reason: trimmed }, meta);
     return done(tx, affairId, eventId);
   });
@@ -306,6 +308,7 @@ export async function confirmEvent(
     if (messages.length > 0) return { ok: false, reason: "invalid", messages };
 
     await tx.affairEvent.update({ where: { id: eventId }, data });
+    await tx.affair.update({ where: { id: affairId }, data: { updatedAt: now } });
     await audit(
       tx,
       "UPDATE",
