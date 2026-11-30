@@ -24,6 +24,8 @@ export interface RssItem {
   description: string;
   pubDate: Date;
   guid: string;
+  /** False when the guid is an identifier and not an address. Defaults to true. */
+  guidIsPermaLink?: boolean;
   category?: string;
 }
 
@@ -54,7 +56,7 @@ export function buildRss(channel: RssChannel, items: RssItem[]): string {
       <link>${escapeXml(item.link)}</link>
       <description>${escapeXml(item.description)}</description>
       <pubDate>${item.pubDate.toUTCString()}</pubDate>
-      <guid isPermaLink="true">${escapeXml(item.guid)}</guid>${item.category ? `\n      <category>${escapeXml(item.category)}</category>` : ""}
+      <guid isPermaLink="${item.guidIsPermaLink === false ? "false" : "true"}">${escapeXml(item.guid)}</guid>${item.category ? `\n      <category>${escapeXml(item.category)}</category>` : ""}
     </item>`
     )
     .join("\n");

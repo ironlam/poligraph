@@ -9,7 +9,9 @@ vi.mock("@/lib/db", () => ({ db: { territoireEvenement: { findMany: h.findMany }
 
 import {
   FIL_LIMIT,
+  FLUX_LIMIT,
   getFilTerritoire,
+  getFluxTerritoire,
   getRapportsCrcTerritoire,
   RAPPORTS_CRC_LIMIT,
 } from "@/lib/data/territoire-fil";
@@ -87,6 +89,25 @@ describe("getFilTerritoire", () => {
     expect(await getFilTerritoire("COM", "29019")).toEqual([]);
     h.findMany.mockRejectedValueOnce(new Error("connexion perdue"));
     await expect(getFilTerritoire("COM", "29019")).rejects.toThrow("connexion perdue");
+  });
+});
+
+describe("getFluxTerritoire", () => {
+  it("lit les seuls événements publiés du territoire, sous le tag du fil", async () => {
+    h.findMany.mockResolvedValueOnce([
+      row({ id: "bon" }),
+      row({ id: "source", sourceUrl: "http://exemple.fr" }),
+    ]);
+    const flux = await getFluxTerritoire("REG", "53");
+
+    const args = h.findMany.mock.calls[0]?.[0];
+    expect(args.where).toEqual({ territoryType: "REG", territoryCode: "53", status: "PUBLISHED" });
+    expect(args.orderBy[0]).toEqual({ occurredOn: "desc" });
+    expect(args.take).toBe(FLUX_LIMIT);
+    expect(FLUX_LIMIT).toBe(50);
+    expect(h.cacheLife).toHaveBeenCalledWith("synced");
+    expect(h.cacheTag).toHaveBeenLastCalledWith("territoires", "territoire:region-53");
+    expect(flux.map((e) => e.id)).toEqual(["bon"]);
   });
 });
 

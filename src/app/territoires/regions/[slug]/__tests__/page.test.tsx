@@ -109,6 +109,11 @@ describe("page région", () => {
     const meta = await generateMetadata(params("bretagne"));
     expect(meta.robots).toBeUndefined();
     expect(meta.alternates?.canonical).toBe("/territoires/regions/bretagne");
+    expect(meta.alternates?.types).toEqual({
+      "application/rss+xml": [
+        { url: "/api/rss/territoires/regions/bretagne", title: "Poligraph : Bretagne" },
+      ],
+    });
     expect(meta.description).toContain("4 départements et 1 202 communes");
   });
 

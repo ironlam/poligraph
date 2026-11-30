@@ -79,6 +79,11 @@ export function territoireRegionPath(slug: string): string {
   return `/territoires/regions/${encodeURIComponent(slug)}`;
 }
 
+/** RSS feed of the fil of a department or a region (lot E). The slug is the page's own. */
+export function territoireFluxPath(echelon: "departements" | "regions", slug: string): string {
+  return `/api/rss/territoires/${echelon}/${encodeURIComponent(slug)}`;
+}
+
 /** Exists only while the commune has at least one published decision (#1052, lot 2). */
 export function territoireCommuneDecisionsPath(inseeCode: string, name?: string | null): string {
   return `${territoireCommunePath(inseeCode, name)}/decisions`;

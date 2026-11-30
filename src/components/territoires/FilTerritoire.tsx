@@ -1,7 +1,8 @@
 import { RAPPORT_CRC_REPONSE } from "@/config/juridictions-financieres";
 import type { FilEvenement } from "@/lib/data/territoire-fil";
 import { phraseEvenement } from "@/lib/territoires/evenements";
-import { SECTION_TITRE, SECTION } from "@/components/territoires/classes";
+import { Rss } from "lucide-react";
+import { LIEN_BLOC, SECTION_TITRE, SECTION } from "@/components/territoires/classes";
 
 const MOIS = [
   "janv.",
@@ -41,7 +42,14 @@ export function TitreRapport({ titre }: { titre: string }) {
  * « Dernières nouvelles » of a territory: three dated lines at most, each with its sentence
  * (rendered by template) and its source. Renders nothing while no event is published.
  */
-export function FilTerritoire({ evenements }: { evenements: FilEvenement[] }) {
+export function FilTerritoire({
+  evenements,
+  fluxHref,
+}: {
+  evenements: FilEvenement[];
+  /** RSS feed of the territory, where it has one (departments and regions). */
+  fluxHref?: string;
+}) {
   if (evenements.length === 0) return null;
   return (
     <section aria-labelledby="fil-territoire" className={SECTION}>
@@ -81,6 +89,13 @@ export function FilTerritoire({ evenements }: { evenements: FilEvenement[] }) {
           </li>
         ))}
       </ul>
+      {fluxHref && (
+        <a href={fluxHref} type="application/rss+xml" className={`mt-2 ${LIEN_BLOC}`}>
+          <Rss className="h-4 w-4" aria-hidden="true" />
+          Suivre ce territoire
+          <span className="font-normal text-muted-foreground">(flux RSS)</span>
+        </a>
+      )}
     </section>
   );
 }

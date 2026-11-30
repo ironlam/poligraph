@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { getDepartmentBySlug, getDepartmentSlug, DEPARTMENTS } from "@/config/departments";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { DepartementPageBody } from "./departement-page";
-import { territoireDepartementPath } from "@/lib/territoires/paths";
+import { territoireDepartementPath, territoireFluxPath } from "@/lib/territoires/paths";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
 export const revalidate = 3600; // ISR: revalidate every hour
@@ -41,6 +41,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     }),
     alternates: {
       canonical: territoireDepartementPath(slug),
+      types: {
+        "application/rss+xml": [
+          {
+            url: territoireFluxPath("departements", slug),
+            title: `Poligraph : ${name} (${dept.code})`,
+          },
+        ],
+      },
     },
   };
 }
