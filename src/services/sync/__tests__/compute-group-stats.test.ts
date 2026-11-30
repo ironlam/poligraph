@@ -117,6 +117,28 @@ describe("computeGroupStats : périmètre historique", () => {
 });
 
 describe("computeGroupStats", () => {
+  it("date les nouvelles statistiques du recalcul", async () => {
+    const before = Date.now();
+    await computeGroupStats();
+    const row = [...state.rows.values()][0];
+    if (!row) throw new Error("Statistiques absentes");
+    expect(row.computedAt).toBeInstanceOf(Date);
+    expect((row.computedAt as Date).getTime()).toBeGreaterThanOrEqual(before);
+    expect((row.computedAt as Date).getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("rafraîchit computedAt sans écraser les autres champs d'une ligne existante", async () => {
+    const oldDate = new Date("2020-01-01T00:00:00Z");
+    state.rows.set("new-group:17", { computedAt: oldDate, id: "stats-existantes" });
+    const before = Date.now();
+    await computeGroupStats();
+    const row = [...state.rows.values()][0];
+    if (!row) throw new Error("Statistiques absentes");
+    expect((row.computedAt as Date).getTime()).toBeGreaterThanOrEqual(before);
+    expect((row.computedAt as Date).getTime()).toBeLessThanOrEqual(Date.now());
+    expect(row.id).toBe("stats-existantes");
+  });
+
   it("crée les métriques valides d'un nouveau groupe avec une participation NULL", async () => {
     const result = await computeGroupStats();
     const row = [...state.rows.values()][0];

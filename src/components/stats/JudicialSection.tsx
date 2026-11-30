@@ -59,14 +59,7 @@ interface JudicialSectionProps {
   victimStats: ViolenceStats;
 }
 
-/** Statuses painted in neutral grey on the status chart: neither an ongoing
- *  procedure (amber) nor a conviction (blue). Instruction closed without any
- *  mise en examen belongs here even though it is not a closed-without-conviction
- *  outcome, because the blue fallback is reserved for convictions. */
-const NEUTRAL_STATUS_SET = new Set<AffairStatus>([
-  ...CLOSE_STATUSES,
-  "INSTRUCTION_CLOTUREE_SANS_MISE_EN_EXAMEN",
-]);
+const CLOSED_STATUS_SET = new Set<AffairStatus>(CLOSE_STATUSES);
 
 const ONGOING_STATUSES = new Set<AffairStatus>([
   "PLAINTE_DEPOSEE",
@@ -269,9 +262,11 @@ export function JudicialSection({
                   value: s.count,
                   color: ONGOING_STATUSES.has(s.status)
                     ? "#d97706"
-                    : NEUTRAL_STATUS_SET.has(s.status)
-                      ? "#6b7280"
-                      : "#2563eb",
+                    : s.status === "INSTRUCTION_CLOTUREE_SANS_MISE_EN_EXAMEN"
+                      ? "#334155" // Neutral slate: not a conviction or a closed outcome.
+                      : CLOSED_STATUS_SET.has(s.status)
+                        ? "#6b7280"
+                        : "#2563eb",
                 }))}
             />
           </CardContent>
