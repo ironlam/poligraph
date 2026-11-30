@@ -6,6 +6,8 @@ const h = vi.hoisted(() => ({
   count: vi.fn(),
   create: vi.fn(),
   audit: vi.fn(),
+  lock: vi.fn(),
+  ordre: [] as string[],
 }));
 
 vi.mock("@/lib/db", () => {
@@ -13,6 +15,7 @@ vi.mock("@/lib/db", () => {
     featureFlag: { findUnique: h.flag },
     territoireEvenement: { findUnique: h.findUnique, count: h.count, create: h.create },
     auditLog: { create: h.audit },
+    $executeRaw: h.lock,
     $transaction: (fn: (tx: unknown) => unknown) => fn(db),
   };
   return { db };
@@ -46,6 +49,8 @@ beforeEach(() => {
   h.findUnique.mockResolvedValue(null);
   h.count.mockResolvedValue(0);
   h.create.mockResolvedValue({ id: "ev-1" });
+  h.ordre.length = 0;
+  h.lock.mockImplementation(async () => void h.ordre.push("verrou"));
 });
 
 describe("veilleBrouillonSchema", () => {
@@ -189,5 +194,19 @@ describe("creerBrouillonVeille", () => {
     expect(where).toMatchObject({ territoryType: "DEP", territoryCode: "29" });
     expect(where.dedupeKey).toEqual({ startsWith: "veille:DEP:29:" });
     expect(where.createdAt.gte.toISOString()).toMatch(/T00:00:00\.000Z$/);
+  });
+
+  it("prend le verrou du territoire avant de lire l'existant et le plafond", async () => {
+    h.findUnique.mockImplementation(async () => (h.ordre.push("connu"), null));
+    h.count.mockImplementation(async () => (h.ordre.push("plafond"), 0));
+    h.create.mockImplementation(async () => (h.ordre.push("création"), { id: "ev-1" }));
+    await creerBrouillonVeille(corps(), META);
+    expect(h.ordre).toEqual(["verrou", "connu", "plafond", "création"]);
+    // Tagged template: the key is a bound parameter, the territory's prefix and nothing else.
+    expect(h.lock.mock.calls[0]?.slice(1)).toEqual(["veille:DEP:29:"]);
+
+    h.lock.mockClear();
+    await creerBrouillonVeille(corps({ territoryCode: "55" }), META);
+    expect(h.lock.mock.calls[0]?.slice(1)).toEqual(["veille:DEP:55:"]);
   });
 });

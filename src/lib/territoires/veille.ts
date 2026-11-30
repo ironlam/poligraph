@@ -75,31 +75,35 @@ export async function creerBrouillonVeille(
   }
 
   const dedupeKey = veilleDedupeKey(input);
-  const connu = await db.territoireEvenement.findUnique({
-    where: { dedupeKey },
-    select: { id: true },
-  });
-  if (connu) return { statut: "DEJA_CONNU", id: connu.id };
-
-  const debutJour = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
-  // The territory columns lead the table's index: the count reads the rows of one territory,
-  // a handful for a department or a region, and never scans on the key prefix.
-  const duJour = await db.territoireEvenement.count({
-    where: {
-      territoryType,
-      territoryCode,
-      dedupeKey: { startsWith: veillePrefixe(input) },
-      createdAt: { gte: debutJour },
-    },
-  });
-  if (duJour >= VEILLE_PLAFOND_JOUR) return { statut: "PLAFOND" };
-
+  const prefixe = veillePrefixe(input);
   // The council is the territory's own: the caller does not get to name another one.
   const conseil = territoryType === "DEP" ? "DEPARTEMENTAL" : "REGIONAL";
   const { type, ...champs } = input.evenement;
-  const changes = { origine: "veille", type, territoryType, territoryCode, status: "DRAFT" };
+  const debutJour = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
 
-  const id = await db.$transaction(async (tx) => {
+  return db.$transaction(async (tx): Promise<VeilleResultat> => {
+    // One writer per territory at a time, until the transaction ends: without it two overlapping
+    // calls both read "not known" and "under the cap" before either of them writes.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${prefixe}, 0))`;
+
+    const connu = await tx.territoireEvenement.findUnique({
+      where: { dedupeKey },
+      select: { id: true },
+    });
+    if (connu) return { statut: "DEJA_CONNU", id: connu.id };
+
+    // The territory columns lead the table's index: the count reads the rows of one territory,
+    // a handful for a department or a region, and never scans on the key prefix.
+    const duJour = await tx.territoireEvenement.count({
+      where: {
+        territoryType,
+        territoryCode,
+        dedupeKey: { startsWith: prefixe },
+        createdAt: { gte: debutJour },
+      },
+    });
+    if (duJour >= VEILLE_PLAFOND_JOUR) return { statut: "PLAFOND" };
+
     const cree = await tx.territoireEvenement.create({
       data: {
         type,
@@ -119,13 +123,19 @@ export async function creerBrouillonVeille(
         action: "CREATE",
         entityType: "TerritoireEvenement",
         entityId: cree.id,
-        changes: { ...changes, sourceUrl: input.sourceUrl },
+        changes: {
+          origine: "veille",
+          type,
+          territoryType,
+          territoryCode,
+          status: "DRAFT",
+          sourceUrl: input.sourceUrl,
+        },
         userId: "veille",
         ipAddress: meta.ip,
         userAgent: meta.userAgent,
       },
     });
-    return cree.id;
+    return { statut: "CREE", id: cree.id };
   });
-  return { statut: "CREE", id };
 }
