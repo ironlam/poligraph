@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { SENATORIALES_2026_SLUG } from "@/lib/data/senatoriales";
-import { vueCandidatures } from "@/lib/elections/vue-candidatures";
+import { sansResultatsNationaux, vueCandidatures } from "@/lib/elections/vue-candidatures";
 import { TERRITOIRES_PATH } from "@/lib/territoires/paths";
 import { NUANCE_NOTE } from "@/lib/territoires/commune-elections";
 import { Card, CardContent } from "@/components/ui/card";
@@ -523,7 +523,28 @@ export default async function ElectionDetailPage({ params }: PageProps) {
                 ) : (
                   <Card>
                     <CardContent className="py-8 text-center text-muted-foreground">
-                      <p>Les résultats seront disponibles après le scrutin.</p>
+                      {(() => {
+                        const absent = sansResultatsNationaux(
+                          election.status,
+                          election.resultatsAgreges
+                        );
+                        return (
+                          <>
+                            <p>{absent.texte}</p>
+                            {absent.versCommunes && (
+                              <p className="mt-2">
+                                <Link
+                                  href={TERRITOIRES_PATH}
+                                  prefetch={false}
+                                  className="inline-flex min-h-11 items-center font-semibold text-link hover:underline"
+                                >
+                                  Chercher une commune
+                                </Link>
+                              </p>
+                            )}
+                          </>
+                        );
+                      })()}
                     </CardContent>
                   </Card>
                 )}
