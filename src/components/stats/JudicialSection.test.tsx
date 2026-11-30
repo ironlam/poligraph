@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { JudicialSection } from "./JudicialSection";
 
@@ -29,6 +29,34 @@ const PROPS = {
 const flat = (text: string | null) => (text ?? "").replace(/\s+/g, " ");
 
 describe("JudicialSection, probité", () => {
+  it("distingue l'instruction close des issues favorables et des condamnations", () => {
+    render(
+      <JudicialSection
+        {...PROPS}
+        byStatus={[
+          { status: "INSTRUCTION_CLOTUREE_SANS_MISE_EN_EXAMEN", count: 1 },
+          { status: "RELAXE", count: 2 },
+          { status: "NON_LIEU", count: 3 },
+          { status: "ACQUITTEMENT", count: 4 },
+          { status: "CONDAMNATION_DEFINITIVE", count: 5 },
+          { status: "ENQUETE_PRELIMINAIRE", count: 6 },
+        ]}
+      />
+    );
+    const chart = screen.getByRole("img", { name: "Répartition des affaires par statut" });
+    const colorOf = (label: RegExp) => {
+      const row = [...chart.querySelectorAll("span")].find((el) => label.test(el.textContent ?? ""))
+        ?.parentElement?.parentElement;
+      return row?.querySelector<HTMLElement>("[style]")?.style.backgroundColor;
+    };
+    expect(colorOf(/Instruction clôturée/)).toBe("rgb(51, 65, 85)");
+    for (const label of [/Relaxe/, /Non-lieu/, /Acquittement/]) {
+      expect(colorOf(label)).toBe("rgb(107, 114, 128)");
+    }
+    expect(colorOf(/Condamnation définitive/)).toBe("rgb(37, 99, 235)");
+    expect(colorOf(/Enquête préliminaire/)).toBe("rgb(217, 119, 6)");
+  });
+
   it("sous-titre et encadré fondés sur la catégorie", () => {
     const { container } = render(<JudicialSection {...PROPS} />);
     const text = flat(container.textContent);

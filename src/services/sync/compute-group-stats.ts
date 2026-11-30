@@ -124,6 +124,7 @@ async function computeForChamber(config: ChamberConfig): Promise<number> {
       groupPositions: positions,
       govGroupPositions: govPositions,
     });
+    const computedAt = new Date();
 
     await db.parliamentaryGroupStats.upsert({
       where: {
@@ -136,12 +137,14 @@ async function computeForChamber(config: ChamberConfig): Promise<number> {
         governmentAlignmentPct,
         finalVoteAlignmentPct,
         averageParticipationPct: null,
+        computedAt,
       },
       update: {
         cohesionPct,
         governmentAlignmentPct,
         finalVoteAlignmentPct,
         averageParticipationPct: null,
+        computedAt,
       },
     });
   }

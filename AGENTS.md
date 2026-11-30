@@ -375,8 +375,13 @@ These are scar-tissue lessons. Reading them costs thirty seconds; rediscovering 
   code. Store unreliable remote assets in Blob rather than serving full originals to every reader.
 - **Large link collections do not prefetch by default.** Footer, result grids and directories use
   `prefetch={false}`. The `href` remains in server HTML for readers and crawlers.
-- **One visible dataset per client boundary.** Do not pass hidden panels or whole corpora into a
-  client component. Give substantial indexable sections stable server-rendered URLs.
+- **Bound client boundaries to the page's document.** Never load additional datasets for hidden
+  panels or pass unbounded corpora into a client component. A politician profile may prerender
+  Career, Affairs, Fact-checks and Assets panels already present in its precomputed document,
+  without additional SQL reads or changes to indexation. Keep inactive panels `hidden` and
+  inaccessible to keyboard and screen readers, measure the resulting HTML size, and verify
+  hydration and mobile tab navigation. Votes stay unmounted until selected, with a server-rendered
+  link to the dedicated votes route. Give substantial independent sections stable server-rendered URLs.
 
 ### Prisma 7
 

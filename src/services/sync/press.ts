@@ -5,7 +5,7 @@
  */
 
 import { db } from "@/lib/db";
-import { DataSource } from "@/generated/prisma";
+import { DataSource, Prisma } from "@/generated/prisma";
 import { RSSClient } from "@/lib/api";
 import { RSS_RATE_LIMIT_MS } from "@/config/rate-limits";
 import {
@@ -91,7 +91,7 @@ export async function syncPress(options: PressSyncOptions = {}): Promise<PressSy
       stats.articlesTotal++;
 
       try {
-        // Check if article already exists
+        // Both unique keys identify an article; feeds may change its GUID or share its URL.
         const existing = await db.pressArticle.findUnique({
           where: {
             feedSource_externalId: {
@@ -99,9 +99,17 @@ export async function syncPress(options: PressSyncOptions = {}): Promise<PressSy
               externalId: item.guid,
             },
           },
+          select: { id: true },
         });
 
-        if (existing) {
+        const existingUrl = existing
+          ? existing
+          : await db.pressArticle.findUnique({
+              where: { url: item.link },
+              select: { id: true },
+            });
+
+        if (existingUrl) {
           stats.articlesSkipped++;
           continue;
         }
@@ -150,29 +158,52 @@ export async function syncPress(options: PressSyncOptions = {}): Promise<PressSy
           stats.mentionsCreated += mentions.length;
           stats.partyMentionsCreated += partyMentions.length;
         } else {
-          await db.pressArticle.create({
-            data: {
-              feedSource: sourceId,
-              externalId: item.guid,
-              title: item.title,
-              description: item.description,
-              url: item.link,
-              imageUrl: item.imageUrl,
-              publishedAt: item.pubDate,
-              mentions: {
-                create: mentions.map((m) => ({
-                  politicianId: m.politicianId,
-                  matchedName: m.matchedName,
-                })),
+          try {
+            await db.pressArticle.create({
+              data: {
+                feedSource: sourceId,
+                externalId: item.guid,
+                title: item.title,
+                description: item.description,
+                url: item.link,
+                imageUrl: item.imageUrl,
+                publishedAt: item.pubDate,
+                mentions: {
+                  create: mentions.map((m) => ({
+                    politicianId: m.politicianId,
+                    matchedName: m.matchedName,
+                  })),
+                },
+                partyMentions: {
+                  create: partyMentions.map((m) => ({
+                    partyId: m.partyId,
+                    matchedName: m.matchedName,
+                  })),
+                },
               },
-              partyMentions: {
-                create: partyMentions.map((m) => ({
-                  partyId: m.partyId,
-                  matchedName: m.matchedName,
-                })),
-              },
-            },
-          });
+            });
+          } catch (error) {
+            // Another sync can insert after the checks. Re-read the unique keys rather than
+            // relying on adapter-specific P2002 metadata or hiding nested relation failures.
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+              const duplicate =
+                (await db.pressArticle.findUnique({
+                  where: { url: item.link },
+                  select: { id: true },
+                })) ??
+                (await db.pressArticle.findUnique({
+                  where: {
+                    feedSource_externalId: { feedSource: sourceId, externalId: item.guid },
+                  },
+                  select: { id: true },
+                }));
+              if (duplicate) {
+                stats.articlesSkipped++;
+                continue;
+              }
+            }
+            throw error;
+          }
 
           stats.articlesNew++;
           stats.mentionsCreated += mentions.length;
