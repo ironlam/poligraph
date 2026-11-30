@@ -13,6 +13,8 @@ import type { RequestMeta } from "@/lib/security/audit";
 
 /** Read from the database on every call, never from a cache. Absent or off: nothing is written. */
 export const VEILLE_FLAG = "veille-ecriture";
+/** Every event the watch wrote carries this at the head of its `dedupeKey`. */
+export const VEILLE_CLE = "veille:";
 /** Drafts one territory may receive per UTC day. */
 export const VEILLE_PLAFOND_JOUR = 5;
 
@@ -56,7 +58,7 @@ export function veilleDedupeKey(input: VeilleBrouillon): string {
 }
 
 const veillePrefixe = (input: Pick<VeilleBrouillon, "territoryType" | "territoryCode">) =>
-  `veille:${input.territoryType}:${input.territoryCode}:`;
+  `${VEILLE_CLE}${input.territoryType}:${input.territoryCode}:`;
 
 export async function creerBrouillonVeille(
   input: VeilleBrouillon,
