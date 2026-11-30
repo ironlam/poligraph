@@ -1345,8 +1345,10 @@ describe("doctrine : un listing ne lit aucun paramètre d'adresse sans verdict d
 
 describe("dates publiques des affaires (#1526)", () => {
   it("partage la date de contenu entre fiche, JSON-LD et sitemap sans dater des faits", () => {
-    const page = readFileSync(join(process.cwd(), "src/app/affaires/[slug]/page.tsx"), "utf8");
-    const sitemap = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8");
+    const readCode = (path: string) =>
+      readFileSync(join(process.cwd(), path), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    const page = readCode("src/app/affaires/[slug]/page.tsx");
+    const sitemap = readCode("src/app/sitemap.ts");
     expect(page).toContain("dateModified={modifiedAt.toISOString()}");
     expect(page).toContain("dateTime={modifiedAt.toISOString()}");
     expect(page).toContain("datePublished={publishedAt.toISOString()}");
