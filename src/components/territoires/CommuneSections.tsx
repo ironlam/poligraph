@@ -487,7 +487,7 @@ export function ElectionsSection({
       {!agregatTerritoire &&
         !presidentielles.blocks.some((p) => p.electionSlug === PRESIDENTIELLE_2027_SLUG) &&
         !TERRITOIRES_SANS_COMMUNE.has(dossier.identity.territoireHorsRegion?.code ?? "") && (
-          <div className="mt-4 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-4 text-sm">
+          <div className="mt-4 rounded-xl border border-dashed border-primary/30 bg-teinte p-4 text-sm">
             <strong>Présidentielle 2027 :</strong> les résultats de la commune apparaîtront ici
             après leur publication officielle.
           </div>

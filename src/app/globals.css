@@ -38,6 +38,7 @@
   --color-brand: var(--brand);
   --color-brand-on-surface: var(--brand-on-surface);
   --color-muted-foreground-strong: var(--muted-foreground-strong);
+  --color-teinte: var(--teinte);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -106,6 +107,8 @@
   /* Link text of long reading pages: a navy lighter than --primary, so a link reads as one next
      to body text. 8.9:1 on --card (AAA). */
   --link: oklch(0.38 0.12 255);
+  /* Tinted block inside a card (Territoires SOUS_BLOC): the former bg-primary/5. */
+  --teinte: color-mix(in oklab, var(--primary) 5%, transparent);
   /* Status badge tones (fill, text, border). Text on fill: success 8.67:1, warning 8.50:1 (AA).
      Status is never carried by colour alone: the badge always says it in words. */
   --success: oklch(0.96 0.04 150);
@@ -148,6 +151,10 @@
      values are reproducible from the tokens above. */
   --brand-on-surface: oklch(0.66 0.2 25);
   --muted-foreground-strong: oklch(0.68 0 0);
+  /* On --card, --muted-foreground reaches only 4.54:1, and any light tint over the card drops it
+     under AA (primary/5: 4.29:1 measured). The dark tint therefore sits on --background, a recessed
+     block: 4.71:1. */
+  --teinte: color-mix(in oklab, var(--primary) 5%, var(--background));
   /* Text on a --brand fill. At 0.15 a 12px badge measured 4.49:1 in axe, just under AA's 4.5:1;
      0.1 gives 4.7:1. Only text on brand fills reads this token. */
   --brand-foreground: oklch(0.1 0 0);

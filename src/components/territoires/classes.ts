@@ -13,7 +13,8 @@ export const SECTION =
 export const SECTION_TITRE =
   "border-l-4 border-primary pl-3 font-display text-xl font-bold text-primary md:text-2xl";
 
-export const SOUS_BLOC = "rounded-xl bg-primary/5 p-4";
+/** Tint from the `--teinte` token: in dark mode it keeps muted text at AA (see globals.css). */
+export const SOUS_BLOC = "rounded-xl bg-teinte p-4";
 
 /** Link inside a sentence: link colour and a thin underline. */
 export const LIEN =
