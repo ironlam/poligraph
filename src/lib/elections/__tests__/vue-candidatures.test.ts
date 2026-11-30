@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { CANDIDACIES_LIST_MAX, vueCandidatures } from "@/lib/elections/vue-candidatures";
+import {
+  CANDIDACIES_LIST_MAX,
+  sansResultatsNationaux,
+  vueCandidatures,
+} from "@/lib/elections/vue-candidatures";
 
 describe("vueCandidatures", () => {
   it("ne montre aucune liste coupée : au-delà du plafond, seul le total est donné", () => {
@@ -26,5 +30,39 @@ describe("vueCandidatures", () => {
       expect(vueCandidatures(slug, 1).resultatsAgreges).toBe(true);
     }
     expect(vueCandidatures("presidentielle-2022", 12).resultatsAgreges).toBe(false);
+  });
+});
+
+describe("sansResultatsNationaux", () => {
+  it("annonce les résultats seulement tant que le scrutin est en cours", () => {
+    for (const status of ["ROUND_1", "BETWEEN_ROUNDS", "ROUND_2"] as const) {
+      expect(sansResultatsNationaux(status, true)).toEqual({
+        texte: "Les résultats seront disponibles après le scrutin.",
+        versCommunes: false,
+      });
+    }
+  });
+
+  it("ne dit plus « après le scrutin » d'un scrutin terminé, et renvoie aux communes", () => {
+    // regionales-2021 said it in production, five years after the ballot.
+    const r = sansResultatsNationaux("COMPLETED", true);
+    expect(r.texte).not.toContain("après le scrutin");
+    expect(r.texte).toContain("ne sont pas repris sur cette page");
+    expect(r.texte).toContain("chaque commune");
+    expect(r.versCommunes).toBe(true);
+  });
+
+  it("ne promet aucune page de commune quand les résultats ne sont pas importés par commune", () => {
+    const r = sansResultatsNationaux("COMPLETED", false);
+    expect(r.texte).toBe(
+      "Les résultats nationaux de ce scrutin ne sont pas repris sur cette page."
+    );
+    expect(r.versCommunes).toBe(false);
+  });
+
+  it("n'écrit ni chiffre ni tiret long", () => {
+    for (const s of ["ROUND_1", "COMPLETED"] as const)
+      for (const a of [true, false])
+        expect(sansResultatsNationaux(s, a).texte).not.toMatch(/[0-9—–]/);
   });
 });
