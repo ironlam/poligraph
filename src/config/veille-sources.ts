@@ -1,0 +1,43 @@
+import { isVerifiedAffairPressUrl } from "@/config/affair-sources";
+
+/**
+ * Closed register of the hosts a draft of the territorial watch (Territoires v2, D27) may cite
+ * as its source. Checked by the write route before anything is stored; the route never fetches
+ * the address.
+ *
+ * Two shelves. Common hosts are valid for every territory: the audit chambers and the press
+ * already admitted for judicial facts (`affair-sources.ts`, one list for both uses). The
+ * official site of a collectivity and its prefecture are valid for that territory alone, so a
+ * page of one department cannot source an event of another. An entry is added only after its
+ * address was opened and read, never from memory or by analogy with a neighbour.
+ */
+
+const HOTES_COMMUNS: readonly string[] = ["ccomptes.fr"];
+
+/** Key `DEP:<code>` or `REG:<code>`. Filled with the pilot collectivities (lot E, step 4). */
+export const VEILLE_HOTES_TERRITOIRE: Readonly<Record<string, readonly string[]>> = {};
+
+const matches = (hostname: string, allowed: string) =>
+  hostname === allowed || hostname.endsWith(`.${allowed}`);
+
+/** True when the address is a plain https page of a host admitted for this territory. */
+export function isVeilleSourceUrl(
+  rawUrl: string,
+  territoryType: "DEP" | "REG",
+  territoryCode: string,
+  hotesTerritoire: Readonly<Record<string, readonly string[]>> = VEILLE_HOTES_TERRITOIRE
+): boolean {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.port || url.username || url.password) return false;
+  const hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+  const duTerritoire = hotesTerritoire[`${territoryType}:${territoryCode}`] ?? [];
+  return (
+    [...HOTES_COMMUNS, ...duTerritoire].some((allowed) => matches(hostname, allowed)) ||
+    isVerifiedAffairPressUrl(rawUrl)
+  );
+}

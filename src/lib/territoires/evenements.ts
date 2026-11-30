@@ -75,7 +75,24 @@ const rapportCrc = z.strictObject({
   titre: z.string().trim().min(1).max(500),
 });
 
+const conseil = z.enum(["DEPARTEMENTAL", "REGIONAL"]);
+
+/**
+ * The council of the collectivity sat in public session on that day. Written by the territorial
+ * watch (D27): nobody named, nothing of what was said or decided.
+ */
+const seanceConseil = z.strictObject({ type: z.literal("SEANCE_CONSEIL"), conseil });
+
+/** The council adopted its initial budget for the given year. No amount, no vote count. */
+const budgetAdopte = z.strictObject({
+  type: z.literal("BUDGET_ADOPTE"),
+  conseil,
+  exercice: z.number().int().min(2020).max(2100),
+});
+
 export const territoireEvenementSchema = z.discriminatedUnion("type", [
+  seanceConseil,
+  budgetAdopte,
   changementMaire,
   changementPresident,
   resultatElection,
@@ -152,6 +169,10 @@ export function phraseEvenement(evenement: TerritoireEvenementPayload): string {
         : "un rapport";
       return `${chambre} a publié ${objet} sur ${collectiviteDansLaPhrase(evenement.collectivite)}.`;
     }
+    case "SEANCE_CONSEIL":
+      return `Le ${CONSEIL_LABEL[evenement.conseil]} s'est réuni en séance publique.`;
+    case "BUDGET_ADOPTE":
+      return `Le ${CONSEIL_LABEL[evenement.conseil]} a adopté son budget primitif ${evenement.exercice}.`;
     case "ELECTION_SENATEURS":
       return `${evenement.electionLabel} : ${
         evenement.sieges === 1 ? "1 siège pourvu" : `${evenement.sieges} sièges pourvus`
