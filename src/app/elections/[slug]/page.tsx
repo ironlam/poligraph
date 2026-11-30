@@ -429,8 +429,10 @@ export default async function ElectionDetailPage({ params }: PageProps) {
 
                       return (
                         <div className="space-y-3">
+                          {/* Folded by default: open groups made /elections/regionales-2021
+                              14 762 px long at 390 px. Every card stays in the server HTML. */}
                           {entries.map(([groupName, members]) => (
-                            <details key={groupName} open={members.length <= 10}>
+                            <details key={groupName}>
                               <summary className="cursor-pointer py-2 px-3 bg-muted/40 rounded-lg font-medium text-sm hover:bg-muted/60 transition-colors">
                                 {groupName}
                                 <span className="text-muted-foreground ml-2">
