@@ -36,9 +36,9 @@ import { LIEN, LIEN_BLOC, SOUS_BLOC } from "@/components/territoires/classes";
  * mandate, no party. One neutral palette, no semantic colour, no score, no ranking. A figure that
  * is not established is said in words, with a dashed border, and is never rendered as a zero.
  *
- * The age structure and the climate averages are read without a tap, as bars and tiles; the
- * population (already in the banner) and the water analyses are one tap away. Icons name a theme
- * and are decorative: every figure keeps its label in words.
+ * Every theme is one tap away, its figures in the served HTML: the age bars and the climate tiles
+ * once read without a tap made the block 834 px tall on a 390 px phone (2026-11-30). Icons name a
+ * theme and are decorative: every figure keeps its label in words.
  */
 
 const LINK = LIEN;
@@ -130,10 +130,7 @@ function AgeBars({ rows }: { rows: RepereRow[] }) {
   const max = Math.max(0, ...AGE_BANDS.map((band) => valueOf(band.key) ?? 0));
   return (
     <div>
-      <h3 className="flex items-center gap-2 font-semibold">
-        <Users className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-        Structure par âge
-      </h3>
+      <h4 className="text-sm text-muted-foreground">Structure par âge</h4>
       <table className="mt-2 w-full text-sm">
         <caption className="sr-only">Part de chaque tranche d{"'"}âge dans la population</caption>
         <tbody>
@@ -224,7 +221,7 @@ function ClimatTuiles({ rows }: { rows: RepereRow[] }) {
   const station = rows.find((r) => r.scopeLabel)?.scopeLabel ?? null;
   return (
     <div>
-      <h3 className="sr-only">Climat, moyennes de la station</h3>
+      <h4 className="mb-2 text-sm text-muted-foreground">Climat, moyennes de la station</h4>
       <ul className="grid grid-cols-2 gap-3">
         {rows.map((row) => {
           const Icon = CLIMAT_ICONS[row.indicatorKey];
@@ -316,23 +313,25 @@ export function TerritoireChiffres({ chiffres }: { chiffres: CommuneChiffres }) 
     themes.push({
       theme: "DEMOGRAPHIE",
       cards: (
-        <>
+        <div className="space-y-5">
           <PopulationCard chiffres={chiffres} />
-        </>
+          <AgeBars rows={ageRows} />
+        </div>
       ),
     });
   }
-  if (eauRows.length > 0) {
+  if (eauRows.length > 0 || climatRows.length > 0) {
     themes.push({
       theme: "ENVIRONNEMENT",
       cards: (
-        <>
+        <div className="space-y-5">
+          <ClimatTuiles rows={climatRows} />
           <EauCard rows={eauRows} />
-        </>
+        </div>
       ),
     });
   }
-  if (themes.length === 0 && ageRows.length === 0 && climatRows.length === 0) return null;
+  if (themes.length === 0) return null;
 
   // Producers of the block, linked ones first. The population names its producer without a link,
   // and is not repeated when a linked row already names it ("INSEE", "Insee").
@@ -351,9 +350,7 @@ export function TerritoireChiffres({ chiffres }: { chiffres: CommuneChiffres }) 
         Des repères sur le territoire, sans lien avec ses élus. Chaque chiffre porte sa période ;
         les sources sont détaillées dans « Sources de cette page ».
       </p>
-      <div className="space-y-5">
-        <AgeBars rows={ageRows} />
-        <ClimatTuiles rows={climatRows} />
+      <div className="space-y-3">
         {themes.map(({ theme, cards }) => {
           const Icon = THEME_ICONS[theme];
           return (

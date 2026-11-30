@@ -69,6 +69,26 @@ describe("VotesParlementaires", () => {
     expect(container.querySelector("h3")).toBeNull();
   });
 
+  it("montre le dernier vote et replie les précédents, liens compris dans le HTML", () => {
+    const trois = votes("s-1", { a: "POUR" });
+    trois.scrutins.push(
+      { ...trois.scrutins[0]!, slug: "s-2" },
+      { ...trois.scrutins[0]!, slug: "s-3" }
+    );
+    const { container } = render(<VotesParlementaires votes={trois} mode={{ kind: "renvoi" }} />);
+    const repli = container.querySelector("details");
+    expect(repli?.hasAttribute("open")).toBe(false);
+    expect(repli?.querySelector("summary")?.textContent).toBe("Votes précédents (2)");
+    expect(
+      container.querySelector('a[href="/parlement/votes/s-1"]')?.closest("details")
+    ).toBeNull();
+    for (const slug of ["s-2", "s-3"]) {
+      expect(
+        container.querySelector(`a[href="/parlement/votes/${slug}"]`)?.closest("details")
+      ).toBe(repli);
+    }
+  });
+
   it("sans député établi : aucun nom, renvoi vers Mon député", () => {
     const { container } = render(
       <VotesParlementaires votes={votes("s-an", { a: "POUR" })} mode={{ kind: "renvoi" }} />
