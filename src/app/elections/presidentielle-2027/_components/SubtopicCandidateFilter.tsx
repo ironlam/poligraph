@@ -25,7 +25,8 @@ function fold(value: string): string {
  *
  * Every row is a link present in the server HTML, so the list works without JavaScript and the
  * field only hides rows. The links carry `nofollow`: subtopics x candidates is a multiplicative
- * space of noindex pages that crawlers have no reason to walk.
+ * space of noindex pages that crawlers have no reason to walk. The fetch itself is closed in
+ * robots.txt (PRESIDENTIAL_SUBTOPIC_CANDIDATE_DISALLOW).
  */
 export function SubtopicCandidateFilter({
   items,
