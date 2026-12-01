@@ -140,6 +140,7 @@ export default async function PoliticianPage({ params }: PageProps) {
         {/* The tab bodies render from the document already in hand: nothing left to stream. */}
         <PoliticianProfileBody
           {...model.body}
+          lastModified={profile.lastModified}
           governmentsEnabled={governmentsEnabled}
           parliamentaryPath={parliamentaryPath}
         />

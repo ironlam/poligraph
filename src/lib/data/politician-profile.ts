@@ -64,19 +64,33 @@ function reportFallbackWriteFailure(slug: string, error: unknown): void {
 }
 
 /**
+ * The stored document and the date the profile shows as its last modification:
+ * `PoliticianProfileSnapshot.contentUpdatedAt`, or `identity.updatedAt` for a row written before
+ * that column and unchanged since. The politicians sitemap applies the same fallback in SQL.
+ */
+export type StoredPoliticianProfile = PoliticianProfileDocument & { lastModified: Date };
+
+function withLastModified(
+  document: PoliticianProfileDocument,
+  contentUpdatedAt: Date | null
+): StoredPoliticianProfile {
+  return { ...document, lastModified: contentUpdatedAt ?? document.identity.updatedAt };
+}
+
+/**
  * Reads the precomputed profile document, uncached. One query on the hot path. When the row is
  * missing or built for another document version, builds it and stores it so the next read is
  * fast. That fallback sends no Inngest event and invalidates nothing: it only fills a gap. A
  * failed write is reported and the built document still served: the page never fails for it.
  */
-export async function readProfileSnapshot(slug: string): Promise<PoliticianProfileDocument | null> {
+export async function readProfileSnapshot(slug: string): Promise<StoredPoliticianProfile | null> {
   const row = await db.politicianProfileSnapshot.findFirst({
     where: { politician: { slug, ...PUBLIC_POLITICIAN_WHERE } },
-    select: { politicianId: true, version: true, data: true },
+    select: { politicianId: true, version: true, data: true, contentUpdatedAt: true },
   });
 
   if (row && row.version === PROFILE_SNAPSHOT_VERSION) {
-    return deserializeProfileDocument(row.data);
+    return withLastModified(deserializeProfileDocument(row.data), row.contentUpdatedAt);
   }
 
   const startedAt = await readDatabaseNow();
@@ -85,12 +99,17 @@ export async function readProfileSnapshot(slug: string): Promise<PoliticianProfi
 
   // Reported before the write, so a write that fails or hangs cannot swallow the signal.
   reportFallback(slug, row ? "outdated-version" : "missing");
+  let contentUpdatedAt: Date | null = null;
   try {
-    await writeProfileSnapshot({ politicianId: document.identity.id, document, startedAt });
+    ({ contentUpdatedAt } = await writeProfileSnapshot({
+      politicianId: document.identity.id,
+      document,
+      startedAt,
+    }));
   } catch (error) {
     reportFallbackWriteFailure(slug, error);
   }
-  return document;
+  return withLastModified(document, contentUpdatedAt);
 }
 
 export const getPoliticianProfile = cache(async (slug: string) => {

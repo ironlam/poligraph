@@ -86,6 +86,7 @@ describe("fiche politicien, dossier introuvable", () => {
       dossier: { affairs: [], factCheckMentions: [], dossierAuthors: [] },
       voteStats: null,
       mandateType: null,
+      lastModified: new Date("2026-01-01"),
     });
 
     await expect(
@@ -100,6 +101,7 @@ describe("fiche politicien, dossier introuvable", () => {
         currentGroup: null,
         isActiveParliamentarian: false,
         isChamberPresident: false,
+        lastModified: new Date("2026-01-01"),
       })
     ).toBeTruthy();
 
@@ -153,6 +155,7 @@ it("pré-rend le mandat et l'affaire dans les vrais panneaux, avec un seul résu
       currentGroup: null,
       isActiveParliamentarian: false,
       isChamberPresident: false,
+      lastModified: new Date("2026-01-01"),
     })
   );
   const dom = document.createElement("div");

@@ -18,6 +18,11 @@ async function storedHash(politicianId: string): Promise<string | undefined> {
   return row?.contentHash;
 }
 
+async function storedContentUpdatedAt(politicianId: string): Promise<Date | null | undefined> {
+  const row = await db.politicianProfileSnapshot.findUnique({ where: { politicianId } });
+  return row?.contentUpdatedAt;
+}
+
 describeIfDisposableDb("document de fiche politicien", () => {
   let deputeId: string;
   let politicianId: string;
@@ -71,7 +76,7 @@ describeIfDisposableDb("document de fiche politicien", () => {
   it("n'écrase pas un document construit plus tard", async () => {
     await writeProfileSnapshot({ politicianId, document: docA, startedAt: t(10) });
     const r = await writeProfileSnapshot({ politicianId, document: docB, startedAt: t(5) });
-    expect(r).toEqual({ written: false, inserted: false, changed: false });
+    expect(r).toEqual({ written: false, inserted: false, changed: false, contentUpdatedAt: null });
     expect(await storedHash(politicianId)).toBe(hashOf(docA));
   });
 
@@ -81,6 +86,7 @@ describeIfDisposableDb("document de fiche politicien", () => {
       written: true,
       inserted: false,
       changed: false,
+      contentUpdatedAt: t(1),
     });
   });
 
@@ -89,11 +95,13 @@ describeIfDisposableDb("document de fiche politicien", () => {
       written: true,
       inserted: true,
       changed: false,
+      contentUpdatedAt: t(1),
     });
     expect(await writeProfileSnapshot({ politicianId, document: docB, startedAt: t(2) })).toEqual({
       written: true,
       inserted: false,
       changed: true,
+      contentUpdatedAt: t(2),
     });
     const row = await db.politicianProfileSnapshot.findUnique({ where: { politicianId } });
     expect(row?.contentHash).toBe(hashOf(docB));
@@ -142,8 +150,52 @@ describeIfDisposableDb("document de fiche politicien", () => {
     release();
     await first;
 
-    expect(await second).toEqual({ written: true, inserted: false, changed: true });
+    expect(await second).toEqual({
+      written: true,
+      inserted: false,
+      changed: true,
+      contentUpdatedAt: t(20),
+    });
     expect(await storedHash(politicianId)).toBe(hashOf(docA));
+  });
+
+  it("garde la date de contenu sur une reconstruction identique, sans la faire reculer", async () => {
+    await writeProfileSnapshot({ politicianId, document: docA, startedAt: t(1) });
+    await writeProfileSnapshot({ politicianId, document: docA, startedAt: t(30) });
+    // A concurrent build that started earlier, with other content, is not stored.
+    await writeProfileSnapshot({ politicianId, document: docB, startedAt: t(20) });
+    expect(await storedContentUpdatedAt(politicianId)).toEqual(t(1));
+  });
+
+  it("relit le contenu d'une ligne en attente d'invalidation pour dater, après le passage par jsonb", async () => {
+    const { markProfileSnapshotPendingInvalidation, PENDING_INVALIDATION_HASH } =
+      await import("../store");
+    await writeProfileSnapshot({ politicianId, document: docA, startedAt: t(1) });
+    expect(await markProfileSnapshotPendingInvalidation({ politicianId, builtAt: t(1) })).toBe(
+      true
+    );
+    expect(await storedHash(politicianId)).toBe(PENDING_INVALIDATION_HASH);
+
+    // Same content: still reported changed, so the deferred invalidation happens, but undated.
+    const same = await writeProfileSnapshot({ politicianId, document: docA, startedAt: t(2) });
+    expect(same).toMatchObject({ changed: true, contentUpdatedAt: t(1) });
+
+    await markProfileSnapshotPendingInvalidation({ politicianId, builtAt: t(2) });
+    const other = await writeProfileSnapshot({ politicianId, document: docB, startedAt: t(3) });
+    expect(other).toMatchObject({ changed: true, contentUpdatedAt: t(3) });
+    expect(await storedContentUpdatedAt(politicianId)).toEqual(t(3));
+  });
+
+  it("ne date pas un snapshot antérieur à la colonne tant que son contenu ne change pas", async () => {
+    await writeProfileSnapshot({ politicianId, document: docA, startedAt: t(1) });
+    await db.politicianProfileSnapshot.update({
+      where: { politicianId },
+      data: { contentUpdatedAt: null },
+    });
+    await writeProfileSnapshot({ politicianId, document: docA, startedAt: t(2) });
+    expect(await storedContentUpdatedAt(politicianId)).toBeNull();
+    await writeProfileSnapshot({ politicianId, document: docB, startedAt: t(3) });
+    expect(await storedContentUpdatedAt(politicianId)).toEqual(t(3));
   });
 
   it("construit le document d'un député avec ses votes", async () => {
