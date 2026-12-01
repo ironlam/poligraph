@@ -161,19 +161,31 @@ describe("commune partagée entre plusieurs circonscriptions ou cantons", () => 
     expect(s.tours[0]!.rows.map((r) => r.pct)).toEqual([33.67, 25]);
   });
 
-  it("deux circonscriptions : personne en tête, un groupe classé par circonscription, en voix", () => {
+  it("deux circonscriptions : personne en tête, chaque part prise dans sa circonscription", () => {
     const s = scrutinAgrege(LEGISLATIVES_2)!;
     expect(enTete(s)).toEqual({ label: "2 circonscriptions", pct: null });
     const t1 = s.tours[0]!;
     expect(t1.rows).toEqual([]);
     expect(t1.participationRate).toBe(66.1);
+    // 20 200 / (20 200 + 15 000), never 20 200 / 60 000 (the whole commune: 33,67 %).
     expect(
-      t1.groupes!.map((g) => [g.label, g.href, ...g.rows.map((r) => r.pct ?? r.votes)])
+      t1.groupes!.map((g) => [g.label, g.href, ...g.rows.map((r) => [r.votes, r.pct])])
     ).toEqual([
-      ["2ème circonscription", null, 20200, 15000],
-      ["3ème circonscription", null, 14000, 180],
+      ["2ème circonscription", null, [20200, 57.39], [15000, 42.61]],
+      ["3ème circonscription", null, [14000, 98.73], [180, 1.27]],
     ]);
     expect(t1.perimetresSansResultat).toBeUndefined();
+  });
+
+  it("un tour coupé à la lecture garde les voix seules et le dit", () => {
+    const s = scrutinAgrege({
+      ...LEGISLATIVES_2,
+      tours: [{ ...LEGISLATIVES_2.tours[0]!, candidatsTotal: 9 }, LEGISLATIVES_2.tours[1]!],
+    })!;
+    expect(s.tours[0]!.groupes!.flatMap((g) => g.rows).every((r) => r.pct === null)).toBe(true);
+    // The uncut round keeps its shares; the note covers the block, so it speaks of votes.
+    expect(s.tours[1]!.groupes![0]!.rows.map((r) => r.pct)).toEqual([55, 45]);
+    expect(s.partage!.note).toContain("Les résultats sont donnés en voix");
   });
 
   it("périmètre sans second tour : dit où le second tour n'a pas eu lieu", () => {
@@ -182,13 +194,15 @@ describe("commune partagée entre plusieurs circonscriptions ou cantons", () => 
     expect(t2.perimetresSansResultat).toEqual(["3ème circonscription"]);
   });
 
-  it("place la note de partage à part des notes de bas de bloc, sans pourcentage annoncé", () => {
+  it("place la note de partage à part des notes de bas de bloc, et dit sur quoi la part est prise", () => {
     const s = scrutinAgrege(LEGISLATIVES_2)!;
     expect(s.notes).toEqual([NUANCE_NOTE]);
     expect(s.partage!.note).toContain(
       "2 circonscriptions : 2ème circonscription et 3ème circonscription. Chaque candidat"
     );
-    expect(s.partage!.note).toContain("Les résultats sont donnés en voix");
+    expect(s.partage!.note).toContain(
+      "La part de chaque candidat est calculée sur les voix de tous les candidats de sa circonscription dans la commune, et non sur toute la commune."
+    );
   });
 
   it("cinq cantons : mention, un groupe par canton dans l'ordre des codes, lien vers chaque canton", () => {
@@ -218,7 +232,9 @@ describe("commune partagée entre plusieurs circonscriptions ou cantons", () => 
       ["Canton de Brest-4", "/territoires/cantons/brest-4-2904", "Binôme 4"],
       ["Canton de Brest-5", "/territoires/cantons/brest-5-2905", "Binôme 5"],
     ]);
-    expect(s.tours[0]!.groupes!.flatMap((g) => g.rows).every((r) => r.pct === null)).toBe(true);
+    // One pair per canton here: each holds all its canton's votes in the commune.
+    expect(s.tours[0]!.groupes!.flatMap((g) => g.rows).every((r) => r.pct === 100)).toBe(true);
+    expect(s.partage!.note).toContain("La part de chaque binôme est calculée sur les voix de tous");
   });
 });
 

@@ -226,23 +226,31 @@ const enumerer = (noms: string[]): string =>
 
 /**
  * A commune lying across several constituencies or cantons: each candidate stood in one part only,
- * so the candidates are ranked per part. The valid votes are stored per commune, not per part:
- * without that denominator a share would be computed on the whole commune, so only votes are shown.
+ * so the candidates are ranked per part. Valid votes are stored per commune, never per part, and
+ * the 2024 legislative turnout file does not even name a station's constituency. The share is
+ * therefore taken on the votes of the part's own candidates in the commune: equal to the valid
+ * votes of its stations, the ministry's file differing by one or two votes in six stations of
+ * France. A round cut at reading lacks some of those votes and shows votes only (`part` false).
  * No elected member follows from the commune.
  */
 export function noteCommunePartagee(
   type: ScrutinType,
-  perimetres: Array<{ code: string; name: string | null }>
+  perimetres: Array<{ code: string; name: string | null }>,
+  part = true
 ): string | null {
   if (perimetres.length < 2) return null;
   const noms = enumerer(perimetres.map(sansDepartement));
-  const voix =
-    "Les résultats sont donnés en voix : les suffrages exprimés de chaque partie de la commune ne sont pas établis ici. La participation additionne tous ses bureaux de vote.";
+  const calcul = !part
+    ? "Les résultats sont donnés en voix : une partie des résultats n'est pas reprise ici, les parts ne peuvent donc pas être calculées."
+    : type === "LEGISLATIVES"
+      ? "La part de chaque candidat est calculée sur les voix de tous les candidats de sa circonscription dans la commune, et non sur toute la commune."
+      : "La part de chaque binôme est calculée sur les voix de tous les binômes de son canton dans la commune, et non sur toute la commune.";
+  const fin = `${calcul} La participation additionne tous ses bureaux de vote.`;
   if (type === "LEGISLATIVES") {
-    return `La commune s'étend sur ${perimetres.length} circonscriptions : ${noms}. Chaque candidat ne se présentait que dans l'une d'elles, les candidats sont donc classés par circonscription. ${voix} Aucun député n'est rattaché à la commune sur cette seule base.`;
+    return `La commune s'étend sur ${perimetres.length} circonscriptions : ${noms}. Chaque candidat ne se présentait que dans l'une d'elles, les candidats sont donc classés par circonscription. ${fin} Aucun député n'est rattaché à la commune sur cette seule base.`;
   }
   if (type === "DEPARTEMENTALES") {
-    return `La commune s'étend sur ${perimetres.length} cantons : ${noms}. Chaque binôme ne se présentait que dans l'un d'eux, les binômes sont donc classés par canton. ${voix} Aucun conseiller départemental n'est rattaché à la commune sur cette seule base.`;
+    return `La commune s'étend sur ${perimetres.length} cantons : ${noms}. Chaque binôme ne se présentait que dans l'un d'eux, les binômes sont donc classés par canton. ${fin} Aucun conseiller départemental n'est rattaché à la commune sur cette seule base.`;
   }
   return null;
 }
@@ -266,14 +274,20 @@ function lienCanton(p: Perimetre): { label: string; href: string } | null {
 function groupesParPerimetre(
   type: ScrutinType,
   perimetres: Perimetre[],
-  candidats: Array<{ perimetre: Perimetre | null; row: ScrutinRow }>
+  candidats: Array<{ perimetre: Perimetre | null; row: ScrutinRow }>,
+  part: boolean
 ): { groupes: ScrutinGroupe[]; sansResultat: string[] } {
   const groupes: ScrutinGroupe[] = [];
   const sansResultat: string[] = [];
   for (const p of perimetres) {
-    const rows = candidats
-      .filter((c) => c.perimetre?.code === p.code)
-      .map((c) => c.row)
+    const membres = candidats.filter((c) => c.perimetre?.code === p.code).map((c) => c.row);
+    // Denominator of the part: see noteCommunePartagee.
+    const total = membres.reduce((s, r) => s + (r.votes ?? 0), 0);
+    const rows = membres
+      .map((r) => ({
+        ...r,
+        pct: part && total > 0 ? Math.round(((r.votes ?? 0) / total) * 10_000) / 100 : null,
+      }))
       .sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
     // No constituency page on the site yet: a constituency is named, not linked.
     const { label, href } = (type === "DEPARTEMENTALES" && lienCanton(p)) || {
@@ -307,7 +321,8 @@ const TYPE_AGREGE: Partial<Record<ScrutinAgregeBlock["type"], ScrutinType>> = {
 export function scrutinAgrege(block: ScrutinAgregeBlock): CommuneScrutin | null {
   const type = TYPE_AGREGE[block.type];
   if (!type) return null;
-  const note = noteCommunePartagee(type, block.perimetres);
+  const entier = (t: ScrutinAgregeBlock["tours"][number]) => t.candidatsTotal <= t.candidats.length;
+  const note = noteCommunePartagee(type, block.perimetres, block.tours.every(entier));
   const n = block.perimetres.length;
   const partage = note
     ? { mention: `${n} ${type === "LEGISLATIVES" ? "circonscriptions" : "cantons"}`, note }
@@ -326,8 +341,8 @@ export function scrutinAgrege(block: ScrutinAgregeBlock): CommuneScrutin | null 
                 ? `Liste conduite par ${c.name}`
                 : c.name,
           detail: c.nuance ? `nuance ${c.nuance}` : null,
-          // A shared commune has no denominator per perimeter: a share of the whole commune's
-          // valid votes would understate every candidate, so the row carries its votes only.
+          // A shared commune takes its share per perimeter (groupesParPerimetre), never on the
+          // whole commune's valid votes, which would understate every candidate.
           pct: partage ? null : c.pct,
           votes: c.votes,
           status: null,
@@ -344,7 +359,12 @@ export function scrutinAgrege(block: ScrutinAgregeBlock): CommuneScrutin | null 
         rows: partage ? [] : candidats.map((c) => c.row),
       };
       if (!partage) return tour;
-      const { groupes, sansResultat } = groupesParPerimetre(type, block.perimetres, candidats);
+      const { groupes, sansResultat } = groupesParPerimetre(
+        type,
+        block.perimetres,
+        candidats,
+        entier(t)
+      );
       return {
         ...tour,
         groupes,
