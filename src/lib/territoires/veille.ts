@@ -67,12 +67,14 @@ const veillePrefixe = (input: Pick<VeilleBrouillon, "territoryType" | "territory
 /**
  * `origine` says who is writing. The routine ("veille") answers to the kill switch and to the
  * daily cap. A person typing in the admin ("saisie") answers to neither: both exist to contain a
- * machine. Everything else is the same for both, the source register and idempotence included.
+ * machine that reads pages. Nor does the sync of the open-data portals ("synchro"), which applies
+ * a fixed rule to dated rows. Everything else is the same for all three, the source register and
+ * idempotence included.
  */
 export async function creerBrouillonVeille(
   input: VeilleBrouillon,
   meta: RequestMeta,
-  origine: "veille" | "saisie" = "veille"
+  origine: "veille" | "saisie" | "synchro" = "veille"
 ): Promise<VeilleResultat> {
   const machine = origine === "veille";
   if (machine) {
@@ -148,7 +150,7 @@ export async function creerBrouillonVeille(
           status: "DRAFT",
           sourceUrl: input.sourceUrl,
         },
-        ...(machine && { userId: "veille" }),
+        ...(origine !== "saisie" && { userId: origine }),
         ipAddress: meta.ip,
         userAgent: meta.userAgent,
       },

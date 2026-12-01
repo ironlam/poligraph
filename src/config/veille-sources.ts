@@ -24,7 +24,8 @@ const HOTES_COMMUNS: readonly string[] = ["ccomptes.fr"];
 export const VEILLE_HOTES_TERRITOIRE: Readonly<Record<string, readonly string[]>> = {
   "REG:04": ["regionreunion.com"],
   "REG:11": ["iledefrance.fr"],
-  "REG:24": ["centre-valdeloire.fr"],
+  // The open-data portal of the region is on a domain of its own (no hyphen).
+  "REG:24": ["centre-valdeloire.fr", "data.centrevaldeloire.fr"],
   "REG:53": ["bretagne.bzh"],
   "DEP:29": ["finistere.fr"],
   "DEP:48": ["lozere.fr"],
