@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AFFAIR_STATUS_LABELS, AFFAIR_CATEGORY_LABELS, INVOLVEMENT_LABELS } from "@/config/labels";
 import type { AffairCategory } from "@/types";
+import { isAccusedInvolvement } from "@/config/certainty";
+import type { Involvement } from "@/types";
 
 interface AffairData {
   id: string;
@@ -134,7 +136,7 @@ export function EditableAffairsCard({ politicianId, affairs }: EditableAffairsCa
                         onChange={(e) => handleQuickUpdate(affair.id, "status", e.target.value)}
                         disabled={loadingField === `${affair.id}-status`}
                         className="h-7 rounded border bg-background px-1 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-                        aria-label={`Statut de l'affaire ${affair.title}`}
+                        aria-label={`Statut du dossier ${affair.title}`}
                       >
                         {Object.entries(AFFAIR_STATUS_LABELS).map(([value, label]) => (
                           <option key={value} value={value}>
@@ -184,6 +186,12 @@ export function EditableAffairsCard({ politicianId, affairs }: EditableAffairsCa
                       {AFFAIR_CATEGORY_LABELS[affair.category as AffairCategory] || affair.category}
                     </span>
                   </div>
+                  {!isAccusedInvolvement(affair.involvement as Involvement) && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Le statut du dossier concerne des tiers. Aucun statut judiciaire personnel
+                      attribué à cette personnalité.
+                    </p>
+                  )}
                 </div>
               );
             })}

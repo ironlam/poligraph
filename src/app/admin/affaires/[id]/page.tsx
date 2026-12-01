@@ -5,14 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CourtDecisionLinks } from "@/components/admin/CourtDecisionLinks";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  AFFAIR_STATUS_LABELS,
-  AFFAIR_STATUS_COLORS,
-  AFFAIR_CATEGORY_LABELS,
-  INVOLVEMENT_LABELS,
-  INVOLVEMENT_COLORS,
-} from "@/config/labels";
+import { AFFAIR_CATEGORY_LABELS, INVOLVEMENT_LABELS, INVOLVEMENT_COLORS } from "@/config/labels";
 import { AffairStatusNotice } from "@/components/affairs/AffairStatusNotice";
+import { AffairProcedureStatus } from "@/components/admin/AffairProcedureStatus";
 import { formatDate } from "@/lib/utils";
 import { AffairPublishControl } from "@/components/admin/AffairPublishControl";
 import { involvementRequiresNote } from "@/lib/affairs/involvement-note";
@@ -258,10 +253,8 @@ export default async function AdminAffairDetailPage({ params, searchParams }: Pa
               <p className="font-medium">{AFFAIR_CATEGORY_LABELS[affair.category]}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Statut</p>
-              <Badge className={AFFAIR_STATUS_COLORS[affair.status]}>
-                {AFFAIR_STATUS_LABELS[affair.status]}
-              </Badge>
+              <p className="text-sm text-muted-foreground">Rôle et statut du dossier</p>
+              <AffairProcedureStatus status={affair.status} involvement={affair.involvement} />
             </div>
             {/* Le champ qui dit si la personne est mise en cause ou visée par les
                 faits. Il n'était lisible qu'en ouvrant le formulaire d'édition, si

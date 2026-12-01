@@ -7,11 +7,8 @@ import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  AFFAIR_STATUS_LABELS,
-  AFFAIR_STATUS_COLORS,
-  AFFAIR_CATEGORY_LABELS,
-} from "@/config/labels";
+import { AFFAIR_CATEGORY_LABELS } from "@/config/labels";
+import { AffairProcedureStatus } from "@/components/admin/AffairProcedureStatus";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -31,12 +28,13 @@ import {
   buildBulkPayload,
   summarizeModerationResult,
 } from "@/lib/admin/moderation-payload";
-import type { PublicationStatus } from "@/generated/prisma";
+import type { AffairStatus, Involvement, PublicationStatus } from "@/generated/prisma";
 
 interface AffairItem {
   id: string;
   title: string;
-  status: string;
+  status: AffairStatus;
+  involvement: Involvement;
   category: string;
   publicationStatus: PublicationStatus;
   createdAt: string;
@@ -470,7 +468,7 @@ export default function AdminAffairsPage() {
                     <th className="px-4 py-3 font-medium text-muted-foreground">Titre</th>
                     <th className="px-4 py-3 font-medium text-muted-foreground">Catégorie</th>
                     <th className="px-4 py-3 font-medium text-muted-foreground">
-                      Statut juridique
+                      Rôle et statut du dossier
                     </th>
                     <th className="px-4 py-3 font-medium text-muted-foreground">Publication</th>
                     <th className="px-4 py-3 font-medium text-muted-foreground">Sources</th>
@@ -630,9 +628,7 @@ function AffairTableRow({
         {AFFAIR_CATEGORY_LABELS[affair.category as keyof typeof AFFAIR_CATEGORY_LABELS]}
       </td>
       <td className="px-4 py-3">
-        <Badge className={AFFAIR_STATUS_COLORS[affair.status as keyof typeof AFFAIR_STATUS_COLORS]}>
-          {AFFAIR_STATUS_LABELS[affair.status as keyof typeof AFFAIR_STATUS_LABELS]}
-        </Badge>
+        <AffairProcedureStatus status={affair.status} involvement={affair.involvement} />
       </td>
       <td className="px-4 py-3">
         <Badge variant="outline" className={PUB_STATUS_STYLES[affair.publicationStatus] || ""}>

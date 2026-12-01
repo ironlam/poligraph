@@ -12,6 +12,41 @@ const semantics = (row: (typeof ATTRIBUTION_ROWS)[number]) =>
   });
 
 describe("contrat d'API : attribution à charge", () => {
+  it.each(["MENTIONED_ONLY", "INDIRECT", "VICTIM", "PLAINTIFF"] as const)(
+    "%s : une condamnation du dossier ne devient jamais un statut personnel",
+    (involvement) => {
+      expect(
+        getPublicAffairSemantics({
+          status: "CONDAMNATION_EN_APPEL",
+          category: "AUTRE",
+          involvement,
+          jurisdictionOrder: "PENAL",
+        })
+      ).toMatchObject({
+        procedureStatus: "CONDAMNATION_EN_APPEL",
+        personalStatus: null,
+        personalStatusLabel: null,
+        statusAppliesToPolitician: false,
+        countedInAdverseAggregates: false,
+      });
+    }
+  );
+
+  it("conserve le statut personnel pour la personne réellement condamnée", () => {
+    expect(
+      getPublicAffairSemantics({
+        status: "CONDAMNATION_EN_APPEL",
+        category: "AUTRE",
+        involvement: "DIRECT",
+        jurisdictionOrder: "PENAL",
+      })
+    ).toMatchObject({
+      procedureStatus: "CONDAMNATION_EN_APPEL",
+      personalStatus: "CONDAMNATION_EN_APPEL",
+      personalStatusLabel: "Condamnation en appel",
+      countedInAdverseAggregates: true,
+    });
+  });
   it.each(ATTRIBUTION_ROWS)("$key : countedInAdverseAggregates vaut expectedAdverse", (row) => {
     expect(semantics(row).countedInAdverseAggregates).toBe(row.expectedAdverse);
   });

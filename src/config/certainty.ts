@@ -35,6 +35,14 @@ export function isAccusedInvolvement(involvement: Involvement): boolean {
   return (ADVERSE_INVOLVEMENTS as readonly Involvement[]).includes(involvement);
 }
 
+/** Le statut du dossier n'est un statut personnel que pour la personne mise en cause. */
+export function getAttributedAffairStatus(affair: {
+  status: AffairStatus;
+  involvement: Involvement;
+}): AffairStatus | null {
+  return isAccusedInvolvement(affair.involvement) ? affair.status : null;
+}
+
 const STATUS_TO_CERTAINTY: Record<AffairStatus, CertaintyLevel> = {
   CONDAMNATION_DEFINITIVE: "ETABLI",
   CONDAMNATION_PREMIERE_INSTANCE: "PRONONCE",

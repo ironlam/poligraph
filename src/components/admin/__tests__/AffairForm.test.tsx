@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
@@ -47,6 +47,21 @@ const BASE = {
     },
   ],
 };
+
+describe("AffairForm : attribution du statut du dossier", () => {
+  it("précise l'attribution et la met à jour quand le rôle change", () => {
+    render(<AffairForm initialData={{ ...BASE } as never} />);
+    expect(screen.getByLabelText("Statut du dossier *")).toHaveAccessibleDescription(
+      /Ce statut concerne la personnalité mise en cause/
+    );
+    fireEvent.change(screen.getByLabelText("Implication"), {
+      target: { value: "MENTIONED_ONLY" },
+    });
+    expect(screen.getByLabelText("Statut du dossier *")).toHaveAccessibleDescription(
+      /La personnalité citée ne reçoit aucun statut judiciaire personnel/
+    );
+  });
+});
 
 /**
  * Issue #576 — the firm part of a term has a meaningful zero.
