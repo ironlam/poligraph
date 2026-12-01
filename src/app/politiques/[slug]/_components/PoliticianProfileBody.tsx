@@ -57,6 +57,11 @@ export interface PoliticianProfileBodyProps {
   currentGroup: { code: string; name: string; color: string | null } | null;
   isActiveParliamentarian: boolean;
   isChamberPresident: boolean;
+  /**
+   * Last change of the public content (`StoredPoliticianProfile.lastModified`), the date the
+   * sitemap sends too. Not `politician.updatedAt`, which every sync moves.
+   */
+  lastModified: Date;
   /** « gouvernements » feature flag: links ministerial mandates to their government page. */
   governmentsEnabled?: boolean;
   /** Assemblée nationale legislatures of this person, read by the page. Empty or absent: no section. */
@@ -71,6 +76,7 @@ export function PoliticianProfileBody({
   currentGroup,
   isActiveParliamentarian,
   isChamberPresident,
+  lastModified,
   governmentsEnabled = false,
   parliamentaryPath = [],
 }: PoliticianProfileBodyProps) {
@@ -122,7 +128,7 @@ export function PoliticianProfileBody({
         .filter((l): l is string => l != null)
     ),
   ];
-  const lastUpdated = formatDate(politician.updatedAt);
+  const lastUpdated = formatDate(lastModified);
   const relationsHref = `/politiques/${politician.slug}/relations`;
 
   const summary = (

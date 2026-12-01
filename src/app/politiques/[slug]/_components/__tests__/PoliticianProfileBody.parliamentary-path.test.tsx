@@ -37,7 +37,10 @@ const ROW: ParliamentaryPathRow = {
   datesStatus: { kind: "unverified", reason: "NO_MANDATE" },
 };
 
-function renderBody(parliamentaryPath?: ParliamentaryPathRow[]) {
+function renderBody(
+  parliamentaryPath?: ParliamentaryPathRow[],
+  lastModified = new Date("2026-01-01")
+) {
   window.history.replaceState(null, "", "/politiques/alice-publique?tab=carriere");
   return render(
     <PoliticianProfileBody
@@ -48,6 +51,7 @@ function renderBody(parliamentaryPath?: ParliamentaryPathRow[]) {
       currentGroup={null}
       isActiveParliamentarian={false}
       isChamberPresident={false}
+      lastModified={lastModified}
       parliamentaryPath={parliamentaryPath}
     />
   );
@@ -101,5 +105,15 @@ describe("PoliticianProfileBody, parcours parlementaire", () => {
     expect(
       screen.queryByRole("heading", { name: "Parcours parlementaire" })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("PoliticianProfileBody, date de mise à jour", () => {
+  it("affiche la dernière modification du contenu, pas la date de synchronisation de la fiche", () => {
+    // IDENTITY.updatedAt is 2026-01-01: a sync touched the row without changing the content.
+    renderBody([], new Date("2025-03-15T10:00:00Z"));
+
+    expect(screen.getByText(/Dernière mise à jour : 15 mars 2025/)).toBeInTheDocument();
+    expect(screen.queryByText(/1 janvier 2026/)).not.toBeInTheDocument();
   });
 });

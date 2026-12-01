@@ -6,7 +6,11 @@ import { SITE_URL } from "@/config/site";
 import type { PersonJsonLd } from "@/components/seo/JsonLd";
 import { formatCompactCurrency, normalizeImageUrl } from "@/lib/utils";
 import { politicianRobotsMetadata } from "@/lib/seo/politician-robots";
-import { getPoliticianProfile, readProfileSnapshot } from "@/lib/data/politician-profile";
+import {
+  getPoliticianProfile,
+  readProfileSnapshot,
+  type StoredPoliticianProfile,
+} from "@/lib/data/politician-profile";
 import {
   getPoliticianPresidentialCandidacy,
   loadPoliticianPresidentialCandidacy,
@@ -18,7 +22,6 @@ import type {
   PoliticianIdentity,
   ProfileVoteStats,
 } from "@/lib/data/politician-profile-reads";
-import type { PoliticianProfileDocument } from "@/lib/politicians/profile-snapshot/document";
 import { resolveProfileMandateType } from "@/lib/politicians/profile-snapshot/build";
 import type { DeclarationDetails } from "@/types/hatvp";
 import type { PoliticianProfileBodyProps } from "./_components/PoliticianProfileBody";
@@ -26,7 +29,7 @@ import { parisDay } from "@/lib/governments/dates";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
 export type PoliticianPageData = {
-  profile: PoliticianProfileDocument;
+  profile: StoredPoliticianProfile;
   presidentialCandidacy: PoliticianCandidacy | null;
 };
 
@@ -308,7 +311,8 @@ export function derivePoliticianPageModel(
     memberOf: memberOfOrgs.length > 0 ? memberOfOrgs : undefined,
   };
 
-  const body: PoliticianProfileBodyProps = {
+  // `lastModified` comes from the snapshot row, not the document: the page adds it.
+  const body: Omit<PoliticianProfileBodyProps, "lastModified"> = {
     politician: identity,
     dossier,
     voteStats,

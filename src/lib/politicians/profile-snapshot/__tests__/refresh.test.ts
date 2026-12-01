@@ -31,11 +31,39 @@ const hash = hashSerializedDocument(serializeProfileDocument(doc));
 /** The database clock, as readDatabaseNow returns it: the first query of every refresh. */
 const DB_NOW = new Date("2026-10-04T08:00:00.123Z");
 
-/** The locked read of the previous hash, then the upsert (one row when written). */
-function stored(prevHash: string | null, written: boolean) {
+/**
+ * The locked read of the previous hash, then the upsert (one row when written). A pending row
+ * also returns its data, by default the same content as `doc`.
+ */
+function stored(
+  prevHash: string | null,
+  written: boolean,
+  prev: { contentUpdatedAt?: Date | null; pendingData?: unknown } = {}
+) {
+  const pendingData =
+    prevHash === PENDING_INVALIDATION_HASH
+      ? (prev.pendingData ?? serializeProfileDocument(doc))
+      : null;
   queryRaw
-    .mockResolvedValueOnce(prevHash === null ? [] : [{ contentHash: prevHash }])
+    .mockResolvedValueOnce(
+      prevHash === null
+        ? []
+        : [
+            {
+              contentHash: prevHash,
+              contentUpdatedAt: prev.contentUpdatedAt ?? null,
+              pendingData,
+            },
+          ]
+    )
     .mockResolvedValueOnce(written ? [{ "?column?": 1 }] : []);
+}
+
+/** The `contentUpdatedAt` the upsert stores: its last bound value. */
+function upsertedContentUpdatedAt(): unknown {
+  const upsert = queryRaw.mock.calls[2]![0] as Prisma.Sql;
+  expect(upsert.sql).toMatch(/INSERT INTO "PoliticianProfileSnapshot"/);
+  return upsert.values.at(-1);
 }
 
 describe("refreshPoliticianProfile", () => {
@@ -264,5 +292,50 @@ describe("refreshPoliticianProfile", () => {
     const outcome = await refreshPoliticianProfile("pol-1", "test", { revalidate });
     expect(outcome.status).toBe("updated");
     expect(revalidate).toHaveBeenCalledExactlyOnceWith("politician:slug-courant");
+  });
+
+  describe("date de dernière modification du contenu", () => {
+    const CHANGED_AT = new Date("2026-09-01T12:00:00.000Z");
+
+    it("la date de la première écriture", async () => {
+      stored(null, true);
+      await refreshPoliticianProfile("pol-1", "test", { revalidate });
+      expect(upsertedContentUpdatedAt()).toEqual(DB_NOW);
+    });
+
+    it("la conserve quand le contenu est identique", async () => {
+      stored(hash, true, { contentUpdatedAt: CHANGED_AT });
+      await refreshPoliticianProfile("pol-1", "test", { revalidate });
+      expect(upsertedContentUpdatedAt()).toEqual(CHANGED_AT);
+    });
+
+    it("n'en invente pas pour un snapshot antérieur à la colonne et inchangé", async () => {
+      stored(hash, true, { contentUpdatedAt: null });
+      await refreshPoliticianProfile("pol-1", "test", { revalidate });
+      expect(upsertedContentUpdatedAt()).toBeNull();
+    });
+
+    it("l'avance quand le contenu change", async () => {
+      stored("ancienne", true, { contentUpdatedAt: CHANGED_AT });
+      await refreshPoliticianProfile("pol-1", "test", { revalidate });
+      expect(upsertedContentUpdatedAt()).toEqual(DB_NOW);
+    });
+
+    it("invalide une ligne en attente sans avancer la date quand son contenu est identique", async () => {
+      stored(PENDING_INVALIDATION_HASH, true, { contentUpdatedAt: CHANGED_AT });
+      const outcome = await refreshPoliticianProfile("pol-1", "test", { revalidate });
+      expect(outcome.status).toBe("updated");
+      expect(revalidate).toHaveBeenCalledOnce();
+      expect(upsertedContentUpdatedAt()).toEqual(CHANGED_AT);
+    });
+
+    it("avance la date d'une ligne en attente dont le contenu diffère", async () => {
+      stored(PENDING_INVALIDATION_HASH, true, {
+        contentUpdatedAt: CHANGED_AT,
+        pendingData: serializeProfileDocument({ ...doc, mandateType: "DEPUTE" }),
+      });
+      await refreshPoliticianProfile("pol-1", "test", { revalidate });
+      expect(upsertedContentUpdatedAt()).toEqual(DB_NOW);
+    });
   });
 });

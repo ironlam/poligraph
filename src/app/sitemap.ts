@@ -130,9 +130,12 @@ async function buildStaticAndPoliticiansSitemap(): Promise<MetadataRoute.Sitemap
     ? new Date(`${latestChangelogDay}T00:00:00Z`)
     : undefined;
 
-  const politicians = await db.$queryRaw<Array<{ slug: string; updatedAt: Date }>>(Prisma.sql`
-    SELECT p."slug", p."updatedAt"
+  // lastmod is the last change of the public content, with the profile page's own fallback
+  // (`StoredPoliticianProfile.lastModified`): `Politician.updatedAt` moves on every sync.
+  const politicians = await db.$queryRaw<Array<{ slug: string; lastModified: Date }>>(Prisma.sql`
+    SELECT p."slug", COALESCE(s."contentUpdatedAt", p."updatedAt") AS "lastModified"
     FROM "Politician" p
+    LEFT JOIN "PoliticianProfileSnapshot" s ON s."politicianId" = p."id"
     WHERE p."publicationStatus" = 'PUBLISHED'
       AND (
         EXISTS (
@@ -169,7 +172,7 @@ async function buildStaticAndPoliticiansSitemap(): Promise<MetadataRoute.Sitemap
         OR (p."biography" IS NOT NULL
             AND length(btrim(p."biography", E' \t\n\r')) >= ${MIN_BIOGRAPHY_LENGTH})
       )
-    ORDER BY p."updatedAt" DESC
+    ORDER BY "lastModified" DESC
   `);
 
   const staticPages: MetadataRoute.Sitemap = [
@@ -465,7 +468,7 @@ async function buildStaticAndPoliticiansSitemap(): Promise<MetadataRoute.Sitemap
 
   const politicianPages: MetadataRoute.Sitemap = politicians.map((p) => ({
     url: `${SITE_URL}/politiques/${p.slug}`,
-    lastModified: p.updatedAt,
+    lastModified: p.lastModified,
     changeFrequency: "weekly" as const,
     priority: 0.8,
   }));

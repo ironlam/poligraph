@@ -609,6 +609,51 @@ describe("doctrine — sitemap shares the indexability thresholds (no drift)", (
   });
 });
 
+// lastmod tells crawlers when a page last changed. `Politician.updatedAt` moves on every sync
+// without any visible change, so the politician entries and the profile's « Dernière mise à
+// jour » both read the snapshot's `contentUpdatedAt`, with the same fallback for a row written
+// before that column (#1528). Scoped to code, comments stripped, like the guards above.
+describe("doctrine : le lastmod des fiches politiques suit le contenu, pas les synchronisations", () => {
+  const stripComments = (code: string) =>
+    code
+      .split("\n")
+      .filter((line) => !/^\s*(\/\/|\*|\/\*|--)/.test(line))
+      .join("\n");
+  const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
+
+  const politiciansShard = (() => {
+    const src = read("src/app/sitemap.ts");
+    const start = src.indexOf("async function buildStaticAndPoliticiansSitemap");
+    expect(start).toBeGreaterThan(-1);
+    return stripComments(src.slice(start, src.indexOf("\n}", start)));
+  })();
+
+  it("date chaque fiche par la modification du contenu, repliée sur la fiche", () => {
+    expect(politiciansShard).toContain(
+      'COALESCE(s."contentUpdatedAt", p."updatedAt") AS "lastModified"'
+    );
+    expect(politiciansShard).toMatch(/lastModified: p\.lastModified,/);
+    expect(politiciansShard).not.toMatch(/lastModified: p\.updatedAt/);
+  });
+
+  it("garde les fiches sans snapshot dans le sitemap", () => {
+    // An inner join would drop every indexable profile whose document is not built yet.
+    expect(politiciansShard).toContain(
+      'LEFT JOIN "PoliticianProfileSnapshot" s ON s."politicianId" = p."id"'
+    );
+  });
+
+  it("affiche sur la fiche la même date que le sitemap", () => {
+    const profileRead = stripComments(read("src/lib/data/politician-profile.ts"));
+    expect(profileRead).toContain("contentUpdatedAt ?? document.identity.updatedAt");
+    const body = stripComments(
+      read("src/app/politiques/[slug]/_components/PoliticianProfileBody.tsx")
+    );
+    expect(body).toContain("formatDate(lastModified)");
+    expect(body).not.toContain("formatDate(politician.updatedAt)");
+  });
+});
+
 describe("doctrine: the fact-check shard mirrors isIndexableFactCheck()", () => {
   const src = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8");
 

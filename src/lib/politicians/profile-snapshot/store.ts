@@ -34,45 +34,75 @@ export async function readDatabaseNow(): Promise<Date> {
  * The previous hash is read `FOR UPDATE` in the same transaction: a snapshot read could predate a
  * concurrent writer's commit, report "unchanged" against content that is no longer stored, and
  * skip an invalidation no later refresh would make up for.
+ *
+ * `contentUpdatedAt` is the date the profile and the sitemap show. It moves to `startedAt` on an
+ * insert or when the content really differs, and is kept otherwise. `changed` compares against the
+ * stored hash, PENDING_INVALIDATION_HASH included, so a deferred invalidation still happens; the
+ * date compares against the hash of the stored data, so a deferral alone never makes the profile
+ * look freshly modified.
  */
 export async function writeProfileSnapshot(input: {
   politicianId: string;
   document: PoliticianProfileDocument;
   startedAt: Date;
-}): Promise<{ written: boolean; inserted: boolean; changed: boolean }> {
+}): Promise<{
+  written: boolean;
+  inserted: boolean;
+  changed: boolean;
+  /** The stored date after this call, when a row was written. */
+  contentUpdatedAt: Date | null;
+}> {
   const data = serializeProfileDocument(input.document);
   const contentHash = hashSerializedDocument(data);
 
   return db.$transaction(async (tx) => {
-    const prev = await tx.$queryRaw<Array<{ contentHash: string }>>(Prisma.sql`
-      SELECT "contentHash" FROM "PoliticianProfileSnapshot"
+    // `data` only for a pending row: its real hash was replaced by the sentinel.
+    const prev = await tx.$queryRaw<
+      Array<{ contentHash: string; contentUpdatedAt: Date | null; pendingData: unknown }>
+    >(Prisma.sql`
+      SELECT "contentHash", "contentUpdatedAt",
+        CASE WHEN "contentHash" = ${PENDING_INVALIDATION_HASH} THEN "data" END AS "pendingData"
+      FROM "PoliticianProfileSnapshot"
       WHERE "politicianId" = ${input.politicianId}
       FOR UPDATE
     `);
+    const before = prev[0];
+    const previousContentHash =
+      before === undefined
+        ? null
+        : before.contentHash === PENDING_INVALIDATION_HASH
+          ? hashSerializedDocument(before.pendingData as Prisma.InputJsonValue)
+          : before.contentHash;
+    const contentUpdatedAt =
+      previousContentHash === contentHash ? (before?.contentUpdatedAt ?? null) : input.startedAt;
+
     const up = await tx.$queryRaw<unknown[]>(Prisma.sql`
       INSERT INTO "PoliticianProfileSnapshot"
-        ("id", "politicianId", "version", "data", "contentHash", "builtAt")
+        ("id", "politicianId", "version", "data", "contentHash", "builtAt", "contentUpdatedAt")
       VALUES (
         ${randomUUID()},
         ${input.politicianId},
         ${PROFILE_SNAPSHOT_VERSION},
         ${JSON.stringify(data)}::jsonb,
         ${contentHash},
-        ${input.startedAt}::timestamp
+        ${input.startedAt}::timestamp,
+        ${contentUpdatedAt}::timestamp
       )
       ON CONFLICT ("politicianId") DO UPDATE SET
         "version" = EXCLUDED."version",
         "data" = EXCLUDED."data",
         "contentHash" = EXCLUDED."contentHash",
-        "builtAt" = EXCLUDED."builtAt"
+        "builtAt" = EXCLUDED."builtAt",
+        "contentUpdatedAt" = EXCLUDED."contentUpdatedAt"
       WHERE "PoliticianProfileSnapshot"."builtAt" < EXCLUDED."builtAt"
       RETURNING 1
     `);
     const written = up.length > 0;
     return {
       written,
-      inserted: written && prev.length === 0,
-      changed: written && prev.length > 0 && prev[0]!.contentHash !== contentHash,
+      inserted: written && before === undefined,
+      changed: written && before !== undefined && before.contentHash !== contentHash,
+      contentUpdatedAt: written ? contentUpdatedAt : null,
     };
   });
 }
