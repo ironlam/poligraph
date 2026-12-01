@@ -18,7 +18,7 @@ import {
 import {
   CERTAINTY_LABELS,
   getAttributedCertaintyLevel,
-  isAccusedInvolvement,
+  getAttributedAffairStatus,
 } from "@/config/certainty";
 import { isCountedInAdverseAggregates } from "@/lib/affairs/public-filters";
 import { getJudicialMaturity, MATURITY_LABELS } from "@/config/judicial-maturity";
@@ -135,7 +135,8 @@ export function getPublicAffairSemantics(affair: {
    */
   jurisdictionOrder: JurisdictionOrder;
 }) {
-  const statusAppliesToPolitician = isAccusedInvolvement(affair.involvement);
+  const personalStatus = getAttributedAffairStatus(affair);
+  const statusAppliesToPolitician = personalStatus !== null;
   const certaintyLevel = getAttributedCertaintyLevel(affair);
   const judicialMaturity = getJudicialMaturity(affair.status);
 
@@ -145,6 +146,12 @@ export function getPublicAffairSemantics(affair: {
     statusDescription: getAffairStatusDescription(affair.status, affair.jurisdictionOrder),
     categoryLabel: AFFAIR_CATEGORY_LABELS[affair.category],
     statusAppliesToPolitician,
+    // Champs explicites pour les audits et réutilisateurs : null ne signifie pas relaxe.
+    procedureStatus: affair.status,
+    personalStatus,
+    personalStatusLabel: statusAppliesToPolitician
+      ? getAffairStatusLabel(affair.status, affair.jurisdictionOrder)
+      : null,
     needsPresumption: statusAppliesToPolitician && AFFAIR_STATUS_NEEDS_PRESUMPTION[affair.status],
     certaintyLevel,
     certaintyLabel: certaintyLevel ? CERTAINTY_LABELS[certaintyLevel] : null,

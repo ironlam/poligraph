@@ -174,6 +174,22 @@ culpabilité (voir la présomption d'innocence, section 4).
 
 ### 7.3 Mesures techniques mises en place
 
+**Attribution des statuts lors d'un audit.** `Affair.status` décrit le dossier,
+pas nécessairement la personne à laquelle l'entrée est rattachée. Pour un rôle
+`MENTIONED_ONLY`, `INDIRECT`, `VICTIM` ou `PLAINTIFF`, ne pas interpréter ce champ
+comme une mise en examen ou une condamnation personnelle. Le contrat d'API
+expose `semantics.procedureStatus` et `semantics.personalStatus` ; ce dernier
+vaut `null` pour ces rôles. Cette absence d'attribution ne constitue ni une
+relaxe ni un non-lieu. Les audits SQL doivent lire `involvement` conjointement
+avec `status`, ou appliquer la règle centrale `getAttributedAffairStatus`.
+
+**Recours.** Une annonce d'intention de pourvoi reste dans le texte sourcé de
+la fiche. Le statut `POURVOI_EN_CASSATION` exige une source rapportant le dépôt
+ou la formation du pourvoi. L'écoulement supposé du délai et l'absence
+d'annonce dans la presse ne suffisent pas à établir le caractère définitif.
+Toute correction éditoriale passe par les mutations admin auditées et le
+rafraîchissement du profil concerné.
+
 Ces garde-fous sont implémentés dans le code et vérifiés par des tests
 automatisés :
 

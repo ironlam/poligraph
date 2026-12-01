@@ -269,6 +269,16 @@
  *               type: string
  *             statusAppliesToPolitician:
  *               type: boolean
+ *             procedureStatus:
+ *               type: string
+ *               description: Statut de la procédure. Peut concerner un tiers, jamais à attribuer seul à la personnalité.
+ *             personalStatus:
+ *               type: string
+ *               nullable: true
+ *               description: Statut attribué à la personnalité mise en cause. Null pour un témoin, une mention, une victime ou un plaignant ; ne signifie ni relaxe ni non-lieu.
+ *             personalStatusLabel:
+ *               type: string
+ *               nullable: true
  *             needsPresumption:
  *               type: boolean
  *             certaintyLevel:

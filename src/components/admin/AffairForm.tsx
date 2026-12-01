@@ -20,6 +20,7 @@ import { PoliticianPicker } from "@/components/admin/PoliticianPicker";
 import { AffairSentenceFields } from "@/components/admin/AffairSentenceFields";
 import { AffairSourceFields } from "@/components/admin/AffairSourceFields";
 import { involvementRequiresNote } from "@/lib/affairs/involvement-note";
+import { isAccusedInvolvement } from "@/config/certainty";
 import { formatAffairFormError } from "@/lib/admin/moderation-payload";
 import type { AffairStatus, AffairCategory, Involvement, SourceType } from "@/types";
 import type { JurisdictionOrder } from "@/generated/prisma";
@@ -213,9 +214,10 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
             </div>
 
             <div>
-              <Label htmlFor="status">Statut *</Label>
+              <Label htmlFor="status">Statut du dossier *</Label>
               <Select
                 id="status"
+                aria-describedby="status-attribution"
                 value={formData.status}
                 onChange={(e) => updateField("status", e.target.value as AffairStatus)}
                 required
@@ -226,6 +228,11 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
                   </option>
                 ))}
               </Select>
+              <p id="status-attribution" className="text-xs text-muted-foreground mt-1">
+                {isAccusedInvolvement(formData.involvement || "MENTIONED_ONLY")
+                  ? "Ce statut concerne la personnalité mise en cause. Un pourvoi annoncé ne suffit pas à établir un pourvoi déposé."
+                  : "Ce statut concerne la procédure visant des tiers. La personnalité citée ne reçoit aucun statut judiciaire personnel ; préciser son rôle dans la note d'implication."}
+              </p>
             </div>
 
             <div>
