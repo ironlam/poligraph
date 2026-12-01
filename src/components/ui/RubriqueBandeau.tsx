@@ -56,7 +56,10 @@ export function BandeauFilAriane({ items }: { items: { label: string; href?: str
         items={all
           // An intermediate step without a page has no URL to declare.
           .filter((item, i) => item.href || i === all.length - 1)
-          .map((item) => ({ name: item.label, url: `${SITE_URL}${item.href ?? ""}` }))}
+          .map((item) => ({
+            name: item.label,
+            url: item.href ? `${SITE_URL}${item.href}` : undefined,
+          }))}
       />
       <nav aria-label="Fil d'Ariane" className="text-sm text-white/85">
         <ol className="flex flex-wrap items-center gap-x-1">

@@ -22,7 +22,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
       <BreadcrumbJsonLd
         items={allItems.map((item) => ({
           name: item.label,
-          url: `${SITE_URL}${item.href || ""}`,
+          url: item.href ? `${SITE_URL}${item.href}` : undefined,
         }))}
       />
       <nav
