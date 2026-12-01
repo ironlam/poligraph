@@ -884,6 +884,11 @@ model Affair {
   linkedAffairId String?
   linkedBy       Affair[] @relation("LinkedAffairs")
 
+  /// Dossier commun (#1479) : regroupe les affaires de plusieurs personnes nées d'une même
+  /// procédure. Remplacera linkedAffairId. L'implication reste portée par chaque affaire.
+  caseId String?
+  case   AffairCase? @relation(fields: [caseId], references: [id], onDelete: SetNull)
+
   affairPoliticianDecisions AffairPoliticianDecision[] @relation("AffairDecisionAffair")
 
   // Importer-proposed changes awaiting review (Affaires v2, lot 1)
@@ -906,12 +911,26 @@ model Affair {
   @@index([severity])
   @@index([publicationStatus, severity])
   @@index([linkedAffairId])
+  @@index([caseId])
   @@index([involvement])
   @@index([publicationStatus, involvement])
   @@index([publicationStatus, involvement, status])
   @@index([publicationStatus, involvement, category])
   @@index([publicationStatus, involvement, severity])
   @@index([publicationStatus, isSlapp])
+}
+
+/// Dossier commun (#1479) : une même procédure qui vise plusieurs personnes.
+/// Aucun statut de publication propre : le dossier n'est visible que par ses affaires
+/// publiées, et n'en publie aucune. Pas d'implication ni de statut ici (RGPD art. 10).
+model AffairCase {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  summary   String?  @db.Text
+  affairs   Affair[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // Timeline events for an affair
