@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 // Dossier commun (#1479, lot 2). Every action goes through /api/admin/affaires/dossiers,
-// which writes the audit log. Nothing here is public before lot 3.
+// which writes the audit log and refreshes the member pages.
 
 async function send(url: string, method: "POST" | "PATCH", body: unknown) {
   const res = await fetch(url, {

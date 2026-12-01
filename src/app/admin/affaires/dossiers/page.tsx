@@ -15,7 +15,7 @@ export default async function AffairCasesPage() {
       <AdminPageHeader
         title="Dossiers communs"
         description="Les affaires de plusieurs personnes nées d’une même procédure."
-        help="Un dossier ne publie rien et ne porte ni statut ni implication : chaque personne garde sa fiche. Rien n’est visible côté public pour l’instant."
+        help="Un dossier ne publie rien et ne porte ni statut ni implication : chaque personne garde sa fiche. Sur la page publique d’une fiche, la section « Dans le même dossier » cite les autres fiches publiées."
       />
 
       <Card>

@@ -151,7 +151,7 @@ describeIfDisposableDb("fiche politicien lue depuis son document", () => {
         },
       },
     });
-    const maireAffair = await db.affair.create({
+    await db.affair.create({
       data: {
         politicianId: maire.id,
         title: "Dossier fictif côté maire",
@@ -269,7 +269,6 @@ describeIfDisposableDb("fiche politicien lue depuis son document", () => {
         verdictDate: d("2025-06-01"),
         fineAmount: new Prisma.Decimal("15000.00"),
         partyAtTimeId: party.id,
-        linkedAffairId: maireAffair.id,
         sources: {
           create: {
             url: "https://example.test/presse/1",
@@ -458,9 +457,6 @@ describeIfDisposableDb("fiche politicien lue depuis son document", () => {
       `${SLUG}-affaire-depute`,
       `${SLUG}-affaire-mention`,
     ]);
-    expect(model.body.dossier.affairs.find((a) => a.linkedAffair)?.linkedAffair?.slug).toBe(
-      `${SLUG}-affaire-maire`
-    );
     expect(model.body.dossier.factCheckMentions).toHaveLength(1);
     expect(model.body.dossier.dossierAuthors).toHaveLength(1);
     expect(model.personJsonLd.memberOf).toEqual([{ name: "Société fictive A" }]);

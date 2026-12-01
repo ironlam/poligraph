@@ -32,7 +32,7 @@ import {
   AffairStatusNotice,
   getAffairNoticeVariant,
 } from "@/components/affairs/AffairStatusNotice";
-import { LinkedAffairBanner } from "@/components/affairs/LinkedAffairBanner";
+import { AffairCaseSection } from "@/components/affairs/AffairCaseSection";
 import { SentenceDetails } from "@/components/affairs/SentenceDetails";
 import { StatusTooltip } from "@/components/affairs/StatusTooltip";
 import { AffairChronology } from "@/components/affairs/AffairChronology";
@@ -48,7 +48,7 @@ import { SITE_URL } from "@/config/site";
 import { getAffairPartyDisplay } from "@/lib/affairs/party-display";
 import { buildAffairShareCard } from "@/lib/affairs/share-card";
 import { AffairShareSheet } from "@/components/share/AffairShareSheet";
-import { buildPublicAffairLookupWheres, pickPublicLinkedAffair } from "@/lib/affairs/affair-lookup";
+import { buildPublicAffairLookupWheres } from "@/lib/affairs/affair-lookup";
 import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 import { resolveDecisionFields } from "@/lib/affairs/decision-fields";
@@ -135,14 +135,22 @@ const affairInclude = {
     where: PUBLIC_EVENT_WHERE,
     orderBy: { date: "asc" as const },
   },
-  linkedAffair: {
+  // Dossier commun (#1479): only the published fiches of public politicians, the same
+  // gate as the page itself. The case has no publication of its own.
+  case: {
     select: {
-      id: true,
-      slug: true,
       title: true,
-      involvement: true,
-      publicationStatus: true,
-      politician: { select: { fullName: true, slug: true } },
+      affairs: {
+        where: { ...getPublishedAffairWhere(), politician: PUBLIC_POLITICIAN_WHERE },
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          involvement: true,
+          politician: { select: { fullName: true } },
+        },
+        orderBy: { createdAt: "asc" as const },
+      },
     },
   },
   // Double lecture (#536) : la fiche sert la valeur historique de l'affaire, et ne
@@ -164,17 +172,6 @@ const affairInclude = {
       },
     },
     orderBy: { createdAt: "asc" as const },
-  },
-  linkedBy: {
-    where: { publicationStatus: "PUBLISHED" as const },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      involvement: true,
-      publicationStatus: true,
-      politician: { select: { fullName: true, slug: true } },
-    },
   },
 };
 
@@ -300,7 +297,6 @@ export default async function AffairDetailPage({ params }: PageProps) {
     partyAtTime: affair.partyAtTime,
     currentParty: affair.politician.currentParty,
   });
-  const linked = pickPublicLinkedAffair(affair.linkedAffair, affair.linkedBy);
 
   // Context band: who the tracked politician is, plus lateral journeys.
   const displayMandate = pickDisplayMandate(affair.politician.mandates);
@@ -501,10 +497,13 @@ export default async function AffairDetailPage({ params }: PageProps) {
           })}
         />
 
-        {/* Linked affair cross-reference */}
-        {linked && (
+        {affair.case && (
           <div className="mb-6">
-            <LinkedAffairBanner linked={linked} />
+            <AffairCaseSection
+              title={affair.case.title}
+              members={affair.case.affairs}
+              currentAffairId={affair.id}
+            />
           </div>
         )}
 

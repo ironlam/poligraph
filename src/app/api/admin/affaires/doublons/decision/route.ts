@@ -10,8 +10,8 @@ import { revalidateTags } from "@/lib/cache";
  * Records a ruling that does not move data: LINKED, DISTINCT or UNCERTAIN.
  *
  * LINKED stops here on purpose. It notes that two fiches belong to the same story;
- * publishing that relation is a separate, confirmed editorial act, because
- * linkedAffairId is rendered on published pages (issue #525).
+ * grouping them in a dossier commun is a separate,
+ * confirmed act (issues #525, #1479).
  */
 export const POST = withAdminAuth(
   withValidation(pairDecisionSchema, async (_request, _context, body: PairDecisionBody) => {

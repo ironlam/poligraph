@@ -356,7 +356,7 @@ export default async function AdminAffairDetailPage({ params, searchParams }: Pa
       </Card>
 
       {/* Dossier commun (#1479) : les fiches d'autres personnes nées de la même
-          procédure. Rien n'est public avant le lot 3. */}
+          procédure, citées sur la page publique quand elles sont publiées. */}
       <Card>
         <CardHeader>
           <CardTitle>Dossier commun</CardTitle>

@@ -77,7 +77,8 @@ export function ArticleAffairCasePanel({
         <p className="text-muted-foreground">
           Cochez les fiches qui relèvent de la même procédure (même instruction, même procès). Un
           article qui cite deux affaires sans lien ne justifie pas un dossier. Le rattachement ne
-          publie rien et ne modifie aucune fiche.
+          modifie aucune fiche ; les fiches publiées se citent ensuite dans « Dans le même dossier
+          ».
         </p>
         <fieldset className="space-y-2">
           <legend className="sr-only">Fiches liées à cet article</legend>

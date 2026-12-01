@@ -63,7 +63,6 @@ export default async function EditAffairPage({ params }: PageProps) {
     otherSentence: affair.otherSentence || undefined,
     court: affair.court || undefined,
     caseNumber: affair.caseNumber || undefined,
-    linkedAffairId: affair.linkedAffairId ?? null,
     sources: affair.sources.map((s) => ({
       id: s.id,
       url: s.url,

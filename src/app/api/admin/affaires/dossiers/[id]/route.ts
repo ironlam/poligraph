@@ -7,6 +7,7 @@ import {
 } from "@/lib/security/schemas/affair-case";
 import { getAffairCaseDetail, updateAffairCase } from "@/services/affairs/affair-case";
 import { affairCaseErrorResponse } from "../errors";
+import { invalidateAffairCasePages } from "../invalidate";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -22,7 +23,10 @@ export const PATCH = withAdminAuth(
   withValidation(updateAffairCaseSchema, async (request, context, body: UpdateAffairCaseBody) => {
     const { id } = await (context as Context).params;
     try {
-      return NextResponse.json(await updateAffairCase(id, body, getRequestMeta(request)));
+      const result = await updateAffairCase(id, body, getRequestMeta(request));
+      // The title shows on every member page.
+      if (result.changed) await invalidateAffairCasePages(id);
+      return NextResponse.json(result);
     } catch (error) {
       return affairCaseErrorResponse(error);
     }

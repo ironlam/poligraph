@@ -92,15 +92,11 @@ export async function resolveProfileTargets(target: ProfileRefreshTarget): Promi
     select: {
       id: true,
       politicianId: true,
-      linkedAffair: { select: { politicianId: true } },
-      linkedBy: { select: { politicianId: true } },
     },
   });
   const out = new Set<string>();
   for (const a of affairs) {
     out.add(a.politicianId);
-    if (a.linkedAffair) out.add(a.linkedAffair.politicianId);
-    for (const l of a.linkedBy) out.add(l.politicianId);
   }
   return [...out];
 }
