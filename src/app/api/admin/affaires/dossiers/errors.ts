@@ -8,6 +8,8 @@ const STATUS: Record<AffairCaseErrorCode, number> = {
   AFFAIR_NOT_IN_CASE: 409,
   SEVERAL_CASES: 409,
   TITLE_REQUIRED: 400,
+  CONCURRENT_CHANGE: 409,
+  CASE_CONFLICT_ON_MERGE: 409,
 };
 
 /** Maps a refusal of the case service to its HTTP answer; anything else is rethrown. */

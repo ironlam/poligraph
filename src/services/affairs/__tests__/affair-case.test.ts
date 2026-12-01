@@ -32,6 +32,7 @@ vi.mock("@/lib/db", () => {
 });
 
 import {
+  transferCaseOnMerge,
   addAffairToCase,
   createAffairCase,
   groupAffairsInCase,
@@ -42,13 +43,14 @@ import {
 
 const meta = { ip: "203.0.113.1", userAgent: "test" };
 
-/** The values bound into each raw UPDATE: [caseId, affairId]. */
+/** The values bound into each raw UPDATE: [caseId, affairId, expected caseId]. */
 const rawWrites = () => h.executeRaw.mock.calls.map((c) => c.slice(1));
 const auditChanges = () => h.auditCreate.mock.calls.map((c) => c[0].data.changes);
 
 beforeEach(() => {
   vi.clearAllMocks();
   h.caseFindMany.mockResolvedValue([]);
+  h.executeRaw.mockResolvedValue(1);
   h.caseCreate.mockImplementation(async ({ data }) => ({ id: "case_1", ...data }));
   h.caseFindUnique.mockResolvedValue({ id: "case_1", title: "Ancien titre", summary: null });
 });
@@ -71,8 +73,8 @@ describe("createAffairCase", () => {
       added: ["a", "b"],
     });
     expect(rawWrites()).toEqual([
-      ["case_1", "a"],
-      ["case_1", "b"],
+      ["case_1", "a", null],
+      ["case_1", "b", null],
     ]);
     expect(h.auditCreate.mock.calls.map((c) => c[0].data.action)).toEqual([
       "CREATE",
@@ -89,8 +91,9 @@ describe("createAffairCase", () => {
     h.affairFindMany.mockResolvedValue([{ id: "a", caseId: null }]);
     await createAffairCase({ title: "Dossier", affairIds: ["a"] }, meta);
     expect(h.affairUpdate).not.toHaveBeenCalled();
-    expect(h.executeRaw.mock.calls[0]![0].join("?")).toBe(
-      'UPDATE "Affair" SET "caseId" = ? WHERE "id" = ?'
+    const sql = h.executeRaw.mock.calls[0]![0].join("?").replace(/\s+/g, " ").trim();
+    expect(sql).toBe(
+      'UPDATE "Affair" SET "caseId" = ? WHERE "id" = ? AND "caseId" IS NOT DISTINCT FROM ?::text'
     );
   });
 
@@ -125,7 +128,7 @@ describe("addAffairToCase / removeAffairFromCase", () => {
   it("retire la fiche et trace le retrait", async () => {
     h.affairFindUnique.mockResolvedValue({ caseId: "case_1" });
     await removeAffairFromCase("case_1", "a", meta);
-    expect(rawWrites()).toEqual([[null, "a"]]);
+    expect(rawWrites()).toEqual([[null, "a", "case_1"]]);
     expect(auditChanges()).toEqual([{ removedAffairId: "a" }]);
   });
 
@@ -199,5 +202,79 @@ describe("groupAffairsInCase", () => {
       meta
     );
     expect(result).toMatchObject({ caseId: "case_1", created: true, added: ["a", "b"] });
+  });
+});
+
+describe("écritures concurrentes (revue #1544)", () => {
+  it("refuse quand la fiche a changé de dossier entre la lecture et l'écriture", async () => {
+    // Deux demandes ont lu caseId: null ; la seconde ne trouve plus la ligne attendue.
+    h.affairFindMany.mockResolvedValue([{ id: "a", caseId: null }]);
+    h.executeRaw.mockResolvedValue(0);
+    await expect(addAffairToCase("case_1", "a", meta)).rejects.toMatchObject({
+      code: "CONCURRENT_CHANGE",
+    });
+    expect(h.auditCreate).not.toHaveBeenCalled();
+  });
+
+  it("refuse un retrait quand la fiche a déjà quitté le dossier", async () => {
+    h.affairFindUnique.mockResolvedValue({ caseId: "case_1" });
+    h.executeRaw.mockResolvedValue(0);
+    await expect(removeAffairFromCase("case_1", "a", meta)).rejects.toMatchObject({
+      code: "CONCURRENT_CHANGE",
+    });
+  });
+});
+
+describe("transferCaseOnMerge (revue #1544)", () => {
+  // Le client du mock sert aussi de transaction.
+  const tx = () =>
+    ({
+      affair: { findMany: h.affairFindMany },
+      auditLog: { create: h.auditCreate },
+      $executeRaw: h.executeRaw,
+    }) as never;
+
+  it("donne au survivant le dossier de la fiche absorbée", async () => {
+    h.affairFindMany.mockResolvedValue([
+      { id: "keep", caseId: null },
+      { id: "remove", caseId: "case_1" },
+    ]);
+    await transferCaseOnMerge(tx(), "keep", "remove", meta);
+    expect(rawWrites()).toEqual([["case_1", "keep", null]]);
+    expect(auditChanges()).toEqual([
+      { addedAffairId: "keep", mergedFrom: "remove" },
+      { removedAffairId: "remove", mergedInto: "keep" },
+    ]);
+  });
+
+  it("ne réécrit rien quand les deux fiches sont dans le même dossier", async () => {
+    h.affairFindMany.mockResolvedValue([
+      { id: "keep", caseId: "case_1" },
+      { id: "remove", caseId: "case_1" },
+    ]);
+    await transferCaseOnMerge(tx(), "keep", "remove", meta);
+    expect(h.executeRaw).not.toHaveBeenCalled();
+    expect(auditChanges()).toEqual([{ removedAffairId: "remove", mergedInto: "keep" }]);
+  });
+
+  it("refuse la fusion entre deux dossiers différents", async () => {
+    h.affairFindMany.mockResolvedValue([
+      { id: "keep", caseId: "case_1" },
+      { id: "remove", caseId: "case_2" },
+    ]);
+    await expect(transferCaseOnMerge(tx(), "keep", "remove", meta)).rejects.toMatchObject({
+      code: "CASE_CONFLICT_ON_MERGE",
+    });
+    expect(h.executeRaw).not.toHaveBeenCalled();
+  });
+
+  it("ne fait rien quand la fiche absorbée n'a pas de dossier", async () => {
+    h.affairFindMany.mockResolvedValue([
+      { id: "keep", caseId: "case_1" },
+      { id: "remove", caseId: null },
+    ]);
+    await transferCaseOnMerge(tx(), "keep", "remove", meta);
+    expect(h.executeRaw).not.toHaveBeenCalled();
+    expect(h.auditCreate).not.toHaveBeenCalled();
   });
 });

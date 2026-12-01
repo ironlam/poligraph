@@ -29,6 +29,10 @@ const tx = {
 /** A real transaction rolls back on throw; the fake records that it did. */
 let rolledBack = false;
 
+// Dossier commun (#1479) : couvert par affair-case.test.ts, isolé ici.
+const transferCaseOnMerge = vi.hoisted(() => vi.fn());
+vi.mock("@/services/affairs/affair-case", () => ({ transferCaseOnMerge }));
+
 vi.mock("@/lib/db", () => ({
   db: {
     $transaction: async (fn: (t: unknown) => unknown) => {

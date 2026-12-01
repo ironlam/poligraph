@@ -18,7 +18,9 @@ export type AffairCaseErrorCode =
   | "AFFAIR_IN_OTHER_CASE"
   | "AFFAIR_NOT_IN_CASE"
   | "SEVERAL_CASES"
-  | "TITLE_REQUIRED";
+  | "TITLE_REQUIRED"
+  | "CONCURRENT_CHANGE"
+  | "CASE_CONFLICT_ON_MERGE";
 
 export class AffairCaseError extends Error {
   constructor(
@@ -31,8 +33,8 @@ export class AffairCaseError extends Error {
 }
 
 export interface AuditMeta {
-  ip: string;
-  userAgent: string;
+  ip: string | null;
+  userAgent: string | null;
 }
 
 type Tx = DbTransactionClient;
@@ -59,14 +61,26 @@ async function audit(
 }
 
 /**
- * Writes `caseId` without touching `Affair.updatedAt`.
+ * Writes `caseId` without touching `Affair.updatedAt`, and only if it still holds `expected`.
  *
  * Joining a case is not an edit of the fiche. Bumping `updatedAt` would mark every
  * DISTINCT or UNCERTAIN ruling on the affair as stale and send its pairs back to the
  * duplicate queue (seen on 2026-12-01 when the first cases were created).
+ *
+ * The condition makes the check and the write one statement: two requests that both
+ * read `caseId: null` cannot both succeed, the second one would otherwise move the
+ * fiche out of the first case without anyone asking for it.
  */
-async function setCaseId(tx: Tx, affairId: string, caseId: string | null) {
-  await tx.$executeRaw`UPDATE "Affair" SET "caseId" = ${caseId} WHERE "id" = ${affairId}`;
+async function setCaseId(tx: Tx, affairId: string, caseId: string | null, expected: string | null) {
+  const updated = await tx.$executeRaw`
+    UPDATE "Affair" SET "caseId" = ${caseId}
+    WHERE "id" = ${affairId} AND "caseId" IS NOT DISTINCT FROM ${expected}::text`;
+  if (updated !== 1) {
+    throw new AffairCaseError(
+      "CONCURRENT_CHANGE",
+      "Le dossier de cette fiche vient de changer. Rechargez la page et recommencez."
+    );
+  }
 }
 
 async function uniqueSlug(tx: Tx, title: string): Promise<string> {
@@ -100,7 +114,7 @@ async function attach(tx: Tx, caseId: string, affairIds: string[], meta: AuditMe
   const added: string[] = [];
   for (const affair of affairs) {
     if (affair.caseId === caseId) continue;
-    await setCaseId(tx, affair.id, caseId);
+    await setCaseId(tx, affair.id, caseId, null);
     await audit(tx, caseId, "UPDATE", { addedAffairId: affair.id }, meta);
     added.push(affair.id);
   }
@@ -188,7 +202,7 @@ export async function removeAffairFromCase(caseId: string, affairId: string, met
     if (affair.caseId !== caseId) {
       throw new AffairCaseError("AFFAIR_NOT_IN_CASE", "Cette affaire n’est pas dans ce dossier");
     }
-    await setCaseId(tx, affairId, null);
+    await setCaseId(tx, affairId, null, caseId);
     await audit(tx, caseId, "UPDATE", { removedAffairId: affairId }, meta);
     return { removed: true };
   });
@@ -248,6 +262,39 @@ export async function groupAffairsInCase(
   }
   const created = await createAffairCase({ title: input.title, affairIds }, meta);
   return { caseId: created.id, created: true, added: created.added };
+}
+
+/**
+ * Called by the affair merge, inside its transaction, before the absorbed row is deleted.
+ *
+ * The survivor inherits the absorbed fiche's case when it has none, so the membership is
+ * not lost with the deleted row. Two different cases are refused: which one is right is
+ * an editorial decision the merge cannot take.
+ */
+export async function transferCaseOnMerge(
+  tx: Tx,
+  keepId: string,
+  removeId: string,
+  meta: AuditMeta
+) {
+  const rows = await tx.affair.findMany({
+    where: { id: { in: [keepId, removeId] } },
+    select: { id: true, caseId: true },
+  });
+  const keep = rows.find((r) => r.id === keepId)?.caseId ?? null;
+  const remove = rows.find((r) => r.id === removeId)?.caseId ?? null;
+  if (!remove) return;
+  if (keep && keep !== remove) {
+    throw new AffairCaseError(
+      "CASE_CONFLICT_ON_MERGE",
+      "Fusion refusée : les deux fiches appartiennent à des dossiers communs différents. Retirez l’une d’elles de son dossier d’abord."
+    );
+  }
+  if (!keep) {
+    await setCaseId(tx, keepId, remove, null);
+    await audit(tx, remove, "UPDATE", { addedAffairId: keepId, mergedFrom: removeId }, meta);
+  }
+  await audit(tx, remove, "UPDATE", { removedAffairId: removeId, mergedInto: keepId }, meta);
 }
 
 // ─── Lectures admin ────────────────────────────────────────────────────────────

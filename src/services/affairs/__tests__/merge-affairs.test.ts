@@ -41,6 +41,10 @@ const tx: TxRecorder = {
   auditLog: { create: vi.fn() },
 };
 
+// Dossier commun (#1479) : couvert par affair-case.test.ts, isolé ici.
+const transferCaseOnMerge = vi.hoisted(() => vi.fn());
+vi.mock("@/services/affairs/affair-case", () => ({ transferCaseOnMerge }));
+
 vi.mock("@/lib/db", () => ({
   db: {
     $transaction: (fn: (t: TxRecorder) => unknown) => fn(tx),
@@ -196,6 +200,28 @@ describe("mergeAffairs — URLs survive the merge (issue #525)", () => {
     await mergeAffairs("keep", "remove");
 
     expect(tx.affair.delete).toHaveBeenCalledWith({ where: { id: "remove" } });
+  });
+
+  it("transfère le dossier commun avant de supprimer la fiche absorbée (revue #1544)", async () => {
+    stub(affair({ id: "keep" }), affair({ id: "remove", slug: "absorbee" }));
+
+    await mergeAffairs("keep", "remove", { audit: { ipAddress: "1.2.3.4", userAgent: "ua" } });
+
+    expect(transferCaseOnMerge).toHaveBeenCalledWith(tx, "keep", "remove", {
+      ip: "1.2.3.4",
+      userAgent: "ua",
+    });
+    expect(transferCaseOnMerge.mock.invocationCallOrder[0]!).toBeLessThan(
+      tx.affair.delete.mock.invocationCallOrder[0]!
+    );
+  });
+
+  it("ne supprime rien quand le transfert du dossier refuse la fusion", async () => {
+    stub(affair({ id: "keep" }), affair({ id: "remove", slug: "absorbee" }));
+    transferCaseOnMerge.mockRejectedValueOnce(new Error("dossiers différents"));
+
+    await expect(mergeAffairs("keep", "remove")).rejects.toThrow("dossiers différents");
+    expect(tx.affair.delete).not.toHaveBeenCalled();
   });
 });
 
