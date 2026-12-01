@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { AffairCaseError } from "@/services/affairs/affair-case";
+import { affairCaseErrorResponse } from "../../dossiers/errors";
 import { db } from "@/lib/db";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { withValidation, getRequestMeta } from "@/lib/security";
@@ -76,36 +78,42 @@ export const POST = withAdminAuth(
 
     let result;
     let proposalsCreated = 0;
-    if (keep.publicationStatus === "PUBLISHED") {
-      // The run is opened around the transaction, not inside it: its own state is
-      // bookkeeping, and withImportRun() guarantees it never stays RUNNING. The
-      // business atomicity is the transaction inside absorbDraftIntoPublished().
-      const absorbed = await withImportRun(IMPORTER_MANUAL_ADMIN, ({ importRunId }) =>
-        absorbDraftIntoPublished({
-          publishedId: keepId,
-          draftId: removeId,
-          importRunId,
-          // Same importer as the run above: the proposal must be attributable to
-          // the confirmed admin action, not to an automatic pipeline.
-          importer: IMPORTER_MANUAL_ADMIN,
-          reason: `Fusion confirmée en revue des doublons (${body.signal.matchedBy}/${body.signal.confidence})`,
-          pairDecision: ruling,
+    try {
+      if (keep.publicationStatus === "PUBLISHED") {
+        // The run is opened around the transaction, not inside it: its own state is
+        // bookkeeping, and withImportRun() guarantees it never stays RUNNING. The
+        // business atomicity is the transaction inside absorbDraftIntoPublished().
+        const absorbed = await withImportRun(IMPORTER_MANUAL_ADMIN, ({ importRunId }) =>
+          absorbDraftIntoPublished({
+            publishedId: keepId,
+            draftId: removeId,
+            importRunId,
+            // Same importer as the run above: the proposal must be attributable to
+            // the confirmed admin action, not to an automatic pipeline.
+            importer: IMPORTER_MANUAL_ADMIN,
+            reason: `Fusion confirmée en revue des doublons (${body.signal.matchedBy}/${body.signal.confidence})`,
+            pairDecision: ruling,
+            audit: { ipAddress: meta.ip, userAgent: meta.userAgent },
+          })
+        );
+        proposalsCreated = absorbed.proposalsCreated;
+        result = {
+          proposedFields: absorbed.proposedFields,
+          slugsPreserved: absorbed.slugsPreserved,
+        };
+      } else {
+        result = await mergeAffairs(keepId, removeId, {
+          // The precheck above answers 409; this makes the service enforce it too,
+          // in case the row is published between that read and the write.
+          removeMustNotBePublished: true,
           audit: { ipAddress: meta.ip, userAgent: meta.userAgent },
-        })
-      );
-      proposalsCreated = absorbed.proposalsCreated;
-      result = {
-        proposedFields: absorbed.proposedFields,
-        slugsPreserved: absorbed.slugsPreserved,
-      };
-    } else {
-      result = await mergeAffairs(keepId, removeId, {
-        // The precheck above answers 409; this makes the service enforce it too,
-        // in case the row is published between that read and the write.
-        removeMustNotBePublished: true,
-        audit: { ipAddress: meta.ip, userAgent: meta.userAgent },
-        pairDecision: { otherAffairId: removeId, ...ruling, ...timestamps },
-      });
+          pairDecision: { otherAffairId: removeId, ...ruling, ...timestamps },
+        });
+      }
+    } catch (error) {
+      // A fiche in a different dossier commun on each side: refused, never dropped (#1479).
+      if (error instanceof AffairCaseError) return affairCaseErrorResponse(error);
+      throw error;
     }
 
     // After the transaction commits, never before.

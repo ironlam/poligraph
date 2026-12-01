@@ -70,6 +70,8 @@ const articleSelect = {
           slug: true,
           publicationStatus: true,
           status: true,
+          // Dossier commun (#1479) : l'atelier propose de regrouper les fiches liées.
+          case: { select: { id: true, title: true } },
           politician: { select: { id: true, fullName: true, slug: true } },
           sources: {
             select: { id: true, url: true, title: true, publisher: true },

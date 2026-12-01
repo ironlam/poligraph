@@ -38,6 +38,13 @@ describe("admin navigation registry", () => {
     expect(isAdminNavigationActive("/admin/affaires/echeances", deadlines)).toBe(true);
   });
 
+  it("gives the shared cases their own entry, not the affairs one (#1479)", () => {
+    const affairs = ADMIN_NAVIGATION.find((entry) => entry.id === "affairs")!;
+    const cases = ADMIN_NAVIGATION.find((entry) => entry.id === "affair-cases")!;
+    expect(isAdminNavigationActive("/admin/affaires/dossiers/abc", affairs)).toBe(false);
+    expect(isAdminNavigationActive("/admin/affaires/dossiers/abc", cases)).toBe(true);
+  });
+
   it("names the affair sub-routes in the breadcrumb, not the filtered affairs entry", () => {
     expect(findAdminNavigationEntry("/admin/affaires/echeances")?.label).toBe("Échéances");
     expect(findAdminNavigationEntry("/admin/affaires/propositions")?.label).toBe("Propositions");

@@ -16,6 +16,7 @@ import {
   type SourceType,
 } from "@/generated/prisma";
 import { absorbedAffairSelect, buildAbsorbedSnapshot } from "./absorbed-snapshot";
+import { transferCaseOnMerge } from "./affair-case";
 import {
   findMatchingAffairs,
   pairingRestsOnWildcard,
@@ -747,6 +748,13 @@ export async function mergeAffairsInTransaction(
     if (Object.keys(updates).length > 0) {
       await tx.affair.update({ where: { id: keepId }, data: updates });
     }
+
+    // Dossier commun (#1479): the survivor inherits the absorbed fiche's case, or the
+    // merge is refused when both sit in different cases.
+    await transferCaseOnMerge(tx, keepId, removeId, {
+      ip: options.audit?.ipAddress ?? null,
+      userAgent: options.audit?.userAgent ?? null,
+    });
 
     // Cascades whatever was not transferred above.
     await tx.affair.delete({ where: { id: removeId } });

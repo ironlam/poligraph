@@ -20,6 +20,7 @@ import { parisDay } from "@/lib/affairs/monitoring/cadence";
 import { dayKey } from "@/lib/affairs/monitoring/labels";
 import { getAffairMonitoringPanel } from "@/lib/affairs/monitoring/queries";
 import { parseEventPrefill } from "@/lib/affairs/events/prefill";
+import { AffairCaseAttach } from "@/components/admin/AffairCaseControls";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -32,6 +33,13 @@ async function getAffair(id: string) {
     include: {
       politician: { select: { id: true, fullName: true, slug: true } },
       sources: { orderBy: { publishedAt: "desc" } },
+      case: {
+        select: {
+          id: true,
+          title: true,
+          affairs: { select: { id: true, politician: { select: { fullName: true } } } },
+        },
+      },
       // Links only: this surface manages the affair ↔ decision relation, never the
       // decision catalogue itself (#536).
       courtDecisions: {
@@ -189,10 +197,18 @@ export default async function AdminAffairDetailPage({ params, searchParams }: Pa
     notFound();
   }
 
-  const [siblings, monitoringPanel, events] = await Promise.all([
+  const [siblings, monitoringPanel, events, caseOptions] = await Promise.all([
     getSiblingAffairs(affair.politician.id, affair.id),
     getAffairMonitoringPanel(affair.id),
     getAffairEvents(affair.id),
+    // Only needed to offer a case: cases are few, a plain list is enough.
+    affair.case
+      ? Promise.resolve([])
+      : db.affairCase.findMany({
+          select: { id: true, title: true },
+          orderBy: { title: "asc" },
+          take: 500,
+        }),
   ]);
   const tomorrow = dayKey(new Date(parisDay(new Date()).getTime() + 24 * 60 * 60 * 1000));
 
@@ -336,6 +352,42 @@ export default async function AdminAffairDetailPage({ params, searchParams }: Pa
             <p className="text-sm text-muted-foreground mb-1">Description</p>
             <p className="whitespace-pre-wrap">{affair.description}</p>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Dossier commun (#1479) : les fiches d'autres personnes nées de la même
+          procédure. Rien n'est public avant le lot 3. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Dossier commun</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {affair.case ? (
+            <>
+              <Link
+                href={`/admin/affaires/dossiers/${affair.case.id}`}
+                className="font-medium text-primary hover:underline"
+              >
+                {affair.case.title}
+              </Link>
+              <p className="text-sm text-muted-foreground">
+                Avec{" "}
+                {affair.case.affairs
+                  .filter((a) => a.id !== affair.id)
+                  .map((a) => a.politician.fullName)
+                  .join(", ") || "aucune autre fiche"}
+                .
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Cette fiche n&apos;appartient à aucun dossier. Rattachez-la seulement si une source
+                dit que d&apos;autres personnes relèvent de la même procédure.
+              </p>
+              <AffairCaseAttach affairId={affair.id} cases={caseOptions} />
+            </>
+          )}
         </CardContent>
       </Card>
 

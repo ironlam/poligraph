@@ -36,7 +36,8 @@ export const GET = withAdminAuth(async () => {
       involvement: true,
       verdictDate: true,
       factsDate: true,
-      linkedAffairId: true,
+      caseId: true,
+      case: { select: { title: true } },
     },
   });
   const detail = new Map(affairs.map((a) => [a.id, a]));

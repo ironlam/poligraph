@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AffairPicker } from "@/components/admin/AffairPicker";
+import { ArticleAffairCasePanel } from "@/components/admin/ArticleAffairCasePanel";
 import {
   PressArticlePicker,
   type PressArticlePickerResult,
@@ -24,6 +25,7 @@ type Relation = {
     slug: string;
     publicationStatus: string;
     status: string;
+    case?: { id: string; title: string } | null;
     politician: { id: string; fullName: string; slug: string };
     sources: Array<{ id: string; url: string; title: string; publisher: string }>;
   };
@@ -218,6 +220,15 @@ export function ArticleAffairWorkbench() {
               ))}
             </CardContent>
           </Card>
+          {article.affairLinks.length >= 2 && articleId && (
+            <ArticleAffairCasePanel
+              affairs={article.affairLinks.map((relation) => ({
+                ...relation.affair,
+                case: relation.affair.case ?? null,
+              }))}
+              onDone={() => loadArticle(articleId)}
+            />
+          )}
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Suggestions déterministes</CardTitle>
