@@ -13,13 +13,10 @@
 
 BEGIN;
 
--- Garde : refuse de supprimer si une valeur est apparue depuis la mesure.
-DO $$
-BEGIN
-  IF EXISTS (SELECT 1 FROM "Affair" WHERE "linkedAffairId" IS NOT NULL) THEN
-    RAISE EXCEPTION 'linkedAffairId porte encore des valeurs : migration annulée';
-  END IF;
-END $$;
+-- Garde : la contrainte est vérifiée sur toutes les lignes à sa création. Une seule valeur
+-- non nulle fait échouer la transaction entière, et rien n'est supprimé. Elle disparaît ensuite
+-- avec la colonne.
+ALTER TABLE "Affair" ADD CONSTRAINT "Affair_linkedAffairId_vide" CHECK ("linkedAffairId" IS NULL);
 
 ALTER TABLE "Affair" DROP CONSTRAINT IF EXISTS "Affair_linkedAffairId_fkey";
 DROP INDEX IF EXISTS "Affair_linkedAffairId_idx";

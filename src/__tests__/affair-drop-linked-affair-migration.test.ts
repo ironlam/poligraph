@@ -22,8 +22,11 @@ describe("retrait de linkedAffairId", () => {
   });
 
   it("refuse de supprimer une colonne qui porterait encore des valeurs", () => {
-    expect(sql).toContain(`IF EXISTS (SELECT 1 FROM "Affair" WHERE "linkedAffairId" IS NOT NULL)`);
-    expect(sql.indexOf("RAISE EXCEPTION")).toBeLessThan(sql.indexOf("DROP COLUMN"));
+    const guard = `ADD CONSTRAINT "Affair_linkedAffairId_vide" CHECK ("linkedAffairId" IS NULL)`;
+    expect(sql).toContain(guard);
+    expect(sql.indexOf(guard)).toBeLessThan(sql.indexOf("DROP COLUMN"));
+    // SEC-06 forbids DO blocks in migrations.
+    expect(sql).not.toMatch(/\bDO\s*\$/);
   });
 
   it("retire la clé étrangère, l'index puis la colonne, et rien d'autre", () => {
