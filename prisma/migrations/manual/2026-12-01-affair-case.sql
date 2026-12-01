@@ -5,6 +5,7 @@
 -- db:push. Appliquer ce fichier, avec une sauvegarde pg_dump :
 --   npx prisma db execute --file prisma/migrations/manual/2026-12-01-affair-case.sql
 -- (utilise DIRECT_URL).
+-- Appliqué : 2026-12-01 (production), après pg_dump.
 --
 -- À appliquer AVANT de déployer le code : le client Prisma régénéré lit "caseId" sur chaque
 -- requête Affair sans select.
