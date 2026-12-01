@@ -157,15 +157,18 @@ describe("Le territoire en chiffres", () => {
     ]);
   });
 
-  it("montre sans dépliage la structure par âge et le climat, et replie le reste", () => {
+  it("replie chaque thème, structure par âge et climat compris, chiffres dans le HTML", () => {
     const climat = row("climat_temp_moyenne", 11.8, { unit: "°C", scopeKind: "STATION" });
     const { doc } = render(base({ reperes: [row("age_tranche_0_14", 17), climat] }));
     const volets = [...doc.querySelectorAll("details")];
-    expect(volets.map((d) => d.querySelector("summary")?.textContent)).toEqual(["Démographie"]);
+    expect(volets.map((d) => d.querySelector("summary")?.textContent)).toEqual([
+      "Démographie",
+      "Environnement",
+    ]);
     expect(volets.every((d) => !d.hasAttribute("open"))).toBe(true);
-    expect(doc.querySelector("table")?.closest("details")).toBeNull();
+    expect(doc.querySelector("table")?.closest("details")?.textContent).toContain("Démographie");
     const tuile = [...doc.querySelectorAll("li")].find((li) => li.textContent?.includes("11,8"));
-    expect(tuile?.closest("details")).toBeNull();
+    expect(tuile?.closest("details")?.textContent).toContain("Environnement");
     // The bar repeats the written share: hidden from assistive technology.
     expect(doc.querySelector("table [aria-hidden='true']")).not.toBeNull();
     // Icons are decorative.

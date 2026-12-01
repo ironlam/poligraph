@@ -79,27 +79,28 @@ export function BudgetResume({
     >
       <p className={`${SOUS_BLOC} text-base`}>{phrase}</p>
       {!allAbsent && (
-        // The three spending figures are read without a tap; the debt and the savings are one
-        // tap away.
-        <div className="mt-4 space-y-4">
-          <h3 className="sr-only">Dépenses {y}, par habitant</h3>
-          <div className="space-y-4">
-            {depenses.map(({ key, entry }, i) => {
-              const v = entry?.parHabitant ?? null;
-              const m = entry?.montant ?? null;
-              return (
-                <MesureBarre
-                  key={key}
-                  label={label(key)}
-                  valeur={v?.value == null ? null : formatEurosParHabitant(v.value)}
-                  ratio={ratios[i] ?? null}
-                  detail={m?.value == null ? null : `${formatMontant(m.value)} au total`}
-                  nonEtabli={v ? absenceWords(v) : undefined}
-                  vedette={i === 0}
-                />
-              );
-            })}
-          </div>
+        // The answer sentence above gives the operating spending; its breakdown, the debt and the
+        // savings are one tap away, figures in the served HTML.
+        <div className="mt-4 space-y-3">
+          <Collapsible summary={`Dépenses ${y}, par habitant`}>
+            <div className="space-y-4">
+              {depenses.map(({ key, entry }, i) => {
+                const v = entry?.parHabitant ?? null;
+                const m = entry?.montant ?? null;
+                return (
+                  <MesureBarre
+                    key={key}
+                    label={label(key)}
+                    valeur={v?.value == null ? null : formatEurosParHabitant(v.value)}
+                    ratio={ratios[i] ?? null}
+                    detail={m?.value == null ? null : `${formatMontant(m.value)} au total`}
+                    nonEtabli={v ? absenceWords(v) : undefined}
+                    vedette={i === 0}
+                  />
+                );
+              })}
+            </div>
+          </Collapsible>
           <Collapsible summary={`Dette et épargne ${y}`}>
             <dl className="divide-y">
               {SOLDES.map((key) => {

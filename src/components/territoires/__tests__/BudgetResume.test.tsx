@@ -150,16 +150,18 @@ describe("BudgetResume", () => {
     expect(text(out)).not.toContain("commune seule");
   });
 
-  it("montre les trois dépenses sans dépliage et replie la dette et l'épargne", () => {
-    const repli = html.slice(html.indexOf("<details"), html.indexOf("</details>"));
+  it("garde la phrase réponse visible et replie les dépenses, la dette et l'épargne", () => {
+    const debut = html.indexOf("<details");
+    const fin = html.lastIndexOf("</details>");
+    const [depenses, dette] = html.slice(debut, fin).split("</details>");
     expect(html).not.toContain("<details open");
-    expect(text(repli)).toContain("Dette et épargne 2024");
-    expect(text(repli)).toContain("Encours de dette au 31 décembre 2024");
-    const avant = html.slice(0, html.indexOf("<details"));
-    expect(avant).toContain('style="width:100%"');
-    expect(text(avant)).toContain("Frais de personnel");
-    const apres = html.slice(html.indexOf("</details>"));
-    expect(html.indexOf("En 2024, la commune a dépensé")).toBeLessThan(html.indexOf("<details"));
+    expect(text(depenses!)).toContain("Dépenses 2024, par habitant");
+    expect(depenses).toContain('style="width:100%"');
+    expect(text(depenses!)).toContain("Frais de personnel");
+    expect(text(dette!)).toContain("Dette et épargne 2024");
+    expect(text(dette!)).toContain("Encours de dette au 31 décembre 2024");
+    const apres = html.slice(fin);
+    expect(html.indexOf("En 2024, la commune a dépensé")).toBeLessThan(debut);
     expect(apres).toContain('href="/territoires/communes/brest-29019/budget"');
     expect(text(apres)).toContain("Comptes 2024 · Source");
   });
