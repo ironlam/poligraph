@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertTriangle, ExternalLink, Link2, Loader2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, FolderTree, Loader2 } from "lucide-react";
 // Type-only, so no service or database code reaches the client bundle. Imported
 // rather than redeclared: the local copy still listed an automatic absorption
 // while the planner could no longer return that value (issue #525).
@@ -30,7 +30,8 @@ interface PairSide {
   involvement: string;
   verdictDate: string | null;
   factsDate: string | null;
-  linkedAffairId: string | null;
+  caseId: string | null;
+  case: { title: string } | null;
   sources: string[];
 }
 
@@ -66,7 +67,7 @@ interface Metrics {
 
 const CLASSIFICATION_LABELS: Record<Classification, string> = {
   DUPLICATE: "Doublon à fusionner",
-  LINKED: "Affaires liées",
+  LINKED: "Même dossier",
   DISTINCT: "Affaires distinctes",
   UNCERTAIN: "Incertain",
 };
@@ -154,21 +155,23 @@ export default function DuplicatesReviewPage() {
     });
   };
 
-  const publishLink = (pair: PairRow, from: PairSide, to: PairSide) => {
-    const replacing = Boolean(from.linkedAffairId && from.linkedAffairId !== to.id);
-    const existing = replacing
-      ? `\n\nAttention : « ${from.title} » est déjà liée à une autre affaire. Ce lien sera remplacé.`
-      : "";
-    const message =
-      `Publier le lien de « ${from.title} » vers « ${to.title} » ?\n\n` +
-      `Le lien est visible sur les fiches publiées.${existing}`;
-    if (!window.confirm(message)) return;
-    return act(pair, "/api/admin/affaires/doublons/lier", {
-      fromAffairId: from.id,
-      toAffairId: to.id,
-      confirmed: true,
-      // L'API refuse un remplacement implicite, la boîte de dialogue ne suffit pas.
-      ...(replacing ? { confirmReplacement: true } : {}),
+  // Dossier commun (#1479) : remplace l'ancien lien unique linkedAffairId. Le rattachement
+  // ne publie rien ; il suit un jugement « même dossier », comme le lien avant lui.
+  const groupInCase = (pair: PairRow, a: PairSide, b: PairSide) => {
+    const existing = a.case ?? b.case;
+    let title: string | undefined;
+    if (!existing) {
+      const answer = window.prompt(
+        "Aucune des deux fiches n’a de dossier. Titre du nouveau dossier (neutre, sans verdict) :"
+      );
+      if (!answer?.trim()) return;
+      title = answer.trim();
+    } else if (!window.confirm(`Rattacher les deux fiches au dossier « ${existing.title} » ?`)) {
+      return;
+    }
+    return act(pair, "/api/admin/affaires/dossiers/regrouper", {
+      affairIds: [a.id, b.id],
+      ...(title ? { title } : {}),
     });
   };
 
@@ -273,6 +276,7 @@ export default function DuplicatesReviewPage() {
           {group.pairs.map((pair) => {
             const busy = busyPair === pair.pairKey;
             const sides = [pair.affairA, pair.affairB];
+            const sameCase = Boolean(sides[0]!.caseId && sides[0]!.caseId === sides[1]!.caseId);
             const draft = sides.find((s) => s.publicationStatus === "DRAFT");
             const published = sides.find((s) => s.publicationStatus === "PUBLISHED");
 
@@ -424,7 +428,7 @@ export default function DuplicatesReviewPage() {
                       disabled={busy}
                       onClick={() => classify(pair, "LINKED")}
                     >
-                      Affaires liées
+                      Même dossier
                     </Button>
                     <Button
                       size="sm"
@@ -442,15 +446,15 @@ export default function DuplicatesReviewPage() {
                     >
                       Incertain
                     </Button>
-                    {pair.previousClassification === "LINKED" && (
+                    {pair.previousClassification === "LINKED" && !sameCase && (
                       <Button
                         size="sm"
                         variant="secondary"
                         disabled={busy}
-                        onClick={() => publishLink(pair, sides[0]!, sides[1]!)}
+                        onClick={() => groupInCase(pair, sides[0]!, sides[1]!)}
                       >
-                        <Link2 className="mr-1 h-3 w-3" aria-hidden="true" />
-                        Publier le lien
+                        <FolderTree className="mr-1 h-3 w-3" aria-hidden="true" />
+                        Rattacher au même dossier
                       </Button>
                     )}
                     {busy && (
@@ -458,11 +462,25 @@ export default function DuplicatesReviewPage() {
                     )}
                   </div>
 
-                  {pair.previousClassification === "LINKED" && (
+                  {sameCase ? (
                     <p className="text-xs text-muted-foreground">
-                      Le lien n&apos;est pas publié tant qu&apos;il n&apos;a pas été confirmé : il
-                      apparaît sur les fiches publiées.
+                      Les deux fiches sont dans le dossier{" "}
+                      <Link
+                        href={`/admin/affaires/dossiers/${sides[0]!.caseId}`}
+                        prefetch={false}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        « {sides[0]!.case?.title} »
+                      </Link>
+                      .
                     </p>
+                  ) : (
+                    pair.previousClassification === "LINKED" && (
+                      <p className="text-xs text-muted-foreground">
+                        Le rattachement au dossier ne publie rien et ne modifie aucune des deux
+                        fiches.
+                      </p>
+                    )
                   )}
                 </CardContent>
               </Card>

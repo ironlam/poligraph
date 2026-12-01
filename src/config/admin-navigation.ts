@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckSquare,
   CopyCheck,
+  FolderTree,
   FileCheck2,
   FileText,
   HeartPulse,
@@ -261,6 +262,14 @@ const entries: readonly AdminNavigationEntry[] = [
     icon: CalendarClock,
   },
   {
+    id: "affair-cases",
+    href: "/admin/affaires/dossiers",
+    label: "Dossiers communs",
+    description: "Affaires de plusieurs personnes nées d’une même procédure.",
+    group: "quality",
+    icon: FolderTree,
+  },
+  {
     id: "duplicates",
     href: "/admin/affaires/doublons",
     label: "Doublons",
@@ -380,6 +389,7 @@ export function isAdminNavigationActive(pathname: string, entry: AdminNavigation
       ![
         "/admin/affaires/propositions",
         "/admin/affaires/doublons",
+        "/admin/affaires/dossiers",
         "/admin/affaires/echeances",
         "/admin/affaires/nouveau",
       ].some((excluded) => pathMatches(pathname, excluded))
