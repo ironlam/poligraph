@@ -74,4 +74,13 @@ describe("syncSeancesPortails", () => {
     expect(r.evenements[0]?.issue).toBe("REFUSE");
     expect(r.written).toBe(0);
   });
+
+  it("lit quelques jours avant la fenêtre demandée", async () => {
+    await syncSeancesPortails({
+      dryRun: true,
+      pauseMs: 0,
+      depuis: new Date("2026-10-15T00:00:00Z"),
+    });
+    expect(h.lignes.mock.calls[0]?.[1]).toBe("2026-10-08");
+  });
 });

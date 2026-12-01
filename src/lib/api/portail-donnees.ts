@@ -10,7 +10,7 @@ import { requetePortail } from "@/lib/territoires/seances-portail";
 
 export const PORTAIL_TIMEOUT_MS = 20_000;
 export const PORTAIL_MAX_BYTES = 2_000_000;
-/** Pages of 100 rows read at most: a window of two months of plenary sessions fits in one. */
+/** Pages of 100 rows read at most; a window of two months of plenary sessions fits in one. */
 const PAGES_MAX = 5;
 
 export async function fetchLignesPortail(
@@ -31,7 +31,8 @@ export async function fetchLignesPortail(
     const { results } = JSON.parse(texte) as { results?: unknown };
     if (!Array.isArray(results)) throw new Error(`${fiche.portail} : réponse inattendue`);
     lignes.push(...(results as Array<Record<string, unknown>>));
-    if (results.length < 100) break;
+    if (results.length < 100) return lignes;
   }
-  return lignes;
+  // A truncated read would date a session or a budget wrongly: better no read than a partial one.
+  throw new Error(`${fiche.portail} : plus de ${PAGES_MAX * 100} lignes, fenêtre à réduire`);
 }

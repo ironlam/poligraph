@@ -1,7 +1,7 @@
 import { VEILLE_PORTAILS } from "@/config/veille-portails";
 import { fetchLignesPortail } from "@/lib/api/portail-donnees";
 import { db } from "@/lib/db";
-import { evenementsDuPortail } from "@/lib/territoires/seances-portail";
+import { CONTEXTE_JOURS, decaler, evenementsDuPortail } from "@/lib/territoires/seances-portail";
 import {
   creerBrouillonVeille,
   veilleDedupeKey,
@@ -44,9 +44,9 @@ export async function syncSeancesPortails(
   const trouves: VeilleBrouillon[] = [];
   for (const fiche of VEILLE_PORTAILS) {
     try {
-      trouves.push(
-        ...evenementsDuPortail(fiche, await fetchLignesPortail(fiche, depuis), aujourdhui)
-      );
+      // Read a few days before the window: a session that began before it is not a new one.
+      const lignes = await fetchLignesPortail(fiche, decaler(depuis, -CONTEXTE_JOURS));
+      trouves.push(...evenementsDuPortail(fiche, lignes, aujourdhui, depuis));
       result.portailsLus++;
     } catch (error) {
       result.portailsEnErreur.push(`${fiche.portail} : ${String(error)}`);

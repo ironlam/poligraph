@@ -73,6 +73,21 @@ describe("evenementsDuPortail, sur des extraits réels", () => {
     ]);
   });
 
+  it("ne recrée pas une séance ni un budget commencés avant la fenêtre", () => {
+    const session = [...n("2026-10-15", 14), ...n("2026-10-14", 11)];
+    const depuis = (jour: string) =>
+      evenementsDuPortail(fiche("REG:53"), session, AUJOURDHUI, jour).map((e) => e.occurredOn);
+    expect(depuis("2026-10-14")).toEqual(["2026-10-14"]);
+    // The window now opens on the second day: the session is the one of the 14th, already known.
+    expect(depuis("2026-10-15")).toEqual([]);
+
+    const budget = [
+      { delib_date: "2026-02-13", delib_objet: "Budget primitif 2026 - Annexe comptable" },
+      { delib_date: "2026-02-12", delib_objet: "Budget primitif 2026 - Délibération" },
+    ];
+    expect(evenementsDuPortail(fiche("REG:53"), budget, AUJOURDHUI, "2026-02-13")).toEqual([]);
+  });
+
   it("écarte une date illisible, une date future et un budget sans année", () => {
     const lignes = [
       { delib_date: null, delib_objet: "x" },

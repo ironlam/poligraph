@@ -32,17 +32,25 @@ export function lienDuJour(fiche: FichePortail, jour: string): string {
   return `https://${fiche.portail}/explore/dataset/${fiche.jeu}/table/?q=${fiche.champs.date}:${jour}`;
 }
 
-const veille = (jour: string) =>
-  new Date(Date.parse(`${jour}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+/** Days read before the window, so that a session or a budget straddling its edge is seen whole. */
+export const CONTEXTE_JOURS = 7;
+
+/** `jour` moved by a number of days. */
+export function decaler(jour: string, jours: number): string {
+  return new Date(Date.parse(`${jour}T00:00:00Z`) + jours * 86_400_000).toISOString().slice(0, 10);
+}
 
 /**
- * Draft events of one sheet. A session over consecutive days is one event, dated on its first
- * day. A budget is one event per financial year, dated on the first day a row names it.
+ * Draft events of one sheet, for the facts dated from `depuis` on. A session over consecutive
+ * days is one event, dated on its first day. A budget is one event per financial year, dated on
+ * the first day a row names it. `lignes` should reach `CONTEXTE_JOURS` before `depuis`: a fact
+ * whose first day falls before the window belongs to an earlier run and is left out.
  */
 export function evenementsDuPortail(
   fiche: FichePortail,
   lignes: ReadonlyArray<Record<string, unknown>>,
-  aujourdhui: string
+  aujourdhui: string,
+  depuis = "0000-00-00"
 ): VeilleBrouillon[] {
   const [territoryType, territoryCode = ""] = fiche.territoire.split(":") as [
     "REG" | "DEP",
@@ -72,7 +80,7 @@ export function evenementsDuPortail(
   const seances = new Set(jours.filter((j) => parJour.get(j)!.length >= (fiche.seuil ?? 1)));
   const evenements: VeilleBrouillon[] = [];
   for (const jour of seances) {
-    if (seances.has(veille(jour))) continue;
+    if (jour < depuis || seances.has(decaler(jour, -1))) continue;
     evenements.push({ ...base(jour), evenement: { type: "SEANCE_CONSEIL" } });
   }
 
@@ -82,6 +90,7 @@ export function evenementsDuPortail(
       const exercice = Number(BUDGET.exec(objet)?.[1]);
       if (!exercice || exercices.has(exercice)) continue;
       exercices.add(exercice);
+      if (jour < depuis) continue;
       evenements.push({ ...base(jour), evenement: { type: "BUDGET_ADOPTE", exercice } });
     }
   }
