@@ -13,7 +13,6 @@ export interface AffairPickerResult extends AdminEntityPickerResult {
   slug: string;
   involvement: Involvement;
   publicationStatus: PublicationStatus;
-  linkedAffairId: string | null;
   politician: { id: string; fullName: string; slug: string };
 }
 

@@ -40,17 +40,17 @@ describe("refreshProfilesForModeration", () => {
     inngestSend.mockRejectedValue(new Error("no event key"));
   });
 
-  it("recalcule dans la requête le propriétaire et les affaires liées, sans lever quand Inngest échoue", async () => {
+  it("recalcule dans la requête les propriétaires des affaires, sans lever quand Inngest échoue", async () => {
     affairFindMany.mockResolvedValue([
-      {
-        id: "a1",
-        politicianId: "p1",
-        linkedAffair: { politicianId: "p2" },
-        linkedBy: [{ politicianId: "p3" }],
-      },
+      { id: "a1", politicianId: "p1" },
+      { id: "a2", politicianId: "p2" },
+      { id: "a3", politicianId: "p3" },
     ]);
 
-    const outcomes = await refreshProfilesForModeration({ affairIds: ["a1"] }, "dépublication");
+    const outcomes = await refreshProfilesForModeration(
+      { affairIds: ["a1", "a2", "a3"] },
+      "dépublication"
+    );
 
     expect(refreshPoliticianProfile.mock.calls.map((c) => c[0])).toEqual(["p1", "p2", "p3"]);
     expect(refreshPoliticianProfile).toHaveBeenCalledWith("p1", "dépublication");
@@ -124,8 +124,6 @@ describe("refreshProfilesForModeration", () => {
     const many = Array.from({ length: MODERATION_SYNC_LIMIT + 1 }, (_, i) => ({
       id: `a${i}`,
       politicianId: `p${i}`,
-      linkedAffair: null,
-      linkedBy: [],
     }));
     affairFindMany.mockImplementation(async ({ where }: { where: { id: { in: string[] } } }) =>
       many.filter((a) => where.id.in.includes(a.id))

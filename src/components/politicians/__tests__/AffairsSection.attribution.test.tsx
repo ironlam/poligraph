@@ -35,8 +35,6 @@ function affairFrom(key: AttributionRow["key"], title: string) {
     partyAtTime: null,
     events: [],
     sources: [],
-    linkedAffair: null,
-    linkedBy: [],
     prisonMonths: 24,
     prisonFirmMonths: null,
     ineligibilityMonths: null,
@@ -118,37 +116,7 @@ describe("AffairsSection : un témoin n'est jamais présenté comme mis en cause
   });
 });
 
-describe("AffairsSection : rôle des personnes liées et statut d'un tiers", () => {
-  const linkedWitness = {
-    id: "liee",
-    slug: "affaire-liee",
-    title: "Affaire liée",
-    involvement: "INDIRECT",
-    publicationStatus: "PUBLISHED",
-    politician: { id: "autre", fullName: "Autre Élu", slug: "autre-elu" },
-  };
-
-  it.each([
-    ["sous un niveau de certitude", "directPenalConvicted"],
-    ["dans la section victime", "victimViolence"],
-  ] as const)("« Implique également » donne le rôle de la personne liée %s", (_where, key) => {
-    const { container } = render(
-      <TooltipProvider>
-        <AffairsSection
-          affairs={[{ ...affairFrom(key, "Affaire principale"), linkedBy: [linkedWitness] }]}
-          civility="M"
-        />
-      </TooltipProvider>
-    );
-
-    const sentence = [...container.querySelectorAll("p")].find((p) =>
-      p.textContent?.includes("Autre Élu")
-    )!;
-    expect(sentence.textContent).toContain(
-      "Implique également Autre Élu en tant que témoin/secondaire"
-    );
-  });
-
+describe("AffairsSection : statut d'un tiers", () => {
   it("une mention n'affiche pas le statut brut de l'affaire mais l'encart du tiers", () => {
     const { container } = renderProfile();
     const accusedCard = container.querySelector<HTMLElement>("#affaires")!;

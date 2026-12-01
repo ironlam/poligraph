@@ -56,7 +56,6 @@ export interface AffairFormData {
   court?: string;
   caseNumber?: string;
   // Judicial identifiers
-  linkedAffairId?: string | null;
   sources: Source[];
 }
 

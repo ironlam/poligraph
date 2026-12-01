@@ -47,7 +47,6 @@ function row(overrides: Partial<AbsorbedAffairRow> = {}): AbsorbedAffairRow {
     otherSentence: null,
     confidenceScore: 80,
     rejectionReason: null,
-    linkedAffairId: null,
     ...overrides,
   } as AbsorbedAffairRow;
 }

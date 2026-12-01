@@ -152,8 +152,6 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
         // Jurisdiction
         court: data.court || null,
         caseNumber: data.caseNumber || null,
-        // Judicial identifiers
-        linkedAffairId: data.linkedAffairId ?? null,
       },
     });
     await reconcileAffairMonitoring(tx, id!);
@@ -225,11 +223,7 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
     select: { slug: true },
   });
   if (pol) invalidateEntity("politician", pol.slug);
-  // The previous link target too: its owner's profile listed this affair under "linked by".
-  await refreshProfilesForModeration(
-    { affairIds: [id!, ...(existing.linkedAffairId ? [existing.linkedAffairId] : [])] },
-    "admin:affaire-modifiée"
-  );
+  await refreshProfilesForModeration({ affairIds: [id!] }, "admin:affaire-modifiée");
 
   return NextResponse.json(affair);
 });

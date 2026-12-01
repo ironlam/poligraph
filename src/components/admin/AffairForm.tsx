@@ -15,7 +15,6 @@ import {
   INVOLVEMENT_LABELS,
   PUBLICATION_STATUS_OPTIONS,
 } from "@/config/labels";
-import { LinkedAffairSelect } from "@/components/admin/LinkedAffairSelect";
 import { PoliticianPicker } from "@/components/admin/PoliticianPicker";
 import { AffairSentenceFields } from "@/components/admin/AffairSentenceFields";
 import { AffairSourceFields } from "@/components/admin/AffairSourceFields";
@@ -56,7 +55,6 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
       jurisdictionOrder: "PENAL" as JurisdictionOrder,
       involvement: "MENTIONED_ONLY" as Involvement,
       appeal: false,
-      linkedAffairId: null,
       sources: [{ ...emptySource }],
     }
   );
@@ -365,13 +363,6 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
               </div>
             </div>
           )}
-
-          <LinkedAffairSelect
-            value={formData.linkedAffairId ?? null}
-            onChange={(id) => updateField("linkedAffairId", id)}
-            excludeId={initialData?.id}
-            currentInvolvement={formData.involvement}
-          />
         </CardContent>
       </Card>
 

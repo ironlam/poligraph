@@ -32,7 +32,7 @@ import { isValidSentenceSplit, LIFE_SENTENCE_MONTHS } from "@/lib/affairs/senten
  * - title, description: editorial prose, written by moderation.
  * - factsDate, startDate, chamber, caseNumber: no emitter. Verified: the only
  *   `chamber` producers in src/services/sync are parliamentary, not judicial.
- * - politicianId, partyAtTimeId, linkedAffairId: re-attribution is identity
+ * - politicianId, partyAtTimeId, caseId: re-attribution is identity
  *   resolution work, handled by AffairPoliticianDecision.
  * - slug, publicId, oldSlugs: public URLs are not importer territory.
  * - ecli, pourvoiNumber, caseNumbers: decision identifiers, and a decision is not

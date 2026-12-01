@@ -43,6 +43,8 @@ const WRITE_POINT_EXEMPTIONS: Record<string, string> = {
     "Party programme: not shown on a politician profile.",
   "src/app/api/admin/proposals/route.ts": "Party proposal: not shown on a politician profile.",
   "src/app/api/admin/proposals/[id]/route.ts": "Party proposal: not shown on a politician profile.",
+  "src/app/api/admin/affaires/dossiers/invalidate.ts":
+    "Dossier commun membership (#1479): shown on the affair page, the profile document carries no case.",
   "src/app/admin/dossiers/[id]/alias-actions.ts":
     "Dossier aliases: the profile document reads a dossier's slug, titles, number, status and filing date, never an alias.",
 };

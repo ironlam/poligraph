@@ -30,16 +30,13 @@ const ids = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}` })
 describe("resolveProfileTargets", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("propage une affaire à son propriétaire et aux propriétaires des affaires liées", async () => {
+  it("propage une affaire à son seul propriétaire", async () => {
+    // Le dossier commun (#1479) ne s'affiche pas sur le profil : aucune autre fiche à recalculer.
     affairFindMany.mockResolvedValue([
-      {
-        id: "a1",
-        politicianId: "p1",
-        linkedAffair: { politicianId: "p2" },
-        linkedBy: [{ politicianId: "p3" }, { politicianId: "p1" }],
-      },
+      { id: "a1", politicianId: "p1" },
+      { id: "a2", politicianId: "p1" },
     ]);
-    expect((await resolveProfileTargets({ affairIds: ["a1"] })).sort()).toEqual(["p1", "p2", "p3"]);
+    expect(await resolveProfileTargets({ affairIds: ["a1", "a2"] })).toEqual(["p1"]);
   });
 
   it("propage un parti à tous ses membres, actuels et passés", async () => {

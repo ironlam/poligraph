@@ -879,13 +879,8 @@ model Affair {
   verifiedAt DateTime?
   verifiedBy String? // Admin who verified
 
-  // Linked affair (cross-reference for inter-politician affairs)
-  linkedAffair   Affair?  @relation("LinkedAffairs", fields: [linkedAffairId], references: [id])
-  linkedAffairId String?
-  linkedBy       Affair[] @relation("LinkedAffairs")
-
   /// Dossier commun (#1479) : regroupe les affaires de plusieurs personnes nées d'une même
-  /// procédure. Remplacera linkedAffairId. L'implication reste portée par chaque affaire.
+  /// procédure. À remplacé linkedAffairId (lot 3). L'implication reste portée par chaque affaire.
   caseId String?
   case   AffairCase? @relation(fields: [caseId], references: [id], onDelete: SetNull)
 
@@ -910,7 +905,6 @@ model Affair {
   @@index([publicationStatus])
   @@index([severity])
   @@index([publicationStatus, severity])
-  @@index([linkedAffairId])
   @@index([caseId])
   @@index([involvement])
   @@index([publicationStatus, involvement])

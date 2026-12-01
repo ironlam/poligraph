@@ -26,7 +26,6 @@ export const GET = withAdminAuth(async (request: NextRequest) => {
         involvement: true,
         publicationStatus: true,
         status: true,
-        linkedAffairId: true,
         politician: { select: { id: true, fullName: true, slug: true } },
       },
     });
@@ -52,7 +51,6 @@ export const GET = withAdminAuth(async (request: NextRequest) => {
       involvement: true,
       publicationStatus: true,
       status: true,
-      linkedAffairId: true,
       politician: { select: { id: true, fullName: true, slug: true } },
     },
     take: 20,

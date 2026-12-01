@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { pickPublicLinkedAffair } from "@/lib/affairs/affair-lookup";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -123,37 +122,12 @@ export function AffairsSection({ affairs, civility }: AffairsSectionProps) {
                     </p>
                     <div className="space-y-6">
                       {levelAffairs.map((affair) => {
-                        const linked = pickPublicLinkedAffair(affair.linkedAffair, affair.linkedBy);
                         return (
                           <div key={affair.id}>
                             <AffairCard
                               affair={affair}
                               variant={level === "ETABLI" ? "critique" : "other"}
                             />
-                            {linked && (
-                              <p className="mt-2 text-sm text-blue-700 dark:text-blue-400">
-                                Implique également{" "}
-                                <Link
-                                  href={`/politiques/${linked.politician.slug}`}
-                                  className="font-medium underline hover:no-underline"
-                                  prefetch={false}
-                                >
-                                  {linked.politician.fullName}
-                                </Link>{" "}
-                                en tant que{" "}
-                                {INVOLVEMENT_LABELS[
-                                  linked.involvement as Involvement
-                                ].toLowerCase()}
-                                {" - "}
-                                <Link
-                                  href={`/affaires/${linked.slug}`}
-                                  className="underline hover:no-underline"
-                                  prefetch={false}
-                                >
-                                  voir sa fiche
-                                </Link>
-                              </p>
-                            )}
                           </div>
                         );
                       })}
@@ -276,7 +250,6 @@ export function AffairsSection({ affairs, civility }: AffairsSectionProps) {
           <CardContent>
             <div className="space-y-6">
               {victimAffairs.map((affair) => {
-                const linked = pickPublicLinkedAffair(affair.linkedAffair, affair.linkedBy);
                 return (
                   <div
                     key={affair.id}
@@ -350,29 +323,6 @@ export function AffairsSection({ affairs, civility }: AffairsSectionProps) {
                         </div>
                       )}
                     </div>
-
-                    {linked && (
-                      <p className="mt-2 text-sm text-blue-700 dark:text-blue-400">
-                        Implique également{" "}
-                        <Link
-                          href={`/politiques/${linked.politician.slug}`}
-                          className="font-medium underline hover:no-underline"
-                          prefetch={false}
-                        >
-                          {linked.politician.fullName}
-                        </Link>{" "}
-                        en tant que{" "}
-                        {INVOLVEMENT_LABELS[linked.involvement as Involvement].toLowerCase()}
-                        {" - "}
-                        <Link
-                          href={`/affaires/${linked.slug}`}
-                          className="underline hover:no-underline"
-                          prefetch={false}
-                        >
-                          voir sa fiche
-                        </Link>
-                      </p>
-                    )}
 
                     {/* Sources */}
                     {affair.sources.length > 0 && (

@@ -61,7 +61,6 @@ export const absorbedAffairSelect = {
   otherSentence: true,
   confidenceScore: true,
   rejectionReason: true,
-  linkedAffairId: true,
 } as const satisfies Prisma.AffairSelect;
 
 /** The row shape `absorbedAffairSelect` produces. */
@@ -121,6 +120,5 @@ export function buildAbsorbedSnapshot(affair: AbsorbedAffairRow): AbsorbedAffair
     otherSentence: or(affair.otherSentence),
     confidenceScore: or(affair.confidenceScore),
     rejectionReason: or(affair.rejectionReason),
-    linkedAffairId: or(affair.linkedAffairId),
   };
 }

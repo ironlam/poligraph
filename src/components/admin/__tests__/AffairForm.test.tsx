@@ -35,7 +35,6 @@ const BASE = {
   category: "AUTRE",
   involvement: "DIRECT",
   appeal: false,
-  linkedAffairId: null,
   sources: [
     {
       url: "https://example.test/a",

@@ -155,8 +155,8 @@ export default function DuplicatesReviewPage() {
     });
   };
 
-  // Dossier commun (#1479) : remplace l'ancien lien unique linkedAffairId. Le rattachement
-  // ne publie rien ; il suit un jugement « même dossier », comme le lien avant lui.
+  // Dossier commun (#1479): replaced the single linkedAffairId link. Attaching follows a
+  // « même dossier » ruling and edits neither fiche.
   const groupInCase = (pair: PairRow, a: PairSide, b: PairSide) => {
     const existing = a.case ?? b.case;
     let title: string | undefined;
@@ -477,8 +477,8 @@ export default function DuplicatesReviewPage() {
                   ) : (
                     pair.previousClassification === "LINKED" && (
                       <p className="text-xs text-muted-foreground">
-                        Le rattachement au dossier ne publie rien et ne modifie aucune des deux
-                        fiches.
+                        Le rattachement ne modifie aucune des deux fiches. Les fiches publiées se
+                        citent ensuite l&apos;une l&apos;autre dans « Dans le même dossier ».
                       </p>
                     )
                   )}

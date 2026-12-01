@@ -38,7 +38,7 @@ export default async function AffairCaseDetailPage({ params }: PageProps) {
       <AdminPageHeader
         title={detail.title}
         description={`Slug ${detail.slug} · ${detail.affairs.length} fiche${detail.affairs.length > 1 ? "s" : ""}, dont ${published} publiée${published > 1 ? "s" : ""}.`}
-        help="Le dossier ne publie rien : seules les fiches publiées y apparaîtront côté public, avec l’implication de chacune. Chaque modification est inscrite au journal d’audit."
+        help="Le dossier ne publie rien : seules les fiches publiées apparaissent côté public, avec l’implication de chacune. Chaque modification est inscrite au journal d’audit."
       />
 
       <Card>

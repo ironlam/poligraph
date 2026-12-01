@@ -219,7 +219,6 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
       court: data.court || null,
       caseNumber: data.caseNumber || null,
       // Judicial identifiers
-      linkedAffairId: data.linkedAffairId ?? null,
       sources: {
         create: data.sources.map((s) => ({
           url: s.url,
