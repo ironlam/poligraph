@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { BreadcrumbJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 
 vi.mock("next/link", () => ({
@@ -71,6 +72,29 @@ describe("Breadcrumb", () => {
     expect(jsonLd.itemListElement[0].name).toBe("Accueil");
     expect(jsonLd.itemListElement[1].name).toBe("Politiques");
     expect(jsonLd.itemListElement[2].name).toBe("Marine Le Pen");
+  });
+
+  it("conserve une URL explicite sur la dernière étape", () => {
+    const { container } = render(<Breadcrumb items={[{ label: "Section", href: "/section" }]} />);
+    const jsonLd = JSON.parse(
+      container.querySelector('script[type="application/ld+json"]')!.textContent!
+    );
+    expect(jsonLd.itemListElement[1].item).toBe("https://poligraph.fr/section");
+  });
+
+  it("n'émet pas item pour une URL vide dans BreadcrumbJsonLd", () => {
+    const { container } = render(
+      <BreadcrumbJsonLd
+        items={[
+          { name: "Section", url: "https://poligraph.fr/section" },
+          { name: "Page", url: "" },
+        ]}
+      />
+    );
+    const jsonLd = JSON.parse(
+      container.querySelector('script[type="application/ld+json"]')!.textContent!
+    );
+    expect(jsonLd.itemListElement[1]).not.toHaveProperty("item");
   });
 
   it("keeps only the parent step visible below sm, every step staying in the HTML", () => {

@@ -2,6 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import { describe, it, expect, vi } from "vitest";
+import { createElement } from "react";
+import { render } from "@testing-library/react";
+import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import {
   politicianRobotsMetadata,
   MAIRE_MIN_COMMUNE_POPULATION,
@@ -1354,5 +1357,26 @@ describe("dates publiques des affaires (#1526)", () => {
     expect(page).toContain("datePublished={publishedAt.toISOString()}");
     expect(page).not.toContain("datePublished={affair.factsDate");
     expect(sitemap).toContain("lastModified: getAffairContentDates(a).modifiedAt");
+  });
+});
+
+describe("fil d'Ariane JSON-LD", () => {
+  it("omet l'URL de la page courante et réserve la racine à Accueil", () => {
+    const { container } = render(
+      createElement(Breadcrumb, {
+        items: [{ label: "Section", href: "/section" }, { label: "Page" }],
+      })
+    );
+    const script = container.querySelector('script[type="application/ld+json"]');
+    const jsonLd = JSON.parse(script!.textContent!);
+    expect(jsonLd.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Accueil", item: "https://poligraph.fr/" },
+      { "@type": "ListItem", position: 2, name: "Section", item: "https://poligraph.fr/section" },
+      { "@type": "ListItem", position: 3, name: "Page" },
+    ]);
+    expect(jsonLd.itemListElement[2]).not.toHaveProperty("item");
+    for (const item of jsonLd.itemListElement.slice(1)) {
+      expect(["https://poligraph.fr", "https://poligraph.fr/"]).not.toContain(item.item);
+    }
   });
 });

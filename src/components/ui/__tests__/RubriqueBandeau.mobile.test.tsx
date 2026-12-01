@@ -37,6 +37,24 @@ describe("bandeau de rubrique sur mobile", () => {
     expect(jsonLd).not.toContain("Outre-mer");
   });
 
+  it("omet l'URL courante du JSON-LD et réserve la racine à Accueil", () => {
+    const { container } = render(
+      <BandeauFilAriane items={[{ label: "Section", href: "/section" }, { label: "Page" }]} />
+    );
+    const jsonLd = JSON.parse(
+      container.querySelector('script[type="application/ld+json"]')!.textContent!
+    );
+    expect(jsonLd.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Accueil", item: "https://poligraph.fr/" },
+      { "@type": "ListItem", position: 2, name: "Section", item: "https://poligraph.fr/section" },
+      { "@type": "ListItem", position: 3, name: "Page" },
+    ]);
+    expect(jsonLd.itemListElement[2]).not.toHaveProperty("item");
+    for (const item of jsonLd.itemListElement.slice(1)) {
+      expect(["https://poligraph.fr", "https://poligraph.fr/"]).not.toContain(item.item);
+    }
+  });
+
   it("réserve le surtitre aux écrans à partir de sm", () => {
     render(<BandeauSurtitre>Politiques</BandeauSurtitre>);
     expect(screen.getByText("Politiques").className).toContain("hidden");

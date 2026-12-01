@@ -188,7 +188,7 @@ export function WebSiteJsonLd({ name, description, url }: WebSiteJsonLdProps) {
 interface BreadcrumbJsonLdProps {
   items: Array<{
     name: string;
-    url: string;
+    url?: string;
   }>;
 }
 
@@ -200,7 +200,8 @@ export function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: item.url,
+      // Google uses the containing page URL when the last step omits item.
+      ...(item.url && { item: item.url }),
     })),
   };
 
