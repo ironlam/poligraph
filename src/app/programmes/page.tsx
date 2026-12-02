@@ -6,12 +6,16 @@ import { ArrowRight, Info } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { buttonVariants } from "@/components/ui/button";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
-import { getHubMeasureContext } from "@/lib/data/hub";
+import { getHubCandidacyField, getHubMeasureContext } from "@/lib/data/hub";
 import { getLatestPlatformsPerParty } from "@/lib/data/platforms";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { SITE_URL } from "@/config/site";
 import { cn } from "@/lib/utils";
+import { buildAxisComparisons } from "@/lib/programmes/axis-comparison";
+import { buildCampaignCoverage } from "@/lib/programmes/campaign-coverage";
+import { PartyAxisComparison } from "@/components/programmes/PartyAxisComparison";
+import { CampaignPartyCoverage } from "@/components/programmes/CampaignPartyCoverage";
 import { hasActiveListingFilter, listingRobotsMetadata } from "@/lib/seo/listing-robots";
 import { PRESIDENTIAL_CANDIDATES_FILTER_KEYS } from "@/lib/seo/listing-filters";
 
@@ -69,10 +73,13 @@ export async function generateMetadata({ searchParams }: ProgrammesPageProps): P
 export default async function ProgrammesPage({}: ProgrammesPageProps) {
   if (!(await isFeatureEnabled("PROGRAMMES_ENABLED"))) notFound();
 
-  const [platforms, presidentialContext] = await Promise.all([
+  const [platforms, presidentialContext, candidacies] = await Promise.all([
     getLatestPlatformsPerParty(),
     getHubMeasureContext(PRESIDENTIELLE_2027_SLUG),
+    getHubCandidacyField(PRESIDENTIELLE_2027_SLUG),
   ]);
+  const comparisons = buildAxisComparisons(platforms);
+  const coverage = buildCampaignCoverage(candidacies, platforms);
   const presidentialLink = getPresidentialLink(presidentialContext?.hubPublishable === true);
 
   return (
@@ -107,6 +114,27 @@ export default async function ProgrammesPage({}: ProgrammesPageProps) {
             <ArrowRight aria-hidden="true" />
           </Link>
         </header>
+
+        {comparisons.length > 0 && (
+          <section aria-labelledby="axis-comparison-heading" className="space-y-3">
+            <div className="max-w-3xl space-y-2">
+              <h2
+                id="axis-comparison-heading"
+                className="font-display text-2xl font-bold tracking-tight"
+              >
+                Où se situent les partis
+              </h2>
+              <p className="leading-relaxed text-muted-foreground">
+                La position de chaque parti sur un axe, d’après son dernier programme documenté.
+                Touchez un parti pour lire l’extrait et la source. Seules les positions sourcées
+                sont comparées.
+              </p>
+            </div>
+            <PartyAxisComparison comparisons={comparisons} />
+          </section>
+        )}
+
+        {coverage.items.length > 0 && <CampaignPartyCoverage coverage={coverage} />}
 
         <section aria-labelledby="parties-heading" className="space-y-5">
           <div className="max-w-3xl space-y-2">

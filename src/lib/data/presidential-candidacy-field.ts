@@ -31,6 +31,9 @@ export type PublicPresidentialCandidacyFieldEntry = {
   partyColor: string | null;
   partyShortName: string | null;
   partyLogoUrl: string | null;
+  /** The candidacy's own party, when it is a party Poligraph has a page for. */
+  partySlug?: string | null;
+  partyName?: string | null;
   /** Currently defended public measures, withdrawals excluded. */
   measureCount: number;
   themesCoveredCount: number;
@@ -120,7 +123,9 @@ export async function getPublicPresidentialCandidacyField(
             currentParty: { select: { color: true, name: true, shortName: true } },
           },
         },
-        party: { select: { color: true, name: true, shortName: true, logoUrl: true } },
+        party: {
+          select: { slug: true, color: true, name: true, shortName: true, logoUrl: true },
+        },
       },
     }),
     getPublicMeasureRollupsByElection(election.id),
@@ -176,6 +181,8 @@ export async function getPublicPresidentialCandidacyField(
         }),
         partyShortName: candidacy.party?.shortName ?? null,
         partyLogoUrl: candidacy.party?.logoUrl ?? null,
+        partySlug: candidacy.party?.slug ?? null,
+        partyName: candidacy.party?.name ?? null,
         measureCount,
         themesCoveredCount: rollup?.themesCoveredCount ?? 0,
         lastMeasurePublishedAt: rollup?.lastPublishedAt ?? null,

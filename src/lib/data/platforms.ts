@@ -104,7 +104,13 @@ export async function getLatestPlatformsPerParty() {
         select: { slug: true, title: true, type: true },
       },
       proposals: {
-        select: { axis: true, position: true },
+        select: {
+          axis: true,
+          position: true,
+          summary: true,
+          sourceUrl: true,
+          sourceExcerpt: true,
+        },
       },
       _count: { select: { proposals: true } },
     },

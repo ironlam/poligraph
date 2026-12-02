@@ -1457,6 +1457,21 @@ export const ANALYSIS_SOURCE_TYPE_LABELS: Record<AnalysisSourceType, string> = {
 // Thematic Axes (boussole politique)
 // ---------------------------------------------------------------------------
 
+/** Short axis names, for tight spaces: radar ticks, tab chips. */
+export const THEMATIC_AXIS_SHORT_LABELS: Record<ThematicAxis, string> = {
+  ECONOMIC_ROLE: "Économie",
+  SOCIETAL_NORMS: "Société",
+  ECOLOGICAL_TRANSITION: "Écologie",
+  SECURITY_LIBERTIES: "Sécurité / libertés",
+  DEMOCRACY_INSTITUTIONS: "Institutions",
+  EUROPEAN_INTEGRATION: "Europe",
+  IMMIGRATION: "Immigration",
+  FOREIGN_AFFAIRS: "International",
+  URBAN_PLANNING: "Urbanisme",
+  PUBLIC_SERVICES: "Services publics",
+  MOBILITY: "Mobilité",
+};
+
 export const THEMATIC_AXIS_LABELS: Record<ThematicAxis, string> = {
   ECONOMIC_ROLE: "Rôle économique de la puissance publique",
   SOCIETAL_NORMS: "Évolution des normes sociétales",
