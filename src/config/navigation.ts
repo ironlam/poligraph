@@ -178,7 +178,7 @@ export const NAV_ELECTIONS: ElectionNavItem[] = [
     slug: "presidentielle-2027",
     label: "Présidentielle 2027",
     icon: "vote",
-    description: "Candidatures, mesures et votes",
+    description: "Programmes, mesures et votes",
   },
   {
     href: "/elections/municipales-2026",

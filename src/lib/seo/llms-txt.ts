@@ -38,8 +38,9 @@ export const LLMS_TXT_SECTIONS: LlmsTxtSection[] = [
       },
       {
         path: "/elections/presidentielle-2027",
-        title: "Présidentielle 2027",
-        description: "Candidatures, mesures des programmes et votes liés à l'élection.",
+        title: "Présidentielle 2027 : comparer les programmes",
+        description:
+          "Programmes des candidats comparés thème par thème, mesures sourcées et votes liés.",
       },
       {
         path: "/partis",

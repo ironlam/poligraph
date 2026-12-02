@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
-import { ArrowRight, FileCheck2, Info, UsersRound } from "lucide-react";
+import { ArrowRight, Info } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { buttonVariants } from "@/components/ui/button";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
-import { getHubCandidacyField, getHubMeasureContext } from "@/lib/data/hub";
+import { getHubMeasureContext } from "@/lib/data/hub";
 import { getLatestPlatformsPerParty } from "@/lib/data/platforms";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
@@ -20,11 +20,28 @@ export const revalidate = 300;
 const PRESIDENTIAL_HUB_PATH = `/elections/${PRESIDENTIELLE_2027_SLUG}`;
 
 const baseMetadata: Metadata = {
-  title: "Programmes politiques 2027 et programmes des partis",
+  title: "Programmes des partis politiques",
   description:
-    "Consultez les programmes et mesures sourcées des candidats à la présidentielle 2027, ainsi que les derniers programmes documentés des partis politiques français.",
+    "Les programmes officiels des partis politiques français, axe par axe, avec l'élection de référence. Pour 2027, comparez les mesures des candidats à la présidentielle.",
   alternates: { canonical: "/programmes" },
 };
+
+/**
+ * The 2027 entry point: the comparison once the hub clears its publication gate, the candidacies
+ * before that, so the line never promises a comparison that is not open yet.
+ */
+function getPresidentialLink(hubPublishable: boolean): { href: string; label: string } {
+  if (hubPublishable) {
+    return {
+      href: PRESIDENTIAL_HUB_PATH,
+      label: "Présidentielle 2027 : comparer les programmes des candidats",
+    };
+  }
+  return {
+    href: `${PRESIDENTIAL_HUB_PATH}/candidats`,
+    label: "Présidentielle 2027 : voir les candidatures",
+  };
+}
 
 type ProgrammesPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -52,124 +69,44 @@ export async function generateMetadata({ searchParams }: ProgrammesPageProps): P
 export default async function ProgrammesPage({}: ProgrammesPageProps) {
   if (!(await isFeatureEnabled("PROGRAMMES_ENABLED"))) notFound();
 
-  const [platforms, presidentialContext, candidacies] = await Promise.all([
+  const [platforms, presidentialContext] = await Promise.all([
     getLatestPlatformsPerParty(),
     getHubMeasureContext(PRESIDENTIELLE_2027_SLUG),
-    getHubCandidacyField(PRESIDENTIELLE_2027_SLUG),
   ]);
-  const candidaciesWithMeasures = candidacies.filter((candidacy) => candidacy.measureCount > 0);
+  const presidentialLink = getPresidentialLink(presidentialContext?.hubPublishable === true);
 
   return (
     <div className="container mx-auto px-4 pt-4 pb-8">
       <CollectionPageJsonLd
-        name="Programmes politiques et présidentielle 2027"
-        description="Les mesures des candidats à la présidentielle 2027 et les derniers programmes officiels documentés des partis politiques français."
+        name="Programmes des partis politiques"
+        description="Les derniers programmes officiels documentés des partis politiques français, avec l'élection de référence."
         url={`${SITE_URL}/programmes`}
-        numberOfItems={platforms.length + candidacies.length}
+        numberOfItems={platforms.length}
       />
       <Breadcrumb items={[{ label: "Programmes" }]} />
 
       <main className="mt-6 space-y-10">
         <header className="max-w-3xl space-y-2">
           <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
-            Programmes politiques et présidentielle 2027
+            Programmes des partis politiques
           </h1>
           <p className="text-base leading-relaxed text-muted-foreground md:text-lg">
-            Explorez les mesures publiées pour l’élection présidentielle et retrouvez les programmes
-            officiels déjà documentés par Poligraph.
+            Les programmes officiels des partis, axe par axe, tels que documentés par Poligraph.
+            L’élection de référence est indiquée sur chaque programme.
           </p>
-        </header>
-
-        {candidacies.length > 0 && (
-          <section
-            aria-labelledby="presidentielle-programmes-title"
-            className="overflow-hidden rounded-2xl border border-primary/25 bg-primary/[0.035]"
+          {/* One line, not a summary of the hub: repeating its counters here made the two pages
+              compete for "programme présidentielle 2027". The comparison lives on the hub. */}
+          <Link
+            href={presidentialLink.href}
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "h-auto min-h-11 w-full justify-between whitespace-normal py-2 text-left sm:w-auto"
+            )}
           >
-            <div className="space-y-6 p-5 sm:p-7">
-              <div className="max-w-3xl space-y-2">
-                <p className="text-xs font-bold uppercase tracking-widest text-brand-on-surface">
-                  Élection présidentielle 2027
-                </p>
-                <h2
-                  id="presidentielle-programmes-title"
-                  className="font-display text-2xl font-bold tracking-tight md:text-3xl"
-                >
-                  Candidats, partis et programmes présidentiels 2027
-                </h2>
-                <p className="leading-relaxed text-muted-foreground">
-                  Retrouvez les candidatures sourcées, les partis associés et les programmes déjà
-                  documentés. Lorsqu&apos;aucun programme n&apos;est encore enregistré ou dépouillé,
-                  cette situation est indiquée explicitement.
-                </p>
-              </div>
-
-              {presidentialContext?.hubPublishable === true ? (
-                <>
-                  <dl className="grid grid-cols-3 gap-2 sm:gap-3">
-                    <div className="rounded-xl border bg-background p-3 sm:p-4">
-                      <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                        Mesures publiées
-                      </dt>
-                      <dd className="mt-1 font-display text-2xl font-bold">
-                        {presidentialContext.verifiedMeasureCount.toLocaleString("fr-FR")}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border bg-background p-3 sm:p-4">
-                      <dt className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <UsersRound className="h-4 w-4" aria-hidden="true" />
-                        Personnalités documentées
-                      </dt>
-                      <dd className="mt-1 font-display text-2xl font-bold">
-                        {candidaciesWithMeasures.length.toLocaleString("fr-FR")}
-                      </dd>
-                    </div>
-                    <div className="rounded-xl border bg-background p-3 sm:p-4">
-                      <dt className="text-sm text-muted-foreground">Thèmes comparables</dt>
-                      <dd className="mt-1 font-display text-2xl font-bold">
-                        {presidentialContext.publishableSubjectPageCount.toLocaleString("fr-FR")}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <Link
-                      href={PRESIDENTIAL_HUB_PATH}
-                      className={cn(buttonVariants({ variant: "default" }), "min-h-11")}
-                    >
-                      Explorer la présidentielle 2027
-                      <ArrowRight aria-hidden="true" />
-                    </Link>
-                    <Link
-                      href={`${PRESIDENTIAL_HUB_PATH}/themes`}
-                      className={cn(buttonVariants({ variant: "link" }), "min-h-11")}
-                    >
-                      Parcourir les thèmes
-                    </Link>
-                  </div>
-                </>
-              ) : (
-                <p className="rounded-xl border border-dashed bg-background/70 p-4 text-sm leading-relaxed text-muted-foreground">
-                  Les comparaisons thématiques seront ouvertes après validation éditoriale du
-                  corpus. Les candidatures et les sources disponibles restent consultables sur la
-                  page des candidatures.
-                </p>
-              )}
-
-              {/* A link, not the directory itself: embedded here, the same list of candidacies was
-                  served at two addresses. */}
-              <Link
-                href={`${PRESIDENTIAL_HUB_PATH}/candidats`}
-                prefetch={false}
-                className={cn(buttonVariants({ variant: "outline" }), "min-h-11 justify-between")}
-              >
-                Voir les {candidacies.length.toLocaleString("fr-FR")} candidatures et personnalités
-                suivies
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </div>
-          </section>
-        )}
+            {presidentialLink.label}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </header>
 
         <section aria-labelledby="parties-heading" className="space-y-5">
           <div className="max-w-3xl space-y-2">
