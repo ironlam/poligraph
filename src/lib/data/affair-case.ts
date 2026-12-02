@@ -31,10 +31,12 @@ const collator = new Intl.Collator("fr", { sensitivity: "base" });
  * The public dossier commun page (#1479). Null when the case does not exist or gathers fewer
  * than two public fiches. Tagged "affairs": a status change on any member fiche purges it
  * (invalidateEntity("affair")), otherwise the page would show a stale, hence false, status.
+ * Tagged "politicians" too: the page stores each member's name, photo and death date, and an
+ * admin edit of a politician only purges that tag (invalidateEntity("politician")).
  */
 export async function getPublicAffairCase(slug: string): Promise<PublicAffairCase | null> {
   "use cache";
-  cacheTag("affairs");
+  cacheTag("affairs", "politicians");
   cacheLife("synced");
 
   const found = await db.affairCase.findUnique({
