@@ -17,6 +17,15 @@ const date = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 const LIEN = "inline-flex min-h-11 items-center gap-1.5 text-primary underline-offset-4";
 
+function Source({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`${LIEN} underline`}>
+      {children}
+      <span className="sr-only"> (nouvel onglet)</span>
+    </a>
+  );
+}
+
 function Carte({ rdv, aVenir }: { rdv: RendezVous; aVenir: boolean }) {
   const Icone = ICONE[rdv.forme];
   const jour = date(rdv.date);
@@ -49,9 +58,21 @@ function Carte({ rdv, aVenir }: { rdv: RendezVous; aVenir: boolean }) {
           <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
           {rdv.commune.nom}
         </Link>
-        <Badge variant={rdv.confirme ? "secondary" : "outline"}>
-          {rdv.confirme ? "Confirmé par la presse" : "Annoncé"}
-        </Badge>
+        {/* The status is the link to its own proof: the announcement, or the article. */}
+        <a
+          href={rdv.presseUrl ?? rdv.annonceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center"
+        >
+          <Badge variant={rdv.confirme ? "secondary" : "outline"} className="underline">
+            {rdv.confirme ? "Confirmé par la presse" : "Annoncé"}
+          </Badge>
+          <span className="sr-only">
+            {" "}
+            : {rdv.presseUrl ? "lire l'article" : "voir l'annonce"} (nouvel onglet)
+          </span>
+        </a>
       </div>
     </li>
   );
@@ -62,7 +83,7 @@ function Carte({ rdv, aVenir }: { rdv: RendezVous; aVenir: boolean }) {
  * meeting links to the page of its commune. The caller renders nothing when there is none.
  */
 export function CandidateRendezVous({ rendezVous }: { rendezVous: RendezVousCandidat }) {
-  const { aVenir, cartes, totalAVenir, passes, sources } = rendezVous;
+  const { aVenir, cartes, totalAVenir, passes } = rendezVous;
   return (
     <section
       aria-labelledby="rendez-vous-titre"
@@ -104,35 +125,24 @@ export function CandidateRendezVous({ rendezVous }: { rendezVous: RendezVousCand
                 <Link href={rdv.commune.href} prefetch={false} className={`${LIEN} underline`}>
                   {rdv.commune.nom}
                 </Link>
-                .{rdv.confirme && " Confirmé par la presse."}
+                . <Source href={rdv.annonceUrl}>Annonce</Source>
+                {rdv.presseUrl && (
+                  <>
+                    {" "}
+                    <Source href={rdv.presseUrl}>Article de presse</Source>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         </details>
       )}
 
-      {/* Same wording as SourceLine, with links a thumb can reach. */}
-      <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-        <span className="font-medium text-muted-foreground-strong">
-          {sources.length > 1 ? "Sources" : "Source"} :
-        </span>
-        {sources.map((source) => (
-          <a
-            key={source.url}
-            href={source.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 min-w-11 items-center underline hover:text-primary"
-          >
-            {source.label}
-            <span className="sr-only"> (nouvel onglet)</span>
-          </a>
-        ))}
-        <ReportLink className="inline-flex min-h-11 items-center underline hover:text-primary" />
-      </p>
       <p className="text-xs text-muted-foreground">
         Rendez-vous annoncés par la campagne sur son site officiel. Poligraph les reprend tels
-        qu&apos;ils sont publiés et précise quand un titre de presse les a confirmés.
+        qu&apos;ils sont publiés et précise quand un titre de presse les a confirmés. Chaque mention
+        renvoie à sa source.{" "}
+        <ReportLink className="inline-flex min-h-11 items-center underline hover:text-primary" />
       </p>
     </section>
   );

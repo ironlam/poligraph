@@ -123,10 +123,11 @@ describe("page présidentielle d'une personne", () => {
           forme: "MEETING",
           confirme: false,
           commune: { nom: "Brest (Finistère)", href: "/territoires/communes/brest-29019" },
+          annonceUrl: "https://exemple-campagne.fr/agenda/brest",
+          presseUrl: null,
         },
       ],
       passes: [],
-      sources: [{ label: "exemple-campagne.fr", url: "https://exemple-campagne.fr/agenda" }],
     });
     render(await Page({ params: Promise.resolve({ slug: "camille-riviere" }) }));
     expect(
@@ -137,7 +138,11 @@ describe("page présidentielle d'une personne", () => {
       "href",
       "/territoires/communes/brest-29019"
     );
-    expect(screen.getByText("Annoncé")).toBeInTheDocument();
+    // The status is the link to the page that announces this very meeting.
+    expect(screen.getByRole("link", { name: /^Annoncé/ })).toHaveAttribute(
+      "href",
+      "https://exemple-campagne.fr/agenda/brest"
+    );
   });
 
   describe("bloc des déclarations vérifiées", () => {

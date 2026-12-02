@@ -172,7 +172,11 @@ describe("traiterRendezVous", () => {
 
   it("publie un brouillon et ne purge que ses deux tags", async () => {
     h.findFirst.mockResolvedValue(brouillon());
-    const r = await traiterRendezVous("ev-1", { action: "PUBLIER", reviewedBy: "Relectrice" }, META);
+    const r = await traiterRendezVous(
+      "ev-1",
+      { action: "PUBLIER", reviewedBy: "Relectrice" },
+      META
+    );
     expect(r).toEqual({ ok: true, id: "ev-1" });
     expect(h.updateMany.mock.calls[0]![0]).toEqual({
       where: { id: "ev-1", status: "DRAFT" },

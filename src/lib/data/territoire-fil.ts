@@ -35,16 +35,24 @@ function territoireTag(type: RepereTerritoryKind, code: string): string {
 }
 
 /**
- * A meeting is published before it takes place: the news of a territory only hold what has
- * happened, so a date to come stays out until its day. Read when the cache entry is rebuilt.
+ * A meeting is published before it takes place, and the news of a territory only hold what has
+ * happened. That flips on the clock, so the clock is read outside the cached rows (AGENTS.md,
+ * caching strategy) and a date to come is dropped here, on every call.
  */
-const jusquAujourdhui = () => ({ lte: new Date() });
+const dejaEuLieu = (rows: FilEvenement[], aujourdhui = new Date().toISOString().slice(0, 10)) =>
+  rows.filter((row) => row.date <= aujourdhui);
+/** Rows to come a territory may hold at once before they could crowd out its three lines. */
+const FIL_A_VENIR = 10;
 
 /** Published events of one territory, most recent first. Empty while nothing is published. */
 export async function getFilTerritoire(
   type: RepereTerritoryKind,
   code: string
 ): Promise<FilEvenement[]> {
+  return dejaEuLieu(await loadFil(type, code)).slice(0, FIL_LIMIT);
+}
+
+async function loadFil(type: RepereTerritoryKind, code: string): Promise<FilEvenement[]> {
   "use cache";
   cacheLife("synced");
   cacheTag("territoires", territoireTag(type, code));
@@ -52,14 +60,9 @@ export async function getFilTerritoire(
   let rows;
   try {
     rows = await db.territoireEvenement.findMany({
-      where: {
-        territoryType: type,
-        territoryCode: code,
-        status: "PUBLISHED",
-        occurredOn: jusquAujourdhui(),
-      },
+      where: { territoryType: type, territoryCode: code, status: "PUBLISHED" },
       orderBy: [{ occurredOn: "desc" }, { createdAt: "desc" }],
-      take: FIL_READ,
+      take: FIL_READ + FIL_A_VENIR,
       select: SELECT_FIL,
     });
   } catch (error) {
@@ -68,7 +71,7 @@ export async function getFilTerritoire(
     throw error;
   }
 
-  return lignes(rows).slice(0, FIL_LIMIT);
+  return lignes(rows);
 }
 
 /** Entries of the RSS feed of one territory. */
@@ -82,18 +85,17 @@ export async function getFluxTerritoire(
   type: RepereTerritoryKind,
   code: string
 ): Promise<FilEvenement[]> {
+  return dejaEuLieu(await loadFlux(type, code));
+}
+
+async function loadFlux(type: RepereTerritoryKind, code: string): Promise<FilEvenement[]> {
   "use cache";
   cacheLife("synced");
   cacheTag("territoires", territoireTag(type, code));
 
   try {
     const rows = await db.territoireEvenement.findMany({
-      where: {
-        territoryType: type,
-        territoryCode: code,
-        status: "PUBLISHED",
-        occurredOn: jusquAujourdhui(),
-      },
+      where: { territoryType: type, territoryCode: code, status: "PUBLISHED" },
       orderBy: [{ occurredOn: "desc" }, { createdAt: "desc" }],
       take: FLUX_LIMIT,
       select: SELECT_FIL,

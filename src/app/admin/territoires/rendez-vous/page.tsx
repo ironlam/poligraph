@@ -79,6 +79,8 @@ async function loadAConfirmer(candidacyIds: string[]) {
       candidacyId: { in: candidacyIds },
       status: "PUBLISHED",
       occurredOn: { lte: jour, gte: new Date(jour.getTime() - 60 * 86_400_000) },
+      // Filtered before the limit: confirmed meetings must not fill the page.
+      payload: { path: ["confirme"], equals: false },
     },
     orderBy: { occurredOn: "desc" },
     take: PAGE_SIZE,

@@ -1,78 +1,114 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ findMany: vi.fn(), count: vi.fn(), cacheTag: vi.fn() }));
+const h = vi.hoisted(() => ({ findMany: vi.fn(), cacheTag: vi.fn() }));
 
 vi.mock("next/cache", () => ({ cacheTag: h.cacheTag, cacheLife: vi.fn() }));
-vi.mock("@/lib/db", () => ({
-  db: { territoireEvenement: { findMany: h.findMany, count: h.count } },
-}));
+vi.mock("@/lib/db", () => ({ db: { territoireEvenement: { findMany: h.findMany } } }));
 
-import { getRendezVousCandidat } from "@/lib/data/candidate-rendez-vous";
+import {
+  blocRendezVous,
+  getRendezVousCandidat,
+  type RendezVous,
+} from "@/lib/data/candidate-rendez-vous";
 
-const JOUR = 86_400_000;
-let n = 0;
-const row = (decalage: number, over: Record<string, unknown> = {}) => ({
-  id: `ev-${++n}`,
+const ANNONCE = "https://www.exemple-campagne.fr/agenda/le-havre";
+const row = (date: string, over: Record<string, unknown> = {}) => ({
+  id: `ev-${date}`,
   type: "RENDEZ_VOUS_CANDIDAT",
-  occurredOn: new Date(Math.floor(Date.now() / JOUR) * JOUR + decalage * JOUR),
+  occurredOn: new Date(`${date}T00:00:00Z`),
   payload: { nom: "Jean Exemple", forme: "MEETING", lieu: "Le Havre", confirme: false },
   territoryCode: "76351",
-  sourceUrl: "https://www.exemple-campagne.fr/agenda",
+  sourceUrl: ANNONCE,
   ...over,
 });
-/** First call reads what is to come, second what is past. */
-const base = (aVenir: unknown[], passes: unknown[], total = aVenir.length) => {
-  h.findMany.mockResolvedValueOnce(aVenir).mockResolvedValueOnce(passes);
-  h.count.mockResolvedValueOnce(total);
-};
+const rdv = (date: string): RendezVous => ({
+  id: date,
+  date,
+  forme: "MEETING",
+  confirme: false,
+  commune: { nom: "x", href: "/x" },
+  annonceUrl: ANNONCE,
+  presseUrl: null,
+});
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("getRendezVousCandidat", () => {
-  it("ne rend rien sans rendez-vous publié, et lit par la candidature", async () => {
-    base([], []);
-    expect(await getRendezVousCandidat("cand-1")).toBeNull();
+  it("lit une fois, par la candidature, sans date dans la requête mise en cache", async () => {
+    h.findMany.mockResolvedValue([]);
+    expect(await getRendezVousCandidat("cand-1", "2026-12-02")).toBeNull();
     expect(h.cacheTag).toHaveBeenCalledWith("rendez-vous:cand-1");
-    for (const [args] of h.findMany.mock.calls) {
-      expect(args.where).toMatchObject({ candidacyId: "cand-1", status: "PUBLISHED" });
-      expect(args.take).toBeLessThanOrEqual(5);
-    }
+    expect(h.findMany).toHaveBeenCalledOnce();
+    const args = h.findMany.mock.calls[0]![0];
+    expect(args.where).toEqual({
+      candidacyId: "cand-1",
+      status: "PUBLISHED",
+      type: "RENDEZ_VOUS_CANDIDAT",
+    });
+    expect(args.take).toBeLessThanOrEqual(60);
   });
 
-  it("montre les prochains, les passés repliés, la commune et son département", async () => {
+  it("bascule avec le jour demandé sur les mêmes lignes en cache", async () => {
+    h.findMany.mockResolvedValue([row("2026-12-12"), row("2026-11-28")]);
+    expect(await getRendezVousCandidat("cand-1", "2026-12-12")).toMatchObject({ aVenir: true });
+    expect(await getRendezVousCandidat("cand-1", "2026-12-13")).toMatchObject({ aVenir: false });
+  });
+
+  it("garde à chaque rendez-vous sa commune, son annonce et son article", async () => {
     const presseUrl = "https://www.lemonde.fr/politique/article/x.html";
-    const tenu = { nom: "Jean Exemple", forme: "MEETING", lieu: "Brest", confirme: true };
-    base(
-      [row(2), row(9)],
-      [row(-3, { territoryCode: "29019", payload: { ...tenu, presseUrl } })],
-      7
-    );
-    const bloc = (await getRendezVousCandidat("cand-1"))!;
-    expect(bloc).toMatchObject({ aVenir: true, totalAVenir: 7 });
-    expect(bloc.cartes).toHaveLength(2);
-    expect(bloc.cartes[0]?.commune).toEqual({
-      nom: "Le Havre (Seine-Maritime)",
-      href: "/territoires/communes/le-havre-76351",
+    const tenu = {
+      nom: "Jean Exemple",
+      forme: "MEETING",
+      lieu: "Brest",
+      confirme: true,
+      presseUrl,
+    };
+    h.findMany.mockResolvedValue([
+      row("2026-12-12"),
+      row("2026-11-28", { territoryCode: "29019", payload: tenu, sourceUrl: `${ANNONCE}-2` }),
+      row("2026-11-20", { payload: { nom: "illisible" } }),
+    ]);
+    const bloc = (await getRendezVousCandidat("cand-1", "2026-12-02"))!;
+    expect(bloc.cartes[0]).toMatchObject({
+      commune: { nom: "Le Havre (Seine-Maritime)", href: "/territoires/communes/le-havre-76351" },
+      annonceUrl: ANNONCE,
+      presseUrl: null,
     });
-    expect(bloc.passes[0]).toMatchObject({ confirme: true, commune: { nom: "Brest (Finistère)" } });
-    expect(bloc.sources).toEqual([
-      { label: "exemple-campagne.fr", url: "https://www.exemple-campagne.fr/agenda" },
-      { label: "lemonde.fr", url: presseUrl },
+    expect(bloc.passes).toEqual([
+      expect.objectContaining({
+        confirme: true,
+        commune: expect.objectContaining({ nom: "Brest (Finistère)" }),
+        annonceUrl: `${ANNONCE}-2`,
+        presseUrl,
+      }),
     ]);
   });
+});
 
-  it("sans rien à venir, garde les trois derniers pendant 60 jours puis disparaît", async () => {
-    base([], [row(-1), row(-5), row(-20), row(-30)]);
-    const bloc = (await getRendezVousCandidat("cand-1"))!;
-    expect(bloc).toMatchObject({ aVenir: false, passes: [], totalAVenir: 0 });
-    expect(bloc.cartes).toHaveLength(3);
+describe("blocRendezVous", () => {
+  const dates = (liste: RendezVous[]) => liste.map((r) => r.date);
 
-    base([], [row(-61)]);
-    expect(await getRendezVousCandidat("cand-1")).toBeNull();
+  it("montre les trois plus proches à venir et replie cinq passés au plus", () => {
+    const publies = [
+      "2027-01-20",
+      "2027-01-09",
+      "2026-12-17",
+      "2026-12-12",
+      ...["28", "20", "14", "09", "05", "01"].map((j) => `2026-11-${j}`),
+    ].map(rdv);
+    const bloc = blocRendezVous(publies, "2026-12-12")!;
+    expect(bloc).toMatchObject({ aVenir: true, totalAVenir: 4 });
+    expect(dates(bloc.cartes)).toEqual(["2026-12-12", "2026-12-17", "2027-01-09"]);
+    expect(dates(bloc.passes)).toEqual(["28", "20", "14", "09", "05"].map((j) => `2026-11-${j}`));
   });
 
-  it("écarte une ligne dont le contenu ne se lit plus", async () => {
-    base([row(2, { payload: { nom: "x" } })], []);
-    expect(await getRendezVousCandidat("cand-1")).toBeNull();
+  it("sans rien à venir, garde les trois derniers 60 jours puis disparaît", () => {
+    const publies = ["2026-11-28", "2026-11-20", "2026-11-14", "2026-11-09"].map(rdv);
+    const bloc = blocRendezVous(publies, "2026-12-02")!;
+    expect(bloc).toMatchObject({ aVenir: false, totalAVenir: 0, passes: [] });
+    expect(dates(bloc.cartes)).toEqual(["2026-11-28", "2026-11-20", "2026-11-14"]);
+    expect(blocRendezVous(publies, "2027-01-27")).not.toBeNull();
+    expect(blocRendezVous(publies, "2027-01-28")).toBeNull();
+    expect(blocRendezVous([], "2026-12-02")).toBeNull();
   });
 });
