@@ -31,6 +31,7 @@ import { getPublicMeasureStatsByCandidacy } from "@/lib/data/measures";
 import { loadPresidentialReaderGuideIndex } from "@/lib/data/presidential-reader-guides";
 import { getPresidentialAffairs } from "@/lib/data/presidentielle-affaires";
 import { indexableLegislatureNumbers } from "@/lib/seo/legislature-robots";
+import { isIndexableAffairCase } from "@/lib/seo/affair-case-robots";
 import {
   presidentialReaderGuidePath,
   presidentialReaderGuidesPath,
@@ -53,6 +54,7 @@ import { getParrainagesTableauDeBord } from "@/lib/data/parrainages";
 import {
   PUBLIC_PARTY_WHERE,
   PUBLIC_POLITICIAN_PUBLICATION_STATUS,
+  PUBLIC_POLITICIAN_WHERE,
   getPublicFactCheckSqlWhere,
 } from "@/lib/api/public-contract";
 import {
@@ -620,8 +622,8 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
   ];
 
   const programmesEnabled = await isFeatureEnabled("PROGRAMMES_ENABLED");
-  const [affairs, parties, partiesWithProgramme, partiesWithAffairs, elections] = await Promise.all(
-    [
+  const [affairs, parties, partiesWithProgramme, partiesWithAffairs, elections, affairCases] =
+    await Promise.all([
       db.affair.findMany({
         where: getPublishedAffairWhere(),
         // Same content dates as the detail page, including published chronology changes.
@@ -675,8 +677,18 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
         select: { id: true, slug: true, updatedAt: true },
         orderBy: { round1Date: "desc" },
       }),
-    ]
-  );
+      db.affairCase.findMany({
+        select: {
+          slug: true,
+          summary: true,
+          updatedAt: true,
+          affairs: {
+            where: { ...getPublishedAffairWhere(), politician: PUBLIC_POLITICIAN_WHERE },
+            select: { updatedAt: true },
+          },
+        },
+      }),
+    ]);
 
   // The presidentielle-2027 hub is noindex,follow until it clears its own publication gate
   // (spec §4, PUBLICATION_GATES.hub): below the gate there is nothing indexable to send
@@ -701,6 +713,20 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
   const presidentielleHubPublishable =
     presidentialThemesIndex !== null &&
     isHubPublishable(presidentialThemesIndex.publishableSubjectPageCount);
+
+  // Dossiers communs (#1479): the page's own predicate, applied to the same public members.
+  const affairCasePages: MetadataRoute.Sitemap = affairCases
+    .filter((c) =>
+      isIndexableAffairCase({ publicFicheCount: c.affairs.length, summary: c.summary })
+    )
+    .map((c) => ({
+      url: `${SITE_URL}/affaires/dossiers/${c.slug}`,
+      lastModified: new Date(
+        Math.max(c.updatedAt.getTime(), ...c.affairs.map((a) => a.updatedAt.getTime()))
+      ),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    }));
 
   const affairPages: MetadataRoute.Sitemap = affairs.map((a) => ({
     url: `${SITE_URL}/affaires/${a.slug}`,
@@ -903,6 +929,7 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
   return [
     ...condamnationsEntries,
     ...affairPages,
+    ...affairCasePages,
     ...partyPages,
     ...partyProgrammePages,
     ...partyAffairPages,

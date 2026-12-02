@@ -225,6 +225,17 @@ automatisés :
   n'exposent que des affaires publiées après validation humaine. Une affaire en
   brouillon, archivée, exclue ou rejetée n'est accessible par aucune de ces
   voies.
+- **Pas de culpabilité par association dans un dossier commun.** Quand une même
+  procédure vise plusieurs personnes, chacune garde sa fiche et la page du
+  dossier (`/affaires/dossiers/[slug]`) ne fait que les rassembler. Elle
+  n'existe qu'à partir de deux fiches publiées de personnalités publiques, ne
+  montre que celles-ci, et donne pour chaque personne la situation de sa propre
+  fiche, sans couleur qui classerait les gens entre eux. Une personne décédée
+  avant tout jugement apparaît comme telle, jamais avec une étape de procédure
+  qui annoncerait un procès. Le résumé du dossier, rédigé et relu à la main,
+  décrit la procédure sans dire l'issue pour une personne nommée. Le dossier n'a
+  ni statut ni publication propres : la validation de chaque fiche reste le seul
+  chemin vers la publication.
 
 ### 7.4 Droits des personnes concernées
 

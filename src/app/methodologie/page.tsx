@@ -292,6 +292,27 @@ export default function MethodologiePage() {
           </div>
         </section>
 
+        <section id="dossiers-communs" className="mb-12 scroll-mt-24">
+          <h3 className="text-xl font-display font-semibold mb-4">Dossiers communs</h3>
+          <div className="space-y-3 text-muted-foreground">
+            <p>
+              Quand une même procédure vise plusieurs personnes, chacune garde sa propre fiche. Nous
+              rattachons ces fiches à un dossier commun lorsqu{"'"}une source établit qu{"'"}elles
+              relèvent de la même procédure : même instruction, même renvoi ou même procès.
+            </p>
+            <p>
+              Une fiche issue d{"'"}une procédure distincte n{"'"}entre pas dans le dossier, même
+              quand l{"'"}histoire est liée. La fiche d{"'"}une personne seulement citée ou entendue
+              comme témoin non plus. Une fiche rattachée par erreur est retirée du dossier.
+            </p>
+            <p>
+              La page d{"'"}un dossier ne montre que des fiches publiées. Elle donne pour chaque
+              personne la situation établie par sa propre fiche, et son résumé décrit la procédure
+              sans rien dire de l{"'"}issue pour une personne nommée.
+            </p>
+          </div>
+        </section>
+
         {/* Section 3: Counting rules / Maturity model */}
         <section id="comment-nous-comptons" className="mb-12">
           <h3 className="text-xl font-display font-semibold mb-4">Comment nous comptons</h3>
