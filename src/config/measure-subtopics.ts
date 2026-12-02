@@ -1,10 +1,10 @@
 import type { ThemeCategory } from "@/generated/prisma";
 
-export const MEASURE_SUBTOPIC_TAXONOMY_VERSION = "2026-08-30-v4";
+export const MEASURE_SUBTOPIC_TAXONOMY_VERSION = "2026-12-01-v5";
 
 /** A reviewer approves at most this many subtopics on one revision. */
 export const MAX_SUBTOPICS_PER_REVISION = 3;
-export const MEASURE_SUBTOPIC_PREVIOUS_TAXONOMY_VERSION = "2026-08-29-v3";
+export const MEASURE_SUBTOPIC_PREVIOUS_TAXONOMY_VERSION = "2026-08-30-v4";
 
 export type MeasureSubtopicDefinition = {
   slug: string;
@@ -145,6 +145,33 @@ export const MEASURE_SUBTOPICS: readonly MeasureSubtopicDefinition[] = [
     "Politique pénitentiaire et conditions de détention."
   ),
   topic(
+    "SECURITE_JUSTICE",
+    40,
+    "droit-penal",
+    "Droit pénal et peines",
+    "Infractions, peines, récidive et réponse pénale.",
+    ["délit", "infraction", "code pénal", "peine", "récidive", "excuse de minorité"],
+    "Utiliser quand la mesure crée, supprime ou modifie une infraction, une peine, l’échelle des sanctions ou la réponse pénale (majorité pénale, excuse de minorité, imprescriptibilité). L’organisation des tribunaux et l’accès au droit restent dans justice, l’exécution des peines en détention dans prisons.",
+    ["justice", "prisons"]
+  ),
+  topic(
+    "SECURITE_JUSTICE",
+    50,
+    "securite-civile",
+    "Sécurité civile et secours",
+    "Pompiers, secours, sauvetage et gestion des catastrophes.",
+    [
+      "pompiers",
+      "sapeurs-pompiers",
+      "sécurité civile",
+      "sauvetage en mer",
+      "SNSM",
+      "feux de forêt",
+    ],
+    "Utiliser pour les secours aux personnes, les pompiers, le sauvetage, la prévention et la gestion des catastrophes et des incendies. Les forces de police et de gendarmerie restent dans police-securite.",
+    ["police-securite"]
+  ),
+  topic(
     "SOCIETE_DROITS_LIBERTES",
     10,
     "egalite-discriminations",
@@ -213,6 +240,26 @@ export const MEASURE_SUBTOPICS: readonly MeasureSubtopicDefinition[] = [
     "Pollutions et déchets",
     "Déchets, qualité de l’air, sols et pollutions."
   ),
+  topic(
+    "ENVIRONNEMENT_ENERGIE",
+    50,
+    "mer-oceans",
+    "Mer et océans",
+    "Protection du milieu marin, des océans et du littoral.",
+    ["océans", "milieu marin", "fonds marins", "aires marines protégées", "littoral"],
+    "Utiliser pour la protection et la gestion du milieu marin et du littoral (aires marines, fonds marins, pollution marine, érosion côtière). La pêche reste dans peche, l’éolien en mer dans energie.",
+    ["biodiversite", "pollutions-dechets"]
+  ),
+  topic(
+    "ENVIRONNEMENT_ENERGIE",
+    60,
+    "eau",
+    "Eau",
+    "Ressource en eau, qualité, partage des usages et assainissement.",
+    ["eau potable", "ressource en eau", "nappes phréatiques", "assainissement", "bassines"],
+    "Utiliser quand la mesure porte sur la ressource en eau, sa qualité, son prix, son partage entre usages ou l’assainissement. Le milieu marin relève de mer-oceans.",
+    ["pollutions-dechets", "climat"]
+  ),
 
   topic(
     "SANTE",
@@ -229,6 +276,24 @@ export const MEASURE_SUBTOPICS: readonly MeasureSubtopicDefinition[] = [
     "sante-mentale",
     "Santé mentale",
     "Psychiatrie, santé mentale et accompagnement psychologique."
+  ),
+  topic(
+    "SANTE",
+    50,
+    "sante-sexuelle-reproductive",
+    "Santé sexuelle et reproductive",
+    "IVG, contraception, fertilité, PMA et santé gynécologique.",
+    [
+      "IVG",
+      "interruption volontaire de grossesse",
+      "contraception",
+      "PMA",
+      "procréation médicalement assistée",
+      "endométriose",
+      "fertilité",
+    ],
+    "Utiliser pour l’accès aux soins et la prévention en santé sexuelle et reproductive. Une mesure rangée dans Société, droits et libertés qui traite l’IVG comme une liberté relève de droits-des-femmes.",
+    ["prevention-sante", "acces-aux-soins"]
   ),
 
   topic(
@@ -434,6 +499,22 @@ export const MEASURE_SUBTOPICS: readonly MeasureSubtopicDefinition[] = [
     "construction-renovation",
     "Construction et rénovation",
     "Construction, rénovation énergétique et qualité de l’habitat."
+  ),
+  topic(
+    "LOGEMENT_URBANISME",
+    50,
+    "urbanisme-amenagement",
+    "Urbanisme et aménagement",
+    "Droit des sols, artificialisation et aménagement des villes.",
+    [
+      "urbanisme",
+      "artificialisation",
+      "zéro artificialisation nette",
+      "plan local d’urbanisme",
+      "permis de construire",
+    ],
+    "Utiliser pour les règles d’occupation des sols et d’aménagement (zéro artificialisation nette, plan local d’urbanisme, permis de construire, rénovation urbaine des quartiers). La production de logements et la rénovation énergétique restent dans construction-renovation.",
+    ["construction-renovation"]
   ),
 
   topic(
