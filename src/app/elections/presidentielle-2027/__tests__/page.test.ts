@@ -39,11 +39,11 @@ beforeEach(() => {
 });
 
 describe("generateMetadata du hub présidentielle", () => {
-  it("titre correct", async () => {
+  it("porte l'intention de comparer les programmes 2027", async () => {
     mockGetContext.mockResolvedValue(context({ hubPublishable: true }));
     const meta = await generateMetadata();
-    expect(String(meta.title)).toContain("Élection présidentielle 2027");
-    expect(String(meta.title)).toContain("candidats");
+    expect(String(meta.title)).toBe("Programmes présidentielle 2027 : comparer les mesures");
+    expect(String(meta.description)).toContain("programmes des candidats");
   });
 
   it("noindex quand le hub n'est pas encore publiable", async () => {

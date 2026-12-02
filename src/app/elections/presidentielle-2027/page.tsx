@@ -40,9 +40,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const publishable = context !== null && context.hubPublishable;
 
   return {
-    title: "Élection présidentielle 2027 : candidats, programmes et dates",
+    // "Programmes" leads: the hub is where they are compared. /programmes covers party
+    // platforms and /candidats the list of candidacies, so neither word competes here.
+    title: "Programmes présidentielle 2027 : comparer les mesures",
     description:
-      "Retrouvez les candidats à l'élection présidentielle 2027, leurs programmes et mesures sourcées, les dates officielles des deux tours et les votes parlementaires disponibles dans Poligraph.",
+      "Comparez les programmes des candidats à la présidentielle 2027, thème par thème : mesures sourcées, votes parlementaires liés et dates des deux tours.",
     robots: publishable ? undefined : { index: false, follow: true },
     alternates: { canonical: "/elections/presidentielle-2027" },
   };
