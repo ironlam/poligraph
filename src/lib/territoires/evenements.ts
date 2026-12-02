@@ -90,9 +90,25 @@ const budgetAdopte = z.strictObject({
   exercice: z.number().int().min(2020).max(2100),
 });
 
+/**
+ * A public meeting a candidate announced on the official site of the campaign (D30). Only a
+ * meeting where the candidate is announced in person, never the agenda of a party. `confirme`
+ * turns true once a title of the authorised press reported that it took place.
+ */
+const rendezVousCandidat = z.strictObject({
+  type: z.literal("RENDEZ_VOUS_CANDIDAT"),
+  /** Name of the candidate as the candidacy writes it. */
+  nom,
+  forme: z.enum(["REUNION_PUBLIQUE", "MEETING", "DEPLACEMENT"]),
+  /** Name of the commune, as the source writes it. */
+  lieu: z.string().trim().min(1).max(120),
+  confirme: z.boolean(),
+});
+
 export const territoireEvenementSchema = z.discriminatedUnion("type", [
   seanceConseil,
   budgetAdopte,
+  rendezVousCandidat,
   changementMaire,
   changementPresident,
   resultatElection,
@@ -135,6 +151,22 @@ function collectiviteDansLaPhrase(libelle: string): string {
   return [ARTICLE_COLLECTIVITE[tete] ?? tete, ...reste].join(" ");
 }
 
+/**
+ * Each form with its participle, so that the sentence agrees with the form and never with the
+ * person. "Annoncé" says where the announcement is, not that the meeting took place.
+ */
+const RENDEZ_VOUS_LABEL = {
+  REUNION_PUBLIQUE: {
+    annonce: "réunion publique annoncée sur le site de sa campagne",
+    tenu: "réunion publique tenue",
+  },
+  MEETING: { annonce: "meeting annoncé sur le site de sa campagne", tenu: "meeting tenu" },
+  DEPLACEMENT: {
+    annonce: "déplacement annoncé sur le site de sa campagne",
+    tenu: "déplacement effectué",
+  },
+};
+
 const CONSEIL_LABEL = { DEPARTEMENTAL: "conseil départemental", REGIONAL: "conseil régional" };
 
 /**
@@ -168,6 +200,11 @@ export function phraseEvenement(evenement: TerritoireEvenementPayload): string {
         ? `le cahier n° ${evenement.cahier} d'un rapport`
         : "un rapport";
       return `${chambre} a publié ${objet} sur ${collectiviteDansLaPhrase(evenement.collectivite)}.`;
+    }
+    case "RENDEZ_VOUS_CANDIDAT": {
+      const label = RENDEZ_VOUS_LABEL[evenement.forme];
+      // The place in brackets: no preposition to contract ("au Havre", "aux Sables").
+      return `${evenement.nom} : ${evenement.confirme ? label.tenu : label.annonce} (${evenement.lieu}).`;
     }
     case "SEANCE_CONSEIL":
       return `Le ${CONSEIL_LABEL[evenement.conseil]} s'est réuni en séance publique.`;
