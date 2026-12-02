@@ -155,9 +155,20 @@ describe("SQL manuel du fil", () => {
   it("déclare les colonnes du modèle Prisma", () => {
     const schema = readFileSync(join(process.cwd(), "prisma/schema.prisma"), "utf8");
     const model = schema.match(/model TerritoireEvenement \{[\s\S]*?\n\}/)?.[0] ?? "";
-    const fields = [...model.matchAll(/^\s{2}([a-zA-Z]+)\s+\S/gm)].map((m) => m[1]!);
-    expect(fields.length).toBeGreaterThanOrEqual(11);
-    for (const field of fields) expect(sql).toContain(`"${field}"`);
+    // Columns only: `candidacy` is the relation carried by the `candidacyId` column, which a
+    // later file adds to the table.
+    const fields = [...model.matchAll(/^\s{2}([a-zA-Z]+)\s+\S/gm)]
+      .map((m) => m[1]!)
+      .filter((field) => field !== "candidacy");
+    const ajouts = readFileSync(
+      join(
+        process.cwd(),
+        "prisma/migrations/manual/2026-12-02-territoire-evenement-candidature.sql"
+      ),
+      "utf8"
+    );
+    expect(fields.length).toBeGreaterThanOrEqual(12);
+    for (const field of fields) expect(sql + ajouts).toContain(`"${field}"`);
   });
 });
 

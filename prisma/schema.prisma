@@ -2460,8 +2460,9 @@ model Candidacy {
   /// for a win: proportional representation gives seats to losing lists too.
   municipalSeats Int?
 
-  presidentialData CandidacyPresidential?
-  communeResults   CommuneCandidacyResult[]
+  presidentialData     CandidacyPresidential?
+  communeResults       CommuneCandidacyResult[]
+  territoireEvenements TerritoireEvenement[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3119,7 +3120,7 @@ model TerritoireRepere {
 model TerritoireEvenement {
   id            String              @id @default(cuid())
   /// CHANGEMENT_MAIRE, CHANGEMENT_PRESIDENT, RESULTAT_ELECTION, ELECTION_MAIRE,
-  /// ELECTION_SENATEURS, RAPPORT_CRC: the closed list and the payload schema of each type live in
+  /// ELECTION_SENATEURS, RAPPORT_CRC, SEANCE_CONSEIL, BUDGET_ADOPTE, RENDEZ_VOUS_CANDIDAT: the closed list and the payload schema of each type live in
   /// src/lib/territoires/evenements.ts.
   type          String
   territoryType RepereTerritoryType
@@ -3139,9 +3140,15 @@ model TerritoireEvenement {
   status        CurationStatus      @default(DRAFT)
   /// Idempotence key of the producer: the same fact is never written twice.
   dedupeKey     String              @unique
+  /// Set on RENDEZ_VOUS_CANDIDAT only: the candidacy whose public meeting this is. The page of
+  /// the candidate reads its meetings by this column.
+  /// prisma/migrations/manual/2026-12-02-territoire-evenement-candidature.sql
+  candidacy     Candidacy?          @relation(fields: [candidacyId], references: [id], onDelete: Cascade)
+  candidacyId   String?
   createdAt     DateTime            @default(now())
 
   @@index([territoryType, territoryCode, status, occurredOn])
+  @@index([candidacyId, status, occurredOn])
 }
 
 /// One presentation ("parrainage") of a presidential candidate by an elected official, as published
