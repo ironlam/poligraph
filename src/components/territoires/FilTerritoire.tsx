@@ -72,6 +72,11 @@ export function FilTerritoire({
                 <p className="text-xs text-muted-foreground">{RAPPORT_CRC_REPONSE}</p>
               </>
             )}
+            {e.lien && (
+              <a href={e.lien.href} className={LIEN_BLOC}>
+                {e.lien.label}
+              </a>
+            )}
             <a
               href={e.source.url}
               target="_blank"

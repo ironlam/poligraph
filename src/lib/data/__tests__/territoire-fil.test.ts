@@ -40,6 +40,7 @@ describe("getFilTerritoire", () => {
       territoryType: "COM",
       territoryCode: "29019",
       status: "PUBLISHED",
+      occurredOn: { lte: expect.any(Date) },
     });
     expect(args.orderBy[0]).toEqual({ occurredOn: "desc" });
     expect(fil).toEqual([
@@ -53,6 +54,30 @@ describe("getFilTerritoire", () => {
         },
       },
     ]);
+  });
+
+  it("tient une date à venir hors du fil et du flux, et lie le rendez-vous à la fiche", async () => {
+    h.findMany.mockResolvedValue([
+      row({
+        type: "RENDEZ_VOUS_CANDIDAT",
+        payload: { nom: "Jean Exemple", forme: "MEETING", lieu: "Brest", confirme: false },
+        candidacy: { politician: { slug: "jean-exemple", fullName: "Jean Exemple" } },
+      }),
+      row({ id: "ev-2", candidacy: null }),
+    ]);
+    const avant = Date.now();
+    const fil = await getFilTerritoire("COM", "29019");
+    await getFluxTerritoire("DEP", "29");
+    for (const [args] of h.findMany.mock.calls) {
+      const borne = args.where.occurredOn.lte.getTime();
+      expect(borne).toBeGreaterThanOrEqual(avant);
+      expect(borne).toBeLessThanOrEqual(Date.now());
+    }
+    expect(fil[0]?.lien).toEqual({
+      label: "Fiche présidentielle 2027 : Jean Exemple",
+      href: "/elections/presidentielle-2027/candidats/jean-exemple",
+    });
+    expect(fil[1]).not.toHaveProperty("lien");
   });
 
   it("pose le profil synced et le tag du territoire, région comprise", async () => {
@@ -101,7 +126,12 @@ describe("getFluxTerritoire", () => {
     const flux = await getFluxTerritoire("REG", "53");
 
     const args = h.findMany.mock.calls[0]?.[0];
-    expect(args.where).toEqual({ territoryType: "REG", territoryCode: "53", status: "PUBLISHED" });
+    expect(args.where).toEqual({
+      territoryType: "REG",
+      territoryCode: "53",
+      status: "PUBLISHED",
+      occurredOn: { lte: expect.any(Date) },
+    });
     expect(args.orderBy[0]).toEqual({ occurredOn: "desc" });
     expect(args.take).toBe(FLUX_LIMIT);
     expect(FLUX_LIMIT).toBe(50);

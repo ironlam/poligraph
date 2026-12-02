@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { isMissingTableError } from "@/lib/data/commune-population";
 import type { RepereTerritoryKind } from "@/config/territoire-reperes";
+import { ficheCandidatPath } from "@/lib/territoires/rendez-vous-liens";
 import {
   isEvenementSourceUrl,
   parseEvenementPayload,
@@ -19,6 +20,8 @@ export interface FilEvenement {
   date: string;
   evenement: TerritoireEvenementPayload;
   source: { label: string; url: string };
+  /** Page of the site that says more: the fiche of the candidate, for one of their meetings. */
+  lien?: { label: string; href: string };
 }
 
 /** The block shows three lines at most. */
@@ -30,6 +33,12 @@ const FIL_READ = FIL_LIMIT * 2;
 function territoireTag(type: RepereTerritoryKind, code: string): string {
   return type === "REG" ? `territoire:region-${code}` : `territoire:${code}`;
 }
+
+/**
+ * A meeting is published before it takes place: the news of a territory only hold what has
+ * happened, so a date to come stays out until its day. Read when the cache entry is rebuilt.
+ */
+const jusquAujourdhui = () => ({ lte: new Date() });
 
 /** Published events of one territory, most recent first. Empty while nothing is published. */
 export async function getFilTerritoire(
@@ -43,10 +52,15 @@ export async function getFilTerritoire(
   let rows;
   try {
     rows = await db.territoireEvenement.findMany({
-      where: { territoryType: type, territoryCode: code, status: "PUBLISHED" },
+      where: {
+        territoryType: type,
+        territoryCode: code,
+        status: "PUBLISHED",
+        occurredOn: jusquAujourdhui(),
+      },
       orderBy: [{ occurredOn: "desc" }, { createdAt: "desc" }],
       take: FIL_READ,
-      select: SELECT,
+      select: SELECT_FIL,
     });
   } catch (error) {
     // The code can ship before prisma/migrations/manual/2026-11-15-territoire-evenements.sql.
@@ -74,10 +88,15 @@ export async function getFluxTerritoire(
 
   try {
     const rows = await db.territoireEvenement.findMany({
-      where: { territoryType: type, territoryCode: code, status: "PUBLISHED" },
+      where: {
+        territoryType: type,
+        territoryCode: code,
+        status: "PUBLISHED",
+        occurredOn: jusquAujourdhui(),
+      },
       orderBy: [{ occurredOn: "desc" }, { createdAt: "desc" }],
       take: FLUX_LIMIT,
-      select: SELECT,
+      select: SELECT_FIL,
     });
     return lignes(rows);
   } catch (error) {
@@ -124,6 +143,12 @@ const SELECT = {
   sourceUrl: true,
 } as const;
 
+/** The fil also reads whose meeting a row is, to link back to the fiche of the candidate. */
+const SELECT_FIL = {
+  ...SELECT,
+  candidacy: { select: { politician: { select: { slug: true, fullName: true } } } },
+} as const;
+
 /** Rows whose payload still matches its schema and whose source is a plain https link. */
 function lignes(
   rows: Array<{
@@ -133,17 +158,25 @@ function lignes(
     payload: unknown;
     sourceLabel: string;
     sourceUrl: string;
+    candidacy?: { politician: { slug: string; fullName: string } | null } | null;
   }>
 ): FilEvenement[] {
   return rows.flatMap((row) => {
     const evenement = parseEvenementPayload(row.type, row.payload);
     if (!evenement || !isEvenementSourceUrl(row.sourceUrl)) return [];
+    const candidat = row.candidacy?.politician;
     return [
       {
         id: row.id,
         date: row.occurredOn.toISOString().slice(0, 10),
         evenement,
         source: { label: row.sourceLabel, url: row.sourceUrl },
+        ...(candidat && {
+          lien: {
+            label: `Fiche présidentielle 2027 : ${candidat.fullName}`,
+            href: ficheCandidatPath(candidat.slug),
+          },
+        }),
       },
     ];
   });

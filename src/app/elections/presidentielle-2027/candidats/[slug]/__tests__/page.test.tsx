@@ -10,6 +10,8 @@ const mockNotFound = vi.fn(() => {
 vi.mock("next/navigation", () => ({
   redirect: (href: string) => mockRedirect(href),
   notFound: () => mockNotFound(),
+  // Read by the "Signaler une erreur" link of the meetings block.
+  usePathname: () => "/elections/presidentielle-2027/candidats/camille-riviere",
 }));
 
 const mockGetCandidacy = vi.fn();
@@ -27,6 +29,10 @@ vi.mock("@/lib/data/politician-profile", () => ({
 const mockGetThemesIndex = vi.fn();
 vi.mock("@/lib/data/themes-index", () => ({
   getThemesIndex: (electionSlug: string) => mockGetThemesIndex(electionSlug),
+}));
+const mockGetRendezVous = vi.fn();
+vi.mock("@/lib/data/candidate-rendez-vous", () => ({
+  getRendezVousCandidat: (candidacyId: string) => mockGetRendezVous(candidacyId),
 }));
 const mockGetReaderGuideIndex = vi.fn();
 vi.mock("@/lib/data/presidential-reader-guides", () => ({
@@ -94,6 +100,44 @@ describe("page présidentielle d'une personne", () => {
     });
     mockGetThemesIndex.mockResolvedValue(null);
     mockGetReaderGuideIndex.mockResolvedValue([]);
+    mockGetRendezVous.mockResolvedValue(null);
+  });
+
+  it("ne montre le bloc des rendez-vous que s'il y en a un, avec un lien vers la commune", async () => {
+    mockGetCandidacy.mockResolvedValue(candidacy());
+    const { default: Page } = await import("../page");
+    const { unmount } = render(
+      await Page({ params: Promise.resolve({ slug: "camille-riviere" }) })
+    );
+    expect(mockGetRendezVous).toHaveBeenCalledWith("cand-1");
+    expect(screen.queryByText(/rendez-vous/i)).not.toBeInTheDocument();
+    unmount();
+
+    mockGetRendezVous.mockResolvedValue({
+      aVenir: true,
+      totalAVenir: 4,
+      cartes: [
+        {
+          id: "r1",
+          date: "2027-01-09",
+          forme: "MEETING",
+          confirme: false,
+          commune: { nom: "Brest (Finistère)", href: "/territoires/communes/brest-29019" },
+        },
+      ],
+      passes: [],
+      sources: [{ label: "exemple-campagne.fr", url: "https://exemple-campagne.fr/agenda" }],
+    });
+    render(await Page({ params: Promise.resolve({ slug: "camille-riviere" }) }));
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Prochains rendez-vous publics" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 sur 4 annoncés")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Brest (Finistère)" })).toHaveAttribute(
+      "href",
+      "/territoires/communes/brest-29019"
+    );
+    expect(screen.getByText("Annoncé")).toBeInTheDocument();
   });
 
   describe("bloc des déclarations vérifiées", () => {

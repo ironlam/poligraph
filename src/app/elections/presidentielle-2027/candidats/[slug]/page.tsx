@@ -21,6 +21,7 @@ import {
   getCandidateFicheDetail,
   getPoliticianPresidentialCandidacy,
 } from "@/lib/data/politician-candidacy";
+import { getRendezVousCandidat } from "@/lib/data/candidate-rendez-vous";
 import { getPresidentialReaderGuideIndex } from "@/lib/data/presidential-reader-guides";
 import { getThemesIndex } from "@/lib/data/themes-index";
 import { normalizeImageUrl } from "@/lib/utils";
@@ -32,6 +33,7 @@ import { CandidacyStatusBadge } from "../../_components/CandidacyStatusBadge";
 import { PartyLogo } from "../../_components/PartyLogo";
 import { CandidacyBackBar } from "./_components/CandidacyBackBar";
 import { CandidateFactChecksSection } from "./_components/CandidateFactChecks";
+import { CandidateRendezVous } from "./_components/CandidateRendezVous";
 import {
   CandidateTransparency,
   CandidateReaderGuides,
@@ -150,6 +152,9 @@ export default async function CandidateFichePage({ params }: PageProps) {
     verifiedMeasuresWithPrimarySource: candidacy.primarySourceMeasureCount,
   });
 
+  // Started before the programme reads and awaited after them: the two do not wait on each other.
+  const rendezVousPromise = getRendezVousCandidat(candidacy.candidacyId);
+
   // The two indexes are the ones the sitemap and the target pages read, so a link from the fiche
   // appears exactly when its target is indexable.
   const [detail, themesIndex, readerGuideIndex] = hasProgramme
@@ -159,6 +164,7 @@ export default async function CandidateFichePage({ params }: PageProps) {
         getPresidentialReaderGuideIndex(candidacy.electionSlug),
       ])
     : [null, null, []];
+  const rendezVous = await rendezVousPromise;
 
   const shareData = {
     title: politician.fullName,
@@ -306,6 +312,9 @@ export default async function CandidateFichePage({ params }: PageProps) {
             measureCount={candidacy.publishedMeasureCount}
           />
         )}
+
+        {/* No meeting, no block: the fiche never states that a candidate has none. */}
+        {rendezVous && <CandidateRendezVous rendezVous={rendezVous} />}
 
         {/* After the synthesis, not before it. A fiche with measures reads synthesis then content;
             reading "no programme" and then a heading that says "programme proposé" inverted that
