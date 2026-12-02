@@ -252,6 +252,9 @@ const AFFAIR_SURFACES = [
   "src/app/affaires/[slug]/page.tsx",
   "src/app/affaires/condamnations/opengraph-image.tsx",
   "src/app/affaires/condamnations/page.tsx",
+  // Dossier commun (#1479): published fiches of public politicians only, via
+  // src/lib/data/affair-case.ts (getPublishedAffairWhere + PUBLIC_POLITICIAN_WHERE).
+  "src/app/affaires/dossiers/[slug]/page.tsx",
   "src/app/affaires/page.tsx",
   "src/app/affaires/parti/[slug]/page.tsx",
   "src/app/api/activity/batch/route.ts",

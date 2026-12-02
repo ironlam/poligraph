@@ -33,6 +33,11 @@ import {
   isIndexableFactCheck,
   type FactCheckIndexSignals,
 } from "../factcheck-robots";
+import {
+  AFFAIR_CASE_MIN_SUMMARY_LENGTH,
+  affairCaseRobotsMetadata,
+  isIndexableAffairCase,
+} from "../affair-case-robots";
 import { OG_IMAGE_ROBOTS_SOURCE } from "../og-image-robots";
 import { API_NOINDEX_HEADERS, API_ROBOTS_SOURCE } from "../api-robots";
 import { NEXT_STATIC_NOINDEX_HEADERS, NEXT_STATIC_ROBOTS_SOURCE } from "../next-static-robots";
@@ -1423,5 +1428,33 @@ describe("fil d'Ariane JSON-LD", () => {
     for (const item of jsonLd.itemListElement.slice(1)) {
       expect(["https://poligraph.fr", "https://poligraph.fr/"]).not.toContain(item.item);
     }
+  });
+});
+
+describe("doctrine: dossier commun pages (#1479)", () => {
+  const robots = (publicFicheCount: number, summary: string | null) =>
+    affairCaseRobotsMetadata(isIndexableAffairCase({ publicFicheCount, summary }));
+  const LONG = "x".repeat(AFFAIR_CASE_MIN_SUMMARY_LENGTH);
+
+  it("indexes a case with two public fiches and a hand-written summary", () => {
+    expect(robots(2, LONG)).toEqual(INDEXABLE);
+  });
+  it("keeps a case without summary out of the index: the names repeat the fiches", () => {
+    expect(robots(13, null)).toEqual(NOINDEX_FOLLOW);
+  });
+  it("measures the summary after trim, one character short stays noindex", () => {
+    expect(robots(3, `  ${LONG.slice(1)}   `)).toEqual(NOINDEX_FOLLOW);
+  });
+  it("never indexes a case with a single public fiche, whatever its summary", () => {
+    expect(robots(1, LONG)).toEqual(NOINDEX_FOLLOW);
+  });
+  it("the sitemap applies the page's own predicate to the dossier shard", () => {
+    const code = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+    expect(code).toContain("isIndexableAffairCase({ publicFicheCount: c.affairs.length");
+    expect(code).toMatch(
+      /affairCase\.findMany[\s\S]{0,300}getPublishedAffairWhere\(\), politician: PUBLIC_POLITICIAN_WHERE/
+    );
   });
 });
