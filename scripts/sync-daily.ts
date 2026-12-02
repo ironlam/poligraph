@@ -204,6 +204,15 @@ const allSteps: SyncStep[] = [
     allowFailure: true,
   },
   {
+    // Drafts only, published by a person in /admin/territoires/veille; no cache to purge.
+    // Same place as the audit chambers' reports and for the same reason. Non-blocking: the
+    // open-data portals are third-party sites.
+    name: "Séances des conseils (portails de données ouvertes)",
+    group: "factchecks",
+    command: `npx tsx scripts/sync-seances-portails.ts${DRY_RUN ? "" : " --write"}`,
+    allowFailure: true,
+  },
+  {
     name: "Embeddings presse (delta)",
     group: "factchecks",
     command: `npx tsx scripts/index-embeddings.ts --type=PRESS_ARTICLE --limit=200`,

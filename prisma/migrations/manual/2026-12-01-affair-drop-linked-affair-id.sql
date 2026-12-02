@@ -1,6 +1,7 @@
 -- Dossier commun (#1479, lot 3) : retrait de Affair.linkedAffairId, remplacé par Affair.caseId.
 --
--- DESTRUCTIF, en deux temps. NON APPLIQUÉ.
+-- DESTRUCTIF, en deux temps. Appliqué : 2026-12-01 (production), après déploiement de 18a7147c
+-- et sauvegarde de la seule table Affair.
 -- 1. Déployer d'abord le code du lot 3 : il ne lit ni n'écrit plus cette colonne. Le code
 --    actuellement en production la lit encore, la retirer avant ferait échouer ses requêtes.
 -- 2. Ensuite seulement, après validation explicite, avec une sauvegarde ciblée :

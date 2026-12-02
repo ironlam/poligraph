@@ -12,12 +12,28 @@ const VERIFIED_AFFAIR_PRESS_HOSTS = new Set([
   "outremers360.com",
 ]);
 
+// Sites éditoriaux vérifiés lors de la veille du 2 décembre 2026 : presse
+// régionale (ACPM), médias audiovisuels locaux (Arcom) et rédaction InfoNormandie.
+// Leurs sous-domaines commerciaux ou contributifs ne sont pas admis par défaut.
+const VERIFIED_AFFAIR_PRESS_EXACT_HOSTS = new Set([
+  "leparisien.fr",
+  "sudouest.fr",
+  "ouest-france.fr",
+  "infonormandie.com",
+  "moselle.tv",
+  "radiomelodie.com",
+  "demoisellefm.com",
+]);
+
 /** Sources journalistiques admises pour ajouter un fait judiciaire à une fiche. */
 export function isVerifiedAffairPressUrl(rawUrl: string): boolean {
   try {
     const hostname = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, "");
-    return [...VERIFIED_AFFAIR_PRESS_HOSTS].some(
-      (allowed) => hostname === allowed || hostname.endsWith(`.${allowed}`)
+    return (
+      VERIFIED_AFFAIR_PRESS_EXACT_HOSTS.has(hostname) ||
+      [...VERIFIED_AFFAIR_PRESS_HOSTS].some(
+        (allowed) => hostname === allowed || hostname.endsWith(`.${allowed}`)
+      )
     );
   } catch {
     return false;

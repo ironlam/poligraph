@@ -5,6 +5,16 @@ import {
 } from "@/config/affair-sources";
 
 describe("sources de presse des événements d’affaire", () => {
+  const regionalHosts = [
+    "leparisien.fr",
+    "sudouest.fr",
+    "ouest-france.fr",
+    "infonormandie.com",
+    "moselle.tv",
+    "radiomelodie.com",
+    "demoisellefm.com",
+  ];
+
   const completeSource = {
     url: "https://www.lemonde.fr/politique/article/2026/08/27/suivi.html",
     title: "Titre original de l’article",
@@ -43,6 +53,53 @@ describe("sources de presse des événements d’affaire", () => {
       findVerifiedAffairPressEventSource([{ ...completeSource, publishedAt: null }])
     ).toBeNull();
     expect(findVerifiedAffairPressEventSource([{ ...completeSource, excerpt: null }])).toBeNull();
+  });
+
+  it.each(regionalHosts)("admet le site éditorial %s avec ou sans www", (host) => {
+    expect(isVerifiedAffairPressUrl(`https://${host}/article`)).toBe(true);
+    expect(isVerifiedAffairPressUrl(`https://www.${host}/article`)).toBe(true);
+  });
+
+  it.each(regionalHosts)(
+    "refuse les imitations et les sous-domaines non vérifiés de %s",
+    (host) => {
+      for (const url of [
+        `https://${host}.example.net/article`,
+        `https://not${host}/article`,
+        `https://${host}@example.net/article`,
+        `https://blogs.${host}/article`,
+        `https://annonceslegales.${host}/article`,
+      ]) {
+        expect(isVerifiedAffairPressUrl(url), url).toBe(false);
+      }
+    }
+  );
+
+  it.each(regionalHosts)("garde les exigences de provenance pour %s", (host) => {
+    const source = { ...completeSource, url: `https://${host}/article` };
+    expect(findVerifiedAffairPressEventSource([source])).toEqual(source);
+    for (const patch of [
+      { publishedAt: null },
+      { publishedAt: new Date("invalid") },
+      { title: " " },
+      { publisher: " " },
+      { excerpt: null },
+      { excerpt: " " },
+      { excerpt: "a".repeat(501) },
+    ]) {
+      expect(findVerifiedAffairPressEventSource([{ ...source, ...patch }])).toBeNull();
+    }
+  });
+
+  it.each([
+    "https://fr.wikipedia.org/wiki/Affaire",
+    "https://faitsdivers365.fr/article",
+    "https://leclubdesjuristes.com/article",
+    "https://example.net/article",
+    "URL invalide",
+  ])("refuse une source hors registre : %s", (url) => {
+    expect(isVerifiedAffairPressUrl(url)).toBe(false);
+    expect(findVerifiedAffairPressEventSource([{ ...completeSource, url }])).toBeNull();
   });
 
   it("ne déduit pas la date depuis une URL datée", () => {

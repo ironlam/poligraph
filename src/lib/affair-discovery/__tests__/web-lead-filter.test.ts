@@ -65,6 +65,27 @@ describe("screenWebResult", () => {
   });
 
   describe("vrais signaux", () => {
+    it.each([
+      "leparisien.fr",
+      "sudouest.fr",
+      "ouest-france.fr",
+      "infonormandie.com",
+      "moselle.tv",
+      "radiomelodie.com",
+      "demoisellefm.com",
+    ])("conserve un article judiciaire du média admis %s", (host) => {
+      const decision = screenWebResult(
+        {
+          title: "Camille Exemple poursuivi devant le tribunal correctionnel",
+          url: `https://www.${host}/article`,
+          description: "",
+          publisher: host,
+        },
+        { firstName: "Camille", lastName: "Exemple" }
+      );
+      expect(decision.keep).toBe(true);
+    });
+
     it("garde une condamnation nommant l'élu", () => {
       const d = screenWebResult(
         res("Municipales à La Courneuve : condamné pour diffamation, le député Aly Diouara"),
@@ -101,9 +122,8 @@ describe("screenWebResult", () => {
     });
 
     it("écarte un éditeur de confiance non admis pour un fait judiciaire", () => {
-      // BFMTV est dans TRUSTED_PUBLISHERS mais pas dans les huit éditeurs que
-      // la règle 4 admet pour porter une affaire judiciaire. La source
-      // découverte devient l'unique source du brouillon.
+      // BFMTV est dans TRUSTED_PUBLISHERS mais pas dans le registre partagé
+      // affair-sources.ts. La source découverte devient l'unique source du brouillon.
       const d = screenWebResult(
         {
           title: "Joseph Afribo mis en examen",
