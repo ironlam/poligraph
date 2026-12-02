@@ -31,8 +31,38 @@ describe("buildCampaignCoverage", () => {
       ["Mouvement sans fiche", "aucun", null],
       ["Zêta", "programme", "/partis/zeta/programme"],
     ]);
-    expect(coverage.counts).toEqual({ programme: 1, mesures: 1, aucun: 2 });
+    expect(coverage.counts).toEqual({ programme: 1, mesures: 1, en_cours: 0, aucun: 2 });
     expect(coverage.items[1]?.detail).toBe("12 mesures de la candidature");
+  });
+
+  it("ne déclare jamais absent un programme repéré mais pas encore dépouillé", () => {
+    const coverage = buildCampaignCoverage(
+      [
+        candidacy({
+          partySlug: "a",
+          partyName: "A",
+          politicianSlug: "a",
+          programmeAbsence: "non_depouille",
+        }),
+        candidacy({
+          partySlug: "b",
+          partyName: "B",
+          politicianSlug: "b",
+          programmeAbsence: "aucun_programme",
+        }),
+        candidacy({ partySlug: "c", partyName: "C", politicianSlug: "c" }),
+      ],
+      []
+    );
+    expect(coverage.items.map((item) => [item.state, item.href, item.detail])).toEqual([
+      [
+        "en_cours",
+        "/elections/presidentielle-2027/candidats/a",
+        "Programme repéré, traitement en cours",
+      ],
+      ["aucun", null, "Aucun programme publié"],
+      ["aucun", null, "Programme non trouvé ou pas encore traité"],
+    ]);
   });
 
   it("ignore les candidatures retirées, pressenties ou sans parti", () => {

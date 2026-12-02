@@ -1,6 +1,6 @@
 import type { CandidacyStatus } from "@/generated/prisma";
 
-export type CoverageState = "programme" | "mesures" | "aucun";
+export type CoverageState = "programme" | "mesures" | "en_cours" | "aucun";
 
 export type CoverageCandidacy = {
   status: CandidacyStatus;
@@ -9,6 +9,8 @@ export type CoverageCandidacy = {
   partyName?: string | null;
   partyLabel: string | null;
   measureCount: number;
+  /** `non_depouille`: a programme exists but our extraction is pending; never report it as absent. */
+  programmeAbsence?: "aucun_programme" | "non_depouille" | null;
 };
 
 export type CoveragePlatform = {
@@ -61,7 +63,20 @@ function toItem(
       detail: describeMeasures(candidacy.measureCount),
     };
   }
-  return { key, partyName, state: "aucun", href: null, detail: "Aucun programme ni mesure" };
+  const candidatePath = `${CANDIDATE_PATH}/${candidacy.politicianSlug}`;
+  if (candidacy.programmeAbsence === "non_depouille") {
+    return {
+      key,
+      partyName,
+      state: "en_cours",
+      href: candidatePath,
+      detail: "Programme repéré, traitement en cours",
+    };
+  }
+  // Only the data may say a programme does not exist; otherwise the gap is ours.
+  let detail = "Programme non trouvé ou pas encore traité";
+  if (candidacy.programmeAbsence === "aucun_programme") detail = "Aucun programme publié";
+  return { key, partyName, state: "aucun", href: null, detail };
 }
 
 /**
@@ -80,7 +95,7 @@ export function buildCampaignCoverage(
       platformElectionBySlug.set(platform.party.slug, platform.election.title);
   }
 
-  const rank: Record<CoverageState, number> = { programme: 2, mesures: 1, aucun: 0 };
+  const rank: Record<CoverageState, number> = { programme: 3, mesures: 2, en_cours: 1, aucun: 0 };
   const byParty = new Map<string, CoverageItem>();
 
   for (const candidacy of candidacies) {
@@ -96,7 +111,7 @@ export function buildCampaignCoverage(
   }
 
   const items = [...byParty.values()].sort((a, b) => a.partyName.localeCompare(b.partyName, "fr"));
-  const counts: Record<CoverageState, number> = { programme: 0, mesures: 0, aucun: 0 };
+  const counts: Record<CoverageState, number> = { programme: 0, mesures: 0, en_cours: 0, aucun: 0 };
   for (const item of items) counts[item.state] += 1;
 
   return { items, counts };

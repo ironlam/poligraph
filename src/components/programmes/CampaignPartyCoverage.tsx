@@ -13,6 +13,7 @@ const VISIBLE_COUNT = 8;
 const STATE_LABELS: Record<CoverageState, string> = {
   programme: "Programme de parti",
   mesures: "Mesures 2027",
+  en_cours: "Programme repéré",
   aucun: "Rien de documenté",
 };
 
@@ -21,12 +22,14 @@ const STATE_STYLES: Record<CoverageState, string> = {
     "border-emerald-700/30 bg-emerald-50 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100",
   mesures:
     "border-indigo-700/30 bg-indigo-50 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100",
+  en_cours: "border-amber-700/30 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100",
   aucun: "border-border bg-muted text-muted-foreground",
 };
 
 const COUNT_LABELS: Record<CoverageState, string> = {
   programme: "avec un programme de parti",
   mesures: "avec les seules mesures de la candidature",
+  en_cours: "avec un programme en cours de traitement",
   aucun: "sans rien de documenté",
 };
 
@@ -73,7 +76,7 @@ export function CampaignPartyCoverage({ coverage }: { coverage: CampaignCoverage
   const { items, counts } = coverage;
   const visible = items.slice(0, VISIBLE_COUNT);
   const rest = items.slice(VISIBLE_COUNT);
-  const states: CoverageState[] = ["programme", "mesures", "aucun"];
+  const states: CoverageState[] = ["programme", "mesures", "en_cours", "aucun"];
 
   return (
     <section aria-labelledby="campaign-parties-heading" className="space-y-4">
@@ -93,7 +96,7 @@ export function CampaignPartyCoverage({ coverage }: { coverage: CampaignCoverage
         </p>
       </div>
 
-      <dl className="grid grid-cols-3 gap-2 sm:gap-3">
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         {states.map((state) => (
           // Number first on screen, label first for assistive technology (dt before dd).
           <div
