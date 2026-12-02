@@ -9,21 +9,7 @@ import {
 } from "recharts";
 import type { ThematicAxis } from "@/generated/prisma";
 import { POSITION_MAX } from "@/lib/programmes/matching";
-
-// Short labels optimized for radar readability
-const RADAR_LABELS: Record<ThematicAxis, string> = {
-  ECONOMIC_ROLE: "Économie",
-  SOCIETAL_NORMS: "Société",
-  ECOLOGICAL_TRANSITION: "Écologie",
-  SECURITY_LIBERTIES: "Sécurité / libertés",
-  DEMOCRACY_INSTITUTIONS: "Institutions",
-  EUROPEAN_INTEGRATION: "Europe",
-  IMMIGRATION: "Immigration",
-  FOREIGN_AFFAIRS: "International",
-  URBAN_PLANNING: "Urbanisme",
-  PUBLIC_SERVICES: "Services publics",
-  MOBILITY: "Mobilité",
-};
+import { THEMATIC_AXIS_SHORT_LABELS } from "@/config/labels";
 
 interface RadarChartProps {
   positions: Partial<Record<ThematicAxis, number>>;
@@ -44,7 +30,7 @@ export function RadarChart({ positions, color = "#3b82f6", className }: RadarCha
 
   const data = axes.map((axis) => ({
     axis,
-    label: RADAR_LABELS[axis],
+    label: THEMATIC_AXIS_SHORT_LABELS[axis],
     // Normalize absolute position to 0..100 (0=neutral, 100=strong stance)
     display: (Math.abs(positions[axis]!) / POSITION_MAX) * 100,
   }));
