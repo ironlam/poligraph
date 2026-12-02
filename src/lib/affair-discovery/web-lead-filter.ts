@@ -96,8 +96,8 @@ function namesSomeoneElsesCase(title: string, surname: string): boolean {
 /**
  * Editorial article, or something the publisher merely hosts?
  *
- * `isVerifiedAffairPressUrl` accepts any subdomain of an allowed host, which is
- * right for the ingested press feeds that share it but wrong here: a Brave
+ * `isVerifiedAffairPressUrl` accepts subdomains for part of its register, which is
+ * right for the ingested press feeds that share them but wrong here: a Brave
  * query surfaced `blogs.mediapart.fr/<pseudo>/liste-de-responsables-condamnes`,
  * reader-published content carrying the trust of the masthead, and
  * `lefigaro.fr/tag/detournement-de-fonds-publics`, an index page that names an
@@ -129,11 +129,10 @@ export function screenWebResult(
   if (!result.publisher) {
     return { keep: false, reason: "éditeur hors liste de confiance" };
   }
-  // TRUSTED_PUBLISHERS compte 25 domaines, dont BFMTV et 20 Minutes. La règle 4
-  // d'AGENTS.md en admet huit pour porter un fait judiciaire, et c'est cette
-  // liste-là qui compte : la source découverte devient l'unique source du
-  // brouillon, et la garde de publication vérifie qu'une source existe, pas
-  // qu'elle est admissible.
+  // Le registre judiciaire affair-sources.ts est distinct de TRUSTED_PUBLISHERS,
+  // utilisé pour la presse générale. La source découverte devient l'unique
+  // source du brouillon, et la garde de publication vérifie qu'une source
+  // existe, pas qu'elle est admissible.
   if (!isVerifiedAffairPressUrl(result.url)) {
     return { keep: false, reason: "éditeur non admis pour un fait judiciaire" };
   }

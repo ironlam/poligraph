@@ -28,7 +28,7 @@ These principles are constraints on every line of code, every generated string, 
 
 3. **Presumption of innocence (article 9-1 du Code civil).** Profiles with an ongoing judicial case must display the presumption-of-innocence mention. The default involvement level for a mentioned person is `MENTIONED_ONLY`. Never escalate involvement without explicit editorial validation and a verified source.
 
-4. **Verified sources only.** Every judicial affair requires at least one verifiable journalistic source (Le Monde, Mediapart, AFP, Le Figaro, Libération, France Info, Reuters, AP). Never import from blogs, forums, social media, or unverified aggregators. Official data (Assemblée Nationale, Sénat, Gouvernement, HATVP) prevails over third-party interpretation.
+4. **Verified sources only.** Every judicial affair requires at least one verifiable journalistic source. The admitted editorial hosts are recorded centrally in `src/config/affair-sources.ts`: national, regional and local newsrooms explicitly verified before admission. An admitted publisher does not establish a claim: read the article and verify its content, date and attribution. Do not extend admission to other domains or subdomains by analogy. Never import from blogs, forums, social media, or unverified aggregators. Official data (Assemblée Nationale, Sénat, Gouvernement, HATVP) prevails over third-party interpretation.
 
 5. **Transparency end-to-end.** Code is open. Methodology is documented. Every displayed claim must be traceable back to its source. If you add a data field, add a way for users to see where it came from.
 
