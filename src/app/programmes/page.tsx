@@ -150,8 +150,9 @@ export default async function ProgrammesPage({}: ProgrammesPageProps) {
           <div className="flex gap-3 rounded-xl border bg-muted/30 p-4">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Une partie du corpus correspond encore aux élections législatives de 2024. La date et
-              l’élection de référence sont indiquées sur chaque programme.{" "}
+              Chaque parti est présenté d’après le dernier programme qu’il a publié, avec l’élection
+              dont il est issu. Les positions par axe sont rédigées par Poligraph à partir d’un
+              extrait du programme, cité avec sa source.{" "}
               <Link
                 href="/sources"
                 className="font-medium text-primary underline-offset-4 hover:underline"
