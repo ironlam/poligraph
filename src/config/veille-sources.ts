@@ -38,6 +38,18 @@ export const VEILLE_HOTES_TERRITOIRE: Readonly<Record<string, readonly string[]>
 const matches = (hostname: string, allowed: string) =>
   hostname === allowed || hostname.endsWith(`.${allowed}`);
 
+/** Host of a plain https address (no port, no credentials), without its `www.`. Null otherwise. */
+export function hoteHttps(rawUrl: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.port || url.username || url.password) return null;
+  return url.hostname.toLowerCase().replace(/^www\./, "");
+}
+
 /** True when the address is a plain https page of a host admitted for this territory. */
 export function isVeilleSourceUrl(
   rawUrl: string,
@@ -45,14 +57,8 @@ export function isVeilleSourceUrl(
   territoryCode: string,
   hotesTerritoire: Readonly<Record<string, readonly string[]>> = VEILLE_HOTES_TERRITOIRE
 ): boolean {
-  let url: URL;
-  try {
-    url = new URL(rawUrl);
-  } catch {
-    return false;
-  }
-  if (url.protocol !== "https:" || url.port || url.username || url.password) return false;
-  const hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+  const hostname = hoteHttps(rawUrl);
+  if (!hostname) return false;
   const duTerritoire = hotesTerritoire[`${territoryType}:${territoryCode}`] ?? [];
   return (
     [...HOTES_COMMUNS, ...duTerritoire].some((allowed) => matches(hostname, allowed)) ||

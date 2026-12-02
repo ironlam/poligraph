@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { isMissingTableError } from "@/lib/data/commune-population";
 import type { RepereTerritoryKind } from "@/config/territoire-reperes";
+import { ficheCandidatPath } from "@/lib/territoires/rendez-vous-liens";
 import {
   isEvenementSourceUrl,
   parseEvenementPayload,
@@ -19,6 +20,8 @@ export interface FilEvenement {
   date: string;
   evenement: TerritoireEvenementPayload;
   source: { label: string; url: string };
+  /** Page of the site that says more: the fiche of the candidate, for one of their meetings. */
+  lien?: { label: string; href: string };
 }
 
 /** The block shows three lines at most. */
@@ -31,11 +34,25 @@ function territoireTag(type: RepereTerritoryKind, code: string): string {
   return type === "REG" ? `territoire:region-${code}` : `territoire:${code}`;
 }
 
+/**
+ * A meeting is published before it takes place, and the news of a territory only hold what has
+ * happened. That flips on the clock, so the clock is read outside the cached rows (AGENTS.md,
+ * caching strategy) and a date to come is dropped here, on every call.
+ */
+const dejaEuLieu = (rows: FilEvenement[], aujourdhui = new Date().toISOString().slice(0, 10)) =>
+  rows.filter((row) => row.date <= aujourdhui);
+/** Rows to come a territory may hold at once before they could crowd out its three lines. */
+const FIL_A_VENIR = 10;
+
 /** Published events of one territory, most recent first. Empty while nothing is published. */
 export async function getFilTerritoire(
   type: RepereTerritoryKind,
   code: string
 ): Promise<FilEvenement[]> {
+  return dejaEuLieu(await loadFil(type, code)).slice(0, FIL_LIMIT);
+}
+
+async function loadFil(type: RepereTerritoryKind, code: string): Promise<FilEvenement[]> {
   "use cache";
   cacheLife("synced");
   cacheTag("territoires", territoireTag(type, code));
@@ -45,8 +62,8 @@ export async function getFilTerritoire(
     rows = await db.territoireEvenement.findMany({
       where: { territoryType: type, territoryCode: code, status: "PUBLISHED" },
       orderBy: [{ occurredOn: "desc" }, { createdAt: "desc" }],
-      take: FIL_READ,
-      select: SELECT,
+      take: FIL_READ + FIL_A_VENIR,
+      select: SELECT_FIL,
     });
   } catch (error) {
     // The code can ship before prisma/migrations/manual/2026-11-15-territoire-evenements.sql.
@@ -54,7 +71,7 @@ export async function getFilTerritoire(
     throw error;
   }
 
-  return lignes(rows).slice(0, FIL_LIMIT);
+  return lignes(rows);
 }
 
 /** Entries of the RSS feed of one territory. */
@@ -68,6 +85,10 @@ export async function getFluxTerritoire(
   type: RepereTerritoryKind,
   code: string
 ): Promise<FilEvenement[]> {
+  return dejaEuLieu(await loadFlux(type, code));
+}
+
+async function loadFlux(type: RepereTerritoryKind, code: string): Promise<FilEvenement[]> {
   "use cache";
   cacheLife("synced");
   cacheTag("territoires", territoireTag(type, code));
@@ -77,7 +98,7 @@ export async function getFluxTerritoire(
       where: { territoryType: type, territoryCode: code, status: "PUBLISHED" },
       orderBy: [{ occurredOn: "desc" }, { createdAt: "desc" }],
       take: FLUX_LIMIT,
-      select: SELECT,
+      select: SELECT_FIL,
     });
     return lignes(rows);
   } catch (error) {
@@ -124,6 +145,12 @@ const SELECT = {
   sourceUrl: true,
 } as const;
 
+/** The fil also reads whose meeting a row is, to link back to the fiche of the candidate. */
+const SELECT_FIL = {
+  ...SELECT,
+  candidacy: { select: { politician: { select: { slug: true, fullName: true } } } },
+} as const;
+
 /** Rows whose payload still matches its schema and whose source is a plain https link. */
 function lignes(
   rows: Array<{
@@ -133,17 +160,25 @@ function lignes(
     payload: unknown;
     sourceLabel: string;
     sourceUrl: string;
+    candidacy?: { politician: { slug: string; fullName: string } | null } | null;
   }>
 ): FilEvenement[] {
   return rows.flatMap((row) => {
     const evenement = parseEvenementPayload(row.type, row.payload);
     if (!evenement || !isEvenementSourceUrl(row.sourceUrl)) return [];
+    const candidat = row.candidacy?.politician;
     return [
       {
         id: row.id,
         date: row.occurredOn.toISOString().slice(0, 10),
         evenement,
         source: { label: row.sourceLabel, url: row.sourceUrl },
+        ...(candidat && {
+          lien: {
+            label: `Fiche présidentielle 2027 : ${candidat.fullName}`,
+            href: ficheCandidatPath(candidat.slug),
+          },
+        }),
       },
     ];
   });

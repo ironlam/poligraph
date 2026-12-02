@@ -55,6 +55,30 @@ describe("getFilTerritoire", () => {
     ]);
   });
 
+  it("tient une date à venir hors du fil et du flux, horloge lue hors du cache", async () => {
+    const demain = new Date(Date.now() + 86_400_000);
+    const rdv = {
+      type: "RENDEZ_VOUS_CANDIDAT",
+      payload: { nom: "Jean Exemple", forme: "MEETING", lieu: "Brest", confirme: false },
+      candidacy: { politician: { slug: "jean-exemple", fullName: "Jean Exemple" } },
+    };
+    h.findMany.mockResolvedValue([
+      row({ id: "ev-0", occurredOn: demain, ...rdv }),
+      row({ id: "ev-1", ...rdv }),
+      row({ id: "ev-2", candidacy: null }),
+    ]);
+    const fil = await getFilTerritoire("COM", "29019");
+    expect(fil.map((e) => e.id)).toEqual(["ev-1", "ev-2"]);
+    expect((await getFluxTerritoire("DEP", "29")).map((e) => e.id)).toEqual(["ev-1", "ev-2"]);
+    // The query itself carries no date: the cached rows do not depend on the day they were read.
+    for (const [args] of h.findMany.mock.calls) expect(args.where).not.toHaveProperty("occurredOn");
+    expect(fil[0]?.lien).toEqual({
+      label: "Fiche présidentielle 2027 : Jean Exemple",
+      href: "/elections/presidentielle-2027/candidats/jean-exemple",
+    });
+    expect(fil[1]).not.toHaveProperty("lien");
+  });
+
   it("pose le profil synced et le tag du territoire, région comprise", async () => {
     h.findMany.mockResolvedValue([]);
     await getFilTerritoire("DEP", "29");
@@ -101,7 +125,11 @@ describe("getFluxTerritoire", () => {
     const flux = await getFluxTerritoire("REG", "53");
 
     const args = h.findMany.mock.calls[0]?.[0];
-    expect(args.where).toEqual({ territoryType: "REG", territoryCode: "53", status: "PUBLISHED" });
+    expect(args.where).toEqual({
+      territoryType: "REG",
+      territoryCode: "53",
+      status: "PUBLISHED",
+    });
     expect(args.orderBy[0]).toEqual({ occurredOn: "desc" });
     expect(args.take).toBe(FLUX_LIMIT);
     expect(FLUX_LIMIT).toBe(50);

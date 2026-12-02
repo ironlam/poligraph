@@ -103,6 +103,8 @@ const rendezVousCandidat = z.strictObject({
   /** Name of the commune, as the source writes it. */
   lieu: z.string().trim().min(1).max(120),
   confirme: z.boolean(),
+  /** The press article that reported the meeting took place. Set with `confirme`. */
+  presseUrl: z.url().max(500).optional(),
 });
 
 export const territoireEvenementSchema = z.discriminatedUnion("type", [
@@ -155,13 +157,19 @@ function collectiviteDansLaPhrase(libelle: string): string {
  * Each form with its participle, so that the sentence agrees with the form and never with the
  * person. "Annoncé" says where the announcement is, not that the meeting took place.
  */
-const RENDEZ_VOUS_LABEL = {
+export const RENDEZ_VOUS_LABEL = {
   REUNION_PUBLIQUE: {
+    nom: "Réunion publique",
     annonce: "réunion publique annoncée sur le site de sa campagne",
     tenu: "réunion publique tenue",
   },
-  MEETING: { annonce: "meeting annoncé sur le site de sa campagne", tenu: "meeting tenu" },
+  MEETING: {
+    nom: "Meeting",
+    annonce: "meeting annoncé sur le site de sa campagne",
+    tenu: "meeting tenu",
+  },
   DEPLACEMENT: {
+    nom: "Déplacement",
     annonce: "déplacement annoncé sur le site de sa campagne",
     tenu: "déplacement effectué",
   },
