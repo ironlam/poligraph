@@ -172,6 +172,14 @@ const entries: readonly AdminNavigationEntry[] = [
     icon: Landmark,
   },
   {
+    id: "candidate-meetings",
+    href: "/admin/territoires/rendez-vous",
+    label: "Rendez-vous des candidats",
+    description: "Réunions publiques annoncées par les campagnes : saisie, publication, rejet.",
+    group: "content",
+    icon: Landmark,
+  },
+  {
     id: "factchecks",
     href: "/admin/factchecks",
     label: "Fact-checks",

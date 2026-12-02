@@ -12,6 +12,8 @@ export interface BrouillonVeilleData {
   /** Sentence of the event, null when its fields no longer match its schema. */
   phrase: string | null;
   territoire: { nom: string; href: string } | null;
+  /** Review route of another queue. With it, the territory is not corrected from the card. */
+  endpoint?: string;
 }
 
 function hote(url: string): string {
@@ -55,8 +57,11 @@ export function BrouillonVeille({ brouillon: b }: { brouillon: BrouillonVeilleDa
       </a>
       <VeilleActions
         id={b.id}
-        territoire={b.territoryCode ? `${b.territoryType}:${b.territoryCode}` : ""}
+        territoire={
+          b.endpoint ? null : b.territoryCode ? `${b.territoryType}:${b.territoryCode}` : ""
+        }
         publiable={b.phrase !== null}
+        {...(b.endpoint && { endpoint: b.endpoint })}
       />
     </Card>
   );

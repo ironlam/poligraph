@@ -17,11 +17,14 @@ export function VeilleActions({
   id,
   territoire,
   publiable,
+  endpoint = "/api/admin/territoires/veille",
 }: {
   id: string;
-  /** "DEP:29" or "REG:53", the value of the territory list. */
-  territoire: string;
+  /** "DEP:29" or "REG:53", the value of the territory list. Null: the territory is not corrected here. */
+  territoire: string | null;
   publiable: boolean;
+  /** Review route the form posts to, without the id. */
+  endpoint?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -43,7 +46,7 @@ export function VeilleActions({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/territoires/veille/${id}`, {
+      const res = await fetch(`${endpoint}/${id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -89,35 +92,43 @@ export function VeilleActions({
           Rejeter
         </Button>
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <div className={CHAMP}>
-          <Label htmlFor={`territoire-${id}`}>Corriger le territoire</Label>
-          <select
-            id={`territoire-${id}`}
-            name="territoire"
-            defaultValue={territoire}
-            className={SELECT}
+      {territoire !== null && (
+        <div className="flex flex-wrap items-end gap-2">
+          <div className={CHAMP}>
+            <Label htmlFor={`territoire-${id}`}>Corriger le territoire</Label>
+            <select
+              id={`territoire-${id}`}
+              name="territoire"
+              defaultValue={territoire}
+              className={SELECT}
+            >
+              <optgroup label="Départements">
+                {Object.entries(DEPARTMENTS).map(([code, d]) => (
+                  <option key={code} value={`DEP:${code}`}>
+                    {code} {d.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Régions">
+                {REGIONS.map((r) => (
+                  <option key={r.code} value={`REG:${r.code}`}>
+                    {r.name}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </div>
+          <Button
+            type="submit"
+            value="RATTACHER"
+            disabled={busy}
+            variant="outline"
+            className="h-11"
           >
-            <optgroup label="Départements">
-              {Object.entries(DEPARTMENTS).map(([code, d]) => (
-                <option key={code} value={`DEP:${code}`}>
-                  {code} {d.name}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Régions">
-              {REGIONS.map((r) => (
-                <option key={r.code} value={`REG:${r.code}`}>
-                  {r.name}
-                </option>
-              ))}
-            </optgroup>
-          </select>
+            Rattacher
+          </Button>
         </div>
-        <Button type="submit" value="RATTACHER" disabled={busy} variant="outline" className="h-11">
-          Rattacher
-        </Button>
-      </div>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
