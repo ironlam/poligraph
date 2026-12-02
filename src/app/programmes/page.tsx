@@ -94,8 +94,8 @@ export default async function ProgrammesPage({}: ProgrammesPageProps) {
             Les programmes officiels des partis, axe par axe, tels que documentés par Poligraph.
             L’élection de référence est indiquée sur chaque programme.
           </p>
-          {/* One line, not a summary of the hub: repeating its counters here made the two pages
-              compete for "programme présidentielle 2027". The comparison lives on the hub. */}
+          {/* Presidential programmes are compared on the hub; this page covers party platforms
+              and only links there, so the two pages answer different searches. */}
           <Link
             href={presidentialLink.href}
             className={cn(
