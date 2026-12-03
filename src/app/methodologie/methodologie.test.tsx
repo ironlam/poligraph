@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { CANDIDATS_BLUESKY } from "@/config/candidats-bluesky";
 import { OFFICIAL_SOURCE_HOSTS, PRESS_SOURCE_HOSTS } from "@/lib/affairs/events/sources";
 import MethodologiePage, { metadata as indexMetadata } from "./page";
 import PresidentialMeasuresMethodologyPage, {
@@ -39,6 +40,21 @@ describe("pages de méthodologie", () => {
       "_blank"
     );
     expect(container.querySelector("#comment-nous-comptons")).toBeInTheDocument();
+  });
+
+  it("explique la règle des publications Bluesky sans citer de candidat", () => {
+    render(<MethodologiePage />);
+
+    const titre = screen.getByRole("heading", { name: "Publications des candidats sur Bluesky" });
+    const texte = titre.nextElementSibling?.textContent ?? "";
+    expect(texte).toMatch(/site officiel de campagne renvoie lui-même vers ce compte/);
+    expect(texte).toMatch(/ne les vérifie pas/);
+    expect(texte).toMatch(/le même nombre/);
+    expect(texte).toMatch(/dans l'ordre du réseau/);
+    for (const slug of Object.keys(CANDIDATS_BLUESKY)) {
+      const nom = slug.split("-").at(-1)!;
+      expect(texte.toLowerCase()).not.toContain(nom);
+    }
   });
 
   it("documente les trois positions sans les fusionner en un score", () => {
