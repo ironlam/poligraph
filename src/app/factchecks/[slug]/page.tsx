@@ -20,6 +20,7 @@ import { factCheckContextInput, getFactCheckContext } from "@/lib/data/factcheck
 import { factCheckRobotsMetadata } from "@/lib/seo/factcheck-robots";
 import { factCheckPoliticianPath } from "@/lib/data/factcheck-politician";
 import { needsMentionReview } from "@/lib/factchecks/mention-review";
+import { FinancialContextBlock } from "@/components/factchecks/FinancialContextBlock";
 import { FactCheckPeople, type FactCheckPerson } from "@/components/factchecks/FactCheckPeople";
 import {
   FactCheckSubjectLinks,
@@ -283,6 +284,11 @@ export default async function FactCheckDetailPage({ params }: PageProps) {
             Lire l&apos;article original sur {factCheck.source} →
           </a>
         </div>
+
+        {/* Human-selected financial references never feed metadata or the indexation verdict. */}
+        <Suspense fallback={null}>
+          <FinancialContextBlock factCheckId={factCheck.id} slug={slug} />
+        </Suspense>
 
         {/* Context blocks: each renders nothing when it has no data */}
         <div className="mt-8">
