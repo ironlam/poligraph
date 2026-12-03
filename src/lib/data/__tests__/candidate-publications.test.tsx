@@ -62,6 +62,22 @@ describe("publicationsDuFil", () => {
       url: `https://bsky.app/profile/${DID}/post/fff`,
     });
   });
+
+  it("date une publication du plus ancien de sa date déclarée et de son indexation", () => {
+    const dates = publicationsDuFil(
+      [
+        item("aaa", {}, { createdAt: "2026-11-20T09:00:00.000Z" }),
+        item("bbb", {}, { createdAt: "2027-03-01T09:00:00.000Z" }),
+        item("ccc", {}, { createdAt: "pas une date" }),
+      ],
+      DID
+    ).map((p) => p.date);
+    expect(dates).toEqual([
+      "2026-11-20T09:00:00.000Z",
+      "2026-12-02T18:04:11.000Z",
+      "2026-12-02T18:04:11.000Z",
+    ]);
+  });
 });
 
 describe("getPublicationsCandidat", () => {
@@ -95,7 +111,7 @@ describe("getPublicationsCandidat", () => {
     );
     expect(Object.fromEntries(url.searchParams)).toEqual({
       actor: DID,
-      limit: "30",
+      limit: "100",
       filter: "posts_no_replies",
     });
   });

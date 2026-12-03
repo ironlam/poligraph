@@ -14,7 +14,7 @@ export interface Publication {
   /** Record key of the post, unique within the account. */
   id: string;
   texte: string;
-  /** ISO instant at which the network indexed the post. */
+  /** ISO instant of the post: the earlier of the date it declares and the date it was indexed. */
   date: string;
   url: string;
   /** What the post carries besides its text, which the fiche does not show. */
@@ -29,19 +29,38 @@ export interface PublicationsCandidat {
 
 /** Posts shown, the same number for every candidate. */
 export const PUBLICATIONS_AFFICHEES = 3;
-/** Posts read to find them: reposts and posts without text are skipped. */
-const PUBLICATIONS_LUES = 30;
+/**
+ * Posts read to find them, in one request: reposts and posts without text are skipped. The most
+ * the network gives per page, so the count shown depends as little as possible on how much an
+ * account reposts.
+ */
+const PUBLICATIONS_LUES = 100;
 
 const itemSchema = z.object({
   post: z.object({
     uri: z.string(),
     indexedAt: z.iso.datetime({ offset: true }),
     author: z.object({ did: z.string() }),
-    record: z.object({ text: z.string().max(3000), reply: z.unknown().optional() }),
+    record: z.object({
+      text: z.string().max(3000),
+      createdAt: z.string().optional(),
+      reply: z.unknown().optional(),
+    }),
     embed: z.object({ $type: z.string() }).optional(),
   }),
   reason: z.unknown().optional(),
 });
+
+/**
+ * The date of a post, as the network sorts it: the earlier of the date the post declares and the
+ * date it was indexed. A post indexed again later keeps its own date, and a post that declares a
+ * date to come is held to the day it was indexed.
+ */
+function dateDe(indexedAt: string, createdAt: string | undefined): string {
+  const indexe = new Date(indexedAt);
+  const declare = createdAt ? new Date(createdAt) : indexe;
+  return (declare.getTime() < indexe.getTime() ? declare : indexe).toISOString();
+}
 
 function mediaDe(type: string | undefined): Publication["media"] {
   if (!type) return null;
@@ -66,7 +85,7 @@ export function publicationsDuFil(feed: unknown[], did: string): Publication[] {
     publications.push({
       id: cle[2]!,
       texte,
-      date: post.indexedAt,
+      date: dateDe(post.indexedAt, post.record.createdAt),
       url: `https://bsky.app/profile/${did}/post/${cle[2]}`,
       media: mediaDe(post.embed?.$type),
     });
