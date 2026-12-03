@@ -185,3 +185,17 @@ export function taxReceiptMessage(): string {
       return "Les dons ne donnent pas actuellement lieu à un reçu fiscal. Une demande de rescrit mécénat est en cours.";
   }
 }
+
+// --- Support appeal (in-page block on high-traffic pages) ---
+// Where the block sits. Kept in the Umami events to compare placements.
+export type SupportAppealPlacement = "candidats" | "fiche-candidat" | "fiche-mesure";
+
+// Lettre Substack de Poligraph (adresse donnée par Lamine, en ligne le 2026-12-04). Le bloc de
+// soutien pointe vers la page d'abonnement. Remettre null masque le lien.
+export const SUBSTACK_URL: string | null = "https://poligraph.substack.com/subscribe";
+
+// Tipeee target of the appeal, or null when the platform is switched off above.
+export function supportAppealTipeeeUrl(): string | null {
+  const tipeee = activeSecondaryPlatforms().find((p) => p.id === "tipeee");
+  return tipeee?.url ?? null;
+}
