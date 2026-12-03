@@ -105,6 +105,7 @@ model Politician {
   votes                     Vote[] // Parliamentary votes
   pressMentions             PressArticleMention[] // Mentions in press articles
   pressRejections           PressAnalysisRejection[] // Low-confidence press analysis rejections
+  financialFactCheckContexts FactCheckFinancialContext[]
   factCheckMentions         FactCheckMention[] // Mentions in fact-checks
   promises                  Promise[] // Tracker promesses 2027 (Q4 prototype)
   candidacies               Candidacy[] // Election candidacies
@@ -1289,6 +1290,7 @@ model Declaration {
   hatvpUrl String // Link to HATVP page
   pdfUrl   String? // Direct PDF link
   details  Json? // Structured data parsed from HATVP XML (DIA)
+  factCheckContexts FactCheckFinancialContext[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2239,6 +2241,7 @@ model FactCheck {
   themeClassifiedAt DateTime? // Classé par le modèle ; nul = jamais classé
   themeReviewedAt   DateTime? // Validé dans l'admin ; nul = proposition du modèle seulement
 
+  financialContexts FactCheckFinancialContext[]
   mentions  FactCheckMention[]
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
@@ -2247,6 +2250,36 @@ model FactCheck {
   @@index([source])
   @@index([verdictRating])
   @@index([publicationStatus])
+}
+
+/// A human-selected documentary reference, never a financial amount or an indexation signal.
+model FactCheckFinancialContext {
+  id                      String @id @default(cuid())
+  factCheckId             String
+  factCheck               FactCheck @relation(fields: [factCheckId], references: [id], onDelete: Cascade)
+  politicianId            String
+  politician              Politician @relation(fields: [politicianId], references: [id], onDelete: Cascade)
+  declarationId           String
+  declaration             Declaration @relation(fields: [declarationId], references: [id], onDelete: Cascade)
+  topic                   String
+  periodStartYear         Int
+  periodEndYear           Int
+  /// Internal rationale, never passed to the public DTO.
+  rationale               String @db.Text
+  reviewedAt              DateTime
+  /// The shared admin account; the audit log also records request metadata.
+  reviewedBy              String
+  /// Metadata snapshots make a changed document require another human review.
+  reviewedClaimText       String @db.Text
+  reviewedHatvpUrl        String
+  reviewedPdfUrl          String
+  reviewedDeclarationType DeclarationType
+  reviewedDeclarationYear Int
+
+  @@unique([factCheckId, declarationId])
+  @@index([factCheckId, politicianId])
+  @@index([politicianId])
+  @@index([declarationId])
 }
 
 model FactCheckMention {
