@@ -462,6 +462,13 @@ export default async function AdminFactchecksPage({ searchParams }: PageProps) {
                         >
                           {fc.title}
                         </a>
+                        <Link
+                          href={`/admin/factchecks/${fc.id}/hatvp`}
+                          prefetch={false}
+                          className="inline-flex min-h-11 items-center text-xs text-primary hover:underline"
+                        >
+                          Références HATVP
+                        </Link>
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant="outline">{fc.source}</Badge>

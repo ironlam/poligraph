@@ -96,4 +96,13 @@ describe("/factchecks/[slug] metadata", () => {
     expect(m.alternates?.canonical).toBe("/factchecks/factcheck-reel");
     expect(m.robots).toEqual({ index: false, follow: true });
   });
+  it("ne change pas l’indexation lorsqu’une référence HATVP est présente", async () => {
+    findFirst.mockResolvedValue({
+      ...FACTCHECK,
+      financialContexts: [{ politicianId: "subject", declarationId: "d1" }],
+    });
+    getFactCheckContext.mockResolvedValue(EMPTY_FACTCHECK_CONTEXT);
+    const metadata = await metadataFor("factcheck-reel");
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+  });
 });
