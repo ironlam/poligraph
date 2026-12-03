@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod/v4";
+import { affairMatchingDecisionIdSchema } from "@/lib/validations/affair-matching";
 import { db } from "@/lib/db";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { withValidation } from "@/lib/security/validate";
@@ -7,7 +8,7 @@ import { getRequestMeta } from "@/lib/security/audit";
 import { isHumanReview } from "@/lib/affairs/review-provenance";
 
 const confirmSchema = z.object({
-  decisionId: z.string().cuid(),
+  decisionId: affairMatchingDecisionIdSchema,
   chosenPoliticianId: z.string().cuid(),
 });
 
