@@ -82,6 +82,33 @@ describe("registre des sites de candidats", () => {
       expect(hote).toMatch(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/);
     }
   });
+
+  it("n'admet un site que pour un seul candidat", () => {
+    const hotes = Object.values(CANDIDATS_SITES).flat();
+    expect(new Set(hotes).size).toBe(hotes.length);
+  });
+
+  it("accepte les pages relevées le 3 décembre 2026, pour leur seul candidat", () => {
+    const pages: [string, string][] = [
+      [
+        "https://action.edouardphilippe.fr/fr/online-form/a3eba463-reunion-publique-ep-dax",
+        "edouard-philippe",
+      ],
+      [
+        "https://www.nathalie-arthaud.info/presidentielle/agenda/quimper-209902.html",
+        "nathalie-arthaud",
+      ],
+      [
+        "https://www.npa-revolutionnaires.org/articles/reunion-publique-a-lille-avec-selma-labib-et-gael-quirante",
+        "selma-labib",
+      ],
+      ["https://glucks2027.fr/meeting/", "raphael-glucksmann"],
+    ];
+    for (const [url, slug] of pages) {
+      expect(isCandidatSiteUrl(url, slug)).toBe(true);
+      expect(isCandidatSiteUrl(url, "fabien-roussel")).toBe(false);
+    }
+  });
 });
 
 describe("rendezVousSchema", () => {
