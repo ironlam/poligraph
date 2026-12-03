@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod/v4";
+import { affairMatchingDecisionIdSchema } from "@/lib/validations/affair-matching";
 import { db } from "@/lib/db";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { withValidation } from "@/lib/security/validate";
@@ -8,7 +9,7 @@ import { isHumanReview } from "@/lib/affairs/review-provenance";
 import { Prisma, type AffairPoliticianJudgment, type SourceType } from "@/generated/prisma";
 
 const rejectSchema = z.object({
-  decisionId: z.string().cuid(),
+  decisionId: affairMatchingDecisionIdSchema,
   action: z.enum(["MOVE_TO_NO_MATCH", "REJECT_OUT_OF_SCOPE"]),
   blocklistCandidateIds: z.array(z.string().cuid()).optional(),
 });

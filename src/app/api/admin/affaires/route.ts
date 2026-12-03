@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { generateAffairSlug } from "@/lib/utils";
@@ -9,6 +10,8 @@ import { computeSeverity, isInherentlyMandateCategory } from "@/config/labels";
 import { parsePagination } from "@/lib/api/pagination";
 import { resolveAffairPolitician } from "@/lib/affair-matching";
 import { parsePublicId } from "@/lib/public-ids";
+import { getRequestMeta } from "@/lib/security/audit";
+import { withValidation } from "@/lib/security/validate";
 
 const VALID_PUB_STATUSES = new Set(Object.values(PublicationStatus));
 const VALID_CATEGORIES = new Set(Object.values(AffairCategory));
@@ -105,149 +108,152 @@ export const GET = withAdminAuth(async (request: NextRequest) => {
   });
 });
 
-export const POST = withAdminAuth(async (request: NextRequest) => {
-  const body = await request.json();
+export const POST = withAdminAuth(
+  withValidation(createAffairSchema, async (request, _context, data) => {
+    // Check politician exists
+    const politician = await db.politician.findUnique({
+      where: { id: data.politicianId },
+      select: { id: true, slug: true },
+    });
 
-  const parsed = createAffairSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
-  }
-  const data = parsed.data;
+    if (!politician) {
+      return NextResponse.json({ error: "Politique non trouvé" }, { status: 404 });
+    }
 
-  // Check politician exists
-  const politician = await db.politician.findUnique({
-    where: { id: data.politicianId },
-    select: { id: true, slug: true },
-  });
+    // Generate unique slug with politician name
+    const baseSlug = generateAffairSlug(politician.slug, data.title);
+    let slug = baseSlug;
+    let counter = 1;
 
-  if (!politician) {
-    return NextResponse.json({ error: "Politique non trouvé" }, { status: 404 });
-  }
+    while (await db.affair.findUnique({ where: { slug } })) {
+      slug = `${baseSlug}-${counter}`;
+      counter++;
+    }
 
-  // Generate unique slug with politician name
-  const baseSlug = generateAffairSlug(politician.slug, data.title);
-  let slug = baseSlug;
-  let counter = 1;
+    // Compute severity
+    const mandateRelated = data.isRelatedToMandate ?? isInherentlyMandateCategory(data.category);
+    const severity = computeSeverity(data.category, mandateRelated);
 
-  while (await db.affair.findUnique({ where: { slug } })) {
-    slug = `${baseSlug}-${counter}`;
-    counter++;
-  }
-
-  // Compute severity
-  const mandateRelated = data.isRelatedToMandate ?? isInherentlyMandateCategory(data.category);
-  const severity = computeSeverity(data.category, mandateRelated);
-
-  // Resolver sanity check: soft warning only, never blocks creation.
-  // Records a MANUAL_OVERRIDE decision when the resolver confidently identifies
-  // a different politician than the moderator's choice.
-  let resolverWarning: string | null = null;
-  let resolverDecisionId: string | null = null;
-
-  try {
-    const resolverText = [data.title, data.description].filter(Boolean).join("\n\n");
-
-    if (resolverText.length > 0) {
-      const resolveResult = await resolveAffairPolitician({
-        text: resolverText,
+    // La décision reste non revue. Sa liaison au brouillon rend la revue humaine
+    // obligatoire dans assertPublishable, y compris si le résolveur est incertain.
+    let resolverWarning: string | null = null;
+    let resolution: Awaited<ReturnType<typeof resolveAffairPolitician>>;
+    try {
+      resolution = await resolveAffairPolitician({
+        text: [data.title, data.description].join("\n\n"),
         metadata: {
           source: "MANUAL",
-          sourceRef: "admin:manual",
+          // Deux créations identiques ne doivent pas réutiliser puis déplacer la même décision.
+          sourceRef: `admin:manual:${randomUUID()}`,
           factsDate: data.factsDate ? new Date(data.factsDate) : null,
         },
       });
-
-      resolverDecisionId = resolveResult.decisionId;
-
-      if (
-        resolveResult.judgment === "SAME" &&
-        resolveResult.topCandidateId !== null &&
-        resolveResult.topCandidateId !== data.politicianId
-      ) {
-        // Resolver is confident but disagrees: mark override in the audit trail.
-        await db.affairPoliticianDecision.update({
-          where: { id: resolveResult.decisionId },
-          data: {
-            judgment: "MANUAL_OVERRIDE",
-            chosenPoliticianId: data.politicianId,
-          },
-        });
-        resolverWarning =
-          `Le resolver a détecté un politicien différent (${resolveResult.topCandidateId}) ` +
-          `que celui choisi manuellement (${data.politicianId}). Veuillez vérifier.`;
-      }
+    } catch (error) {
+      console.error("[admin/affaires] resolver failed:", error);
+      return NextResponse.json(
+        { error: "Le rapprochement n'a pas pu être enregistré. Réessayez la création." },
+        { status: 503 }
+      );
     }
-  } catch (err) {
-    console.error("[admin/affaires] resolver sanity check failed:", err);
-  }
+    const resolverDecisionId = resolution.decisionId;
+    const manualOverride =
+      resolution.judgment === "SAME" &&
+      resolution.topCandidateId !== null &&
+      resolution.topCandidateId !== data.politicianId;
+    if (manualOverride) {
+      resolverWarning = `Le résolveur a détecté une personnalité différente (${resolution.topCandidateId}) de celle choisie (${data.politicianId}). Veuillez vérifier.`;
+    }
+    const meta = getRequestMeta(request);
 
-  // Create affair with sources
-  const affair = await db.affair.create({
-    data: {
-      politicianId: data.politicianId,
-      title: data.title,
-      slug,
-      description: data.description,
-      status: data.status,
-      category: data.category,
-      // Propriété explicite et non spread conditionnel : le garde CI-01 scanne
-      // cette charge pour prouver qu'aucune publication ne s'y faufile, et un
-      // spread la rend indémontrable.
-      jurisdictionOrder: data.jurisdictionOrder ?? "PENAL",
-      severity,
-      isRelatedToMandate: mandateRelated,
-      involvement: data.involvement || "DIRECT",
-      subjectLabel: data.subjectLabel?.trim() || null,
-      subjectKind: data.subjectKind || null,
-      subjectNote: data.subjectNote?.trim() || null,
-      involvementNote: data.involvementNote?.trim() || null,
-      factsDate: data.factsDate ? new Date(data.factsDate) : null,
-      startDate: data.startDate ? new Date(data.startDate) : null,
-      verdictDate: data.verdictDate ? new Date(data.verdictDate) : null,
-      sentence: data.sentence || null,
-      appeal: data.appeal || false,
-      // Detailed sentence
-      prisonMonths: data.prisonMonths || null,
-      // `?? null` and not `|| null`: 0 means "entirely suspended", not "absent" (#576).
-      prisonFirmMonths: data.prisonFirmMonths ?? null,
-      fineAmount: data.fineAmount || null,
-      ineligibilityMonths: data.ineligibilityMonths || null,
-      ineligibilityFirmMonths: data.ineligibilityFirmMonths ?? null,
-      communityService: data.communityService || null,
-      otherSentence: data.otherSentence || null,
-      // Jurisdiction
-      court: data.court || null,
-      caseNumber: data.caseNumber || null,
-      // Judicial identifiers
-      sources: {
-        create: data.sources.map((s) => ({
-          url: s.url,
-          title: s.title,
-          publisher: s.publisher,
-          publishedAt: new Date(s.publishedAt),
-          excerpt: s.excerpt || null,
-          sourceType: s.sourceType || "MANUAL",
-        })),
-      },
-    },
-    include: {
-      sources: true,
-      politician: { select: { fullName: true } },
-    },
-  });
+    // Create affair with sources
+    const affair = await db.$transaction(async (tx) => {
+      const created = await tx.affair.create({
+        data: {
+          politicianId: data.politicianId,
+          title: data.title,
+          slug,
+          description: data.description,
+          status: data.status,
+          category: data.category,
+          // Propriété explicite et non spread conditionnel : le garde CI-01 scanne
+          // cette charge pour prouver qu'aucune publication ne s'y faufile, et un
+          // spread la rend indémontrable.
+          jurisdictionOrder: data.jurisdictionOrder ?? "PENAL",
+          severity,
+          isRelatedToMandate: mandateRelated,
+          publicationStatus: "DRAFT",
+          involvement: data.involvement || "MENTIONED_ONLY",
+          subjectLabel: data.subjectLabel?.trim() || null,
+          subjectKind: data.subjectKind || null,
+          subjectNote: data.subjectNote?.trim() || null,
+          involvementNote: data.involvementNote?.trim() || null,
+          factsDate: data.factsDate ? new Date(data.factsDate) : null,
+          startDate: data.startDate ? new Date(data.startDate) : null,
+          verdictDate: data.verdictDate ? new Date(data.verdictDate) : null,
+          sentence: data.sentence || null,
+          appeal: data.appeal || false,
+          // Detailed sentence
+          prisonMonths: data.prisonMonths || null,
+          // `?? null` and not `|| null`: 0 means "entirely suspended", not "absent" (#576).
+          prisonFirmMonths: data.prisonFirmMonths ?? null,
+          fineAmount: data.fineAmount || null,
+          ineligibilityMonths: data.ineligibilityMonths || null,
+          ineligibilityFirmMonths: data.ineligibilityFirmMonths ?? null,
+          communityService: data.communityService || null,
+          otherSentence: data.otherSentence || null,
+          // Jurisdiction
+          court: data.court || null,
+          caseNumber: data.caseNumber || null,
+          // Judicial identifiers
+          sources: {
+            create: data.sources.map((s) => ({
+              url: s.url,
+              title: s.title,
+              publisher: s.publisher,
+              publishedAt: new Date(s.publishedAt),
+              excerpt: s.excerpt || null,
+              sourceType: s.sourceType || "MANUAL",
+            })),
+          },
+        },
+        include: {
+          sources: true,
+          politician: { select: { fullName: true } },
+        },
+      });
 
-  // Log action
-  await db.auditLog.create({
-    data: {
-      action: "CREATE",
-      entityType: "Affair",
-      entityId: affair.id,
-      changes: { title: affair.title, politician: affair.politician.fullName },
-    },
-  });
+      await tx.affairPoliticianDecision.update({
+        where: { id: resolverDecisionId },
+        data: {
+          affairId: created.id,
+          ...(manualOverride
+            ? {
+                judgment: "MANUAL_OVERRIDE",
+                chosenPoliticianId: data.politicianId,
+              }
+            : {}),
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          action: "CREATE",
+          entityType: "Affair",
+          entityId: created.id,
+          changes: {
+            title: created.title,
+            politician: created.politician.fullName,
+            resolverDecisionId,
+          },
+          ipAddress: meta.ip,
+          userAgent: meta.userAgent,
+        },
+      });
+      return created;
+    });
 
-  invalidateEntity("affair");
-  invalidateEntity("politician", politician.slug);
+    invalidateEntity("affair");
+    invalidateEntity("politician", politician.slug);
 
-  return NextResponse.json({ affair, resolverWarning, resolverDecisionId }, { status: 201 });
-});
+    return NextResponse.json({ affair, resolverWarning, resolverDecisionId }, { status: 201 });
+  })
+);

@@ -35,17 +35,12 @@ vi.mock("@/lib/api/with-admin-auth", () => ({
   withAdminAuth: (fn: (req: unknown, ctx: unknown) => unknown) => (req: unknown, ctx: unknown) =>
     fn(req, ctx),
 }));
-vi.mock("@/lib/security/validate", () => ({
-  withValidation:
-    (_s: unknown, fn: (req: unknown, ctx: unknown, body: unknown) => unknown) =>
-    async (req: { json: () => Promise<unknown> }, ctx: unknown) =>
-      fn(req, ctx, await req.json()),
-}));
 vi.mock("@/lib/security/audit", () => ({
   getRequestMeta: () => ({ ip: "203.0.113.1", userAgent: "test-agent" }),
 }));
 
 import { POST as confirmPOST } from "@/app/api/admin/affair-matching/confirm/route";
+import { POST as noMatchPOST } from "@/app/api/admin/affair-matching/no-match-resolve/route";
 import { POST as rejectPOST } from "@/app/api/admin/affair-matching/reject/route";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,13 +82,19 @@ beforeEach(() => {
 describe("POST /affair-matching/confirm", () => {
   it("répond 404 pour une décision introuvable", async () => {
     h.findUnique.mockResolvedValue(null);
-    const res = await confirmPOST(req({ decisionId: "dec_x", chosenPoliticianId: "pol_1" }), ctx);
+    const res = await confirmPOST(
+      req({ decisionId: "dec_x", chosenPoliticianId: "cmkjtm1eq000b9lv5anfquwro" }),
+      ctx
+    );
     expect(res.status).toBe(404);
   });
 
   it("confirme une décision jamais revue", async () => {
     h.findUnique.mockResolvedValue(NEVER_REVIEWED);
-    const res = await confirmPOST(req({ decisionId: "dec_new", chosenPoliticianId: "pol_1" }), ctx);
+    const res = await confirmPOST(
+      req({ decisionId: "dec_new", chosenPoliticianId: "cmkjtm1eq000b9lv5anfquwro" }),
+      ctx
+    );
     expect(res.status).toBe(200);
     expect(h.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -105,7 +106,7 @@ describe("POST /affair-matching/confirm", () => {
   it("confirme une décision déjà confirmée par l'assistance", async () => {
     h.findUnique.mockResolvedValue(ASSISTED);
     const res = await confirmPOST(
-      req({ decisionId: "dec_assisted", chosenPoliticianId: "pol_1" }),
+      req({ decisionId: "dec_assisted", chosenPoliticianId: "cmkjtm1eq000b9lv5anfquwro" }),
       ctx
     );
     expect(res.status).toBe(200);
@@ -119,7 +120,7 @@ describe("POST /affair-matching/confirm", () => {
   it("refuse une décision déjà validée par un humain", async () => {
     h.findUnique.mockResolvedValue(HUMAN);
     const res = await confirmPOST(
-      req({ decisionId: "dec_human", chosenPoliticianId: "pol_1" }),
+      req({ decisionId: "dec_human", chosenPoliticianId: "cmkjtm1eq000b9lv5anfquwro" }),
       ctx
     );
     expect(res.status).toBe(400);
@@ -147,5 +148,65 @@ describe("POST /affair-matching/reject", () => {
     const res = await rejectPOST(req({ decisionId: "dec_human", action: "MOVE_TO_NO_MATCH" }), ctx);
     expect(res.status).toBe(400);
     expect(h.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("validation réelle des identifiants de décision", () => {
+  it.each(["review-20261202-match-philippe", "cmwz3j34d00094g213kdocuo7"])(
+    "confirme l'identifiant existant %s avec une trace d'audit",
+    async (decisionId) => {
+      h.findUnique.mockResolvedValue({ ...NEVER_REVIEWED, id: decisionId });
+      const res = await confirmPOST(
+        req({ decisionId, chosenPoliticianId: "cmkjtm1eq000b9lv5anfquwro" }),
+        ctx
+      );
+      expect(res.status).toBe(200);
+      expect(h.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: decisionId } }));
+      expect(h.auditCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ entityId: decisionId }),
+        })
+      );
+    }
+  );
+
+  it.each(["", " ", "x".repeat(201), "id/incorrect", "id\nincorrect"])(
+    "refuse une décision mal formée sans accès à la base : %j",
+    async (decisionId) => {
+      const res = await confirmPOST(
+        req({ decisionId, chosenPoliticianId: "cmkjtm1eq000b9lv5anfquwro" }),
+        ctx
+      );
+      expect(res.status).toBe(400);
+      expect(h.findUnique).not.toHaveBeenCalled();
+      expect(h.update).not.toHaveBeenCalled();
+    }
+  );
+
+  it("conserve la validation CUID de la personnalité", async () => {
+    const res = await confirmPOST(
+      req({ decisionId: "review-20261202-match-philippe", chosenPoliticianId: "invalide" }),
+      ctx
+    );
+    expect(res.status).toBe(400);
+    expect(h.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("permet aussi de résoudre une décision manuelle sans candidat", async () => {
+    h.findUnique.mockResolvedValue({ ...NEVER_REVIEWED, judgment: "NO_MATCH" });
+    const res = await noMatchPOST(
+      req({
+        decisionId: "review-20261202-match-philippe",
+        action: "MANUAL_PICK",
+        chosenPoliticianId: "cmkjtm1eq000b9lv5anfquwro",
+      }),
+      ctx
+    );
+    expect(res.status).toBe(200);
+    expect(h.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ reviewAction: "CONFIRMED" }),
+      })
+    );
   });
 });
