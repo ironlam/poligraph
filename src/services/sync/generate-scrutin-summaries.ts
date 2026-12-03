@@ -37,8 +37,11 @@ function amendmentLevelBlocks(blocks: SubstanceTextBlock[]): SubstanceTextBlock[
 export async function generateScrutinSummaries(options?: {
   limit?: number;
   force?: boolean;
+  /** Restrict processing to these scrutin ids, scoped first in the WHERE so a
+   *  targeted run can never touch the rest of the table. */
+  scrutinIds?: string[];
 }): Promise<ScrutinSummariesResult> {
-  const { limit = 30, force = false } = options ?? {};
+  const { limit = 30, force = false, scrutinIds } = options ?? {};
 
   const stats: ScrutinSummariesResult = {
     processed: 0,
@@ -54,6 +57,7 @@ export async function generateScrutinSummaries(options?: {
   // pagination, because a generated row leaves the filter and would shift an
   // offset.
   const baseWhere: Prisma.ScrutinWhereInput = {
+    ...(scrutinIds ? { id: { in: scrutinIds } } : {}),
     ...(force ? {} : { summary: null }),
     votes: { some: {} },
     ...AMENDMENT_VOTE_LINKED_OR_OTHER_WHERE,
