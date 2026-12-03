@@ -68,14 +68,14 @@ Ouvert : presse régionale dans un bloc « Dans la presse » (conditions de réu
 
 Unité : une PR de moins de 400 lignes avec ses tests.
 
-| Lot | Période                | Contenu                                                                                                                                                                                                                                          |
-| --- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A   | nov. à déc. 2026       | Refonte mobile et identité, sans nouvelle source : bandeau unique et phrase réponse, onglets, ligne de source, `Executif`, `CompositionConseil`, `EchelleTerritoires`, bloc `Agir` en texte fixe, images Open Graph.                             |
-| B   | déc. 2026 à janv. 2027 | Maillage et fil : rattachement des 119 présidents puis des maires, table `TerritoireEvenement`, bloc des votes et « vote par département » côté scrutin, liens fiche vers territoire, adresses lisibles des communes avec 308 par Route Handler. |
-| P   | déc. 2026 à mai 2027   | Parrainages (2022 puis 2027), résultats 2027 par commune, pages circonscription.                                                                                                                                                                 |
-| C   | janv. à mars 2027      | Comptes (OFGL) dans `TerritoireRepere`, pages de méthode, sous-pages `/budget`, notices des rapports des chambres régionales des comptes.                                                                                                        |
-| D   | mars à juin 2027       | Législatives et européennes 2024, régionales et départementales 2021 par commune ; pages intercommunalité et canton ; conseillers communautaires.                                                                                                |
-| E   | 2e semestre 2027       | Routine de veille (pilote sur 10 collectivités), flux RSS par département, modèle des listes régionales pour mars 2028.                                                                                                                          |
+| Lot | Période                         | Contenu                                                                                                                                                                                                                                          |
+| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A   | nov. à déc. 2026                | Refonte mobile et identité, sans nouvelle source : bandeau unique et phrase réponse, onglets, ligne de source, `Executif`, `CompositionConseil`, `EchelleTerritoires`, bloc `Agir` en texte fixe, images Open Graph.                             |
+| B   | déc. 2026 à janv. 2027          | Maillage et fil : rattachement des 119 présidents puis des maires, table `TerritoireEvenement`, bloc des votes et « vote par département » côté scrutin, liens fiche vers territoire, adresses lisibles des communes avec 308 par Route Handler. |
+| P   | déc. 2026 à mai 2027            | Parrainages (2022 puis 2027), résultats 2027 par commune, pages circonscription.                                                                                                                                                                 |
+| C   | janv. à mars 2027               | Comptes (OFGL) dans `TerritoireRepere`, pages de méthode, sous-pages `/budget`, notices des rapports des chambres régionales des comptes.                                                                                                        |
+| D   | livré le 29 nov. 2026           | Législatives et européennes 2024, régionales et départementales 2021 par commune ; pages intercommunalité et canton ; conseillers communautaires.                                                                                                |
+| E   | livré du 30 nov. au 3 déc. 2026 | Routine de veille (pilote sur 10 collectivités), flux RSS par département, modèle des listes régionales pour mars 2028.                                                                                                                          |
 
 ### Lot A, ordre proposé des PR
 
@@ -136,6 +136,38 @@ Unité : une PR de moins de 400 lignes avec ses tests.
 - À améliorer : deux rapports publiés le même jour sur une même collectivité donnent deux phrases
   identiques ; afficher le titre officiel du rapport les distinguerait.
 - Prochain lot : D, élections complètes, pages intercommunalité et canton.
+
+### État au 3 décembre 2026
+
+- Lot D : livré le 29 novembre (PR #1495 à #1517, corrections #1519 et #1533). Les six scrutins
+  sont lus par commune ; pages intercommunalité et canton en ligne, avec leur indexation.
+- Lot E : livré du 30 novembre au 3 décembre (PR #1525 à #1558), en production depuis le
+  3 décembre. Flux RSS par département et par région, file de relecture et saisie manuelle dans
+  l'admin, rendez-vous des candidats (D30), publications Bluesky sur la fiche candidat, modèle des
+  listes régionales.
+- Pilote de veille : les séances viennent d'une synchro à règle fixe qui lit les portails de
+  données ouvertes, dans la synchro quotidienne depuis le 2 décembre (PR #1542, #1551). Brouillons
+  seulement, publiés à la main. Trois collectivités sur dix ont produit un événement :
+  Île-de-France, Centre-Val de Loire et Bretagne.
+- La route machine de D27 existe mais reste coupée : le drapeau `veille-ecriture` n'est pas créé
+  et aucune routine n'y écrit.
+
+Décision du 3 décembre 2026 : la règle fixe est retenue pour les séances. La routine par IA n'est
+activée que sur décision de Lamine, avec un bilan chiffré à la clé.
+
+Reste ouvert :
+
+- Les sept collectivités du pilote sans événement, constat du 3 décembre :
+  - Finistère : les délibérations sont déposées à la main sous forme de fichier, un format que la
+    synchro ne lit pas ; il faudrait un autre moteur.
+  - La Réunion (région) : le portail régional de données ouvertes ne porte que des délibérations
+    communales (La Possession), aucune du conseil régional.
+  - Seine-Saint-Denis : un portail existe (`data.seinesaintdenis.fr`), sans jeu de délibérations
+    du conseil départemental.
+  - Nord, Lozère, Meuse : pas de portail propre trouvé, et aucun jeu de délibérations parmi leurs
+    jeux publiés sur data.gouv.fr.
+  - Guadeloupe : pas de portail trouvé, aucun jeu publié sur data.gouv.fr.
+- L'import des listes régionales 2028 : le modèle est en base, aucune liste n'est importée.
 
 ### Parrainages, liste 2022 (vérifiée le 17 novembre 2026)
 
