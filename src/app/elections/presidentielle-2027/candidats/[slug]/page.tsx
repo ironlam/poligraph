@@ -33,6 +33,7 @@ import { CandidacyStatusBadge } from "../../_components/CandidacyStatusBadge";
 import { PartyLogo } from "../../_components/PartyLogo";
 import { CandidacyBackBar } from "./_components/CandidacyBackBar";
 import { CandidateFactChecksSection } from "./_components/CandidateFactChecks";
+import { CandidatePublicationsSection } from "./_components/CandidatePublications";
 import { CandidateRendezVous } from "./_components/CandidateRendezVous";
 import {
   CandidateTransparency,
@@ -366,6 +367,19 @@ export default async function CandidateFichePage({ params }: PageProps) {
             they said". Its own Suspense boundary so a slow read never holds the header back. */}
         <Suspense fallback={null}>
           <CandidateFactChecksSection slug={slug} />
+        </Suspense>
+
+        {/* The candidate's own posts, never checked by us: last of the record, in a frame of
+            their own. Their own Suspense boundary, since they come from another network. */}
+        <Suspense fallback={null}>
+          <CandidatePublicationsSection
+            slug={slug}
+            auteur={{
+              nom: politician.fullName,
+              photoUrl: politician.photoUrl ?? null,
+              blobPhotoUrl: politician.blobPhotoUrl ?? null,
+            }}
+          />
         </Suspense>
 
         {hasProgramme && detail && (

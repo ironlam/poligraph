@@ -41,6 +41,11 @@ vi.mock("@/lib/data/presidential-reader-guides", () => ({
 
 // The block reads its own data behind a Suspense boundary; an async server component cannot be
 // rendered by the DOM renderer, so the page tests stub it and its own tests cover the data.
+vi.mock("../_components/CandidatePublications", () => ({
+  CandidatePublicationsSection: ({ slug }: { slug: string }) => (
+    <section data-testid="publications" data-slug={slug} />
+  ),
+}));
 vi.mock("../_components/CandidateFactChecks", () => ({
   CandidateFactChecksSection: ({ slug }: { slug: string }) => (
     <section data-testid="fact-checks" data-slug={slug}>

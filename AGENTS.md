@@ -30,6 +30,16 @@ These principles are constraints on every line of code, every generated string, 
 
 4. **Verified sources only.** Every judicial affair requires at least one verifiable journalistic source. The admitted editorial hosts are recorded centrally in `src/config/affair-sources.ts`: national, regional and local newsrooms explicitly verified before admission. An admitted publisher does not establish a claim: read the article and verify its content, date and attribution. Do not extend admission to other domains or subdomains by analogy. Never import from blogs, forums, social media, or unverified aggregators. Official data (Assemblée Nationale, Sénat, Gouvernement, HATVP) prevails over third-party interpretation.
 
+   **One bounded exception: a candidate's own posts.** The fiche of a presidential candidate may show that candidate's latest public Bluesky posts, as the candidate's own words and never as a source. The rules are closed:
+   - **Closed registry.** Only an account recorded in `src/config/candidats-bluesky.ts` is read, admitted by a human after checking that it belongs to the candidate (linked from the official campaign site). No account is admitted by analogy or by search.
+   - **One place, one label.** The posts appear only on the candidate's fiche, in a separate block titled « Publications du candidat, non vérifiées par Poligraph ». Each post shows its date and links to the original.
+   - **Never a fact.** A post is never stored, and never feeds the fil of a territory, a counter, search, the API, an RSS feed, the sitemap, structured data or an AI prompt. It is never the source of an affair, a measure, a meeting or any claim Poligraph makes.
+   - **No editorial hand.** The same number of latest original posts for every candidate, in the order of the network, text only. No selection, ranking, summary or highlight. Reposts and replies are left out.
+   - **No stated absence.** A candidate without a registered account gets no block and no mention.
+   - **X.** A link to the account at most, never its content.
+
+   Everything else in this principle stands: nothing is imported from social media.
+
 5. **Transparency end-to-end.** Code is open. Methodology is documented. Every displayed claim must be traceable back to its source. If you add a data field, add a way for users to see where it came from.
 
 6. **AI usage is narrow and declared.** AI is authorized for: classification, entity resolution, mention detection, moderation assistance, summarization of public documents from verified sources. AI is NOT authorized for: generating editorial content about people, writing biographies freehand, inferring motives, speculating on affairs, or producing any user-facing text that claims a fact not present in the source data. Biographies come from structured Wikidata, then human review.
