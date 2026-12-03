@@ -5,7 +5,9 @@ import { SupportAppeal } from "./SupportAppeal";
 vi.mock("@/lib/umami", () => ({ trackUmami: vi.fn() }));
 import { trackUmami } from "@/lib/umami";
 
-type ObserverCallback = (entries: Array<{ isIntersecting: boolean }>) => void;
+type ObserverCallback = (
+  entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>
+) => void;
 
 let trigger: ObserverCallback = () => {};
 const disconnect = vi.fn();
@@ -63,9 +65,13 @@ describe("SupportAppeal", () => {
   it("envoie support_appeal_view une seule fois, quand le bloc devient visible", () => {
     render(<SupportAppeal placement="candidats" />);
     expect(trackUmami).not.toHaveBeenCalled();
-    trigger([{ isIntersecting: false }]);
+    trigger([{ isIntersecting: false, intersectionRatio: 0 }]);
     expect(trackUmami).not.toHaveBeenCalled();
-    trigger([{ isIntersecting: true }]);
+    // Barely on screen: not a view yet.
+    trigger([{ isIntersecting: true, intersectionRatio: 0.1 }]);
+    expect(trackUmami).not.toHaveBeenCalled();
+    expect(disconnect).not.toHaveBeenCalled();
+    trigger([{ isIntersecting: true, intersectionRatio: 0.6 }]);
     expect(trackUmami).toHaveBeenCalledTimes(1);
     expect(trackUmami).toHaveBeenCalledWith("support_appeal_view", { placement: "candidats" });
     expect(disconnect).toHaveBeenCalled();

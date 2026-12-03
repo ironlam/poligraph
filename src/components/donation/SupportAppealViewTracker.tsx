@@ -4,6 +4,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { SupportAppealPlacement } from "@/config/donation";
 import { trackUmami } from "@/lib/umami";
 
+const VIEW_RATIO = 0.5;
+
 /**
  * Sends `support_appeal_view` once, the first time half of the block is on screen.
  *
@@ -24,11 +26,17 @@ export function SupportAppealViewTracker({
     if (!node || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
+        // `isIntersecting` alone can be true below the threshold on the first callback: the
+        // ratio is what says half of the block is on screen.
+        if (
+          !entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= VIEW_RATIO)
+        ) {
+          return;
+        }
         trackUmami("support_appeal_view", { placement });
         observer.disconnect();
       },
-      { threshold: 0.5 }
+      { threshold: VIEW_RATIO }
     );
     observer.observe(node);
     return () => observer.disconnect();
