@@ -35,6 +35,21 @@ describe("métadonnées d'un repère présidentiel", () => {
     expect(String(metadata.title)).toContain("Zone à faibles émissions");
   });
 
+  it("nomme le 49.3 et la motion de censure sans modifier son indexation", async () => {
+    mockGet.mockResolvedValue({
+      slug: "article-49-3",
+      label: "Article 49.3 de la Constitution",
+      definition: "Définition sourcée de la procédure.",
+      indexable: true,
+    } as never);
+    const metadata = await generateMetadata(props("article-49-3"));
+    expect(metadata.title).toBe("49.3 : définition, motion de censure et mesures pour 2027");
+    expect(metadata.robots).toBeUndefined();
+    expect(metadata.alternates?.canonical).toBe(
+      "/elections/presidentielle-2027/reperes/article-49-3"
+    );
+  });
+
   it("garde un repère mince hors index", async () => {
     mockGet.mockResolvedValue({
       slug: "terme-court",

@@ -140,6 +140,7 @@ const affairInclude = {
   case: {
     select: {
       title: true,
+      slug: true,
       affairs: {
         where: { ...getPublishedAffairWhere(), politician: PUBLIC_POLITICIAN_WHERE },
         select: {
@@ -501,6 +502,7 @@ export default async function AffairDetailPage({ params }: PageProps) {
           <div className="mb-6">
             <AffairCaseSection
               title={affair.case.title}
+              slug={affair.case.slug}
               members={affair.case.affairs}
               currentAffairId={affair.id}
             />

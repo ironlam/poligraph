@@ -17,6 +17,7 @@ describe("AffairCaseSection", () => {
   it("cite les autres fiches avec leur implication, sans la fiche courante", () => {
     render(
       <AffairCaseSection
+        slug="dossier-test"
         title="Financement libyen de la campagne présidentielle de 2007"
         currentAffairId="a"
         members={[member("a", "Personne A", "DIRECT"), member("b", "Personne B", "DIRECT")]}
@@ -33,6 +34,7 @@ describe("AffairCaseSection", () => {
   it("ne rend rien quand la fiche courante est la seule publiée du dossier", () => {
     const { container } = render(
       <AffairCaseSection
+        slug="dossier-test"
         title="Dossier"
         currentAffairId="a"
         members={[member("a", "A", "DIRECT")]}
@@ -44,6 +46,7 @@ describe("AffairCaseSection", () => {
   it("dit l'implication propre à chaque personne", () => {
     render(
       <AffairCaseSection
+        slug="dossier-test"
         title="Dossier"
         currentAffairId="a"
         members={[member("b", "Personne B", "VICTIM")]}
@@ -51,5 +54,37 @@ describe("AffairCaseSection", () => {
     );
     expect(screen.getByRole("listitem")).toHaveTextContent("Victime");
     expect(screen.queryByText("Mis en cause")).toBeNull();
+  });
+});
+
+describe("AffairCaseSection public dossier links", () => {
+  it("links the public overview when two fiches are published", () => {
+    render(
+      <AffairCaseSection
+        slug="dossier-test"
+        title="Titre du dossier"
+        currentAffairId="a"
+        members={[member("a", "A", "DIRECT"), member("b", "B", "DIRECT")]}
+      />
+    );
+    expect(screen.getByRole("link", { name: "Titre du dossier" })).toHaveAttribute(
+      "href",
+      "/affaires/dossiers/dossier-test"
+    );
+    expect(screen.getByRole("link", { name: "Voir le dossier (2 fiches)" })).toHaveAttribute(
+      "href",
+      "/affaires/dossiers/dossier-test"
+    );
+  });
+  it("never links an unavailable single-fiche dossier", () => {
+    render(
+      <AffairCaseSection
+        slug="hidden"
+        title="Titre du dossier"
+        currentAffairId="a"
+        members={[member("b", "B", "VICTIM")]}
+      />
+    );
+    expect(screen.queryByRole("link", { name: "Titre du dossier" })).toBeNull();
   });
 });

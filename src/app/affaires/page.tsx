@@ -43,6 +43,7 @@ import {
   DEFAULT_LISTING_INVOLVEMENTS,
   VICTIM_LISTING_INVOLVEMENTS,
 } from "@/lib/affairs/public-filters";
+import { getPublicAffairCases } from "@/lib/data/affair-case";
 import { openGraph } from "@/lib/seo/open-graph";
 
 export const revalidate = 300; // 5 minutes — CDN edge cache with ISR
@@ -131,6 +132,18 @@ export default async function AffairesPage({ searchParams }: PageProps) {
     | "mise-en-cause"
     | "victime";
 
+  // Bare landing: the banner only shows without search, filter, sort, victim mode or page.
+  const isLanding =
+    !searchFilter &&
+    !sortFilter &&
+    !statusFilter &&
+    !superCatFilter &&
+    !categoryFilter &&
+    !certaintyFilter &&
+    !partiFilter &&
+    mode === "mise-en-cause" &&
+    page === 1;
+
   // An unknown ?parti= slug is a 404, not an empty listing: a real party with
   // zero affairs and a slug that does not exist must not render alike. Checked
   // before the listing queries, so an arbitrary slug costs one indexed lookup
@@ -151,6 +164,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
     certaintyCounts,
     adverseCertaintyCounts,
     partiesWithAffairs,
+    publicCases,
   ] = await Promise.all([
     getAffairs(
       searchFilter || undefined,
@@ -171,13 +185,14 @@ export default async function AffairesPage({ searchParams }: PageProps) {
     getCertaintyFacetCounts(activeInvolvements),
     getAdverseCertaintyCounts(),
     getPartiesWithAffairs(),
+    isLanding ? getPublicAffairCases() : Promise.resolve([]),
   ]);
 
   const totalAffairs = Object.values(superCounts).reduce((a, b) => a + b, 0);
 
   // Serialise the active perimeter so each card's detail link can offer a
   // non-destructive "Retour aux N résultats" (read client-side on the detail
-  // page; the detail canonical stays clean, so no `?retour=` is ever indexed).
+  // page via tab-local storage; anchors keep the canonical content URL).
   const retourParam = buildRetourParam({
     search: searchFilter,
     sort: sortFilter,
@@ -200,17 +215,6 @@ export default async function AffairesPage({ searchParams }: PageProps) {
     return search ? `/affaires?${search}` : "/affaires";
   }
 
-  // Bare landing: the banner only shows without search, filter, sort, victim mode or page.
-  const isLanding =
-    !searchFilter &&
-    !sortFilter &&
-    !statusFilter &&
-    !superCatFilter &&
-    !categoryFilter &&
-    !certaintyFilter &&
-    !partiFilter &&
-    mode === "mise-en-cause" &&
-    page === 1;
   const hasFilters = Boolean(
     searchFilter ||
     statusFilter ||
@@ -303,6 +307,28 @@ export default async function AffairesPage({ searchParams }: PageProps) {
         <div className="mb-4">
           <AffairHubTiles etabliCount={adverseCertaintyCounts.ETABLI} />
         </div>
+
+        {isLanding && publicCases.length > 0 && (
+          <section aria-labelledby="dossiers-communs" className="mb-6 rounded-lg border p-4">
+            <h2 id="dossiers-communs" className="font-display text-lg font-bold">
+              Dossiers communs
+            </h2>
+            {/* A directory of procedures, without attributing a judicial status by association. */}
+            <ul className="mt-2">
+              {publicCases.map((c) => (
+                <li key={c.slug}>
+                  <Link
+                    href={`/affaires/dossiers/${c.slug}`}
+                    prefetch={false}
+                    className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+                  >
+                    {c.title} ({c.publicFicheCount} fiches)
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* Victim mode methodology note */}
         {mode === "victime" && (
