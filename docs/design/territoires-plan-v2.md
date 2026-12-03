@@ -47,6 +47,7 @@ jamais de titre qui interroge l'utilité d'une institution (« à quoi sert ») 
 
 | D30 | Agendas des candidats : rendez-vous publics annoncés sur le site officiel de chaque candidat, relevés par la routine de veille (liste fermée, brouillon, publication humaine), affichés sur la fiche et dans le fil du territoire. Libellé « annoncé par le candidat » jusqu'à confirmation par une source de presse autorisée. Jamais d'absence nominative. |
 | D31 | Fils sociaux : Bluesky lu côté serveur par l'interface publique, dans un bloc séparé « Publications du candidat, non vérifiées par Poligraph », jamais repris dans le fil, les compteurs, la recherche ou l'API. X : lien vers le compte seulement. Sous réserve d'écrire d'abord la nuance avec le principe « sources vérifiées » d'AGENTS.md. |
+| D32 | Listes régionales de mars 2028 : deux tables à part, `RegionalList` (une ligne par liste et par tour, les voix restent sur sa `Candidacy` comme en 2021) et `RegionalListMember` (un candidat à son rang dans sa section). Du fichier officiel on ne garde que nom, prénom, sexe, section et rang : ni date de naissance, ni nom de naissance, ni profession. Import en brouillon, publication humaine. Licence du fichier à relire à sa publication. |
 
 Ouvert : presse régionale dans un bloc « Dans la presse » (conditions de réutilisation non lues).
 

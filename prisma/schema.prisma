@@ -109,6 +109,7 @@ model Politician {
   promises                  Promise[] // Tracker promesses 2027 (Q4 prototype)
   candidacies               Candidacy[] // Election candidacies
   parrainages               Parrainage[] // Presidential presentations made as an elected official
+  regionalListMemberships   RegionalListMember[]
   candidates                Candidate[] // Local election candidates linked to this politician
   participation             PoliticianParticipation? // Pre-computed participation stats
   profileSnapshot           PoliticianProfileSnapshot? // Pre-computed politician profile document
@@ -2383,6 +2384,7 @@ model Election {
   // Relations
   candidacies           Candidacy[]
   electoralLists        ElectoralList[]
+  regionalLists         RegionalList[]
   rounds                ElectionRound[]
   communeElectionRounds CommuneElectionRound[]
   platforms             Platform[]
@@ -2462,6 +2464,7 @@ model Candidacy {
 
   presidentialData     CandidacyPresidential?
   communeResults       CommuneCandidacyResult[]
+  regionalLists        RegionalList[]
   territoireEvenements TerritoireEvenement[]
 
   createdAt DateTime @default(now())
@@ -2577,6 +2580,67 @@ model ElectoralList {
 
   @@unique([electionId, communeId, listName])
   @@index([electionId, communeId])
+}
+
+/// One list filed at a regional election, for one round (Territoires v2, D32). A list merged
+/// between the rounds is a new filing, hence a row per round. The votes of the list stay on
+/// `candidacy`, as for 2021: one Candidacy per list, `constituencyCode` "REG-<code>". Imported as
+/// DRAFT: a person publishes.
+model RegionalList {
+  id          String    @id @default(cuid())
+  election    Election  @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  electionId  String
+  regionCode  String // INSEE code of the region, "53"
+  round       Int // 1 or 2
+  panelNumber Int // Official order of the lists in the region
+  label       String // Name of the list, as published
+  nuanceCode  String?
+  candidacy   Candidacy @relation(fields: [candidacyId], references: [id], onDelete: Cascade)
+  candidacyId String
+  seats       Int? // Seats won, null until the results
+
+  // Official file the list was read from, and the date of that file
+  sourceUrl  String
+  sourceDate DateTime @db.Date
+
+  publicationStatus PublicationStatus @default(DRAFT)
+
+  members RegionalListMember[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([electionId, regionCode, round, panelNumber])
+  @@unique([candidacyId, round])
+}
+
+/// One candidate of a regional list, at their rank in their section. Narrow on purpose: the
+/// official file also gives a birth date, a birth name and a profession, none of which is kept.
+model RegionalListMember {
+  id     String       @id @default(cuid())
+  list   RegionalList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  listId String
+
+  // Electoral section as published: a department, or the unit the collectivity votes by
+  sectionCode  String
+  sectionLabel String
+  position     Int // Rank within the section
+
+  lastName  String
+  firstName String
+  gender    String // "M" or "F"
+  isHead    Boolean @default(false) // Head of the regional list
+
+  // Set by identity resolution, never from the name alone
+  politician   Politician? @relation(fields: [politicianId], references: [id], onDelete: SetNull)
+  politicianId String?
+  isElected    Boolean? // Null until the results
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([listId, sectionCode, position])
+  @@index([politicianId])
 }
 
 model ElectionRound {
