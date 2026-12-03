@@ -222,6 +222,20 @@ export default function MethodologiePage() {
           </Link>
           .
         </p>
+        <h3
+          id="publications-candidats-title"
+          className="mt-8 mb-2 font-display text-lg font-bold text-foreground"
+        >
+          Publications des candidats sur Bluesky
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          La fiche d&apos;un candidat montre ses dernières publications sur Bluesky seulement si son
+          site officiel de campagne renvoie lui-même vers ce compte. Aucun compte n&apos;est retenu
+          par une recherche, par la ressemblance d&apos;un nom ou depuis un autre réseau. Ces
+          publications sont les mots du candidat : Poligraph ne les vérifie pas et ne s&apos;en sert
+          jamais comme source. Chaque fiche en montre le même nombre, les plus récentes, dans
+          l&apos;ordre du réseau, sans partages ni réponses.
+        </p>
       </section>
 
       <section id="affaires-judiciaires" aria-labelledby="affaires-judiciaires-title">

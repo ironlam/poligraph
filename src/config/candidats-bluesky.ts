@@ -13,10 +13,25 @@ export interface CompteBluesky {
 }
 
 export const CANDIDATS_BLUESKY: Readonly<Record<string, CompteBluesky>> = {
+  // Linked from the footer of delphinebatho.fr, read on 2026-12-03.
+  "delphine-batho": {
+    did: "did:plc:6ibwetb65q2ptygwrnpxruem",
+    handle: "delphinebatho.bsky.social",
+  },
+  // Linked from the home page of glucks2027.fr, read on 2026-12-03.
+  "raphael-glucksmann": {
+    did: "did:plc:tp4h6s2oey6byfx6d7d6qhhv",
+    handle: "raphaelglucksmann.bsky.social",
+  },
   // Linked from the footer of melenchon2027.fr, read on 2026-12-03.
   "jean-luc-melenchon": {
     did: "did:plc:jtdzdmfunl7lqytyoz3ve6pp",
     handle: "jlmelenchon.bsky.social",
+  },
+  // Linked from the footer of marinetondelier.fr, read on 2026-12-03.
+  "marine-tondelier": {
+    did: "did:plc:gixn227k63od3d4cyrwp67w5",
+    handle: "marinetondelier.fr",
   },
 };
 

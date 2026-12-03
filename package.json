@@ -164,6 +164,7 @@
     "audit:profile-snapshots": "tsx scripts/audit-profile-snapshot-equivalence.ts",
     "audit:government-support": "tsx scripts/audit-government-support.ts",
     "audit:source-urls": "tsx scripts/audit-source-urls.ts",
+    "audit:candidats-registres": "tsx --env-file=.env scripts/audit-candidats-registres.ts",
     "audit:senateurs-series": "tsx scripts/audit-senateurs-series.ts",
     "audit:senat-mandate-dates": "tsx scripts/audit-senat-mandate-dates.ts",
     "audit:senate-participation": "tsx scripts/audit-senate-participation.ts",
