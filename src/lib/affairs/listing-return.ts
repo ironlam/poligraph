@@ -3,13 +3,9 @@ import { AFFAIRES_LISTING_FILTER_KEYS } from "@/lib/seo/listing-filters";
 /**
  * Non-destructive "back to the listing" plumbing for the affair detail page.
  *
- * The listing serialises its active filters (and result count) into a `retour`
- * query param on each card link; the detail page's sticky bar reads it back to
- * offer "Retour aux N résultats" pointing at the exact filtered listing. Kept
- * pure and free of Next internals so it unit-tests without a router.
- *
- * The detail page's canonical stays /affaires/<slug>, so these `?retour=`
- * variants never enter the index (no server-side searchParams read, ISR intact).
+ * The listing keeps its active filters and count in tab-local storage. Historic
+ * `retour` and `rn` URL parameters are still parsed for already shared links.
+ * This module validates either input using the same filter whitelist.
  */
 
 // Only these keys survive a round-trip. Anything else in a crafted `retour`

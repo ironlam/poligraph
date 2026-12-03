@@ -1,3 +1,4 @@
+import { AffairNavigationLink } from "./AffairNavigationLink";
 import Link from "next/link";
 import { stripMarkdown } from "@/lib/utils";
 import { SITE_URL } from "@/config/site";
@@ -82,13 +83,6 @@ export function AffairListingCard({ affair, retour, resultCount }: AffairListing
   const nonPenal = accused && certainty === null;
   const superCat = CATEGORY_TO_SUPER[affair.category];
   const detailBase = `/affaires/${affair.slug ?? affair.id}`;
-  const detailHref = (() => {
-    const sp = new URLSearchParams();
-    if (retour) sp.set("retour", retour);
-    if (resultCount !== undefined) sp.set("rn", String(resultCount));
-    const qs = sp.toString();
-    return qs ? `${detailBase}?${qs}` : detailBase;
-  })();
 
   const relevantDate = affair.verdictDate || affair.startDate || affair.factsDate;
   const dateLabel = affair.verdictDate ? "Verdict" : affair.startDate ? "Révélation" : "Faits";
@@ -139,12 +133,16 @@ export function AffairListingCard({ affair, retour, resultCount }: AffairListing
         {/* Stretched link: the title is the single card-navigation link; its
             ::after overlay makes the whole card clickable. Nested links below sit
             at z-10 so they stay independently clickable. */}
-        <Link
-          href={detailHref}
+        <AffairNavigationLink
+          href={detailBase}
+          context={{
+            retour: retour ?? "",
+            rn: resultCount === undefined ? null : String(resultCount),
+          }}
           className="after:absolute after:inset-0 hover:underline focus-visible:underline focus:outline-none"
         >
           {affair.title}
-        </Link>
+        </AffairNavigationLink>
       </h2>
 
       <p className="text-sm">
