@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { SupportAppeal } from "@/components/donation/SupportAppeal";
 import { BreadcrumbJsonLd, CollectionPageJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/config/site";
 import { formatDate } from "@/lib/utils";
@@ -133,6 +134,9 @@ export default async function PresidentialCandidatesPage() {
       {/* The sponsorships are read candidate by candidate: this list is where a reader looks for
           them, and until now only the hub home linked to that page. */}
       <HubParrainagesEntry />
+      {/* After the list and its companion page, never above them: the reader gets the answer
+          first, the ask second. */}
+      <SupportAppeal placement="candidats" />
       {faq.length > 0 && (
         <section aria-labelledby="questions-candidats" className="max-w-3xl space-y-4">
           <h2 id="questions-candidats" className="font-display text-xl font-bold sm:text-2xl">

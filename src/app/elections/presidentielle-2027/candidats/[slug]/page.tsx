@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronDown, ExternalLink, UserRound } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { SupportAppeal } from "@/components/donation/SupportAppeal";
 import { ShareBar } from "@/components/ui/ShareBar";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { CandidateShareSheet } from "@/components/share/CandidateShareSheet";
@@ -398,6 +399,10 @@ export default async function CandidateFichePage({ params }: PageProps) {
             />
           </>
         )}
+
+        {/* Once the record has been read, before the two closing utility blocks. Same wording on
+            every fiche, whoever the candidate is. */}
+        <SupportAppeal placement="fiche-candidat" />
 
         <details className="group rounded-xl border bg-card">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden md:px-6">
