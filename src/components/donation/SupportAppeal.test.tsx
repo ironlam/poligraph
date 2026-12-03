@@ -50,9 +50,13 @@ describe("SupportAppeal", () => {
     expect(link).toHaveAttribute("data-umami-event-target", "soutenir");
   });
 
-  it("n'affiche aucun lien Substack tant que l'URL n'est pas configurée", () => {
+  it("renvoie vers la page d'abonnement Substack", () => {
     render(<SupportAppeal placement="fiche-mesure" />);
-    expect(screen.queryByRole("link", { name: /lettre poligraph/i })).not.toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /recevoir la lettre poligraph/i });
+    expect(link).toHaveAttribute("href", "https://poligraph.substack.com/subscribe");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAttribute("data-umami-event-placement", "fiche-mesure");
+    expect(link).toHaveAttribute("data-umami-event-target", "substack");
   });
 
   it("nomme la région par son titre, sans citer de candidat", () => {

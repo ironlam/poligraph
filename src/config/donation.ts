@@ -190,9 +190,9 @@ export function taxReceiptMessage(): string {
 // Where the block sits. Kept in the Umami events to compare placements.
 export type SupportAppealPlacement = "candidats" | "fiche-candidat" | "fiche-mesure";
 
-// Lettre Substack : pas encore lancée (vérifié le 2026-12-03). Renseigner l'URL publique ici pour
-// afficher le lien dans le bloc de soutien. Tant que la valeur est null, rien n'est rendu.
-export const SUBSTACK_URL: string | null = null;
+// Lettre Substack de Poligraph (adresse donnée par Lamine, en ligne le 2026-12-04). Le bloc de
+// soutien pointe vers la page d'abonnement. Remettre null masque le lien.
+export const SUBSTACK_URL: string | null = "https://poligraph.substack.com/subscribe";
 
 // Tipeee target of the appeal, or null when the platform is switched off above.
 export function supportAppealTipeeeUrl(): string | null {
