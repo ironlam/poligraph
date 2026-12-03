@@ -28,6 +28,7 @@ import { saveAffairNavigation } from "@/lib/affairs/navigation-context";
 
 beforeEach(() => {
   window.sessionStorage.clear();
+  window.history.replaceState(null, "");
   route.pathname = "/affaires/test";
   route.query = "";
   vi.restoreAllMocks();
@@ -92,6 +93,8 @@ describe("clean affair navigation", () => {
     );
     fireEvent.click(next);
     unmount();
+    // Next pushes a new history entry on a soft navigation.
+    window.history.pushState({}, "");
     route.pathname = "/affaires/suivante";
     render(<AffairReturnLink />);
     expect(screen.getByRole("link", { name: "Retour aux 12 résultats" })).toHaveAttribute(

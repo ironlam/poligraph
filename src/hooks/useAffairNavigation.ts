@@ -1,8 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
+  bindAffairNavigationToHistory,
+  readAffairNavigationEntryId,
   readAffairNavigationSnapshot,
   resolveAffairNavigation,
   subscribeAffairNavigation,
@@ -18,5 +20,14 @@ export function useAffairNavigation() {
     readAffairNavigationSnapshot,
     getServerSnapshot
   );
-  return resolveAffairNavigation(pathname, params, snapshot);
+  const entryId = useSyncExternalStore(
+    subscribeAffairNavigation,
+    readAffairNavigationEntryId,
+    getServerSnapshot
+  );
+  const hasHistoricParams = params.has("retour") || params.has("rn");
+  useEffect(() => {
+    if (!hasHistoricParams) bindAffairNavigationToHistory(pathname);
+  }, [pathname, hasHistoricParams, snapshot, entryId]);
+  return resolveAffairNavigation(pathname, params, snapshot, entryId);
 }
