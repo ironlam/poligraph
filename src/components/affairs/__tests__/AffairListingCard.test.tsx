@@ -109,15 +109,14 @@ describe("AffairListingCard : citabilité", () => {
 });
 
 describe("AffairListingCard : cible de clic étendue", () => {
-  it("le titre est le lien de navigation de la carte et porte le périmètre de retour", () => {
+  it("le titre conserve une URL propre même avec un périmètre de retour", () => {
     render(
       <AffairListingCard affair={baseAffair()} retour="certainty=EN_COURS" resultCount={12} />
     );
     const titleLink = screen.getByRole("link", { name: "Affaire de test" });
     const href = titleLink.getAttribute("href")!;
     expect(href).toContain("/affaires/affaire-de-test");
-    expect(href).toContain("retour=certainty");
-    expect(href).toContain("rn=12");
+    expect(href).toBe("/affaires/affaire-de-test");
   });
 
   it("« Voir détails » n'est pas un second lien vers la même cible", () => {

@@ -732,6 +732,7 @@ export async function getLatestPresidentialReviewDate(
  * open a candidate fiche on the strength of unpublished work.
  */
 export type PublicMeasureStats = {
+  topThemes: ThemeCategory[];
   measureCount: number;
   themesCoveredCount: number;
   primarySourceMeasureCount: number;
@@ -786,6 +787,12 @@ export async function getPublicMeasureStatsByCandidacy(
   ]);
 
   return {
+    // Reuse the aggregate; ties use enum keys for deterministic, party-neutral metadata.
+    topThemes: [...byTheme]
+      .filter((row) => isPresidentialTheme(row.theme))
+      .sort((a, b) => b._count._all - a._count._all || a.theme.localeCompare(b.theme, "fr"))
+      .slice(0, 3)
+      .map((row) => row.theme),
     measureCount: byTheme.reduce((n, row) => n + row._count._all, 0),
     themesCoveredCount: byTheme.filter((row) => isPresidentialTheme(row.theme)).length,
     primarySourceMeasureCount,

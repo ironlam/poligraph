@@ -17,6 +17,7 @@ vi.mock("@/lib/data/affairs", () => ({
   getPartiesWithAffairs: mocks.getPartiesWithAffairs,
   getPublicPartyMetadataBySlug: mocks.getPublicPartyMetadataBySlug,
 }));
+vi.mock("@/lib/data/affair-case", () => ({ getPublicAffairCases: vi.fn().mockResolvedValue([]) }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 
 import AffairesPage from "./page";

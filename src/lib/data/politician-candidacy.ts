@@ -68,6 +68,7 @@ export type PoliticianCandidacy = {
    */
   synthesis: string | null;
   synthesisGeneratedAt: Date | null;
+  topThemes: ThemeCategory[];
   publishedMeasureCount: number;
   themesCoveredCount: number;
   primarySourceMeasureCount: number;
@@ -180,6 +181,7 @@ export async function loadPoliticianPresidentialCandidacy(
     synthesisGeneratedAt: synthesisContradicted
       ? null
       : (presidentialData?.synthesisGeneratedAt ?? null),
+    topThemes: stats.topThemes,
     publishedMeasureCount: stats.measureCount,
     themesCoveredCount: stats.themesCoveredCount,
     primarySourceMeasureCount: stats.primarySourceMeasureCount,

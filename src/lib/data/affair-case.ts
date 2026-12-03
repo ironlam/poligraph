@@ -104,11 +104,16 @@ export async function getPublicAffairCase(slug: string): Promise<PublicAffairCas
   };
 }
 
-/** Slugs of the cases that have a public page, for generateStaticParams. */
-export async function getPublicAffairCaseSlugs(): Promise<string[]> {
+/** Shared directory for the listing and the static paths, without members' judicial statuses. */
+export async function getPublicAffairCases() {
+  "use cache";
+  cacheTag("affairs", "politicians");
+  cacheLife("synced");
+
   const cases = await db.affairCase.findMany({
     select: {
       slug: true,
+      title: true,
       _count: {
         select: {
           affairs: { where: { ...getPublishedAffairWhere(), politician: PUBLIC_POLITICIAN_WHERE } },
@@ -116,5 +121,13 @@ export async function getPublicAffairCaseSlugs(): Promise<string[]> {
       },
     },
   });
-  return cases.filter((c) => isPublicAffairCase(c._count.affairs)).map((c) => c.slug);
+  return cases
+    .filter((c) => isPublicAffairCase(c._count.affairs))
+    .sort((a, b) => collator.compare(a.title, b.title) || collator.compare(a.slug, b.slug))
+    .map((c) => ({ slug: c.slug, title: c.title, publicFicheCount: c._count.affairs }));
+}
+
+/** Slugs of the cases that have a public page, for generateStaticParams. */
+export async function getPublicAffairCaseSlugs(): Promise<string[]> {
+  return (await getPublicAffairCases()).map((c) => c.slug);
 }

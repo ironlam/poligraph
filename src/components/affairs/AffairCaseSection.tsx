@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { INVOLVEMENT_COLORS, INVOLVEMENT_LABELS } from "@/config/labels";
+import { isPublicAffairCase } from "@/lib/seo/affair-case-robots";
 import type { Involvement } from "@/generated/prisma";
 
 export interface AffairCaseMember {
@@ -23,13 +24,17 @@ export interface AffairCaseMember {
  */
 export function AffairCaseSection({
   title,
+  slug,
   members,
   currentAffairId,
 }: {
   title: string;
+  slug: string;
   members: AffairCaseMember[];
   currentAffairId: string;
 }) {
+  // The target uses this same public-fiche gate; never link an unavailable dossier.
+  const href = isPublicAffairCase(members.length) ? `/affaires/dossiers/${slug}` : null;
   const others = members.filter((m) => m.id !== currentAffairId);
   if (others.length === 0) return null;
 
@@ -39,9 +44,30 @@ export function AffairCaseSection({
         <h2 id="meme-dossier" className="text-lg font-semibold">
           Dans le même dossier
         </h2>
-        <p className="text-sm text-muted-foreground">{title}</p>
+        <p className="text-sm text-muted-foreground">
+          {href ? (
+            <Link
+              href={href}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center hover:underline"
+            >
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </p>
       </CardHeader>
       <CardContent className="space-y-3">
+        {href && (
+          <Link
+            href={href}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center text-primary hover:underline"
+          >
+            Voir le dossier ({members.length} fiches)
+          </Link>
+        )}
         <ul className="divide-y rounded-md border">
           {others.map((m) => (
             <li key={m.id}>

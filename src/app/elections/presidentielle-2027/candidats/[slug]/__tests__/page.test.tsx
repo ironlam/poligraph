@@ -188,6 +188,26 @@ describe("page présidentielle d'une personne", () => {
     });
   });
 
+  it("réutilise une même description chiffrée pour les trois métadonnées", async () => {
+    mockGetCandidacy.mockResolvedValue(
+      candidacy({
+        publishedMeasureCount: 27,
+        themesCoveredCount: 9,
+        primarySourceMeasureCount: 20,
+        topThemes: ["RETRAITES", "SANTE"],
+      })
+    );
+    const { generateMetadata } = await import("../page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "camille-riviere" }),
+    });
+    expect(metadata.description).toContain("27 mesures documentées de Camille Rivière");
+    expect(metadata.openGraph?.description).toBe(metadata.description);
+    expect(metadata.twitter?.description).toBe(metadata.description);
+    expect(metadata.description!.length).toBeLessThanOrEqual(155);
+    expect(metadata.robots).toBeUndefined();
+  });
+
   it("rend en 200 une page minimale avec zéro proposition publiée", async () => {
     mockGetCandidacy.mockResolvedValue(candidacy());
     const { default: Page } = await import("../page");

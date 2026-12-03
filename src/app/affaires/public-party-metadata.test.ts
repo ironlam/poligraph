@@ -12,6 +12,7 @@ vi.mock("@/lib/data/affairs", () => ({
   getPartiesWithAffairs: vi.fn(),
   getPublicPartyMetadataBySlug: mocks.getPublicPartyMetadataBySlug,
 }));
+vi.mock("@/lib/data/affair-case", () => ({ getPublicAffairCases: vi.fn().mockResolvedValue([]) }));
 
 import { generateMetadata } from "./page";
 

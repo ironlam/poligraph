@@ -39,6 +39,7 @@ vi.mock("@/lib/data/affairs", () => ({
   getPartiesWithAffairs: mocks.getPartiesWithAffairs,
   getPublicPartyMetadataBySlug: mocks.getPublicPartyMetadataBySlug,
 }));
+vi.mock("@/lib/data/affair-case", () => ({ getPublicAffairCases: vi.fn().mockResolvedValue([]) }));
 vi.mock("@/lib/data/partis", () => ({
   getParties: mocks.getParties,
   getPartiesStats: vi.fn().mockResolvedValue({}),
