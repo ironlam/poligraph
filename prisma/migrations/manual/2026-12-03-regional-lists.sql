@@ -8,7 +8,8 @@
 -- ne PAS passer par db:push. Appliquer ce fichier, avec une sauvegarde pg_dump :
 --   npx prisma db execute --file prisma/migrations/manual/2026-12-03-regional-lists.sql
 -- (utilise DIRECT_URL).
--- NON APPLIQUÉE.
+-- Appliqué : 2026-12-03 (production), sans pg_dump : le client local (16) ne lit pas le
+-- serveur (17). Deux tables vides, aucune donnée existante touchée.
 --
 -- Aucun code ne lit encore ces tables : l'ordre entre ce fichier et le déploiement est libre.
 -- Elles restent vides jusqu'à l'importeur des candidatures de 2028.
