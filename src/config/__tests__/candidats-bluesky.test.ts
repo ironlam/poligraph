@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CANDIDATS_BLUESKY } from "@/config/candidats-bluesky";
+import { clesSansFiche } from "../../../scripts/audit-candidats-registres";
 
 describe("registre des comptes Bluesky des candidats", () => {
   const entrees = Object.entries(CANDIDATS_BLUESKY);
@@ -19,5 +20,14 @@ describe("registre des comptes Bluesky des candidats", () => {
   it("n'admet un même compte que pour une seule fiche", () => {
     const dids = entrees.map(([, compte]) => compte.did);
     expect(new Set(dids).size).toBe(dids.length);
+  });
+});
+
+describe("audit des registres de candidats", () => {
+  it("nomme les clés sans fiche publiée, dans l'ordre du registre", () => {
+    const registre = { "jean-luc-melenchon": {}, "fiche-absente": {}, "marine-tondelier": {} };
+    const slugs = new Set(["jean-luc-melenchon", "marine-tondelier"]);
+    expect(clesSansFiche(registre, slugs)).toEqual(["fiche-absente"]);
+    expect(clesSansFiche(registre, new Set([...slugs, "fiche-absente"]))).toEqual([]);
   });
 });
