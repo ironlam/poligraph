@@ -578,6 +578,8 @@ jobs:
       - run: npx vitest run src/lib/search/__tests__/politician-name.integration.test.ts
       # The shared search engine reads expression indexes that db push cannot create.
       - run: npx vitest run src/lib/search/__tests__/engine.integration.test.ts
+      # The HATVP review table carries private RLS and an atomic audit transaction.
+      - run: npx vitest run src/lib/factchecks/__tests__/financial-context.integration.test.ts
 
   build:
     name: Build
