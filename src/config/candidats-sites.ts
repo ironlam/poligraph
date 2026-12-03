@@ -12,6 +12,19 @@ export const CANDIDATS_SITES: Readonly<Record<string, readonly string[]>> = {
   "edouard-philippe": ["edouardphilippe.fr"],
   "jean-luc-melenchon": ["melenchon2027.fr"],
   "nicolas-dupont-aignan": ["debout-la-france.fr"],
+  // Read on 2026-12-03, each agenda page opened: the candidate's own meetings, dated.
+  "antoine-mikolajczak": ["parti-equinoxe.fr"], // /nos-evenements
+  "david-lisnard": ["unenouvelleenergie.fr"], // /agenda, the party publishes his meetings
+  "delphine-batho": ["delphinebatho.fr"], // /agenda
+  "fabien-roussel": ["fabienroussel2027.fr"], // /events
+  "nathalie-arthaud": ["nathalie-arthaud.info"], // /presidentielle/agenda
+  "raphael-glucksmann": ["glucks2027.fr"], // /meeting
+  "selma-labib": ["npa-revolutionnaires.org"], // /rubriques/agenda
+  // Read on 2026-12-03: an agenda of the candidate's meetings, none upcoming that day.
+  "karim-bouamrane": ["lafrancehumaineetforte.fr"], // /agenda.html
+  "marine-le-pen": ["marinelepen.com"], // /deplacements
+  "olivier-becht": ["becht2027.fr"], // /tour-de-france/les-etapes-du-tour
+  "teddy-riner": ["riner2027.fr"], // /agenda
 };
 
 /** True when the address is a plain https page of a site admitted for this candidate. */

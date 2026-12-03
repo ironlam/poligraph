@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useAffairNavigation } from "@/hooks/useAffairNavigation";
+import { AffairNavigationLink } from "./AffairNavigationLink";
 import { ArrowLeft, ArrowRight, User } from "lucide-react";
 import type { AffairNeighbors } from "@/lib/affairs/neighbors";
 
 /**
  * Prev/next within the reader's listing perimeter, plus a mobile bottom action
  * bar whose primary action is the politician's fiche. Neighbours are fetched
- * client-side from /api/affaires/neighbors using the filters carried in
- * `?retour=`, so the detail page stays static (ISR) and no perimeter is baked
- * into the cached HTML. Without `?retour=` (a direct visit) there is no
+ * client-side from /api/affaires/neighbors using the tab-local filters (or a historic
+ * `?retour=` link), so the detail page stays static (ISR) and no perimeter is baked
+ * into the cached HTML. Without a navigation context (a direct visit) there is no
  * perimeter, so no prev/next is shown.
  */
 interface AffairNeighborBarProps {
@@ -20,10 +21,13 @@ interface AffairNeighborBarProps {
 }
 
 export function AffairNeighborBar({ slug, politicianSlug }: AffairNeighborBarProps) {
-  const searchParams = useSearchParams();
-  const retour = searchParams.get("retour");
-  const rn = searchParams.get("rn");
-  const [neighbors, setNeighbors] = useState<AffairNeighbors | null>(null);
+  const { retour, rn } = useAffairNavigation();
+  const [loaded, setLoaded] = useState<{
+    slug: string;
+    retour: string;
+    neighbors: AffairNeighbors | null;
+  } | null>(null);
+  const neighbors = loaded?.slug === slug && loaded.retour === retour ? loaded.neighbors : null;
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
@@ -33,7 +37,9 @@ export function AffairNeighborBar({ slug, politicianSlug }: AffairNeighborBarPro
     const controller = new AbortController();
     fetch(`/api/affaires/neighbors?${query.toString()}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setNeighbors(data))
+      .then((data) => {
+        if (!controller.signal.aborted) setLoaded({ slug, retour, neighbors: data });
+      })
       .catch(() => {
         /* aborted or offline: no neighbour nav, not a page error */
       });
@@ -55,22 +61,12 @@ export function AffairNeighborBar({ slug, politicianSlug }: AffairNeighborBarPro
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Gate on the perimeter at render time: if `?retour=` is gone (navigated to an
-  // affair reached without a listing), show no prev/next even if stale state
-  // lingers on a persisted instance.
+  // Never reuse neighbours fetched for another fiche or another filter perimeter.
   const hasPerimeter = Boolean(retour);
   const prev = hasPerimeter ? (neighbors?.prev ?? null) : null;
   const next = hasPerimeter ? (neighbors?.next ?? null) : null;
   const position = hasPerimeter ? (neighbors?.position ?? null) : null;
   const total = hasPerimeter ? (neighbors?.total ?? 0) : 0;
-
-  function neighborHref(target: string) {
-    const sp = new URLSearchParams();
-    if (retour) sp.set("retour", retour);
-    if (rn) sp.set("rn", rn);
-    const qs = sp.toString();
-    return `/affaires/${target}${qs ? `?${qs}` : ""}`;
-  }
 
   const ficheHref = `/politiques/${politicianSlug}`;
 
@@ -83,8 +79,9 @@ export function AffairNeighborBar({ slug, politicianSlug }: AffairNeighborBarPro
           className="mt-4 hidden gap-3 sm:grid sm:grid-cols-2"
         >
           {prev ? (
-            <Link
-              href={neighborHref(prev.slug)}
+            <AffairNavigationLink
+              href={`/affaires/${prev.slug}`}
+              context={{ retour, rn }}
               className="group flex min-h-11 items-center gap-2 rounded-xl border bg-card p-3 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <ArrowLeft className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -92,13 +89,14 @@ export function AffairNeighborBar({ slug, politicianSlug }: AffairNeighborBarPro
                 <span className="block text-xs text-muted-foreground">Affaire précédente</span>
                 <span className="block truncate font-medium">{prev.title}</span>
               </span>
-            </Link>
+            </AffairNavigationLink>
           ) : (
             <span aria-hidden="true" />
           )}
           {next ? (
-            <Link
-              href={neighborHref(next.slug)}
+            <AffairNavigationLink
+              href={`/affaires/${next.slug}`}
+              context={{ retour, rn }}
               className="group flex min-h-11 items-center justify-end gap-2 rounded-xl border bg-card p-3 text-right outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               <span className="min-w-0">
@@ -106,7 +104,7 @@ export function AffairNeighborBar({ slug, politicianSlug }: AffairNeighborBarPro
                 <span className="block truncate font-medium">{next.title}</span>
               </span>
               <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
+            </AffairNavigationLink>
           ) : (
             <span aria-hidden="true" />
           )}
@@ -128,13 +126,14 @@ export function AffairNeighborBar({ slug, politicianSlug }: AffairNeighborBarPro
       >
         <div className="flex items-center gap-2 px-3 py-2">
           {prev ? (
-            <Link
-              href={neighborHref(prev.slug)}
+            <AffairNavigationLink
+              href={`/affaires/${prev.slug}`}
+              context={{ retour, rn }}
               aria-label={`Affaire précédente : ${prev.title}`}
               className="grid min-h-11 min-w-11 place-items-center rounded-md border outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft className="size-5" aria-hidden="true" />
-            </Link>
+            </AffairNavigationLink>
           ) : (
             <span className="min-h-11 min-w-11" aria-hidden="true" />
           )}
@@ -148,13 +147,14 @@ export function AffairNeighborBar({ slug, politicianSlug }: AffairNeighborBarPro
           </Link>
 
           {next ? (
-            <Link
-              href={neighborHref(next.slug)}
+            <AffairNavigationLink
+              href={`/affaires/${next.slug}`}
+              context={{ retour, rn }}
               aria-label={`Affaire suivante : ${next.title}`}
               className="grid min-h-11 min-w-11 place-items-center rounded-md border outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowRight className="size-5" aria-hidden="true" />
-            </Link>
+            </AffairNavigationLink>
           ) : (
             <span className="min-h-11 min-w-11" aria-hidden="true" />
           )}

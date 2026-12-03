@@ -1,3 +1,4 @@
+import { presidentialReaderGuidePath } from "@/lib/presidentielle/reader-guide-paths";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
@@ -280,6 +281,16 @@ export default async function MotionsDeCensurePage() {
             données ouvertes des scrutins de l&apos;Assemblée nationale
           </a>
           . Les liens s&apos;ouvrent dans un nouvel onglet.
+        </p>
+        {/* Stable editorial guide: this link needs no programme corpus read on a votes page. */}
+        <p className="mt-3">
+          <Link
+            href={presidentialReaderGuidePath("article-49-3")}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center text-primary underline underline-offset-2"
+          >
+            Comprendre le 49.3 et son lien avec la motion de censure
+          </Link>
         </p>
       </section>
 

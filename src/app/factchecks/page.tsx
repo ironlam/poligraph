@@ -383,7 +383,7 @@ export default async function FactChecksPage({ searchParams }: PageProps) {
               {stats.topPoliticians.map((p) => (
                 <li key={p.slug}>
                   <Link
-                    href={buildUrl({ politician: p.slug, directOnly: "1" })}
+                    href={factCheckPoliticianPath(p.slug)}
                     prefetch={false}
                     className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >

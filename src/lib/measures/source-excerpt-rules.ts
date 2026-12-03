@@ -1,4 +1,4 @@
-export const EXCERPT_MIN_LENGTH = 100;
+export const EXCERPT_MIN_LENGTH = 30;
 export const EXCERPT_MAX_LENGTH = 520;
 
 /** Source kinds that are a written document whose passage can be quoted. Speeches, press and video link out only. */

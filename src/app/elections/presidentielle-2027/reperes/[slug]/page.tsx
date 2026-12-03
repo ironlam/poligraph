@@ -40,7 +40,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
   const canonical = presidentialReaderGuidePath(guide.slug);
   return {
-    title: `${guide.label} : définition et mesures | Présidentielle 2027`,
+    // This procedural guide also answers readers arriving from parliamentary motions.
+    title:
+      guide.slug === "article-49-3"
+        ? "49.3 : définition, motion de censure et mesures pour 2027"
+        : `${guide.label} : définition et mesures | Présidentielle 2027`,
     description: truncateAtWord(
       `${guide.definition} Retrouvez les mesures de la présidentielle 2027 qui emploient ce terme.`,
       155

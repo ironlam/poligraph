@@ -44,6 +44,7 @@ import {
   CandidateThemeSpread,
   CandidateThemes,
 } from "./_components/CandidateFicheBlocks";
+import { candidateDescription } from "@/lib/seo/candidate-description";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
 /**
@@ -112,7 +113,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? `${politician.fullName} : programme pour la présidentielle 2027`
     : `${politician.fullName}, candidature à la présidentielle 2027`;
   const shareTitle = `${title} | Poligraph`;
-  const description = `Les mesures documentées de ${politician.fullName} pour la présidentielle 2027, par thème, avec leurs sources.`;
+  const description = candidateDescription(politician.fullName, {
+    measureCount: candidacy?.publishedMeasureCount ?? 0,
+    themesCoveredCount: candidacy?.themesCoveredCount ?? 0,
+    topThemes: candidacy?.topThemes ?? [],
+  });
 
   return {
     title,

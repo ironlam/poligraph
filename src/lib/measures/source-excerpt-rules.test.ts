@@ -24,6 +24,14 @@ describe("validateExcerpt", () => {
     expect(good.length).toBeGreaterThan(EXCERPT_MIN_LENGTH);
   });
 
+  it("accepte une mesure courte qui ne peut citer que sa propre phrase", () => {
+    const short = "Nous abrogerons la réforme des retraites.";
+    expect(short.length).toBeLessThan(100);
+    expect(validateExcerpt(short).errors).toEqual([]);
+    expect(validateExcerpt("A".repeat(29)).errors.join()).toMatch(/trop court/);
+    expect(validateExcerpt("A".repeat(30)).errors).toEqual([]);
+  });
+
   it("accepte la fin d'un élément de liste sans point, que seul l'appelant sait situer dans le document", () => {
     expect(validateExcerpt(good.slice(0, -1)).errors).toEqual([]);
   });
