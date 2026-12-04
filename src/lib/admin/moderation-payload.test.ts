@@ -141,9 +141,7 @@ describe("formatAffairFormError — structured validation responses", () => {
   });
 
   it("returns text for empty or unrecognized bodies", () => {
-    expect(formatAffairFormError(null, "Rattachement impossible")).toBe(
-      "Rattachement impossible"
-    );
+    expect(formatAffairFormError(null, "Rattachement impossible")).toBe("Rattachement impossible");
     expect(formatAffairFormError({ error: {} })).toBe("Erreur de validation");
   });
 });
