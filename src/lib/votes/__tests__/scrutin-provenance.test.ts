@@ -138,7 +138,41 @@ describe("officialGroupCountsView", () => {
     expect(view.kind).toBe("shown");
     if (view.kind !== "shown") return;
     expect(view.rows.map((r) => r.label)).toEqual(["Rassemblement National", "UDR"]);
-    expect(view.rows[1]).toMatchObject({ majorityPosition: "CONTRE", forCount: 100 });
+    expect(view.rows[1]).toMatchObject({ forCount: 100 });
+  });
+
+  // #1582 : la source annonçait « contre » pour un groupe qui avait voté pour à 100 contre 50.
+  it("derives the majority position from the counts, not from the source label", () => {
+    const view = officialGroupCountsView({
+      snapshot: snapshot(validRows()),
+      organes: ORGANES,
+      scrutin: SCRUTIN,
+    });
+    if (view.kind !== "shown") throw new Error("view should be shown");
+    expect(view.rows.map((r) => [r.abbreviation, r.majorityPosition])).toEqual([
+      ["RN", "POUR"],
+      ["UDR", "POUR"],
+    ]);
+  });
+
+  it("gives no majority position when two positions tie, whatever the source says", () => {
+    const view = officialGroupCountsView({
+      snapshot: snapshot([
+        row({ organeRef: "PO2", forCount: 200, againstCount: 100, abstainCount: 5 }),
+        row({
+          organeRef: "PO1",
+          memberCount: 40,
+          forCount: 50,
+          againstCount: 50,
+          abstainCount: 3,
+          majorityPosition: "POUR",
+        }),
+      ]),
+      organes: ORGANES,
+      scrutin: { ...SCRUTIN, votesFor: 250 },
+    });
+    if (view.kind !== "shown") throw new Error("view should be shown");
+    expect(view.rows[1]).toMatchObject({ abbreviation: "UDR", majorityPosition: null });
   });
 
   it("withholds when the parser reported an issue on a row", () => {

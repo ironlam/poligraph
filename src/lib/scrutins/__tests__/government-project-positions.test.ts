@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateOfficialGroupPosition,
-  getDominantGovernmentProjectPosition,
   summarizeGovernmentProjectPositions,
   validateOfficialGroupTotals,
 } from "../government-project-positions";
+import { pluralityPosition } from "../plurality-position";
 
 const row = {
   organeRef: "PO845401",
@@ -17,24 +17,14 @@ const row = {
 
 describe("positions sur les projets gouvernementaux", () => {
   it("retient la position strictement dominante", () => {
-    expect(
-      getDominantGovernmentProjectPosition({ forCount: 6, againstCount: 2, abstainCount: 4 })
-    ).toBe("POUR");
-    expect(
-      getDominantGovernmentProjectPosition({ forCount: 2, againstCount: 5, abstainCount: 3 })
-    ).toBe("CONTRE");
-    expect(
-      getDominantGovernmentProjectPosition({ forCount: 1, againstCount: 2, abstainCount: 4 })
-    ).toBe("ABSTENTION");
+    expect(pluralityPosition({ forCount: 6, againstCount: 2, abstainCount: 4 })).toBe("POUR");
+    expect(pluralityPosition({ forCount: 2, againstCount: 5, abstainCount: 3 })).toBe("CONTRE");
+    expect(pluralityPosition({ forCount: 1, againstCount: 2, abstainCount: 4 })).toBe("ABSTENTION");
   });
 
   it("exclut toute égalité au maximum, y compris zéro partout", () => {
-    expect(
-      getDominantGovernmentProjectPosition({ forCount: 4, againstCount: 4, abstainCount: 1 })
-    ).toBeNull();
-    expect(
-      getDominantGovernmentProjectPosition({ forCount: 0, againstCount: 0, abstainCount: 0 })
-    ).toBeNull();
+    expect(pluralityPosition({ forCount: 4, againstCount: 4, abstainCount: 1 })).toBeNull();
+    expect(pluralityPosition({ forCount: 0, againstCount: 0, abstainCount: 0 })).toBeNull();
   });
 
   it("échoue de façon explicite sur une source ambiguë, incomplète ou contradictoire", () => {
