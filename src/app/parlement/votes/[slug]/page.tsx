@@ -59,7 +59,12 @@ import { isVoteDateArchiveSlug, voteDateArchiveRobotsMetadata } from "@/lib/seo/
 import { scrutinRobotsMetadata } from "@/lib/seo/scrutin-robots";
 import { getScrutinVideoId } from "@/config/youtube";
 import { ScrutinVideoLayout } from "@/components/youtube/ScrutinVideoLayout";
-import { getScrutinDossierProgress, getSeanceScrutins } from "@/lib/data/scrutin-context";
+import {
+  getArticleAmendmentStats,
+  getScrutinDossierProgress,
+  getScrutinPrincipalAmendment,
+  getSeanceScrutins,
+} from "@/lib/data/scrutin-context";
 import {
   buildTextProgress,
   canShowTextChapter,
@@ -71,6 +76,7 @@ import { buildSeanceBand } from "@/lib/votes/seance-band";
 import { ChapterHeading } from "@/components/votes/scrutin-page/ChapterHeading";
 import { TextProgressRail } from "@/components/votes/scrutin-page/TextProgressRail";
 import { SeanceBand } from "@/components/votes/scrutin-page/SeanceBand";
+import { AmendmentChapter } from "@/components/votes/scrutin-page/AmendmentChapter";
 
 /** Parse externalId into human-readable label: "VTANR5L17V5729" → "Vote n°5729" */
 function formatExternalId(externalId: string, chamber: string): string {
@@ -289,12 +295,21 @@ export default async function ScrutinPage({ params }: PageProps) {
   // « Où en est le texte ? »: only with a dossier, read through the relation. Two indexed reads
   // (under 2 ms by EXPLAIN on the largest sitting of the PLF 2027, 2026-12-04), after the batch above.
   const votingDay = scrutin.votingDate.toISOString().slice(0, 10);
-  const [dossierProgress, seanceRows] = scrutin.dossierLegislatifId
-    ? await Promise.all([
-        getScrutinDossierProgress(scrutin.dossierLegislatifId),
-        getSeanceScrutins(scrutin.dossierLegislatifId, scrutin.officialSeanceRef, votingDay),
-      ])
-    : [null, []];
+  // « Ce que proposait l'amendement »: the PRINCIPAL link only, AN scrutins only (no link exists
+  // for the Sénat). One read by primary key (1.5 ms by EXPLAIN, 2026-12-04).
+  const [dossierProgress, seanceRows, principalAmendment] = await Promise.all([
+    scrutin.dossierLegislatifId ? getScrutinDossierProgress(scrutin.dossierLegislatifId) : null,
+    scrutin.dossierLegislatifId
+      ? getSeanceScrutins(scrutin.dossierLegislatifId, scrutin.officialSeanceRef, votingDay)
+      : [],
+    scrutin.chamber === "AN" ? getScrutinPrincipalAmendment(scrutin.id) : null,
+  ]);
+  // Same text and article, by fate. 2 ms on the example, 189 ms cold on the largest article
+  // (PLF 2027, article 42, 7,395 amendments) by EXPLAIN, 2026-12-04; cached per (texte, article).
+  const articleStats =
+    principalAmendment?.texteRef && principalAmendment.article
+      ? await getArticleAmendmentStats(principalAmendment.texteRef, principalAmendment.article)
+      : [];
   const motionKind = scrutinMotionKind(scrutin.title);
   const textProgress =
     dossierProgress &&
@@ -578,6 +593,15 @@ export default async function ScrutinPage({ params }: PageProps) {
                 dayArchiveHref={`/parlement/votes/${votingDay}`}
               />
             ) : null}
+          </section>
+        ) : null}
+
+        {principalAmendment ? (
+          <section aria-labelledby="sc-chapitre-amendement" className="mb-8">
+            <ChapterHeading number={textProgress ? 2 : 1} id="sc-chapitre-amendement">
+              Ce que proposait l&apos;amendement
+            </ChapterHeading>
+            <AmendmentChapter amendment={principalAmendment} articleStats={articleStats} />
           </section>
         ) : null}
 
