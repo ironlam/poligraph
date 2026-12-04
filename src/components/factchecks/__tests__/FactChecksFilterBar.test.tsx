@@ -60,4 +60,15 @@ describe("FactChecksFilterBar sur une liste déjà filtrée", () => {
       "true"
     );
   });
+
+  // Copilot review of #1584: a pill tap used to leave the panel closed on the filtered list.
+  it("ouvre le panneau quand la liste devient filtrée sans rechargement", () => {
+    const { rerender } = render(<FactChecksFilterBar {...baseProps} />);
+    const button = screen.getByRole("button", { name: /Filtres/ });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    rerender(<FactChecksFilterBar {...baseProps} defaultOpen />);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    rerender(<FactChecksFilterBar {...baseProps} defaultOpen={false} />);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  });
 });
