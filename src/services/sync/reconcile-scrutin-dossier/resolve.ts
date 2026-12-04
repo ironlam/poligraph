@@ -24,6 +24,14 @@ export interface ResolveOutcome {
   candidateScores?: { externalId: string; score: number }[];
 }
 
+/** Best Jaccard between the scrutin's bill phrase and one dossier's aliases. */
+export function titleScore(title: string, dossierExternalId: string, maps: ResolverMaps): number {
+  const phrase = billPhrase(title);
+  const phraseTokens = phrase ? tokenize(phrase) : tokenize(title);
+  const aliases = maps.dossierAliases.get(dossierExternalId) ?? [];
+  return aliases.reduce((m, a) => Math.max(m, jaccard(phraseTokens, a)), 0);
+}
+
 export function resolveScrutinDossier(input: ResolveInput, maps: ResolverMaps): ResolveOutcome {
   // 1. Authoritative voteRef anchor (fails closed when duplicated).
   const voteHit = maps.voteRefToDossiers.get(input.uid);
@@ -53,14 +61,8 @@ export function resolveScrutinDossier(input: ResolveInput, maps: ResolverMaps): 
   }
 
   // 3. Multiple candidates: title-match within the candidate set.
-  const phrase = billPhrase(input.title);
-  const phraseTokens = phrase ? tokenize(phrase) : tokenize(input.title);
   const scored = candidates
-    .map((ext) => {
-      const aliases = maps.dossierAliases.get(ext) ?? [];
-      const best = aliases.reduce((m, a) => Math.max(m, jaccard(phraseTokens, a)), 0);
-      return { ext, score: best };
-    })
+    .map((ext) => ({ ext, score: titleScore(input.title, ext, maps) }))
     .sort((a, b) => b.score - a.score);
 
   const best = scored[0]!;

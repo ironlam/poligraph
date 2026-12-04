@@ -20,7 +20,8 @@ import * as https from "https";
 import { createWriteStream, mkdirSync, rmSync, readdirSync, readFileSync } from "fs";
 import { extractZip } from "@/lib/parsing/unzip";
 import { parseDossierJson, buildDossierMaps, type ParsedDossier, type ResolverMaps } from "./maps";
-import { resolveScrutinDossier } from "./resolve";
+import { resolveScrutinDossier, titleScore } from "./resolve";
+import { TITLE_MATCH_MIN_MARGIN, TITLE_MATCH_MIN_SCORE } from "./types";
 import { safeJsonParseOrThrow } from "@/lib/api/safe-json";
 import type {
   ReconcileOptions,
@@ -90,6 +91,7 @@ export interface ScrutinRow {
   seanceRef: string | null;
   title: string;
   previousDossierId: string | null;
+  officialDossierRef?: string | null;
 }
 
 /** Pure: turn resolver outcomes + current state + policy into transitions. */
@@ -105,10 +107,53 @@ export function computeTransitions(
       { uid: s.externalId, seanceRef: s.seanceRef, title: s.title },
       maps
     );
+    let resolvedExt = r.resolvedDossierExternalId;
+    let resolution = r.resolution;
+
+    // A 49-3 censure motion carries its voteRef in two dossiers: the text the
+    // Government engaged its responsibility on, and an "engagement de la
+    // responsabilité" dossier we never import. Only the first one is held.
+    if (resolution === "UNMATCHED" && r.candidateExternalIds.length > 1) {
+      const held = r.candidateExternalIds.filter((ext) => dossierIdByExt.has(ext));
+      if (held.length === 1) {
+        resolvedExt = held[0]!;
+        resolution = "VOTE_REF";
+      }
+    }
+
+    // The AN's objet.dossierRef is wrong often enough (20 of 22 conflicts on
+    // 2026-12-04) that it only wins when the scrutin's own title backs it.
+    const official = s.officialDossierRef ?? null;
+    if (official !== null && official !== resolvedExt && dossierIdByExt.has(official)) {
+      const officialScore = titleScore(s.title, official, maps);
+      // Without a winner (AMBIGUOUS), the official ref must still beat every
+      // other candidate by the margin, not an implicit zero.
+      const competitors = (resolvedExt ? [resolvedExt] : r.candidateExternalIds).filter(
+        (ext) => ext !== official
+      );
+      const currentScore = competitors.reduce(
+        (m, ext) => Math.max(m, titleScore(s.title, ext, maps)),
+        0
+      );
+      if (
+        officialScore >= TITLE_MATCH_MIN_SCORE &&
+        officialScore - currentScore >= TITLE_MATCH_MIN_MARGIN
+      ) {
+        resolvedExt = official;
+        resolution = "OFFICIAL_DOSSIER_REF";
+      }
+    }
+
     // Map external id -> DB id; absent-from-DB is treated as unresolved.
-    const resolvedDossierId = r.resolvedDossierExternalId
-      ? (dossierIdByExt.get(r.resolvedDossierExternalId) ?? null)
-      : null;
+    const resolvedDossierId = resolvedExt ? (dossierIdByExt.get(resolvedExt) ?? null) : null;
+    // A decisive answer naming a dossier we do not import (censure motion,
+    // proposition de résolution, previous legislature) still proves the
+    // current link wrong: those links come from the pre-#477 first-match on
+    // the sitting.
+    const contradicted =
+      resolvedExt !== null &&
+      resolvedDossierId === null &&
+      (resolution === "VOTE_REF" || resolution === "TITLE_MATCH");
 
     let action: Action;
     let appliedDossierId: string | null;
@@ -118,8 +163,10 @@ export function computeTransitions(
       else action = "NOOP";
       appliedDossierId = resolvedDossierId;
     } else {
-      // resolvedDossierId is null: AMBIGUOUS or UNMATCHED.
-      if (s.previousDossierId !== null && r.resolution === "AMBIGUOUS" && opts.applyClears) {
+      if (s.previousDossierId !== null && contradicted) {
+        action = "CLEAR";
+        appliedDossierId = null;
+      } else if (s.previousDossierId !== null && resolution === "AMBIGUOUS" && opts.applyClears) {
         action = "CLEAR";
         appliedDossierId = null;
       } else if (s.previousDossierId !== null) {
@@ -136,7 +183,7 @@ export function computeTransitions(
       externalId: s.externalId,
       previousDossierId: s.previousDossierId,
       resolvedDossierId,
-      resolution: r.resolution,
+      resolution,
       appliedDossierId,
       action,
       bestScore: r.bestScore,
@@ -222,7 +269,13 @@ export async function reconcileScrutinDossier(
     const dossierIdByExt = new Map(dbDossiers.map((d) => [d.externalId, d.id]));
 
     const dbScrutins = await db.scrutin.findMany({
-      select: { id: true, externalId: true, dossierLegislatifId: true, title: true },
+      select: {
+        id: true,
+        externalId: true,
+        dossierLegislatifId: true,
+        title: true,
+        officialDossierRef: true,
+      },
     });
 
     // 7. Build scrutin rows and compute transitions
@@ -232,6 +285,7 @@ export async function reconcileScrutinDossier(
       seanceRef: seanceRefByExtId.get(s.externalId) ?? null,
       title: s.title,
       previousDossierId: s.dossierLegislatifId,
+      officialDossierRef: s.officialDossierRef,
     }));
 
     const transitions = computeTransitions(rows, maps, dossierIdByExt, opts);

@@ -1,4 +1,10 @@
-export type Resolution = "VOTE_REF" | "SINGLE_SESSION" | "TITLE_MATCH" | "AMBIGUOUS" | "UNMATCHED";
+export type Resolution =
+  | "VOTE_REF"
+  | "SINGLE_SESSION"
+  | "TITLE_MATCH"
+  | "OFFICIAL_DOSSIER_REF"
+  | "AMBIGUOUS"
+  | "UNMATCHED";
 
 export type Action = "NEW_LINK" | "REPOINT" | "CLEAR" | "KEEP" | "NOOP";
 
