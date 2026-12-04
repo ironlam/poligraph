@@ -13,7 +13,7 @@ describe("ProportionBar", () => {
   it("omet les segments à valeur nulle de la table accessible", () => {
     render(<ProportionBar breakdown={{ vrai: 10, trompeur: 0, faux: 0, inverifiable: 0 }} />);
     expect(screen.getByText("Vrai")).toBeInTheDocument();
-    expect(screen.queryByText("Trompeur")).toBeNull();
+    expect(screen.queryByText("Mitigé")).toBeNull();
   });
 
   it("ne rend rien quand tout est à zéro", () => {

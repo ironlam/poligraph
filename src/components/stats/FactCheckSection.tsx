@@ -293,7 +293,7 @@ export function FactCheckSection({
             >
               {trompeurPct}%
             </div>
-            <div className="text-sm text-muted-foreground mt-1">Trompeur</div>
+            <div className="text-sm text-muted-foreground mt-1">Mitigé</div>
           </CardContent>
         </Card>
         <Card>

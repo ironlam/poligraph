@@ -120,6 +120,24 @@
   --vote-pour: #4a8a5c;
   --vote-contre: #9e5454;
   --vote-abstention: #8a8e96;
+  /* Fact-check verdict scale, five steps from Faux to Vrai. Each step reaches 3:1 on --card as a
+     graphic. The -ink values are the text of a verdict pill on its tinted fill (4.5:1). */
+  --scale-1: #c1121f;
+  --scale-2: #e0656e;
+  --scale-3: #b07d10;
+  --scale-4: #4f8f70;
+  --scale-5: #2d6a4f;
+  --scale-1-ink: #a10f1a;
+  --scale-2-ink: #a10f1a;
+  --scale-3-ink: #7a5200;
+  --scale-4-ink: #2d6a4f;
+  --scale-5-ink: #2d6a4f;
+  /* Unverifiable sits outside the scale. */
+  --scale-hors: #8a8e96;
+  --scale-hors-ink: oklch(0.44 0 0);
+  /* Faux on the navy brand surfaces, which stay navy in both themes: --scale-1 gives only 2.4:1
+     there. */
+  --scale-1-marine: #e0656e;
 }
 
 /* The tab bar only exists below `lg`: from there on nothing has to make room for it. */
@@ -186,6 +204,18 @@
   --vote-pour: #7ab892;
   --vote-contre: #c88a8a;
   --vote-abstention: #6a6e78;
+  --scale-1: #e05561;
+  --scale-2: #b85f67;
+  --scale-3: #eab945;
+  --scale-4: #7aa892;
+  --scale-5: #4c9a75;
+  --scale-1-ink: #fca5ab;
+  --scale-2-ink: #f2b8bc;
+  --scale-3-ink: #f5d27a;
+  --scale-4-ink: #a9d3be;
+  --scale-5-ink: #8fd1ae;
+  --scale-hors: #8a8e96;
+  --scale-hors-ink: oklch(0.8 0 0);
 }
 
 @layer base {

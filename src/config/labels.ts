@@ -1371,7 +1371,7 @@ export const VERDICT_GROUPS = {
 
 export const VERDICT_GROUP_LABELS: Record<string, string> = {
   vrai: "Vrai / Plutôt vrai",
-  trompeur: "Trompeur / Hors contexte",
+  trompeur: "Mitigé",
   faux: "Faux / Plutôt faux",
   inverifiable: "Invérifiable",
 };

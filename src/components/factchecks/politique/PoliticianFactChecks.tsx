@@ -27,7 +27,7 @@ export const ABOUT_PREVIEW_COUNT = 5;
 /** Column headers of the outlet table: the full labels do not fit a phone-width table. */
 const SHORT_VERDICT_LABELS: Record<VerdictGroup, string> = {
   vrai: "Vrai",
-  trompeur: "Trompeur",
+  trompeur: "Mitigé",
   faux: "Faux",
   inverifiable: "Invérif.",
 };
