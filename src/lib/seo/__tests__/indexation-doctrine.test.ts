@@ -754,9 +754,13 @@ describe("doctrine: the fact-check shard mirrors isIndexableFactCheck()", () => 
     expect(programme).toContain("ps.\"tier\" = 'PRIMARY'");
     expect(factChecksShard).toContain("cacheTag(`election-candidacies:${election.id}`)");
     const page = readFileSync(join(process.cwd(), "src/app/factchecks/[slug]/page.tsx"), "utf8");
-    expect(page).toMatch(
-      /<Suspense fallback=\{null\}>\s*<ProgrammeThemeBlock context=\{context\} \/>\s*<\/Suspense>/
+    // The page renders the chapters, and the chapters render the programme block.
+    expect(page).toMatch(/<Suspense fallback=\{null\}>\s*<FactCheckChapters\s+context=\{context\}/);
+    const chapters = readFileSync(
+      join(process.cwd(), "src/components/factchecks/context/FactCheckChapters.tsx"),
+      "utf8"
     );
+    expect(chapters).toMatch(/<ProgrammeThemeBlock context=\{context\} \/>/);
   });
 
   // One condition per block counted by isIndexableFactCheck().

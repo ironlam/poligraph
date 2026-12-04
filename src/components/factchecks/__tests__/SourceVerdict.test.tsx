@@ -17,4 +17,24 @@ describe("SourceVerdict", () => {
     const { container } = render(<SourceVerdict source="AFP Factuel" verdict="  " />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("se tait quand la formulation reprend notre libellé", () => {
+    const { container } = render(
+      <SourceVerdict source="TF1 Info" verdict="Plutôt  faux." ratingLabel="Plutôt faux" />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("s'affiche quand la formulation diffère de notre libellé", () => {
+    const { container } = render(
+      <SourceVerdict
+        source="Libération"
+        verdict="C'est plus compliqué"
+        ratingLabel="Invérifiable"
+      />
+    );
+    expect(container.textContent).toBe(
+      "Verdict de Libération : «\u00a0C'est plus compliqué\u00a0»"
+    );
+  });
 });

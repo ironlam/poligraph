@@ -197,10 +197,9 @@ export interface CorpusBreakdown {
  * Corpus distribution on the navy banner. Colours are the scale steps that keep 3:1 on navy in
  * both themes (the banner stays navy in dark mode): Faux uses --scale-1-marine.
  */
-export function CorpusBar({ breakdown }: { breakdown: CorpusBreakdown }) {
-  const total = breakdown.faux + breakdown.trompeur + breakdown.vrai + breakdown.inverifiable;
-  if (total === 0) return null;
-  const parts = [
+/** The verdict groups as segments of a bar drawn on navy (corpus bar, a person's record). */
+export function navyBreakdownParts(breakdown: CorpusBreakdown) {
+  return [
     {
       key: "faux",
       label: "Faux, plutôt faux",
@@ -216,6 +215,12 @@ export function CorpusBar({ breakdown }: { breakdown: CorpusBreakdown }) {
       color: "var(--scale-hors)",
     },
   ];
+}
+
+export function CorpusBar({ breakdown }: { breakdown: CorpusBreakdown }) {
+  const total = breakdown.faux + breakdown.trompeur + breakdown.vrai + breakdown.inverifiable;
+  if (total === 0) return null;
+  const parts = navyBreakdownParts(breakdown);
   const fmt = (n: number) => n.toLocaleString("fr-FR");
   const ariaLabel = `Répartition des ${fmt(total)} vérifications : ${parts
     .map((p) => `${p.label.toLowerCase()} ${fmt(p.value)}`)
