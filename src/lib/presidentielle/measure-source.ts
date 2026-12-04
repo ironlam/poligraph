@@ -18,5 +18,10 @@
 export type CitableSource = { url: string; tier: string };
 
 export function pickMeasureSourceUrl(sources: readonly CitableSource[]): string | null {
-  return (sources.find((source) => source.tier === "PRIMARY") ?? sources[0])?.url ?? null;
+  return pickMeasureSource(sources)?.url ?? null;
+}
+
+/** Same rule, for surfaces that also show what kind of source it is and when it was published. */
+export function pickMeasureSource<T extends CitableSource>(sources: readonly T[]): T | null {
+  return sources.find((source) => source.tier === "PRIMARY") ?? sources[0] ?? null;
 }

@@ -1,25 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ChevronDown, ExternalLink, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { MeasureBadge } from "@/components/measures/MeasureBadge";
-import { buttonVariants } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { getPresidentialComparison } from "@/lib/data/presidential-comparison";
 import { cn, formatDate } from "@/lib/utils";
 import { PresidentialHubNav } from "../_components/PresidentialHubNav";
-import { PresidentialSubtopicLink } from "../_components/PresidentialSubtopicLink";
+import { ComparisonColumn } from "../_components/ComparisonColumn";
+import { ComparisonForm } from "../_components/ComparisonForm";
 
 const ELECTION_SLUG = "presidentielle-2027";
 const COMPARISON_PATH = `/elections/${ELECTION_SLUG}/comparer`;
+const SEARCH_PATH = `/elections/${ELECTION_SLUG}/recherche`;
+const MAX_CANDIDATES = 3;
+const PAGE_LINK_CLASS =
+  "inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline";
 
 export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: "Comparer les programmes, présidentielle 2027",
   description:
-    "Comparer côte à côte les mesures publiées des candidats à la présidentielle 2027, par thème et avec leurs sources.",
+    "Comparer côte à côte les mesures publiées des candidats à la présidentielle 2027, sujet par sujet et avec leurs sources.",
   alternates: { canonical: COMPARISON_PATH },
   robots: { index: false, follow: true },
 };
@@ -33,6 +35,10 @@ function paramsAsArray(value: string | string[] | undefined): string[] {
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+function plural(count: number, singular: string, pluralForm: string): string {
+  return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
 function comparisonUrl({
@@ -59,6 +65,7 @@ export default async function PresidentialComparisonPage({
   searchParams: Promise<SearchParams>;
 }) {
   const rawParams = await searchParams;
+  const requestedSlugs = paramsAsArray(rawParams.candidat);
   const candidatePages = Object.fromEntries(
     Object.entries(rawParams)
       .filter(([key]) => key.startsWith("page-"))
@@ -66,14 +73,20 @@ export default async function PresidentialComparisonPage({
   );
   const comparison = await getPresidentialComparison({
     electionSlug: ELECTION_SLUG,
-    candidateSlugs: paramsAsArray(rawParams.candidat),
+    candidateSlugs: requestedSlugs,
     themeSlug: firstParam(rawParams.theme),
+    subjectSlug: firstParam(rawParams.sujet)?.trim().slice(0, 100) || undefined,
     candidatePages,
   });
   if (comparison === null) notFound();
 
-  const selectedSlugs = comparison.selectedCandidates.map((candidate) => candidate.slug);
-  const selectedTheme = comparison.selectedTheme;
+  const { selectedCandidates, selectedTheme, selectedSubject } = comparison;
+  const selectedSlugs = selectedCandidates.map((candidate) => candidate.slug);
+  const scopeLabel = selectedSubject?.label ?? selectedTheme?.label ?? null;
+  const isReady = selectedSlugs.length >= 2 && scopeLabel !== null;
+  const wasTruncated = new Set(requestedSlugs).size > MAX_CANDIDATES;
+  // The wide view of the subject's theme, offered only when that theme is itself published.
+  const widerTheme = comparison.themes.find((theme) => theme.code === selectedSubject?.theme);
 
   return (
     <main className="container mx-auto px-4 pb-16 pt-4">
@@ -100,30 +113,24 @@ export default async function PresidentialComparisonPage({
             Comparer les mesures des candidats
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground-strong max-sm:hidden">
-            Choisissez deux ou trois candidats et une thématique. Poligraph place leurs mesures
-            publiées côte à côte, sans note ni classement.
+            Choisissez deux ou trois candidats et un sujet précis. Poligraph place côte à côte leurs
+            mesures publiées sur ce sujet, sans note ni classement.
           </p>
-          {/* The form below asks for the candidates and the theme: only the promise is kept. */}
+          {/* The form below asks for the candidates and the subject: only the promise is kept. */}
           <p className="mt-1 text-xs text-muted-foreground-strong sm:hidden">
             Mesures publiées côte à côte, sans note ni classement.
           </p>
         </header>
 
-        <details
-          open={selectedSlugs.length < 2 || selectedTheme === null}
-          className="group rounded-2xl border bg-card"
-        >
+        <details open={!isReady} className="group rounded-2xl border bg-card">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden md:px-6">
             <SlidersHorizontal aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
             <span className="font-display text-base font-bold">
-              {selectedSlugs.length >= 2 && selectedTheme
-                ? "Modifier la comparaison"
-                : "Préparer la comparaison"}
+              {isReady ? "Modifier la comparaison" : "Préparer la comparaison"}
             </span>
-            {selectedSlugs.length >= 2 && selectedTheme && (
-              <span className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground md:block">
-                {comparison.selectedCandidates.map((candidate) => candidate.name).join(", ")},{" "}
-                {selectedTheme.label}
+            {isReady && (
+              <span className="hidden min-w-0 flex-1 truncate text-sm text-muted-foreground-strong md:block">
+                {selectedCandidates.map((candidate) => candidate.name).join(", ")}, {scopeLabel}
               </span>
             )}
             <ChevronDown
@@ -131,83 +138,50 @@ export default async function PresidentialComparisonPage({
               className="ml-auto h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
             />
           </summary>
-          <form
+          <ComparisonForm
             action={COMPARISON_PATH}
-            method="get"
-            className="grid gap-4 border-t border-border p-4 lg:grid-cols-4 md:p-6"
-          >
-            {[0, 1, 2].map((index) => (
-              <div key={index}>
-                <label htmlFor={`candidate-${index}`} className="mb-1.5 block text-sm font-bold">
-                  {index === 2 ? "Troisième candidat (facultatif)" : `Candidat ${index + 1}`}
-                </label>
-                <Select
-                  id={`candidate-${index}`}
-                  name="candidat"
-                  defaultValue={selectedSlugs[index] ?? ""}
-                  required={index < 2}
-                  className="min-h-11"
-                >
-                  <option value="">Choisir</option>
-                  {comparison.candidateOptions.map((candidate) => (
-                    <option key={candidate.candidacyId} value={candidate.slug}>
-                      {candidate.name}
-                      {candidate.partyLabel ? `, ${candidate.partyLabel}` : ""}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            ))}
-            <div>
-              <label htmlFor="comparison-theme" className="mb-1.5 block text-sm font-bold">
-                Thématique
-              </label>
-              <Select
-                id="comparison-theme"
-                name="theme"
-                defaultValue={selectedTheme?.slug ?? ""}
-                required
-                className="min-h-11"
-              >
-                <option value="">Choisir</option>
-                {comparison.themes.map((theme) => (
-                  <option key={theme.code} value={theme.slug}>
-                    {theme.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="lg:col-span-4">
-              <button
-                type="submit"
-                className={cn(buttonVariants({ variant: "default" }), "min-h-11 w-full sm:w-auto")}
-              >
-                Comparer
-                <ArrowRight aria-hidden="true" />
-              </button>
-            </div>
-          </form>
+            candidates={comparison.candidateOptions}
+            subjects={comparison.subjects}
+            selectedCandidateSlugs={selectedSlugs}
+            selectedSubjectSlug={selectedSubject?.slug ?? null}
+          />
         </details>
 
-        {selectedSlugs.length < 2 || selectedTheme === null ? (
+        {wasTruncated && (
+          <p role="status" className="text-sm text-muted-foreground-strong">
+            Une comparaison porte sur trois candidats au plus : seuls les trois premiers cochés dans
+            la liste sont affichés.
+          </p>
+        )}
+
+        {!isReady ? (
           <section className="rounded-2xl border border-dashed bg-muted/30 p-6 md:p-8">
             <h2 className="font-display text-xl font-bold">Préparer la comparaison</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground-strong">
-              Sélectionnez deux candidats différents et une thématique. Un troisième candidat peut
-              être ajouté pour élargir la lecture.
+              Cochez au moins deux candidats et choisissez un sujet. Un troisième candidat peut être
+              ajouté pour élargir la lecture.
             </p>
           </section>
         ) : (
           <section aria-labelledby="comparison-results" className="space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
               <div>
-                <p className="text-sm font-bold uppercase tracking-wide text-brand">Thématique</p>
+                {/* No eyebrow when the subject carries its theme's name: it would say it twice. */}
+                {selectedSubject === null && (
+                  <p className="text-sm font-bold uppercase tracking-wide text-brand">Thématique</p>
+                )}
+                {selectedSubject !== null &&
+                  selectedSubject.themeLabel !== selectedSubject.label && (
+                    <p className="text-sm font-bold uppercase tracking-wide text-brand">
+                      {selectedSubject.themeLabel}
+                    </p>
+                  )}
                 <h2 id="comparison-results" className="font-display text-3xl font-extrabold">
-                  {selectedTheme.label}
+                  {scopeLabel}
                 </h2>
               </div>
               {comparison.lastReviewedAt && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground-strong">
                   Dernière revue du corpus le {formatDate(comparison.lastReviewedAt)}
                 </p>
               )}
@@ -216,122 +190,56 @@ export default async function PresidentialComparisonPage({
             <div
               className={cn(
                 "grid items-start gap-4",
-                comparison.selectedCandidates.length === 2
-                  ? "lg:grid-cols-2"
-                  : "lg:grid-cols-2 xl:grid-cols-3"
+                selectedCandidates.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-2 xl:grid-cols-3"
               )}
             >
-              {comparison.selectedCandidates.map((candidate) => (
-                <article
-                  key={candidate.candidacyId}
-                  className="overflow-hidden rounded-2xl border bg-card"
-                >
-                  <div className="border-b border-border p-4 md:p-5">
-                    <div className="flex items-start gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="mt-1 h-10 w-1.5 shrink-0 rounded-full bg-primary"
-                        style={
-                          candidate.accentColor
-                            ? { backgroundColor: candidate.accentColor }
-                            : undefined
-                        }
-                      />
-                      <div>
-                        <h3 className="font-display text-xl font-extrabold">{candidate.name}</h3>
-                        {candidate.partyLabel && (
-                          <p className="text-sm text-muted-foreground-strong">
-                            {candidate.partyLabel}
-                          </p>
-                        )}
-                        <p aria-live="polite" className="mt-1 text-xs text-muted-foreground">
-                          {candidate.totalMeasures}{" "}
-                          {candidate.totalMeasures === 1 ? "mesure" : "mesures"}
-                          {candidate.totalPages > 1
-                            ? `, page ${candidate.page} sur ${candidate.totalPages}`
-                            : ""}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {candidate.measures.length === 0 ? (
-                    <p className="p-4 text-sm leading-relaxed text-muted-foreground-strong md:p-5">
-                      Poligraph n&apos;a pas encore trouvé ou traité de mesure publiée sur cette
-                      thématique pour cette candidature.
-                    </p>
-                  ) : (
-                    <>
-                      <ol className="divide-y divide-border">
-                        {candidate.measures.map((measure) => (
-                          <li key={measure.id} className="p-4 md:p-5">
-                            <p className="text-sm leading-relaxed">{measure.text}</p>
-                            {measure.qualifications.length > 0 && (
-                              <div className="mt-3 flex flex-wrap gap-1.5">
-                                {measure.qualifications.map((qualification) => (
-                                  <MeasureBadge key={qualification.id} tier="qualification">
-                                    {qualification.label}
-                                  </MeasureBadge>
-                                ))}
-                              </div>
-                            )}
-                            {measure.subtopics.length > 0 && (
-                              <ul aria-label="Sous-thèmes" className="mt-3 flex flex-wrap gap-1.5">
-                                {measure.subtopics.map((subtopic) => (
-                                  <li key={subtopic.slug}>
-                                    <PresidentialSubtopicLink
-                                      slug={subtopic.slug}
-                                      label={subtopic.label}
-                                    />
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                            {measure.withdrawal !== null && (
-                              <p className="mt-3 text-xs text-muted-foreground-strong">
-                                Mesure retirée le {formatDate(measure.withdrawal.withdrawnAt)}
-                                {measure.withdrawal.sourceUrl !== null && (
-                                  <>
-                                    {" · "}
-                                    <a
-                                      href={measure.withdrawal.sourceUrl}
-                                      target="_blank"
-                                      rel="nofollow noopener noreferrer"
-                                      aria-label={`Consulter la source du retrait de la mesure de ${candidate.name}, lien externe`}
-                                      className="font-bold text-primary underline"
-                                    >
-                                      {measure.withdrawal.sourceLabel ?? "Source du retrait"}
-                                    </a>
-                                  </>
-                                )}
-                              </p>
-                            )}
-                            <div className="mt-3 flex flex-wrap gap-x-4">
-                              <Link
-                                href={`/elections/${ELECTION_SLUG}/mesures/${measure.slug}`}
-                                prefetch={false}
-                                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary hover:underline"
-                              >
-                                Voir la mesure
-                                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                              </Link>
-                              {measure.sourceUrl && (
-                                <a
-                                  href={measure.sourceUrl}
-                                  target="_blank"
-                                  rel="nofollow noopener noreferrer"
-                                  aria-label={`Consulter la source de la mesure de ${candidate.name}, lien externe`}
-                                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary hover:underline"
-                                >
-                                  Source
-                                  <ExternalLink aria-hidden="true" className="h-4 w-4" />
-                                </a>
-                              )}
-                            </div>
-                          </li>
-                        ))}
-                      </ol>
-                      {candidate.totalPages > 1 && (
+              {selectedSubject !== null &&
+                selectedCandidates.map((candidate) => (
+                  <ComparisonColumn
+                    key={candidate.candidacyId}
+                    candidate={candidate}
+                    summary={
+                      candidate.totalMeasures > candidate.measures.length
+                        ? `${plural(candidate.totalMeasures, "mesure", "mesures")} sur ce sujet, ${plural(candidate.measures.length, "affichée", "affichées")}`
+                        : `${plural(candidate.totalMeasures, "mesure", "mesures")} sur ce sujet`
+                    }
+                    emptyScope="ce sujet"
+                    showSubtopics={false}
+                    footer={
+                      candidate.totalMeasures > candidate.measures.length && (
+                        <div className="border-t border-border px-4 md:px-5">
+                          <Link
+                            href={{
+                              pathname: SEARCH_PATH,
+                              query: {
+                                "sous-theme": selectedSubject.slug,
+                                candidat: candidate.slug,
+                              },
+                            }}
+                            prefetch={false}
+                            className={PAGE_LINK_CLASS}
+                          >
+                            Voir les {candidate.totalMeasures} mesures de {candidate.name}
+                          </Link>
+                        </div>
+                      )
+                    }
+                  />
+                ))}
+              {selectedTheme !== null &&
+                selectedCandidates.map((candidate) => (
+                  <ComparisonColumn
+                    key={candidate.candidacyId}
+                    candidate={candidate}
+                    summary={
+                      candidate.totalPages > 1
+                        ? `${plural(candidate.totalMeasures, "mesure", "mesures")}, page ${candidate.page} sur ${candidate.totalPages}`
+                        : plural(candidate.totalMeasures, "mesure", "mesures")
+                    }
+                    emptyScope="cette thématique"
+                    showSubtopics
+                    footer={
+                      candidate.totalPages > 1 && (
                         <nav
                           aria-label={`Pagination des mesures de ${candidate.name}`}
                           className="flex items-center justify-between gap-3 border-t border-border p-4"
@@ -341,14 +249,11 @@ export default async function PresidentialComparisonPage({
                               href={comparisonUrl({
                                 candidateSlugs: selectedSlugs,
                                 themeSlug: selectedTheme.slug,
-                                pages: {
-                                  ...candidatePages,
-                                  [candidate.slug]: candidate.page - 1,
-                                },
+                                pages: { ...candidatePages, [candidate.slug]: candidate.page - 1 },
                               })}
                               prefetch={false}
                               scroll={false}
-                              className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline"
+                              className={PAGE_LINK_CLASS}
                             >
                               Précédentes
                             </Link>
@@ -360,27 +265,41 @@ export default async function PresidentialComparisonPage({
                               href={comparisonUrl({
                                 candidateSlugs: selectedSlugs,
                                 themeSlug: selectedTheme.slug,
-                                pages: {
-                                  ...candidatePages,
-                                  [candidate.slug]: candidate.page + 1,
-                                },
+                                pages: { ...candidatePages, [candidate.slug]: candidate.page + 1 },
                               })}
                               prefetch={false}
                               scroll={false}
-                              className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline"
+                              className={PAGE_LINK_CLASS}
                             >
                               Suivantes
                             </Link>
                           )}
                         </nav>
-                      )}
-                    </>
-                  )}
-                </article>
-              ))}
+                      )
+                    }
+                  />
+                ))}
             </div>
 
-            <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
+            {selectedSubject !== null && widerTheme && (
+              <p>
+                <Link
+                  href={comparisonUrl({
+                    candidateSlugs: selectedSlugs,
+                    themeSlug: widerTheme.slug,
+                    pages: {},
+                  })}
+                  prefetch={false}
+                  className={PAGE_LINK_CLASS}
+                >
+                  Élargir à toutes les mesures du thème {widerTheme.label}
+                </Link>
+              </p>
+            )}
+
+            <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground-strong">
+              {selectedSubject !== null &&
+                "Chaque colonne montre trois mesures au plus, retenues par la même règle pour toutes les candidatures : les mesures chiffrées d'abord, puis celles adossées à un programme ou à des propositions publiées, puis les plus récemment sourcées. Seules les mesures que Poligraph a rattachées à ce sujet apparaissent. "}
               Cette vue compare le corpus publié par Poligraph. Une absence indique que nous
               n&apos;avons pas encore trouvé ou traité de mesure correspondante, pas que la
               candidature ne propose rien.

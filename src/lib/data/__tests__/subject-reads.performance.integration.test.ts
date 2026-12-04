@@ -3,7 +3,7 @@ import { performance } from "node:perf_hooks";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { assertDisposableTestDb, describeIfDisposableDb } from "@/test/db-guard";
 import { measurePostgresDriverOperation } from "@/test/postgres-driver-observer";
-import { pickMeasureSourceUrl } from "@/lib/presidentielle/measure-source";
+import { pickMeasureSource, pickMeasureSourceUrl } from "@/lib/presidentielle/measure-source";
 import { seedSubjectReads } from "./subject-read-fixture";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn(), revalidateTag: vi.fn() }));
@@ -77,6 +77,8 @@ describeIfDisposableDb("subject and comparison driver volume budgets", () => {
               slug: measure.slug,
               text: measure.text,
               sourceUrl: pickMeasureSourceUrl(measure.sources),
+              sourceKind: pickMeasureSource(measure.sources)?.sourceKind ?? null,
+              sourcePublishedAt: pickMeasureSource(measure.sources)?.publishedAt ?? null,
               subtopics: measure.subtopics,
               precision: measure.precision,
               qualifications: measure.qualifications,

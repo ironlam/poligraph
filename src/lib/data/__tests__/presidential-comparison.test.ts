@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   getSubject: vi.fn(),
   getThemes: vi.fn(),
   getPage: vi.fn(),
+  getRollups: vi.fn(),
+  getSubtopicMeasures: vi.fn(),
   cacheTag: vi.fn(),
 }));
 
@@ -49,6 +51,8 @@ vi.mock("../measures", () => ({
     );
   },
   getPublicComparisonMeasurePage: mocks.getPage,
+  getPublicMeasureSubtopicRollupsByElection: mocks.getRollups,
+  getPublicSubtopicComparisonMeasures: mocks.getSubtopicMeasures,
 }));
 
 const alice = {
@@ -80,6 +84,11 @@ describe("getPresidentialComparison", () => {
         .map((entry: { measure: unknown }) => entry.measure);
     });
     mocks.getCandidates.mockResolvedValue([alice, bruno]);
+    mocks.getRollups.mockResolvedValue([
+      { slug: "age-de-depart", label: "Âge de départ", theme: "RETRAITES", candidacyCount: 2 },
+      { slug: "sujet-isole", label: "Sujet isolé", theme: "SANTE", candidacyCount: 1 },
+    ]);
+    mocks.getSubtopicMeasures.mockResolvedValue([]);
     mocks.getThemes.mockResolvedValue({
       themes: [
         { theme: "SANTE", slug: "sante", label: "Santé", publishable: true },
@@ -263,5 +272,94 @@ describe("getPresidentialComparison", () => {
     });
 
     expect(result).toBeNull();
+  });
+
+  it("ne propose que les sujets portés par au moins deux candidatures", async () => {
+    const { getPresidentialComparison } = await import("../presidential-comparison");
+    const result = await getPresidentialComparison({
+      electionSlug: "presidentielle-2027",
+      candidateSlugs: [],
+    });
+
+    expect(result?.subjects).toEqual([
+      {
+        slug: "age-de-depart",
+        label: "Âge de départ",
+        theme: "RETRAITES",
+        themeLabel: "Retraites",
+      },
+    ]);
+    expect(
+      await getPresidentialComparison({
+        electionSlug: "presidentielle-2027",
+        candidateSlugs: ["alice-martin", "bruno-zola"],
+        subjectSlug: "sujet-isole",
+      })
+    ).toBeNull();
+  });
+
+  it("montre le même nombre de mesures par candidature sur un sujet, selon une règle unique", async () => {
+    const source = (tier: string, publishedAt: string) => ({
+      url: `https://example.org/${publishedAt}`,
+      tier,
+      sourceKind: "PROGRAMME_CANDIDAT",
+      publishedAt: new Date(publishedAt),
+    });
+    const measure = (id: string, candidacyId: string, precision: string | null, date: string) => ({
+      id,
+      slug: id,
+      candidacyId,
+      text: id,
+      precision,
+      sources: [source("PRIMARY", date)],
+      qualifications: [],
+      subtopics: [{ slug: "age-de-depart", label: "Âge de départ" }],
+      withdrawal: null,
+    });
+    mocks.getSubtopicMeasures.mockResolvedValue([
+      measure("a1", "c1", null, "2026-01-01"),
+      measure("a2", "c1", null, "2026-02-01"),
+      measure("a3", "c1", null, "2026-03-01"),
+      measure("a4", "c1", "CHIFFREE", "2025-12-01"),
+      measure("b1", "c2", null, "2026-05-01"),
+    ]);
+
+    const { getPresidentialComparison } = await import("../presidential-comparison");
+    const result = await getPresidentialComparison({
+      electionSlug: "presidentielle-2027",
+      candidateSlugs: ["bruno-zola", "alice-martin"],
+      // Le sujet l'emporte sur le thème quand les deux sont fournis.
+      themeSlug: "sante",
+      subjectSlug: "age-de-depart",
+    });
+
+    expect(result?.selectedTheme).toBeNull();
+    expect(result?.selectedSubject?.slug).toBe("age-de-depart");
+    expect(result?.selectedCandidates.map((candidate) => candidate.slug)).toEqual([
+      "alice-martin",
+      "bruno-zola",
+    ]);
+    expect(result?.selectedCandidates[0]).toMatchObject({
+      totalMeasures: 4,
+      page: 1,
+      totalPages: 1,
+    });
+    expect(result?.selectedCandidates[0]?.measures.map((item) => item.id)).toEqual([
+      "a4",
+      "a3",
+      "a2",
+    ]);
+    expect(result?.selectedCandidates[0]?.measures[0]).toMatchObject({
+      sourceUrl: "https://example.org/2025-12-01",
+      sourceKind: "PROGRAMME_CANDIDAT",
+      sourcePublishedAt: new Date("2025-12-01"),
+    });
+    expect(result?.selectedCandidates[0]?.measures[0]).not.toHaveProperty("candidacyId");
+    expect(result?.selectedCandidates[1]).toMatchObject({ totalMeasures: 1 });
+    expect(mocks.getSubtopicMeasures).toHaveBeenCalledExactlyOnceWith({
+      electionId: "election",
+      candidacyIds: ["c1", "c2"],
+      subtopicSlug: "age-de-depart",
+    });
   });
 });
