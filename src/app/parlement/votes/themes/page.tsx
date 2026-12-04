@@ -5,11 +5,8 @@ import { themeToSlug } from "@/lib/theme-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { SeoIntro } from "@/components/seo/SeoIntro";
-import {
-  THEME_CATEGORY_LABELS,
-  THEME_CATEGORY_ICONS,
-  THEME_CATEGORY_COLORS,
-} from "@/config/labels";
+import { THEME_CATEGORY_LABELS, THEME_CATEGORY_COLORS } from "@/config/labels";
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import type { ThemeCategory } from "@/types";
 
 export const revalidate = 3600;
@@ -75,7 +72,6 @@ export default async function ThemesListingPage() {
         {themes.map(({ theme, total, adoptedPercent }) => {
           const slug = themeToSlug(theme);
           const label = THEME_CATEGORY_LABELS[theme];
-          const icon = THEME_CATEGORY_ICONS[theme];
           const colorClass = THEME_CATEGORY_COLORS[theme];
 
           return (
@@ -83,7 +79,12 @@ export default async function ThemesListingPage() {
               <Card className="hover:shadow-md transition-shadow h-full">
                 <CardContent className="p-5">
                   <div className="flex items-center gap-3 mb-3">
-                    <span className={`px-2 py-1 rounded text-lg ${colorClass}`}>{icon}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${colorClass}`}
+                    >
+                      <ThemeIcon theme={theme} className="h-[18px] w-[18px]" />
+                    </span>
                     <h2 className="font-semibold text-base">{label}</h2>
                   </div>
                   <div className="flex items-center justify-between text-sm text-muted-foreground">

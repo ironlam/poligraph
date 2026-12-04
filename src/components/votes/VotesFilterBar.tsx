@@ -16,11 +16,11 @@ import { VotesSearchInput } from "@/components/votes/VotesSearchInput";
 import { formatLegislature } from "@/lib/votes/legislature";
 import {
   THEME_CATEGORY_LABELS,
-  THEME_CATEGORY_ICONS,
   THEME_CATEGORY_COLORS,
   VOTING_RESULT_LABELS,
   CHAMBER_LABELS,
 } from "@/config/labels";
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import type { Chamber, ThemeCategory, VotingResult, ScrutinType } from "@/types";
 import type { ScrutinSort } from "@/lib/data/scrutins";
 import { LEGACY_THEME_CATEGORIES } from "@/lib/theme-utils";
@@ -157,7 +157,7 @@ function ThemeSelector({
                 : "border-border bg-background hover:bg-muted"
             )}
           >
-            <span aria-hidden="true">{THEME_CATEGORY_ICONS[theme]}</span>
+            <ThemeIcon theme={theme} className="h-3.5 w-3.5" />
             <span>{THEME_CATEGORY_LABELS[theme]}</span>
           </button>
         );

@@ -1,3 +1,5 @@
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
+import { FileCheck } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { VerdictBreakdownBar } from "@/components/factchecks/politique/PoliticianFactChecks";
@@ -34,9 +36,12 @@ export function CandidateFactChecks({ summary }: { summary: CandidateFactCheckSu
       aria-labelledby="fact-checks"
       className="space-y-3 rounded-xl border bg-card p-4 md:p-6"
     >
-      <h2 id="fact-checks" className="font-display text-xl font-bold tracking-tight">
-        Ses déclarations vérifiées
-      </h2>
+      <ChapterHeading
+        icon={FileCheck}
+        id="fact-checks"
+        title="Ses déclarations vérifiées"
+        size="sm"
+      />
       <p className="text-sm text-muted-foreground-strong">
         {total.toLocaleString("fr-FR")}{" "}
         {plural(total, "déclaration vérifiée", "déclarations vérifiées")} par{" "}

@@ -1,6 +1,18 @@
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import Link from "next/link";
 import type { CandidacyStatus, ThemeCategory } from "@/generated/prisma";
-import { ArrowRight, ChevronDown, ExternalLink } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  BookMarked,
+  BookOpen,
+  ChevronDown,
+  ExternalLink,
+  ShieldCheck,
+  UserRound,
+  Vote,
+} from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { THEME_ACCENT_BAR, THEME_CATEGORY_LABELS, VOTE_POSITION_LABELS } from "@/config/labels";
 import type { CandidateFicheDetail } from "@/lib/data/politician-candidacy";
@@ -70,9 +82,12 @@ export function CandidateSynthesis({
       className="rounded-xl border border-border bg-muted/40 px-5 py-4"
     >
       <div className="max-w-[78ch]">
-        <h2 id="synthese-titre" className="font-display text-lg font-extrabold">
-          Parcours et programme proposé
-        </h2>
+        <ChapterHeading
+          icon={UserRound}
+          id="synthese-titre"
+          title="Parcours et programme proposé"
+          size="sm"
+        />
         {synthesis === null ? (
           <p className="mt-2 max-w-[70ch] text-base leading-7">
             Aucun résumé à jour n&apos;est disponible pour cette candidature. Son programme complet
@@ -234,9 +249,12 @@ export function CandidateThemes({
   return (
     <section aria-labelledby="mesures" className="space-y-4 rounded-xl border bg-card p-4 md:p-6">
       <div>
-        <h2 id="mesures" className="font-display text-xl font-bold tracking-tight">
-          Son programme, thème par thème
-        </h2>
+        <ChapterHeading
+          icon={BookOpen}
+          id="mesures"
+          title="Son programme, thème par thème"
+          size="sm"
+        />
         {/* "Sa source" and not "le document dont elle est tirée": a measure may come from a
             speech, a debate, an interview or an article, which is why `programEditionId` is
             nullable. Naming a document would be the same over-promise as the filter that
@@ -261,6 +279,7 @@ export function CandidateThemes({
                   aria-hidden="true"
                   className={`h-5 w-1.5 shrink-0 rounded-full ${THEME_ACCENT_BAR[t.theme]}`}
                 />
+                <ThemeIcon theme={t.theme} className="text-primary" />
                 <h3 className="text-base font-bold">{THEME_CATEGORY_LABELS[t.theme]}</h3>
                 <span className="text-xs text-muted-foreground">
                   {t.measureCount} {t.measureCount === 1 ? "mesure" : "mesures"}
@@ -431,9 +450,12 @@ export function CandidateThemeSpread({ themes }: { themes: CandidateFicheDetail[
       aria-labelledby="repartition"
       className="space-y-3 rounded-xl border bg-card p-4 md:p-6"
     >
-      <h2 id="repartition" className="font-display text-xl font-bold tracking-tight">
-        Les thématiques les plus présentes dans son programme
-      </h2>
+      <ChapterHeading
+        icon={BarChart3}
+        id="repartition"
+        title="Les thématiques les plus présentes dans son programme"
+        size="sm"
+      />
       <ul className="space-y-2">
         {top.map((t) => (
           <li key={t.theme} className="flex items-center gap-3">
@@ -467,9 +489,7 @@ export function CandidateRecentVotes({
 
   return (
     <section aria-labelledby="votes" className="space-y-3 rounded-xl border bg-card p-4 md:p-6">
-      <h2 id="votes" className="font-display text-xl font-bold tracking-tight">
-        Ses derniers votes
-      </h2>
+      <ChapterHeading icon={Vote} id="votes" title="Ses derniers votes" size="sm" />
       <ul className="divide-y divide-border">
         {votes.map((v) => (
           <li key={v.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
@@ -525,9 +545,12 @@ export function CandidateTransparency({
       aria-labelledby="transparence-probite"
       className="space-y-3 rounded-xl border bg-card p-4 md:p-6"
     >
-      <h2 id="transparence-probite" className="font-display text-xl font-bold tracking-tight">
-        Transparence et probité
-      </h2>
+      <ChapterHeading
+        icon={ShieldCheck}
+        id="transparence-probite"
+        title="Transparence et probité"
+        size="sm"
+      />
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-border px-4 py-3">
           <dt className="text-xs text-muted-foreground">Déclarations HATVP du parcours public</dt>
@@ -593,9 +616,12 @@ export function CandidateReaderGuides({ guides }: { guides: readonly CandidateRe
   if (guides.length === 0) return null;
   return (
     <section aria-labelledby="reperes" className="space-y-3 rounded-xl border bg-card p-4 md:p-6">
-      <h2 id="reperes" className="font-display text-lg font-bold tracking-tight">
-        Repères pour comprendre ces mesures
-      </h2>
+      <ChapterHeading
+        icon={BookMarked}
+        id="reperes"
+        title="Repères pour comprendre ces mesures"
+        size="sm"
+      />
       <ul className="flex flex-wrap gap-2">
         {guides.map((guide) => (
           <li key={guide.slug}>

@@ -16,7 +16,8 @@ import { VoteCard } from "@/components/votes";
 import { ScrutinTypeTabs } from "@/components/votes/ScrutinTypeTabs";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { SeoIntro } from "@/components/seo/SeoIntro";
-import { THEME_CATEGORY_LABELS, THEME_CATEGORY_ICONS } from "@/config/labels";
+import { THEME_CATEGORY_LABELS } from "@/config/labels";
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { formatDate } from "@/lib/utils";
 import type { ScrutinType } from "@/generated/prisma";
 import type { Prisma } from "@/generated/prisma";
@@ -105,7 +106,6 @@ export default async function ThemePage({
   const page = parsePageParam(pageParam);
   const skip = (page - 1) * PAGE_SIZE;
   const label = THEME_CATEGORY_LABELS[theme];
-  const icon = THEME_CATEGORY_ICONS[theme];
 
   const typeFilter = TYPE_TAB_MAP[typeTab] ?? {};
   const where: Prisma.ScrutinWhereInput = {
@@ -217,7 +217,11 @@ export default async function ThemePage({
       />
 
       <h1 className="text-3xl font-display font-extrabold tracking-tight mb-2">
-        <span aria-hidden="true">{icon}</span> {buildThemeH1(theme)}
+        <ThemeIcon
+          theme={theme}
+          className="mr-2 inline-block h-[0.8em] w-[0.8em] align-[-0.05em] text-primary"
+        />
+        {buildThemeH1(theme)}
       </h1>
       <SeoIntro text={introText} />
 

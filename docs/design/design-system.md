@@ -53,6 +53,20 @@ spécification. Les valeurs de tokens du bundle sont d'ailleurs reprises de
 - **Ton** : sobre, factuel, neutre. Tout en français, chiffres au format `fr-FR`,
   pas d'emoji. Présomption d'innocence et données sourcées.
 
+## Structure d'une page publique
+
+Quatre briques donnent leur identité aux pages, toutes dans `src/components/ui/` :
+
+| Brique               | Composant         | Usage                                                                                                                                                     |
+| -------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| En-tête              | `RubriqueBandeau` | Bandeau marine des rubriques et des fiches dont le titre porte l'information principale. Une carte peut le chevaucher (`-mt-14`) pour l'information clé.  |
+| Titre de section     | `ChapterHeading`  | Disque marine, titre Outfit, filet rouge puis gris. Numéro pour une suite de chapitres, icône Lucide pour une section isolée, `size="sm"` dans une carte. |
+| Bloc de contexte     | `ContextBlock`    | Fond `--teinte` et icône pour ce qui explique sans appartenir au sujet : définition, rattachement à un dossier, note de méthode.                          |
+| Pictogramme de thème | `ThemeIcon`       | Une icône Lucide par thème, toujours à côté du libellé. Les emojis de `THEME_CATEGORY_ICONS` ne s'affichent plus.                                         |
+
+Un bloc qui regroupe des fiches judiciaires (dossier commun) ne montre ni portrait ni statut :
+la situation d'une personne se lit sur sa propre fiche (voir `legal-invariants.md`).
+
 ## Ajouter ou modifier un composant
 
 1. Primitive dans `src/components/ui/`, variantes via `class-variance-authority`,

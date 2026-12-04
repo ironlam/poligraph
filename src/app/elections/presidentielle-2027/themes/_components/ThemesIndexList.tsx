@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { THEME_ACCENT_BAR } from "@/config/labels";
 import type { ThemesIndexData } from "@/lib/data/themes-index";
 import { formatDate } from "@/lib/utils";
@@ -31,6 +32,7 @@ function SubjectLink({
         aria-hidden="true"
         className={`h-6 w-1 shrink-0 rounded-full ${THEME_ACCENT_BAR[theme]}`}
       />
+      <ThemeIcon theme={theme} className="text-primary" />
       <span className="min-w-0 flex-1">{label}</span>
     </Link>
   );
@@ -68,6 +70,7 @@ export function ThemesIndexList({ data }: ThemesIndexListProps) {
                 aria-hidden="true"
                 className={`h-7 w-1 shrink-0 rounded-full ${THEME_ACCENT_BAR[entry.theme]}`}
               />
+              <ThemeIcon theme={entry.theme} className="h-[18px] w-[18px] text-primary" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold leading-tight">{entry.label}</span>
                 <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">

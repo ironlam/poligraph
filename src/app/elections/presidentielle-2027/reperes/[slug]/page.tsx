@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
+import { BookMarked, ExternalLink, ListChecks, Tags } from "lucide-react";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { DefinedTermJsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/config/site";
@@ -88,7 +90,8 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
 
       <article className="container mx-auto max-w-6xl px-4">
         <header className="max-w-4xl border-b border-border pb-8 pt-3">
-          <p className="text-xs font-bold uppercase tracking-widest text-brand-on-surface">
+          <p className="flex items-center gap-2 text-sm font-bold text-primary">
+            <BookMarked aria-hidden="true" className="h-[18px] w-[18px]" />
             Repère pour comprendre
           </p>
           <h1 className="mt-3 max-w-[28ch] font-display text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">
@@ -118,16 +121,15 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
         </header>
 
         <section aria-labelledby="themes-title" className="border-b border-border py-8">
-          <h2 id="themes-title" className="font-display text-2xl font-extrabold">
-            Thèmes concernés
-          </h2>
+          <ChapterHeading icon={Tags} id="themes-title" title="Thèmes concernés" className="mt-0" />
           <ul className="mt-4 flex flex-wrap gap-2">
             {guide.themes.map((theme) => (
               <li key={theme.theme}>
                 <Link
                   href={`/elections/presidentielle-2027/themes/${theme.slug}`}
-                  className="inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 text-sm font-bold hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-bold hover:border-primary hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
+                  <ThemeIcon theme={theme.theme} className="text-primary" />
                   {theme.label} · {theme.measureCount}
                 </Link>
               </li>
@@ -136,9 +138,12 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
         </section>
 
         <section aria-labelledby="measures-title" className="py-8">
-          <h2 id="measures-title" className="font-display text-2xl font-extrabold">
-            Mesures qui mentionnent ce terme
-          </h2>
+          <ChapterHeading
+            icon={ListChecks}
+            id="measures-title"
+            title="Mesures qui mentionnent ce terme"
+            className="mt-0"
+          />
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
             {guide.measures.length}{" "}
             {guide.measures.length === 1 ? "mesure publiée" : "mesures publiées"} par{" "}

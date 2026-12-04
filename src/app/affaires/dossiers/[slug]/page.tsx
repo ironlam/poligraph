@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { ChevronRight, FolderOpen, Info, Scale, Users } from "lucide-react";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
+import { ContextBlock } from "@/components/ui/ContextBlock";
+import { BandeauFilAriane, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
 import { CollectionPageJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { ReportLink } from "@/components/feedback/ReportLink";
@@ -68,40 +70,57 @@ export default async function AffairCasePage({ params }: PageProps) {
           url: `${SITE_URL}/affaires/${m.slug}`,
         }))}
       />
-      <Breadcrumb items={[{ label: "Affaires", href: "/affaires" }, { label: dossier.title }]} />
+      <RubriqueBandeau
+        labelledBy="dossier-titre"
+        contentClassName={`flex max-w-3xl flex-col gap-2 pt-3 sm:pt-5 ${dossier.summary ? "pb-20 sm:pb-24" : "pb-6 sm:pb-10"}`}
+      >
+        <BandeauFilAriane
+          items={[{ label: "Affaires", href: "/affaires" }, { label: dossier.title }]}
+        />
+        <p className="flex items-center gap-2 text-sm font-bold text-white/85">
+          <FolderOpen aria-hidden="true" className="h-[18px] w-[18px] text-white" />
+          Dossier commun · {count} fiches
+        </p>
+        <h1
+          id="dossier-titre"
+          className="font-display text-2xl font-extrabold tracking-tight text-balance sm:text-4xl"
+        >
+          {dossier.title}
+        </h1>
+      </RubriqueBandeau>
 
-      <div className="container mx-auto max-w-3xl px-4 pb-16">
-        <header className="mb-6">
-          <p className="mb-2 text-sm font-semibold text-muted-foreground">
-            Dossier commun · {count} fiches
-          </p>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
-            {dossier.title}
-          </h1>
-          {dossier.summary && (
-            <p className="mt-4 leading-relaxed text-foreground/90">{dossier.summary}</p>
-          )}
-        </header>
+      <div
+        className={`relative container mx-auto max-w-3xl px-4 pb-16 ${dossier.summary ? "-mt-14" : "pt-6"}`}
+      >
+        {dossier.summary && (
+          <section
+            aria-labelledby="dossier-resume"
+            className="mb-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
+          >
+            <h2 id="dossier-resume" className="font-display text-lg font-bold">
+              Ce que vise la procédure
+            </h2>
+            <p className="mt-3 leading-relaxed text-foreground/90">{dossier.summary}</p>
+          </section>
+        )}
 
         <div
           role="note"
-          className="mb-8 rounded-lg border border-border bg-muted/50 p-4 text-sm leading-relaxed"
+          className="mb-8 flex gap-3 rounded-xl border border-warning-border bg-warning p-4 text-sm leading-relaxed text-warning-foreground"
         >
-          <p className="mb-1 font-semibold">Une fiche par personne</p>
-          <p className="text-muted-foreground">
-            Ce dossier regroupe des fiches nées de la même procédure. Il ne dit rien du rôle de
-            chacun : la situation de chaque personne, avec ses sources, figure sur sa propre fiche.
-            Toute personne est présumée innocente tant qu&apos;elle n&apos;a pas été définitivement
-            condamnée.
+          <Scale aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
+          <p>
+            <strong className="font-bold">Une fiche par personne.</strong> Ce dossier regroupe des
+            fiches nées de la même procédure. Il ne dit rien du rôle de chacun : la situation de
+            chaque personne, avec ses sources, figure sur sa propre fiche. Toute personne est
+            présumée innocente tant qu&apos;elle n&apos;a pas été définitivement condamnée.
           </p>
         </div>
 
         <section aria-labelledby="fiches-du-dossier" className="mb-10">
-          <h2 id="fiches-du-dossier" className="font-display text-xl font-bold">
-            Les fiches de ce dossier
-          </h2>
-          <p className="mb-3 text-sm text-muted-foreground">Par ordre alphabétique.</p>
-          <ul className="divide-y rounded-lg border bg-card">
+          <ChapterHeading icon={Users} id="fiches-du-dossier" title="Les fiches de ce dossier" />
+          <p className="mt-2 mb-3 text-sm text-muted-foreground">Par ordre alphabétique.</p>
+          <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
             {dossier.members.map((m) => (
               <li key={m.id}>
                 <Link
@@ -133,11 +152,13 @@ export default async function AffairCasePage({ params }: PageProps) {
           </ul>
         </section>
 
-        <aside aria-labelledby="dossier-commun-def" className="rounded-lg border p-4 text-sm">
-          <h2 id="dossier-commun-def" className="mb-1 font-semibold">
-            Qu&apos;est-ce qu&apos;un dossier commun ?
-          </h2>
-          <p className="mb-2 text-muted-foreground">
+        <ContextBlock
+          icon={Info}
+          title="Qu'est-ce qu'un dossier commun ?"
+          titleId="dossier-commun-def"
+          className="text-sm"
+        >
+          <p className="mb-2 text-muted-foreground-strong">
             Nos critères pour rattacher une fiche à un dossier, et pour l&apos;en retirer, sont
             publics.
           </p>
@@ -150,7 +171,7 @@ export default async function AffairCasePage({ params }: PageProps) {
             </Link>
             <ReportLink className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline" />
           </div>
-        </aside>
+        </ContextBlock>
       </div>
     </>
   );
