@@ -64,8 +64,8 @@ describe("numérotation des chapitres", () => {
   });
 });
 
-describe("personnes citées", () => {
-  it("dit que la personne citée n'est pas l'auteur, accordé à sa civilité", () => {
+describe("personnes mentionnées", () => {
+  it("dit que la personne mentionnée n'est pas l'auteur, accordé à sa civilité", () => {
     render(
       <FactCheckPeople
         variant="subject"
@@ -81,17 +81,21 @@ describe("personnes citées", () => {
       />
     );
     expect(
-      screen.getByRole("heading", { name: "Personnes citées dans la déclaration" })
+      screen.getByRole("heading", { name: "Personnes mentionnées dans ce fact-check" })
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/est cité dans la déclaration\. Il n'en est pas l'auteur\./)
+      screen.getByText(
+        /est mentionné dans ce fact-check\. Il n'est pas l'auteur de la déclaration\./
+      )
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/est citée dans la déclaration\. Elle n'en est pas l'autrice\./)
+      screen.getByText(
+        /est mentionnée dans ce fact-check\. Elle n'est pas l'autrice de la déclaration\./
+      )
     ).toBeInTheDocument();
   });
 
-  it("présente l'auteur sans la phrase de la personne citée", () => {
+  it("présente l'auteur sans la phrase de la personne mentionnée", () => {
     render(
       <FactCheckPeople
         variant="claimant"
@@ -99,6 +103,6 @@ describe("personnes citées", () => {
       />
     );
     expect(screen.getByRole("heading", { name: "Auteur de la déclaration" })).toBeInTheDocument();
-    expect(screen.queryByText(/n'en est pas/)).toBeNull();
+    expect(screen.queryByText(/n'est pas l'aut/)).toBeNull();
   });
 });

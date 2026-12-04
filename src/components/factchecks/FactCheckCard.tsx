@@ -92,7 +92,7 @@ export function FactCheckCard({
       </p>
       {cited.length > 0 && (
         <p className="py-2 text-sm leading-5 text-muted-foreground">
-          {cited.length > 1 ? "Personnes citées" : "Personne citée"} :{" "}
+          {cited.length > 1 ? "Personnes mentionnées" : "Personne mentionnée"} :{" "}
           {visibleCited.map((m, i) => (
             <span key={m.politician.slug}>
               {i > 0 && ", "}

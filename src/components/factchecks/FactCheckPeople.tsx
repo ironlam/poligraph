@@ -37,8 +37,8 @@ function initials(fullName: string): string {
 function notAuthorSentence(person: FactCheckPerson): string {
   const woman = person.civility === "Mme";
   return woman
-    ? "est citée dans la déclaration. Elle n'en est pas l'autrice."
-    : "est cité dans la déclaration. Il n'en est pas l'auteur.";
+    ? "est mentionnée dans ce fact-check. Elle n'est pas l'autrice de la déclaration."
+    : "est mentionné dans ce fact-check. Il n'est pas l'auteur de la déclaration.";
 }
 
 const partyPillClass =
@@ -62,7 +62,7 @@ export function FactCheckPeople({ people, variant }: FactCheckPeopleProps) {
       <h3 id={headingId} className="font-display text-[17px] font-bold">
         {isClaimant
           ? `Auteur${plural ? "s" : ""} de la déclaration`
-          : `Personne${plural ? "s" : ""} citée${plural ? "s" : ""} dans la déclaration`}
+          : `Personne${plural ? "s" : ""} mentionnée${plural ? "s" : ""} dans ce fact-check`}
       </h3>
       <ul className="flex flex-col gap-3">
         {people.map((person) => (

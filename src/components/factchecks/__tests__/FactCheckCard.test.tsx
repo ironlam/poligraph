@@ -34,14 +34,14 @@ describe("FactCheckCard", () => {
     expect(screen.getByText("Faux")).toBeInTheDocument();
   });
 
-  it("ne présente jamais une personne citée comme l'auteur", () => {
+  it("ne présente jamais une personne mentionnée comme l'auteur", () => {
     render(<FactCheckCard {...base} claimant={null} mentions={[base.mentions[1]!]} />);
     const cited = screen.getByRole("link", { name: "Emmanuel Grégoire" });
-    expect(cited.closest("p")?.textContent).toMatch(/^Personne citée : Emmanuel Grégoire$/);
+    expect(cited.closest("p")?.textContent).toMatch(/^Personne mentionnée : Emmanuel Grégoire$/);
     expect(cited).toHaveAttribute("href", "/factchecks/politique/emmanuel-gregoire");
   });
 
-  it("garde un lien vers chaque personne citée, trois au plus", () => {
+  it("garde un lien vers chaque personne mentionnée, trois au plus", () => {
     const mentions = [
       base.mentions[0]!,
       ...["a", "b", "c", "d", "e"].map((x) => ({
