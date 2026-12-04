@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatAffairFormError } from "@/lib/admin/moderation-payload";
 import { Button } from "@/components/ui/button";
 import type { BlockingDecision } from "@/lib/affairs/blocking-decisions";
 
@@ -52,8 +53,8 @@ export function MatchingResolutionPanel({
       );
 
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(body.error ?? "Le rattachement n'a pas pu être traité");
+        const body = await response.json().catch(() => null);
+        setError(formatAffairFormError(body, "Le rattachement n'a pas pu être traité"));
         return;
       }
 
