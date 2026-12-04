@@ -41,8 +41,12 @@ export function FactCheckCard({
   mentions,
   highlightedSlug,
 }: FactCheckCardProps) {
-  const author = mentions.find((m) => m.isClaimant)?.politician ?? null;
-  const authorName = claimant || author?.fullName || null;
+  const authors = mentions.filter((m) => m.isClaimant).map((m) => m.politician);
+  // One author: the imported claimant label links to their page. Several: one link each, since a
+  // combined label ("A et B") would link to the first person only.
+  const author = authors.length === 1 ? authors[0]! : null;
+  const authorName = authors.length > 1 ? null : claimant || author?.fullName || null;
+  const hasAuthor = authors.length > 1 || authorName !== null;
   // People the fact-check names without them being its author: kept as links to their
   // fact-check pages, under a label that never reads as authorship.
   const cited = mentions.filter((m) => !m.isClaimant);
@@ -73,6 +77,19 @@ export function FactCheckCard({
             {highlighted.isClaimant ? "Propos direct" : "Mentionné"}
           </span>
         )}
+        {authors.length > 1 &&
+          authors.map((a, i) => (
+            <span key={a.slug}>
+              {i > 0 && ", "}
+              <Link
+                href={`/factchecks/politique/${a.slug}`}
+                prefetch={false}
+                className={cn(inlineTargetClass, "font-bold")}
+              >
+                {a.fullName}
+              </Link>
+            </span>
+          ))}
         {authorName &&
           (author ? (
             <Link
@@ -86,7 +103,7 @@ export function FactCheckCard({
             <strong>{authorName}</strong>
           ))}
         <span className="text-muted-foreground">
-          {authorName ? "\u00a0· " : ""}
+          {hasAuthor ? "\u00a0· " : ""}
           {source}, {formatDate(publishedAt)}
         </span>
       </p>

@@ -62,6 +62,13 @@ export function FactChecksFilterBar({
     (currentFilters.politician ? 1 : 0) +
     (currentFilters.directOnly ? 1 : 0);
   const [open, setOpen] = useState(defaultOpen);
+  // A pill or a page link navigates without remounting the bar, so useState keeps its first
+  // value: follow the prop when it changes, the way a direct load of the same URL would render.
+  const [shownFor, setShownFor] = useState(defaultOpen);
+  if (shownFor !== defaultOpen) {
+    setShownFor(defaultOpen);
+    setOpen(defaultOpen);
+  }
 
   return (
     <>

@@ -54,6 +54,29 @@ describe("FactCheckCard", () => {
     expect(screen.getByText(/et 2 autres/)).toBeInTheDocument();
   });
 
+  // Copilot review of #1584: the second author used to vanish from the card.
+  it("lie chaque auteur quand la déclaration en a plusieurs", () => {
+    render(
+      <FactCheckCard
+        {...base}
+        claimant="Sarah Knafo et Éric Zemmour"
+        mentions={[
+          base.mentions[0]!,
+          { isClaimant: true, politician: { slug: "eric-zemmour", fullName: "Éric Zemmour" } },
+        ]}
+      />
+    );
+    expect(screen.getByRole("link", { name: "Sarah Knafo" })).toHaveAttribute(
+      "href",
+      "/factchecks/politique/sarah-knafo"
+    );
+    expect(screen.getByRole("link", { name: "Éric Zemmour" })).toHaveAttribute(
+      "href",
+      "/factchecks/politique/eric-zemmour"
+    );
+    expect(screen.queryByRole("link", { name: /Knafo et/ })).toBeNull();
+  });
+
   it("indique le rôle de la personne filtrée", () => {
     render(<FactCheckCard {...base} highlightedSlug="emmanuel-gregoire" />);
     expect(screen.getByText("Mentionné")).toBeInTheDocument();
