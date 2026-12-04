@@ -44,7 +44,8 @@ function groupName(row: { label: string; abbreviation: string | null }) {
 }
 
 /**
- * The majority position as the source labels it, never one PoliGraph derives from the counts.
+ * The position that gathers the most votes on the row (`pluralityPosition`), never the source's
+ * own `positionMajoritaire` label, which contradicts its counts on some scrutins (#1582).
  * The text stays in the foreground colour on a light tint: the vote colours alone do not reach
  * 4.5:1 as text. `labelled` writes « Position majoritaire » for screen readers where no column
  * header already says it.
@@ -224,7 +225,7 @@ export function ScrutinOfficialGroups({ view, source, fetchedAt }: ScrutinOffici
         <SourceLine
           sources={source ? [{ label: source.label, url: source.url }] : []}
           consultedAt={fetchedAt}
-          note="Position majoritaire : libellé de la source"
+          note="Position majoritaire : celle qui réunit le plus de voix dans le décompte du groupe, aucune en cas d'égalité"
           className="mt-3"
         />
       </CardContent>

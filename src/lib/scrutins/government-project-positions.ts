@@ -1,3 +1,5 @@
+import { pluralityPosition } from "./plurality-position";
+
 export const GOVERNMENT_PROJECT_POSITIONS = ["POUR", "ABSTENTION", "CONTRE"] as const;
 
 export type GovernmentProjectPosition = (typeof GOVERNMENT_PROJECT_POSITIONS)[number];
@@ -59,21 +61,6 @@ function normalizedMajorityPosition(value: string | null): GovernmentProjectPosi
     : null;
 }
 
-export function getDominantGovernmentProjectPosition(counts: {
-  forCount: number;
-  againstCount: number;
-  abstainCount: number;
-}): GovernmentProjectPosition | null {
-  const values: Array<[GovernmentProjectPosition, number]> = [
-    ["POUR", counts.forCount],
-    ["ABSTENTION", counts.abstainCount],
-    ["CONTRE", counts.againstCount],
-  ];
-  const maximum = Math.max(...values.map(([, count]) => count));
-  const leaders = values.filter(([, count]) => count === maximum);
-  return leaders.length === 1 ? leaders[0]![0] : null;
-}
-
 export function evaluateOfficialGroupPosition(
   rows: OfficialGroupPositionInput[],
   expectedOrganeRefs: string[]
@@ -105,7 +92,7 @@ export function evaluateOfficialGroupPosition(
     return { ...counts, position: null, exclusion: "COUNTS_INCOMPLETE" };
   }
 
-  const position = getDominantGovernmentProjectPosition({
+  const position = pluralityPosition({
     forCount: counts.forCount!,
     againstCount: counts.againstCount!,
     abstainCount: counts.abstainCount!,

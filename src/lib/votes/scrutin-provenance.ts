@@ -10,6 +10,7 @@
 
 import type { Chamber } from "@/generated/prisma";
 import type { DataStatusKind } from "@/lib/parlement/data-status";
+import { pluralityPosition } from "@/lib/scrutins/plurality-position";
 
 // ---------------------------------------------------------------------------
 // Source officielle du résultat
@@ -152,6 +153,7 @@ export interface OfficialGroupCountRow {
   againstCount: number | null;
   abstainCount: number | null;
   nonVoterCount: number | null;
+  /** Libellé de la source, gardé tel quel. Jamais affiché : voir `pluralityPosition`. */
   majorityPosition: string | null;
   /** Diagnostics du parseur pour cette ligne (JSON en base). */
   issues: unknown;
@@ -211,10 +213,6 @@ function hasIssues(value: unknown): boolean {
 
 function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
-}
-
-function parseMajority(value: string | null): OfficialGroupDisplayRow["majorityPosition"] {
-  return value === "POUR" || value === "CONTRE" || value === "ABSTENTION" ? value : null;
 }
 
 /**
@@ -302,7 +300,7 @@ export function officialGroupCountsView(input: {
       againstCount,
       abstainCount,
       nonVoterCount: row.nonVoterCount,
-      majorityPosition: parseMajority(row.majorityPosition),
+      majorityPosition: pluralityPosition({ forCount, againstCount, abstainCount }),
     });
   }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { officialGroupCountsView } from "@/lib/votes/scrutin-provenance";
 import { chartGroups, isCandidateGroupAttested, isWholeTextVote } from "../final-vote-groups";
 
 const row = (code: string, legislature: number | null, position: "POUR" | "CONTRE" = "POUR") => ({
@@ -72,6 +73,65 @@ describe("chartGroups", () => {
     });
     expect(groups).toEqual([
       expect.objectContaining({ id: "PO1", code: "RN", name: "Rassemblement National", size: 120 }),
+    ]);
+  });
+
+  // #1582, scrutin 10285 : la source donnait RN « abstention » et EPR « contre ».
+  it("dessine la position tirée des voix quand le libellé de la source les contredit", () => {
+    const official = officialGroupCountsView({
+      snapshot: {
+        imported: true,
+        issues: [],
+        rows: [
+          {
+            organeRef: "PO845401",
+            memberCount: 123,
+            forCount: 11,
+            againstCount: 17,
+            abstainCount: 4,
+            nonVoterCount: 0,
+            majorityPosition: "ABSTENTION",
+            issues: [],
+          },
+          {
+            organeRef: "PO845407",
+            memberCount: 91,
+            forCount: 18,
+            againstCount: 2,
+            abstainCount: 0,
+            nonVoterCount: 0,
+            majorityPosition: "CONTRE",
+            issues: [],
+          },
+        ],
+      },
+      organes: [
+        {
+          organeRef: "PO845401",
+          label: "Rassemblement National",
+          abbreviation: "RN",
+          startDate: null,
+          endDate: null,
+        },
+        {
+          organeRef: "PO845407",
+          label: "Ensemble pour la République",
+          abbreviation: "EPR",
+          startDate: null,
+          endDate: null,
+        },
+      ],
+      scrutin: {
+        votingDate: new Date("2026-12-02T00:00:00Z"),
+        votesFor: 29,
+        votesAgainst: 19,
+        votesAbstain: 4,
+      },
+    });
+    const groups = chartGroups({ scrutin, computed: [], official });
+    expect(groups.map((g) => [g.code, g.position])).toEqual([
+      ["RN", "CONTRE"],
+      ["EPR", "POUR"],
     ]);
   });
 
