@@ -662,7 +662,9 @@ export async function getPublicSubtopicComparisonMeasures({
           },
         },
       },
-      candidacy: { is: { electionId, ...PUBLIC_CANDIDACY_WHERE } },
+      // The fiche gate, as on the search page each column links to: the total shown here is the
+      // number of results the reader finds there, and a hidden politician stays hidden.
+      candidacy: { is: { electionId, ...getPublicPresidentialFicheWhere() } },
     },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: COMPARISON_MEASURE_SELECT,

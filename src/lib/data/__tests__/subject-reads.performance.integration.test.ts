@@ -32,6 +32,7 @@ describeIfDisposableDb("subject and comparison driver volume budgets", () => {
       getLatestPresidentialReviewDate,
       getPublicMeasuresByElection,
       getPublicComparisonMeasurePage,
+      getPublicSubtopicComparisonMeasures,
     } = await import("../measures");
     const { loadThemesIndex } = await import("../themes-index");
     const { getPublicMeasureVoteRelations } = await import("@/lib/measures/vote-links");
@@ -115,6 +116,23 @@ describeIfDisposableDb("subject and comparison driver volume budgets", () => {
         });
       }
       expect(bySubject.metrics.queryCount).toBeLessThanOrEqual(comparison.metrics.queryCount);
+      // A politician taken out of publication takes its measures out of the subject view.
+      const hidden = fixture.candidates[0]!;
+      await db.politician.update({
+        where: { slug: hidden.slug },
+        data: { publicationStatus: "DRAFT" },
+      });
+      const afterUnpublish = await getPublicSubtopicComparisonMeasures({
+        electionId: id,
+        candidacyIds: fixture.candidates.slice(0, 2).map((c) => c.id),
+        subtopicSlug: slug,
+      });
+      expect(afterUnpublish).toHaveLength(measuresPerCandidate! - 1);
+      expect(afterUnpublish.every((m) => m.candidacyId !== hidden.id)).toBe(true);
+      await db.politician.update({
+        where: { slug: hidden.slug },
+        data: { publicationStatus: "PUBLISHED" },
+      });
       expect(subject.result.candidates.flatMap((c) => c.measures)).toHaveLength(
         candidacies! * measuresPerCandidate!
       );

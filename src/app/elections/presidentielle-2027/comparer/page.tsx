@@ -144,6 +144,7 @@ export default async function PresidentialComparisonPage({
             subjects={comparison.subjects}
             selectedCandidateSlugs={selectedSlugs}
             selectedSubjectSlug={selectedSubject?.slug ?? null}
+            activeTheme={selectedTheme}
           />
         </details>
 

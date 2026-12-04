@@ -80,6 +80,11 @@ describe("comparaison présidentielle", () => {
     expect(
       screen.getByRole("link", { name: /^Programme de candidature, 12 mars 2026, source/ })
     ).toHaveAttribute("href", "https://example.org/source");
+    // Une comparaison par thème reste modifiable sans quitter le thème.
+    const subject = screen.getByRole("combobox", { name: "Sujet" });
+    expect(subject).not.toBeRequired();
+    expect(subject).toHaveDisplayValue("Toutes les mesures du thème Santé");
+    expect(document.querySelector('input[type="hidden"][name="theme"]')).toHaveValue("sante");
   });
 
   it("compare sur un sujet : même règle pour tous, absence dite, sans répéter le thème", async () => {
@@ -167,6 +172,8 @@ describe("comparaison présidentielle", () => {
     );
     expect(screen.getByRole("checkbox", { name: /Alice Martin/ })).toBeChecked();
     expect(screen.getByRole("combobox", { name: "Sujet" })).toHaveValue("retraites");
+    expect(screen.getByRole("combobox", { name: "Sujet" })).toBeRequired();
+    expect(document.querySelector('input[name="theme"]')).toBeNull();
     expect(screen.getByRole("group", { name: "Retraites" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("trois candidats au plus");
     expect(screen.getByText(/retenues par la même règle/)).toBeInTheDocument();

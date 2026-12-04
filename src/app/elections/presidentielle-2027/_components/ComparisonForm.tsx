@@ -31,12 +31,15 @@ export function ComparisonForm({
   subjects,
   selectedCandidateSlugs,
   selectedSubjectSlug,
+  activeTheme,
 }: {
   action: string;
   candidates: PresidentialComparisonOption[];
   subjects: PresidentialComparisonSubject[];
   selectedCandidateSlugs: string[];
   selectedSubjectSlug: string | null;
+  /** Set on a theme-wide comparison, so its candidates can be changed without leaving the theme. */
+  activeTheme: { slug: string; label: string } | null;
 }) {
   return (
     <form action={action} method="get" className="space-y-5 border-t border-border p-4 md:p-6">
@@ -78,10 +81,14 @@ export function ComparisonForm({
           id="comparison-subject"
           name="sujet"
           defaultValue={selectedSubjectSlug ?? ""}
-          required
+          required={activeTheme === null}
           className="min-h-11"
         >
-          <option value="">Choisir un sujet</option>
+          <option value="">
+            {activeTheme === null
+              ? "Choisir un sujet"
+              : `Toutes les mesures du thème ${activeTheme.label}`}
+          </option>
           {groupByTheme(subjects).map((group) => (
             <optgroup key={group.themeLabel} label={group.themeLabel}>
               {group.subjects.map((subject) => (
@@ -93,6 +100,9 @@ export function ComparisonForm({
           ))}
         </Select>
       </div>
+
+      {/* A chosen subject wins over the theme, so the hidden field only keeps the wide view. */}
+      {activeTheme !== null && <input type="hidden" name="theme" value={activeTheme.slug} />}
 
       <button
         type="submit"
