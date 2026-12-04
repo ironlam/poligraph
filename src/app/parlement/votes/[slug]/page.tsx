@@ -21,17 +21,8 @@ import {
   CHAMBER_LABELS,
 } from "@/config/labels";
 import { isFeatureEnabled } from "@/lib/feature-flags";
-import {
-  ArrowLeft,
-  ChevronRight,
-  ExternalLink,
-  Calendar,
-  Users,
-  FileText,
-  MapPin,
-} from "lucide-react";
+import { ArrowLeft, ChevronRight, ExternalLink, Calendar, Users, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/legislation";
 import { ArticleJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { MissingData } from "@/components/ui/MissingData";
@@ -68,6 +59,18 @@ import { isVoteDateArchiveSlug, voteDateArchiveRobotsMetadata } from "@/lib/seo/
 import { scrutinRobotsMetadata } from "@/lib/seo/scrutin-robots";
 import { getScrutinVideoId } from "@/config/youtube";
 import { ScrutinVideoLayout } from "@/components/youtube/ScrutinVideoLayout";
+import { getScrutinDossierProgress, getSeanceScrutins } from "@/lib/data/scrutin-context";
+import {
+  buildTextProgress,
+  canShowTextChapter,
+  dossierKindLine,
+  formatDay,
+  scrutinMotionKind,
+} from "@/lib/votes/text-progress";
+import { buildSeanceBand } from "@/lib/votes/seance-band";
+import { ChapterHeading } from "@/components/votes/scrutin-page/ChapterHeading";
+import { TextProgressRail } from "@/components/votes/scrutin-page/TextProgressRail";
+import { SeanceBand } from "@/components/votes/scrutin-page/SeanceBand";
 
 /** Parse externalId into human-readable label: "VTANR5L17V5729" → "Vote n°5729" */
 function formatExternalId(externalId: string, chamber: string): string {
@@ -126,15 +129,6 @@ const getScrutinWithRedirect = cache(async function getScrutinWithRedirect(slugO
       },
       orderBy: {
         politician: { lastName: "asc" },
-      },
-    },
-    dossierLegislatif: {
-      select: {
-        slug: true,
-        shortTitle: true,
-        title: true,
-        number: true,
-        status: true,
       },
     },
     importance: { select: { isKeyVote: true } },
@@ -291,6 +285,39 @@ export default async function ScrutinPage({ params }: PageProps) {
   // opens three at once. One indexed query (9 to 18 ms by EXPLAIN on the largest scrutins,
   // 2026-11-15), cached per scrutin.
   const parDepartement = await getScrutinVotesParDepartement(scrutin.id);
+
+  // « Où en est le texte ? »: only with a dossier, read through the relation. Two indexed reads
+  // (under 2 ms by EXPLAIN on the largest sitting of the PLF 2027, 2026-12-04), after the batch above.
+  const votingDay = scrutin.votingDate.toISOString().slice(0, 10);
+  const [dossierProgress, seanceRows] = scrutin.dossierLegislatifId
+    ? await Promise.all([
+        getScrutinDossierProgress(scrutin.dossierLegislatifId),
+        getSeanceScrutins(scrutin.dossierLegislatifId, scrutin.officialSeanceRef, votingDay),
+      ])
+    : [null, []];
+  const motionKind = scrutinMotionKind(scrutin.title);
+  const textProgress =
+    dossierProgress &&
+    canShowTextChapter({
+      motion: motionKind,
+      officialDossierRef: scrutin.officialDossierRef,
+      dossierExternalId: dossierProgress.externalId,
+    })
+      ? buildTextProgress({
+          timeline: dossierProgress.timeline,
+          status: dossierProgress.status,
+          filingDate: dossierProgress.filingDate,
+          scrutinExternalId: scrutin.externalId,
+          votingDate: scrutin.votingDate,
+          chamber: scrutin.chamber,
+          motion: motionKind,
+        })
+      : null;
+  const seanceBand = buildSeanceBand(
+    seanceRows,
+    scrutin.id,
+    (row) => `/parlement/votes/${row.slug ?? row.id}`
+  );
 
   const isKeyVote = !!scrutin.importance?.isKeyVote;
 
@@ -468,34 +495,6 @@ export default async function ScrutinPage({ params }: PageProps) {
             </div>
           }
         >
-          {/* Dossier législatif lié */}
-          {scrutin.dossierLegislatif && (
-            <Link
-              href={`/parlement/dossiers/${scrutin.dossierLegislatif.slug}`}
-              className="flex items-center gap-3 mb-8 p-4 rounded-lg border bg-card hover:bg-muted/50 transition-colors group"
-            >
-              <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
-              {/* Below `sm` the badges sit under the title: they must never compete with it for
-                  width on a narrow screen. */}
-              <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-muted-foreground">Dossier législatif</p>
-                  <p className="font-medium group-hover:underline">
-                    {scrutin.dossierLegislatif.shortTitle || scrutin.dossierLegislatif.title}
-                  </p>
-                </div>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  {scrutin.dossierLegislatif.number && (
-                    <Badge variant="secondary" className="font-mono text-xs">
-                      {scrutin.dossierLegislatif.number}
-                    </Badge>
-                  )}
-                  <StatusBadge status={scrutin.dossierLegislatif.status} />
-                </div>
-              </div>
-            </Link>
-          )}
-
           {/* A. Résultat officiel */}
           <ScrutinResultCard
             votesFor={scrutin.votesFor}
@@ -560,6 +559,27 @@ export default async function ScrutinPage({ params }: PageProps) {
             </Link>
           )}
         </ScrutinVideoLayout>
+
+        {dossierProgress && textProgress ? (
+          <section aria-labelledby="sc-chapitre-texte" className="mb-8">
+            <ChapterHeading number={1} id="sc-chapitre-texte">
+              Où en est le texte ?
+            </ChapterHeading>
+            <TextProgressRail
+              dossierHref={`/parlement/dossiers/${dossierProgress.slug ?? dossierProgress.id}`}
+              dossierTitle={dossierProgress.shortTitle || dossierProgress.title}
+              dossierLine={dossierKindLine(dossierProgress.number, dossierProgress.authors)}
+              view={textProgress}
+            />
+            {seanceBand ? (
+              <SeanceBand
+                band={seanceBand}
+                dayLabel={formatDay(votingDay)}
+                dayArchiveHref={`/parlement/votes/${votingDay}`}
+              />
+            ) : null}
+          </section>
+        ) : null}
 
         <ScrutinParDepartement departements={parDepartement} chamber={scrutin.chamber} />
 
