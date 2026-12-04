@@ -97,6 +97,7 @@ export function summarizeModerationResult(result: ModerationResult): {
 interface AffairFormErrorBody {
   error?: unknown;
   reasons?: unknown;
+  issues?: unknown;
   fieldsSaved?: unknown;
 }
 
@@ -105,19 +106,36 @@ interface AffairFormErrorBody {
  * guard's actionable `reasons[]` (HTTP 422), flattens Zod object errors, and
  * falls back to a plain string error.
  */
-export function formatAffairFormError(data: AffairFormErrorBody): string {
-  if (Array.isArray(data.reasons) && data.reasons.length > 0) {
-    const reasons = data.reasons.filter((r): r is string => typeof r === "string");
-    const prefix = typeof data.error === "string" ? data.error : "Affaire non publiable";
+export function formatAffairFormError(
+  data: AffairFormErrorBody | null | undefined,
+  fallback = "Erreur lors de la sauvegarde"
+): string {
+  const { error, reasons, issues } = data ?? {};
+
+  if (Array.isArray(reasons) && reasons.length > 0) {
+    const reasons = reasons.filter((r): r is string => typeof r === "string");
+    const prefix = typeof error === "string" ? error : "Affaire non publiable";
     return `${prefix} : ${reasons.join(", ")}`;
   }
 
-  if (data.error && typeof data.error === "object") {
-    const flat = data.error as {
+  const validationIssues = Array.isArray(issues) ? issues : Array.isArray(error) ? error : [];
+  const details = validationIssues.flatMap((issue) => {
+    if (!issue || typeof issue.message !== "string" || !issue.message.trim()) return [];
+    const path = Array.isArray(issue.path)
+      ? issue.path
+          .filter((part: unknown) => typeof part === "string" || typeof part === "number")
+          .join(".")
+      : "";
+    return [path ? `${path}: ${issue.message}` : issue.message];
+  });
+  if (details.length > 0) return details.join(" | ");
+
+  if (error && typeof error === "object") {
+    const flat = error as {
       formErrors?: string[];
       fieldErrors?: Record<string, string[] | undefined>;
     };
-    const messages: string[] = [...(flat.formErrors ?? [])];
+    const messages: string[] = [...(Array.isArray(flat.formErrors) ? flat.formErrors : [])];
     if (flat.fieldErrors) {
       for (const [field, errs] of Object.entries(flat.fieldErrors)) {
         if (Array.isArray(errs)) messages.push(`${field}: ${errs.join(", ")}`);
@@ -126,5 +144,5 @@ export function formatAffairFormError(data: AffairFormErrorBody): string {
     return messages.join(" | ") || "Erreur de validation";
   }
 
-  return typeof data.error === "string" ? data.error : "Erreur lors de la sauvegarde";
+  return typeof error === "string" && error.trim() ? error : fallback;
 }
