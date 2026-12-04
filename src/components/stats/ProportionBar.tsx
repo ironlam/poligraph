@@ -30,7 +30,7 @@ export function ProportionBar({ breakdown, showLabels: _showLabels = false }: Pr
       key: "trompeur",
       value: breakdown.trompeur,
       color: VERDICT_GROUP_COLORS.trompeur,
-      label: "Trompeur",
+      label: "Mitigé",
     },
     {
       key: "faux",

@@ -1,15 +1,16 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { SimplePagination } from "@/components/ui/SimplePagination";
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { FactCheckCard } from "@/components/factchecks/FactCheckCard";
+import { CorpusBar, ScaleFilter, VerdictStamp } from "@/components/factchecks/VerdictScale";
 import { FactChecksFilterBar } from "@/components/factchecks/FactChecksFilterBar";
 import { SeoIntro } from "@/components/seo/SeoIntro";
 import {
   FACTCHECK_RATING_LABELS,
-  FACTCHECK_RATING_COLORS,
   FACTCHECK_RATING_DESCRIPTIONS,
+  VERDICT_GROUP_LABELS,
+  VERDICT_GROUPS,
 } from "@/config/labels";
 import {
   getFactchecks,
@@ -19,11 +20,6 @@ import {
   getPoliticianFactcheckContext,
 } from "@/lib/data/factchecks";
 import { BandeauSurtitre, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
-import { BandeauFilterForm } from "@/components/ui/BandeauFilterForm";
-import {
-  sourceFilterOptions,
-  verdictFilterOptions,
-} from "@/components/factchecks/factchecks-filter-options";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { listingRobotsMetadata, hasActiveListingFilter } from "@/lib/seo/listing-robots";
 import { filteredPoliticianViewMetadata } from "@/lib/seo/factcheck-robots";
@@ -88,12 +84,12 @@ const RATING_OPTIONS: FactCheckRating[] = [
   "UNVERIFIABLE",
 ];
 
-/** Super-category labels for active filter badges. */
-const VERDICT_GROUP_LABELS: Record<string, string> = {
-  faux: "Faux / Plutôt faux",
-  trompeur: "Trompeur / Partiel",
-  vrai: "Vrai / Plutôt vrai",
-};
+function groupCount(byRating: Record<string, number>, ratings: readonly string[]): number {
+  return ratings.reduce((sum, r) => sum + (byRating[r] ?? 0), 0);
+}
+
+const chipLinkClass =
+  "-my-3 -mr-3 inline-flex h-11 w-11 items-center justify-center rounded-full hover:text-destructive";
 
 export default async function FactChecksPage({ searchParams }: PageProps) {
   const params = await searchParams;
@@ -106,7 +102,15 @@ export default async function FactChecksPage({ searchParams }: PageProps) {
   const directOnly = params.directOnly === "1";
 
   const [{ factChecks, total, totalPages }, stats, sources, politicianContext] = await Promise.all([
-    getFactchecks({ page, limit, source, verdict, politicianSlug, search, directOnly }),
+    getFactchecks({
+      page,
+      limit,
+      source,
+      verdict,
+      politicianSlug,
+      search,
+      directOnly,
+    }),
     getFactcheckStats(),
     getFactcheckSources(),
     politicianSlug ? getPoliticianFactcheckContext(politicianSlug) : Promise.resolve(null),
@@ -136,9 +140,12 @@ export default async function FactChecksPage({ searchParams }: PageProps) {
     return `/factchecks${qs ? `?${qs}` : ""}`;
   };
 
-  // Bare landing: the banner only shows without search, filter or page.
-  const isLanding = !source && !verdict && !politicianSlug && !search && !directOnly && page === 1;
-  const compteur = `${stats.totalFactChecks.toLocaleString("fr-FR")} vérification${stats.totalFactChecks !== 1 ? "s" : ""} issue${stats.totalFactChecks !== 1 ? "s" : ""} de ${sources.length} sources reconnues`;
+  const hasFilter = Boolean(source || verdict || politicianSlug || search || directOnly);
+  const isLanding = !hasFilter && page === 1;
+  const totalLabel = stats.totalFactChecks.toLocaleString("fr-FR");
+  const verdictLabel = verdict
+    ? (VERDICT_GROUP_LABELS[verdict] ?? FACTCHECK_RATING_LABELS[verdict as FactCheckRating])
+    : null;
 
   return (
     <>
@@ -148,272 +155,286 @@ export default async function FactChecksPage({ searchParams }: PageProps) {
         url="https://poligraph.fr/factchecks"
         numberOfItems={stats.totalFactChecks}
       />
-      {isLanding && (
-        <RubriqueBandeau labelledBy="factchecks-titre">
-          <div className="max-w-4xl">
+      <RubriqueBandeau labelledBy="factchecks-titre" contentClassName="sm:py-6">
+        <div className="flex flex-wrap items-end gap-6">
+          <div className="min-w-0 flex-[1_1_32rem]">
             <BandeauSurtitre>Fact-checks</BandeauSurtitre>
             <h1
               id="factchecks-titre"
-              className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl"
+              className="font-display text-[22px] font-extrabold leading-tight tracking-tight sm:mt-3 sm:text-[34px]"
             >
-              Fact-checks
+              Fact-checks : ce qu{"'"}ils ont dit, ce que les rédactions ont vérifié
             </h1>
-            <p className="mt-4 max-w-2xl text-base text-white/85 sm:text-lg">
-              Vérifications publiées par des médias reconnus, rassemblées via l{"'"}API Google Fact
-              Check Tools. Les verdicts sont ceux des médias, pas ceux de Poligraph.
+            <p className="mt-2.5 max-w-2xl text-sm text-white/85 sm:text-base">
+              {totalLabel} déclarations de responsables politiques, vérifiées par {sources.length}{" "}
+              rédactions reconnues. Chaque verdict appartient à la rédaction qui l{"'"}a rendu, pas
+              à Poligraph.
             </p>
-            <div className="mt-6">
-              <BandeauFilterForm
-                action="/factchecks"
-                idPrefix="factchecks"
-                searchPlaceholder="Sujet, déclaration"
-                selects={[
-                  {
-                    name: "politician",
-                    label: "Politicien",
-                    options: [
-                      { value: "", label: "Tous les politiciens" },
-                      ...stats.topPoliticians.map((p) => ({
-                        value: p.slug,
-                        label: `${p.fullName} (${Number(p.count)})`,
-                      })),
-                    ],
-                  },
-                  { name: "source", label: "Source", options: sourceFilterOptions(sources) },
-                  {
-                    name: "verdict",
-                    label: "Verdict",
-                    options: verdictFilterOptions(stats.byRating),
-                  },
-                ]}
-              />
-            </div>
-            <p className="mt-4 text-sm text-white/85">{compteur}</p>
           </div>
-        </RubriqueBandeau>
-      )}
-      <div className="container mx-auto px-4 pt-4 pb-8">
-        {/* Header */}
-        <div className="mb-6">
-          {!isLanding && (
-            <>
-              <h1 className="text-3xl font-display font-extrabold tracking-tight mb-1">
-                Fact-checks
-              </h1>
-              <p className="text-sm text-muted-foreground">{compteur}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Les verdicts proviennent des organismes de fact-checking cités, pas de Poligraph.
-              </p>
-            </>
-          )}
-          <div className="sr-only">
-            <SeoIntro
-              text={`${stats.totalFactChecks.toLocaleString("fr-FR")} vérifications de déclarations politiques, issues de ${sources.length} médias partenaires reconnus.`}
+          <div className="min-w-0 flex-[1_1_26rem] max-sm:hidden">
+            <CorpusBar
+              breakdown={{
+                faux: groupCount(stats.byRating, VERDICT_GROUPS.faux),
+                trompeur: groupCount(stats.byRating, VERDICT_GROUPS.trompeur),
+                vrai: groupCount(stats.byRating, VERDICT_GROUPS.vrai),
+                inverifiable: groupCount(stats.byRating, VERDICT_GROUPS.inverifiable),
+              }}
             />
           </div>
         </div>
+      </RubriqueBandeau>
 
-        {/* Verdict legend */}
-        <details className="mb-6 bg-muted/50 rounded-lg border">
-          <summary className="px-4 py-3 cursor-pointer text-sm font-medium hover:bg-muted/80 rounded-lg transition-colors">
-            Comprendre les verdicts
-          </summary>
-          <div className="px-4 pb-4 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {RATING_OPTIONS.map((rating) => (
-              <div key={rating} className="flex items-start gap-2">
-                <Badge className={`shrink-0 text-xs ${FACTCHECK_RATING_COLORS[rating]}`}>
-                  {FACTCHECK_RATING_LABELS[rating]}
-                </Badge>
-                <p className="text-xs text-muted-foreground">
-                  {FACTCHECK_RATING_DESCRIPTIONS[rating]}
-                </p>
-              </div>
-            ))}
-          </div>
-        </details>
-
-        {/* Filter bar: on the bare landing, the banner form carries the filters */}
-        {!isLanding && (
-          <FactChecksFilterBar
-            currentFilters={{
-              search: search || "",
-              source: source || "",
-              verdict: verdict || "",
-              politician: politicianSlug || "",
-              directOnly,
-            }}
-            sources={sources}
-            ratingCounts={stats.byRating}
-            politicianContext={politicianContext}
+      <div className="pb-8 sm:container sm:mx-auto sm:px-4 sm:pt-6">
+        <div className="sr-only">
+          <SeoIntro
+            text={`${totalLabel} vérifications de déclarations politiques, issues de ${sources.length} médias partenaires reconnus.`}
           />
-        )}
+        </div>
 
-        {/* Active filters */}
-        {(source || verdict || politicianSlug || search || directOnly) && (
-          <div className="flex flex-wrap gap-2 mb-6">
-            {directOnly && (
-              <Badge variant="secondary" className="gap-1">
-                Propos directs
-                <Link
-                  href={buildUrl({ directOnly: undefined })}
-                  className="ml-1 hover:text-destructive"
-                >
-                  ×
-                </Link>
-              </Badge>
-            )}
-            {search && (
-              <Badge variant="secondary" className="gap-1">
-                Recherche: {search}
-                <Link
-                  href={buildUrl({ search: undefined })}
-                  className="ml-1 hover:text-destructive"
-                >
-                  ×
-                </Link>
-              </Badge>
-            )}
-            {source && (
-              <Badge variant="secondary" className="gap-1">
-                {source}
-                <Link
-                  href={buildUrl({ source: undefined })}
-                  className="ml-1 hover:text-destructive"
-                >
-                  ×
-                </Link>
-              </Badge>
-            )}
-            {verdict && (
-              <Badge
-                variant={VERDICT_GROUP_LABELS[verdict] ? "secondary" : undefined}
-                className={`gap-1 ${!VERDICT_GROUP_LABELS[verdict] ? FACTCHECK_RATING_COLORS[verdict as FactCheckRating] : ""}`}
-              >
-                {VERDICT_GROUP_LABELS[verdict] ||
-                  FACTCHECK_RATING_LABELS[verdict as FactCheckRating]}
-                <Link
-                  href={buildUrl({ verdict: undefined })}
-                  className="ml-1 hover:text-destructive"
-                >
-                  ×
-                </Link>
-              </Badge>
-            )}
-            {politicianContext && (
-              <Badge variant="secondary" className="gap-1">
-                {politicianContext.fullName}
-                <Link
-                  href={buildUrl({ politician: undefined })}
-                  className="ml-1 hover:text-destructive"
-                >
-                  ×
-                </Link>
-              </Badge>
-            )}
-            <Link
-              href="/factchecks"
-              scroll={false}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              Effacer tout
-            </Link>
-          </div>
-        )}
+        <FactChecksFilterBar
+          currentFilters={{
+            search: search || "",
+            source: source || "",
+            politician: politicianSlug || "",
+            directOnly,
+          }}
+          sources={sources}
+          politicianContext={politicianContext}
+          defaultOpen={!isLanding}
+        />
 
-        {/* Results count: the banner already gives the total on the bare landing */}
-        {!isLanding && (
-          <p className="text-sm text-muted-foreground mb-4">
-            {total} fact-check{total > 1 ? "s" : ""} trouvé{total > 1 ? "s" : ""}
-          </p>
-        )}
+        <div className="mt-4 sm:mt-6">
+          <ScaleFilter
+            counts={stats.byRating}
+            active={verdict}
+            hrefFor={(v) => buildUrl({ verdict: v })}
+          />
+        </div>
 
-        {/* Grid */}
-        {factChecks.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {factChecks.map((fc) => (
-              <FactCheckCard
-                key={fc.id}
-                slug={fc.slug!}
-                title={fc.title}
-                claimText={fc.claimText}
-                claimant={fc.claimant}
-                verdict={fc.verdict}
-                verdictRating={fc.verdictRating}
-                source={fc.source}
-                publishedAt={fc.publishedAt}
-                mentions={fc.mentions}
-                highlightedSlug={politicianSlug}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-12 text-muted-foreground">
-            <p>Aucun fact-check trouvé</p>
-            {(source || verdict || politicianSlug || search || directOnly) && (
+        <div className="space-y-4 px-4 pt-5 sm:px-0 sm:pt-6">
+          {/* Active filters */}
+          {hasFilter && (
+            <div className="flex flex-wrap items-center gap-2">
+              {directOnly && (
+                <Badge variant="secondary" className="gap-1">
+                  Propos directs
+                  <Link
+                    href={buildUrl({ directOnly: undefined })}
+                    aria-label="Retirer le filtre Propos directs"
+                    className={chipLinkClass}
+                  >
+                    ×
+                  </Link>
+                </Badge>
+              )}
+              {search && (
+                <Badge variant="secondary" className="gap-1">
+                  Recherche : {search}
+                  <Link
+                    href={buildUrl({ search: undefined })}
+                    aria-label="Retirer la recherche"
+                    className={chipLinkClass}
+                  >
+                    ×
+                  </Link>
+                </Badge>
+              )}
+              {source && (
+                <Badge variant="secondary" className="gap-1">
+                  {source}
+                  <Link
+                    href={buildUrl({ source: undefined })}
+                    aria-label={`Retirer le filtre ${source}`}
+                    className={chipLinkClass}
+                  >
+                    ×
+                  </Link>
+                </Badge>
+              )}
+              {verdictLabel && (
+                <Badge variant="secondary" className="gap-1">
+                  {verdictLabel}
+                  <Link
+                    href={buildUrl({ verdict: undefined })}
+                    aria-label={`Retirer le filtre ${verdictLabel}`}
+                    className={chipLinkClass}
+                  >
+                    ×
+                  </Link>
+                </Badge>
+              )}
+              {politicianContext && (
+                <Badge variant="secondary" className="gap-1">
+                  {politicianContext.fullName}
+                  <Link
+                    href={buildUrl({ politician: undefined })}
+                    aria-label={`Retirer le filtre ${politicianContext.fullName}`}
+                    className={chipLinkClass}
+                  >
+                    ×
+                  </Link>
+                </Badge>
+              )}
               <Link
                 href="/factchecks"
                 scroll={false}
-                className="text-primary hover:underline mt-2 inline-block"
+                className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-foreground"
               >
-                Effacer les filtres
+                Effacer tout
               </Link>
+            </div>
+          )}
+
+          <details className="rounded-xl border bg-card">
+            <summary className="flex min-h-11 cursor-pointer items-center rounded-xl px-4 text-sm font-medium hover:bg-muted">
+              Comprendre les verdicts
+            </summary>
+            <div className="grid grid-cols-1 gap-3 px-4 pb-4 pt-2 sm:grid-cols-2">
+              {RATING_OPTIONS.map((rating) => (
+                <div key={rating} className="flex items-start gap-2">
+                  <VerdictStamp rating={rating} />
+                  <p className="text-xs text-muted-foreground">
+                    {FACTCHECK_RATING_DESCRIPTIONS[rating]}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </details>
+
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 className="font-display text-lg font-bold sm:text-xl">
+              {isLanding
+                ? "Dernières vérifications"
+                : `${total.toLocaleString("fr-FR")} fact-check${total > 1 ? "s" : ""} trouvé${total > 1 ? "s" : ""}`}
+            </h2>
+            <p className="text-sm text-muted-foreground max-sm:hidden">
+              Triées par date de publication de la rédaction
+            </p>
+          </div>
+
+          {factChecks.length > 0 ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+              {factChecks.map((fc) => (
+                <FactCheckCard
+                  key={fc.id}
+                  slug={fc.slug!}
+                  claimText={fc.claimText}
+                  claimant={fc.claimant}
+                  verdictRating={fc.verdictRating}
+                  source={fc.source}
+                  publishedAt={fc.publishedAt}
+                  mentions={fc.mentions}
+                  highlightedSlug={politicianSlug}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="py-12 text-center text-muted-foreground">
+              <p>Aucun fact-check trouvé</p>
+              {hasFilter && (
+                <Link
+                  href="/factchecks"
+                  scroll={false}
+                  className="mt-2 inline-flex min-h-11 items-center text-primary hover:underline"
+                >
+                  Effacer les filtres
+                </Link>
+              )}
+            </div>
+          )}
+
+          <SimplePagination
+            page={page}
+            totalPages={totalPages}
+            buildUrl={(p) => buildUrl({ page: String(p) })}
+          />
+
+          <div className="flex flex-wrap gap-4 pt-2">
+            {sources.length > 0 && (
+              <section
+                aria-labelledby="factchecks-sources-title"
+                className="flex-[1_1_22rem] rounded-2xl border bg-card p-5 max-sm:hidden"
+              >
+                <h2 id="factchecks-sources-title" className="font-display text-lg font-bold">
+                  Les rédactions
+                </h2>
+                <p className="mt-1 mb-3 text-sm text-muted-foreground">
+                  Leurs vérifications nous parviennent au format ClaimReview, via l{"'"}API Google
+                  Fact Check Tools.
+                </p>
+                <ul className="flex flex-wrap gap-2">
+                  {sources.map((s) => (
+                    <li key={s.name}>
+                      <Link
+                        href={buildUrl({ source: s.name })}
+                        scroll={false}
+                        prefetch={false}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {s.name}
+                        <span className="tabular-nums text-muted-foreground">
+                          {s.count.toLocaleString("fr-FR")}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* Most-checked people. After the list, with the caveat: a count of fact-checks says
+                nothing about their verdicts, and ahead of the results it read as a ranking. */}
+            {stats.topPoliticians.length > 0 && !politicianSlug && (
+              <section
+                aria-labelledby="factchecks-top-title"
+                className="flex-[1_1_22rem] border-t pt-5 sm:rounded-2xl sm:border sm:bg-card sm:p-5"
+              >
+                <h2 id="factchecks-top-title" className="font-display text-lg font-bold">
+                  Personnes les plus souvent vérifiées
+                </h2>
+                <p className="mt-1 mb-3 text-sm text-muted-foreground">
+                  Le nombre de vérifications ne dit rien des verdicts : une personne très exposée
+                  est plus souvent vérifiée.
+                </p>
+                <ul className="flex flex-wrap gap-2">
+                  {stats.topPoliticians.map((p) => (
+                    <li key={p.slug}>
+                      <Link
+                        href={factCheckPoliticianPath(p.slug)}
+                        prefetch={false}
+                        className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {p.fullName} ({Number(p.count).toLocaleString("fr-FR")})
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
           </div>
-        )}
 
-        {/* Pagination */}
-        <SimplePagination
-          page={page}
-          totalPages={totalPages}
-          buildUrl={(p) => buildUrl({ page: String(p) })}
-        />
-
-        {/* Most-checked people. After the list, with the caveat: a count of fact-checks says nothing
-            about their verdicts, and ahead of the results it read as a ranking. */}
-        {stats.topPoliticians.length > 0 && !politicianSlug && (
-          <section aria-labelledby="factchecks-top-title" className="mt-8 border-t pt-6">
-            <h2 id="factchecks-top-title" className="font-display text-lg font-bold">
-              Personnes les plus souvent vérifiées
-            </h2>
-            <p className="mt-1 mb-3 text-sm text-muted-foreground">
-              Le nombre de vérifications ne dit rien des verdicts : une personne très exposée est
-              plus souvent vérifiée.
-            </p>
-            <ul className="flex flex-wrap gap-2">
-              {stats.topPoliticians.map((p) => (
-                <li key={p.slug}>
-                  <Link
-                    href={factCheckPoliticianPath(p.slug)}
-                    prefetch={false}
-                    className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {p.fullName} ({Number(p.count).toLocaleString("fr-FR")})
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* Info box */}
-        <Card className="mt-8 bg-blue-50 border-blue-200">
-          <CardContent className="pt-6">
-            <h3 className="font-semibold text-blue-900 mb-2">À propos des données</h3>
-            <p className="text-sm text-blue-800">
-              Données agrégées via la{" "}
-              <a
-                href="https://toolbox.google.com/factcheck/explorer"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline"
-              >
-                Google Fact Check Tools API
-              </a>{" "}
-              (standard ClaimReview). Les verdicts sont émis par les organismes de fact-checking
-              cités. Poligraph ne produit pas ses propres vérifications.
-            </p>
-          </CardContent>
-        </Card>
+          <p className="max-w-3xl border-t pt-4 text-sm leading-relaxed text-muted-foreground">
+            Données agrégées via la{" "}
+            <a
+              href="https://toolbox.google.com/factcheck/explorer"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-link underline"
+            >
+              Google Fact Check Tools API
+            </a>{" "}
+            (standard ClaimReview). Les verdicts sont émis par les rédactions citées. Poligraph ne
+            produit pas ses propres vérifications.
+          </p>
+          <p className="-mt-2 flex flex-wrap gap-x-4 text-sm font-bold">
+            <Link href="/methodologie" className="inline-flex min-h-11 items-center text-link">
+              Notre méthode
+            </Link>
+            <Link href="/signaler" className="inline-flex min-h-11 items-center text-link">
+              Signaler une erreur
+            </Link>
+          </p>
+        </div>
       </div>
     </>
   );

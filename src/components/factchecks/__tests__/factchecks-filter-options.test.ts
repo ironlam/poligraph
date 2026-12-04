@@ -1,18 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { verdictFilterOptions } from "@/components/factchecks/factchecks-filter-options";
+import { sourceFilterOptions } from "@/components/factchecks/factchecks-filter-options";
 
-describe("verdictFilterOptions", () => {
-  it("additionne les verdicts d'un groupe et écarte ceux sans vérification", () => {
-    const options = verdictFilterOptions({ FALSE: 3, MOSTLY_FALSE: 2, TRUE: 1 });
-    const values = options.filter((o) => !o.disabled).map((o) => o.value);
-    expect(options.find((o) => o.value === "faux")?.label).toBe("Faux / Plutôt faux (5)");
-    expect(values).not.toContain("trompeur");
-    expect(values).not.toContain("HALF_TRUE");
-    expect(values).toContain("TRUE");
-  });
-
-  it("ne laisse que « Tous les verdicts » porter la valeur vide", () => {
-    const empty = verdictFilterOptions({ FALSE: 1 }).filter((o) => o.value === "");
-    expect(empty).toEqual([{ value: "", label: "Tous les verdicts" }]);
+describe("sourceFilterOptions", () => {
+  it("ouvre sur toutes les rédactions puis chaque rédaction avec son effectif", () => {
+    expect(sourceFilterOptions([{ name: "AFP Factuel", count: 3 }])).toEqual([
+      { value: "", label: "Toutes les rédactions" },
+      { value: "AFP Factuel", label: "AFP Factuel (3)" },
+    ]);
   });
 });

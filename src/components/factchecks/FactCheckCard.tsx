@@ -1,15 +1,12 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { formatDate } from "@/lib/utils";
-import { FACTCHECK_RATING_LABELS, FACTCHECK_RATING_COLORS } from "@/config/labels";
+import { cn, formatDate } from "@/lib/utils";
+import { ScaleRule, VerdictStamp } from "@/components/factchecks/VerdictScale";
 import type { FactCheckRating } from "@/types";
 
 interface FactCheckCardProps {
   slug: string;
-  title: string;
   claimText: string;
   claimant?: string | null;
-  verdict: string;
   verdictRating: FactCheckRating;
   source: string;
   publishedAt: Date;
@@ -24,21 +21,18 @@ interface FactCheckCardProps {
   highlightedSlug?: string;
 }
 
-// Accent border color per rating (matches VERDICT_GROUP_COLORS from labels.ts)
-const RATING_BORDER_ACCENT: Record<string, string> = {
-  FALSE: "#c1121f",
-  MOSTLY_FALSE: "#c1121f",
-  MISLEADING: "#e9a825",
-  OUT_OF_CONTEXT: "#e9a825",
-  HALF_TRUE: "#e9a825",
-  MOSTLY_TRUE: "#2d6a4f",
-  TRUE: "#2d6a4f",
-  UNVERIFIABLE: "#6b7280",
-};
+const MAX_CITED = 3;
 
+/** The hit area grows to 44 px without breaking the line: the name stays inline. */
+const inlineTargetClass =
+  "relative text-foreground hover:underline after:absolute after:inset-x-0 after:-inset-y-3 after:content-['']";
+
+/**
+ * A fact-check in the list: verdict pill and scale rule on one line, the claim as the link, then
+ * who said it, the outlet and the date. The verdict belongs to the outlet, never to Poligraph.
+ */
 export function FactCheckCard({
   slug,
-  title,
   claimText,
   claimant,
   verdictRating,
@@ -47,85 +41,73 @@ export function FactCheckCard({
   mentions,
   highlightedSlug,
 }: FactCheckCardProps) {
-  const ratingLabel = FACTCHECK_RATING_LABELS[verdictRating];
-  const ratingColor = FACTCHECK_RATING_COLORS[verdictRating];
-  const borderAccent = RATING_BORDER_ACCENT[verdictRating] || "#6b7280";
-
-  const maxPoliticians = 3;
-  const visiblePoliticians = mentions.slice(0, maxPoliticians);
-  const hiddenCount = mentions.length - maxPoliticians;
+  const author = mentions.find((m) => m.isClaimant)?.politician ?? null;
+  const authorName = claimant || author?.fullName || null;
+  // People the fact-check names without them being its author: kept as links to their
+  // fact-check pages, under a label that never reads as authorship.
+  const cited = mentions.filter((m) => !m.isClaimant);
+  const visibleCited = cited.slice(0, MAX_CITED);
+  const hiddenCited = cited.length - visibleCited.length;
+  const highlighted = highlightedSlug
+    ? mentions.find((m) => m.politician.slug === highlightedSlug)
+    : undefined;
 
   return (
-    <article
-      className="group bg-card border border-l-4 rounded-lg p-4 hover:shadow-md transition-shadow"
-      style={{ borderLeftColor: borderAccent }}
-    >
-      {/* Header: verdict + source */}
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <Badge className={ratingColor}>{ratingLabel}</Badge>
-        <span className="text-xs text-muted-foreground whitespace-nowrap">{source}</span>
+    <article className="flex flex-col gap-2.5 rounded-2xl border bg-card p-4 transition-shadow hover:shadow-md">
+      <div className="flex items-center justify-between gap-2">
+        <VerdictStamp rating={verdictRating} />
+        <ScaleRule rating={verdictRating} />
       </div>
-
-      {/* Title */}
-      <Link href={`/factchecks/${slug}`} prefetch={false} className="block">
-        <h3 className="font-semibold text-sm group-hover:text-primary transition-colors">
-          {title}
-        </h3>
-      </Link>
-
-      {/* Claim */}
-      <p className="text-sm text-muted-foreground mt-2">
-        {claimant && <span className="font-medium">{claimant} : </span>}
-        &laquo;&nbsp;{claimText}&nbsp;&raquo;
-      </p>
-
-      {/* Date */}
-      <p className="text-xs text-muted-foreground mt-2">Vérifié le {formatDate(publishedAt)}</p>
-
-      {/* Politicians mentioned */}
-      {mentions.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1">
-          {highlightedSlug &&
-            (() => {
-              const highlighted = mentions.find((m) => m.politician.slug === highlightedSlug);
-              if (!highlighted) return null;
-              return (
-                <Badge
-                  variant={highlighted.isClaimant ? "default" : "secondary"}
-                  className="text-xs"
-                >
-                  {highlighted.isClaimant ? "Propos direct" : "Mentionné"}
-                </Badge>
-              );
-            })()}
-          {visiblePoliticians.map((mention) => (
+      <h3 className="font-display text-[17px] font-bold leading-snug">
+        <Link
+          href={`/factchecks/${slug}`}
+          prefetch={false}
+          className="text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+        >
+          &laquo;&nbsp;{claimText}&nbsp;&raquo;
+        </Link>
+      </h3>
+      <p className="mt-auto py-2 text-sm leading-5">
+        {highlighted && (
+          <span className="mr-2 inline-flex rounded-full border px-2 text-xs font-medium">
+            {highlighted.isClaimant ? "Propos direct" : "Mentionné"}
+          </span>
+        )}
+        {authorName &&
+          (author ? (
             <Link
-              key={mention.politician.slug}
-              href={`/factchecks/politique/${mention.politician.slug}`}
+              href={`/factchecks/politique/${author.slug}`}
               prefetch={false}
-              className="inline-block"
+              className={cn(inlineTargetClass, "font-bold")}
             >
-              <Badge variant="outline" className="text-xs hover:bg-muted">
-                {mention.politician.fullName}
-              </Badge>
+              {authorName}
             </Link>
+          ) : (
+            <strong>{authorName}</strong>
           ))}
-          {hiddenCount > 0 && (
-            <Badge variant="secondary" className="text-xs">
-              +{hiddenCount}
-            </Badge>
-          )}
-        </div>
+        <span className="text-muted-foreground">
+          {authorName ? "\u00a0· " : ""}
+          {source}, {formatDate(publishedAt)}
+        </span>
+      </p>
+      {cited.length > 0 && (
+        <p className="py-2 text-sm leading-5 text-muted-foreground">
+          {cited.length > 1 ? "Personnes mentionnées" : "Personne mentionnée"} :{" "}
+          {visibleCited.map((m, i) => (
+            <span key={m.politician.slug}>
+              {i > 0 && ", "}
+              <Link
+                href={`/factchecks/politique/${m.politician.slug}`}
+                prefetch={false}
+                className={inlineTargetClass}
+              >
+                {m.politician.fullName}
+              </Link>
+            </span>
+          ))}
+          {hiddenCited > 0 && ` et ${hiddenCited} autre${hiddenCited > 1 ? "s" : ""}`}
+        </p>
       )}
-
-      {/* Detail link */}
-      <Link
-        href={`/factchecks/${slug}`}
-        prefetch={false}
-        className="text-xs text-primary hover:underline mt-2 inline-block"
-      >
-        Voir le détail →
-      </Link>
     </article>
   );
 }

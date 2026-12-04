@@ -47,9 +47,8 @@ const context: FactCheckContext = {
   },
 };
 
-async function render(block: typeof ClaimDayBlock): Promise<string> {
-  const element = (await block({ context: Promise.resolve(context) })) as ReactElement;
-  return renderToStaticMarkup(element);
+function render(block: typeof ClaimDayBlock): string {
+  return renderToStaticMarkup(block({ context }) as ReactElement);
 }
 
 /** The class attribute of every link to a scrutin detail page. */
@@ -64,20 +63,20 @@ function scrutinLinkClasses(html: string, slugs: string[]): string[] {
 describe("liens des listes de votes", () => {
   // A one-line title used to give a link about 20 px high on mobile (review of #1424).
   it("donne 44 px de haut à chaque vote du bloc du thème", async () => {
-    for (const cls of scrutinLinkClasses(await render(ThemeVotesBlock), ["theme-1", "theme-2"])) {
+    for (const cls of scrutinLinkClasses(render(ThemeVotesBlock), ["theme-1", "theme-2"])) {
       expect(cls.split(" ")).toEqual(expect.arrayContaining(["inline-flex", "min-h-11"]));
     }
   });
 
   it("donne 44 px de haut à chaque vote du bloc du jour de la déclaration", async () => {
-    for (const cls of scrutinLinkClasses(await render(ClaimDayBlock), ["jour-1"])) {
+    for (const cls of scrutinLinkClasses(render(ClaimDayBlock), ["jour-1"])) {
       expect(cls.split(" ")).toEqual(expect.arrayContaining(["inline-flex", "min-h-11"]));
     }
   });
 });
 
 describe("programme du thème", () => {
-  it("rend un h2, le thème, les formulations publiées et la fiche candidat", async () => {
+  it("rend un h3 sous le chapitre, le thème, les formulations publiées et la fiche candidat", () => {
     const programmeContext: FactCheckContext = {
       ...context,
       themeProgramme: {
@@ -85,9 +84,8 @@ describe("programme du thème", () => {
         measures: [{ slug: "acces-aux-soins", text: "Faciliter l'accès aux soins" }],
       },
     };
-    const element = await ProgrammeThemeBlock({ context: Promise.resolve(programmeContext) });
-    const html = renderToStaticMarkup(element!);
-    expect(html).toContain('<h2 id="fc-theme-programme"');
+    const html = renderToStaticMarkup(ProgrammeThemeBlock({ context: programmeContext })!);
+    expect(html).toContain('<h3 id="fc-theme-programme"');
     expect(html).toContain("Son programme 2027 sur ce thème");
     expect(html).toContain("Santé");
     expect(html).toContain("Faciliter l&#x27;accès aux soins");
@@ -95,11 +93,11 @@ describe("programme du thème", () => {
     expect(html).toContain('href="/elections/presidentielle-2027/candidats/manuel-bompard"');
   });
 
-  it("ne rend rien sans données", async () => {
-    expect(await ProgrammeThemeBlock({ context: Promise.resolve(context) })).toBeNull();
+  it("ne rend rien sans données", () => {
+    expect(ProgrammeThemeBlock({ context })).toBeNull();
     expect(
-      await ProgrammeThemeBlock({
-        context: Promise.resolve({ ...context, themeProgramme: { theme: "SANTE", measures: [] } }),
+      ProgrammeThemeBlock({
+        context: { ...context, themeProgramme: { theme: "SANTE", measures: [] } },
       })
     ).toBeNull();
   });

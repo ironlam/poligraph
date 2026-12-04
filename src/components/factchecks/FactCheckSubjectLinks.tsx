@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { FactCheckSubjectLinks as SubjectLinksData } from "@/lib/data/factcheck-subject-links";
 
 export interface FactCheckSubject extends SubjectLinksData {
@@ -10,7 +9,7 @@ export interface FactCheckSubject extends SubjectLinksData {
 }
 
 const linkClass =
-  "inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-lg border text-sm font-medium hover:bg-muted transition-colors";
+  "inline-flex min-h-11 w-full items-center justify-center rounded-lg border bg-card px-4 text-sm font-bold hover:bg-muted transition-colors";
 
 /** Label of the link to the person's landing, which holds `count` fact-checks (this one included). */
 export function landingLinkLabel(count: number): string {
@@ -30,45 +29,43 @@ export function FactCheckSubjectLinks({ subjects }: { subjects: FactCheckSubject
       {subjects.map((subject) => {
         const headingId = `verifie-sur-${subject.slug}`;
         return (
-          <section key={subject.slug} aria-labelledby={headingId}>
-            <Card className="mb-6">
-              <CardHeader>
-                <h2 id={headingId} className="text-sm font-semibold">
-                  Tout ce qui a été vérifié sur {subject.fullName}
-                </h2>
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-wrap gap-2">
-                  <li>
-                    <Link prefetch={false} href={subject.landingHref} className={linkClass}>
-                      {landingLinkLabel(subject.factCheckCount)}
-                    </Link>
-                  </li>
-                  {subject.hasPublishedAssetDeclaration && (
-                    <li>
-                      <Link
-                        prefetch={false}
-                        href={`/politiques/${subject.slug}?tab=patrimoine`}
-                        className={linkClass}
-                      >
-                        Ses déclarations de patrimoine
-                      </Link>
-                    </li>
-                  )}
-                  {subject.hasCandidacy && (
-                    <li>
-                      <Link
-                        prefetch={false}
-                        href={`/elections/presidentielle-2027/candidats/${subject.slug}`}
-                        className={linkClass}
-                      >
-                        Sa fiche de candidat 2027
-                      </Link>
-                    </li>
-                  )}
-                </ul>
-              </CardContent>
-            </Card>
+          <section
+            key={subject.slug}
+            aria-labelledby={headingId}
+            className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-5"
+          >
+            <h3 id={headingId} className="font-display text-[17px] font-bold">
+              Tout ce qui a été vérifié sur {subject.fullName}
+            </h3>
+            <ul className="grid grid-cols-2 gap-2">
+              <li className="col-span-full">
+                <Link prefetch={false} href={subject.landingHref} className={linkClass}>
+                  {landingLinkLabel(subject.factCheckCount)}
+                </Link>
+              </li>
+              {subject.hasPublishedAssetDeclaration && (
+                <li className="max-[360px]:col-span-full">
+                  <Link
+                    prefetch={false}
+                    href={`/politiques/${subject.slug}?tab=patrimoine`}
+                    className={linkClass}
+                  >
+                    Ses déclarations de patrimoine
+                  </Link>
+                </li>
+              )}
+              {subject.hasCandidacy && (
+                <li className="max-[360px]:col-span-full">
+                  <Link
+                    prefetch={false}
+                    href={`/elections/presidentielle-2027/candidats/${subject.slug}`}
+                    className={linkClass}
+                  >
+                    Sa fiche de candidat 2027
+                  </Link>
+                </li>
+              )}
+            </ul>
           </section>
         );
       })}
