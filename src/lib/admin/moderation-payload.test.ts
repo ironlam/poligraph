@@ -121,3 +121,29 @@ describe("formatAffairFormError (#364 — publish-guard reasons)", () => {
     expect(msg).toContain("title");
   });
 });
+
+describe("formatAffairFormError — structured validation responses", () => {
+  it("shows field paths from the matching endpoint", () => {
+    expect(
+      formatAffairFormError({
+        error: "Validation error",
+        issues: [{ path: ["decisionId"], message: "Identifiant invalide" }],
+      })
+    ).toBe("decisionId: Identifiant invalide");
+  });
+
+  it("shows nested paths when validation issues are returned as the error", () => {
+    expect(
+      formatAffairFormError({
+        error: [{ path: ["sources", 0, "url"], message: "URL invalide" }],
+      })
+    ).toBe("sources.0.url: URL invalide");
+  });
+
+  it("returns text for empty or unrecognized bodies", () => {
+    expect(formatAffairFormError(null, "Rattachement impossible")).toBe(
+      "Rattachement impossible"
+    );
+    expect(formatAffairFormError({ error: {} })).toBe("Erreur de validation");
+  });
+});
