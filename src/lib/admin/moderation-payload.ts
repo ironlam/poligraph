@@ -113,9 +113,9 @@ export function formatAffairFormError(
   const { error, reasons, issues } = data ?? {};
 
   if (Array.isArray(reasons) && reasons.length > 0) {
-    const reasons = reasons.filter((r): r is string => typeof r === "string");
+    const messages = reasons.filter((r): r is string => typeof r === "string");
     const prefix = typeof error === "string" ? error : "Affaire non publiable";
-    return `${prefix} : ${reasons.join(", ")}`;
+    return `${prefix} : ${messages.join(", ")}`;
   }
 
   const validationIssues = Array.isArray(issues) ? issues : Array.isArray(error) ? error : [];
