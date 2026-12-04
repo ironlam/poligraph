@@ -126,7 +126,15 @@ export function computeTransitions(
     const official = s.officialDossierRef ?? null;
     if (official !== null && official !== resolvedExt && dossierIdByExt.has(official)) {
       const officialScore = titleScore(s.title, official, maps);
-      const currentScore = resolvedExt ? titleScore(s.title, resolvedExt, maps) : 0;
+      // Without a winner (AMBIGUOUS), the official ref must still beat every
+      // other candidate by the margin, not an implicit zero.
+      const competitors = (resolvedExt ? [resolvedExt] : r.candidateExternalIds).filter(
+        (ext) => ext !== official
+      );
+      const currentScore = competitors.reduce(
+        (m, ext) => Math.max(m, titleScore(s.title, ext, maps)),
+        0
+      );
       if (
         officialScore >= TITLE_MATCH_MIN_SCORE &&
         officialScore - currentScore >= TITLE_MATCH_MIN_MARGIN

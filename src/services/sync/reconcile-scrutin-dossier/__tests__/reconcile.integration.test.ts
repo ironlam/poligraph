@@ -135,6 +135,44 @@ describe("computeTransitions", () => {
     expect(t[0]!.appliedDossierId).toBeNull();
   });
 
+  it("keeps an ambiguous link when the official ref does not beat the other candidate", () => {
+    const ambiguous = buildDossierMaps([
+      {
+        externalId: "A",
+        titre: "transports urbains collectifs",
+        reunionRefs: ["RU2"],
+        voteRefs: [],
+      },
+      {
+        externalId: "B",
+        titre: "transports urbains individuels",
+        reunionRefs: ["RU2"],
+        voteRefs: [],
+      },
+    ]);
+    const t = computeTransitions(
+      [
+        {
+          scrutinId: "s2",
+          externalId: "V",
+          seanceRef: "RU2",
+          title: "proposition de loi transports urbains",
+          previousDossierId: "d-a",
+          officialDossierRef: "B",
+        },
+      ],
+      ambiguous,
+      new Map([
+        ["A", "d-a"],
+        ["B", "d-b"],
+      ]),
+      { applyClears: false, repairRunId: "run1" }
+    );
+    expect(t[0]!.resolution).toBe("AMBIGUOUS");
+    expect(t[0]!.action).toBe("KEEP");
+    expect(t[0]!.appliedDossierId).toBe("d-a");
+  });
+
   it("second identical pass yields no applied transitions (idempotent)", () => {
     const t = computeTransitions(
       [
