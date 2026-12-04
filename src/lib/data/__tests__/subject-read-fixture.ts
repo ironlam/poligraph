@@ -36,6 +36,8 @@ export async function seedSubjectReads(
         firstName: "Fixture",
         lastName: `Personne${c}`,
         fullName: `Fixture Personne${c}`,
+        // The subject comparison applies the fiche gate, which hides a draft politician.
+        publicationStatus: "PUBLISHED",
       },
     });
     const candidate = await db.candidacy.create({

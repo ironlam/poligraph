@@ -3,7 +3,7 @@ import { performance } from "node:perf_hooks";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { assertDisposableTestDb, describeIfDisposableDb } from "@/test/db-guard";
 import { measurePostgresDriverOperation } from "@/test/postgres-driver-observer";
-import { pickMeasureSourceUrl } from "@/lib/presidentielle/measure-source";
+import { pickMeasureSource, pickMeasureSourceUrl } from "@/lib/presidentielle/measure-source";
 import { seedSubjectReads } from "./subject-read-fixture";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn(), revalidateTag: vi.fn() }));
@@ -32,6 +32,7 @@ describeIfDisposableDb("subject and comparison driver volume budgets", () => {
       getLatestPresidentialReviewDate,
       getPublicMeasuresByElection,
       getPublicComparisonMeasurePage,
+      getPublicSubtopicComparisonMeasures,
     } = await import("../measures");
     const { loadThemesIndex } = await import("../themes-index");
     const { getPublicMeasureVoteRelations } = await import("@/lib/measures/vote-links");
@@ -77,6 +78,8 @@ describeIfDisposableDb("subject and comparison driver volume budgets", () => {
               slug: measure.slug,
               text: measure.text,
               sourceUrl: pickMeasureSourceUrl(measure.sources),
+              sourceKind: pickMeasureSource(measure.sources)?.sourceKind ?? null,
+              sourcePublishedAt: pickMeasureSource(measure.sources)?.publishedAt ?? null,
               subtopics: measure.subtopics,
               precision: measure.precision,
               qualifications: measure.qualifications,
@@ -92,6 +95,44 @@ describeIfDisposableDb("subject and comparison driver volume budgets", () => {
           .map((t) => ({ code: t.theme, slug: t.slug, label: t.label }))
       );
       expect(comparison.result?.candidateOptions).toHaveLength(candidacies!);
+      // The subject view reads one subtopic for the selected candidacies in a single measure
+      // query: the fixture withdraws one measure per candidacy, and withdrawals stay out of it.
+      const bySubject = await capture(() =>
+        getPresidentialComparison({
+          electionSlug: slug,
+          subjectSlug: slug,
+          candidateSlugs: selected,
+        })
+      );
+      expect(bySubject.result?.selectedSubject).toMatchObject({ slug, theme: "SANTE" });
+      expect(bySubject.result?.selectedCandidates).toHaveLength(2);
+      for (const column of bySubject.result?.selectedCandidates ?? []) {
+        expect(column.totalMeasures).toBe(measuresPerCandidate! - 1);
+        expect(column.measures).toHaveLength(3);
+        expect(column.measures.every((m) => m.withdrawal === null)).toBe(true);
+        expect(column.measures[0]).toMatchObject({
+          sourceUrl: "https://example.org/primary",
+          sourceKind: "PROGRAMME_CANDIDAT",
+        });
+      }
+      expect(bySubject.metrics.queryCount).toBeLessThanOrEqual(comparison.metrics.queryCount);
+      // A politician taken out of publication takes its measures out of the subject view.
+      const hidden = fixture.candidates[0]!;
+      await db.politician.update({
+        where: { slug: hidden.slug },
+        data: { publicationStatus: "DRAFT" },
+      });
+      const afterUnpublish = await getPublicSubtopicComparisonMeasures({
+        electionId: id,
+        candidacyIds: fixture.candidates.slice(0, 2).map((c) => c.id),
+        subtopicSlug: slug,
+      });
+      expect(afterUnpublish).toHaveLength(measuresPerCandidate! - 1);
+      expect(afterUnpublish.every((m) => m.candidacyId !== hidden.id)).toBe(true);
+      await db.politician.update({
+        where: { slug: hidden.slug },
+        data: { publicationStatus: "PUBLISHED" },
+      });
       expect(subject.result.candidates.flatMap((c) => c.measures)).toHaveLength(
         candidacies! * measuresPerCandidate!
       );

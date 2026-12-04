@@ -11,6 +11,7 @@ import { getPublicTrackedPresidentialCandidacyWhere } from "./presidential-candi
 import { PUBLIC_CANDIDACY_WHERE } from "./presidential-candidates-public";
 import {
   getPublicPresidentialFicheWhere,
+  PUBLIC_CURRENT_MEASURE_WHERE,
   PUBLIC_MEASURE_WHERE,
   PUBLIC_MEASURE_REVISION_WHERE,
 } from "@/lib/presidentielle/publication";
@@ -545,58 +546,42 @@ export async function getPublicComparisonMeasureCounts(electionId: string, theme
   return new Map(rows.map((row) => [row.candidacyId!, row._count._all]));
 }
 
-/** Only the visible comparison page crosses the driver, with the same public authority. */
-export async function getPublicComparisonMeasurePage({
-  electionId,
-  candidacyId,
-  theme,
-  skip,
-  take,
-}: {
-  electionId: string;
-  candidacyId: string;
-  theme: ThemeCategory;
-  skip: number;
-  take: number;
-}) {
-  const rows = await db.measure.findMany({
-    where: {
-      electionId,
-      candidacyId,
-      theme,
-      ...PUBLIC_MEASURE_WHERE,
-      candidacy: { is: { electionId, ...PUBLIC_CANDIDACY_WHERE } },
-    },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    skip,
-    take,
+/** What a comparison column shows of a measure: the text, its qualifiers and its sources. */
+const COMPARISON_MEASURE_SELECT = {
+  id: true,
+  slug: true,
+  candidacyId: true,
+  withdrawnAt: true,
+  withdrawnSourceUrl: true,
+  withdrawnSourceLabel: true,
+  publishedRevision: {
     select: {
-      id: true,
-      slug: true,
-      withdrawnAt: true,
-      withdrawnSourceUrl: true,
-      withdrawnSourceLabel: true,
-      publishedRevision: {
-        select: {
-          text: true,
-          precision: true,
-          sources: { select: { url: true, tier: true }, orderBy: { publishedAt: "asc" } },
-          qualifications: PUBLIC_MEASURE_INCLUDE.publishedRevision.include.qualifications,
-          subtopics: {
-            where: { status: "APPROVED", subtopic: { active: true } },
-            select: { subtopic: { select: { slug: true, label: true } } },
-            orderBy: { subtopic: { sortOrder: "asc" } },
-          },
-        },
+      text: true,
+      precision: true,
+      sources: {
+        select: { url: true, tier: true, sourceKind: true, publishedAt: true },
+        orderBy: { publishedAt: "asc" },
+      },
+      qualifications: PUBLIC_MEASURE_INCLUDE.publishedRevision.include.qualifications,
+      subtopics: {
+        where: { status: "APPROVED", subtopic: { active: true } },
+        select: { subtopic: { select: { slug: true, label: true } } },
+        orderBy: { subtopic: { sortOrder: "asc" } },
       },
     },
-  });
+  },
+} satisfies Prisma.MeasureSelect;
+
+type ComparisonMeasureRow = Prisma.MeasureGetPayload<{ select: typeof COMPARISON_MEASURE_SELECT }>;
+
+function toComparisonMeasures(rows: ComparisonMeasureRow[]) {
   return rows.flatMap((row) =>
     row.publishedRevision
       ? [
           {
             id: row.id,
             slug: row.slug,
+            candidacyId: row.candidacyId,
             text: row.publishedRevision.text,
             sources: row.publishedRevision.sources,
             precision: row.publishedRevision.precision,
@@ -613,6 +598,78 @@ export async function getPublicComparisonMeasurePage({
         ]
       : []
   );
+}
+
+export type PublicComparisonMeasure = ReturnType<typeof toComparisonMeasures>[number];
+
+/** Only the visible comparison page crosses the driver, with the same public authority. */
+export async function getPublicComparisonMeasurePage({
+  electionId,
+  candidacyId,
+  theme,
+  skip,
+  take,
+}: {
+  electionId: string;
+  candidacyId: string;
+  theme: ThemeCategory;
+  skip: number;
+  take: number;
+}): Promise<PublicComparisonMeasure[]> {
+  const rows = await db.measure.findMany({
+    where: {
+      electionId,
+      candidacyId,
+      theme,
+      ...PUBLIC_MEASURE_WHERE,
+      candidacy: { is: { electionId, ...PUBLIC_CANDIDACY_WHERE } },
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    skip,
+    take,
+    select: COMPARISON_MEASURE_SELECT,
+  });
+  return toComparisonMeasures(rows);
+}
+
+/**
+ * Every currently defended measure the given candidacies carry on one subtopic.
+ *
+ * Unpaginated on purpose: the comparison shows the same small number of measures per candidacy,
+ * chosen by one rule applied to all of them, and that rule needs the whole set to rank.
+ * Withdrawn measures are left out, as in the subtopic rollups that feed the subject list.
+ */
+export async function getPublicSubtopicComparisonMeasures({
+  electionId,
+  candidacyIds,
+  subtopicSlug,
+}: {
+  electionId: string;
+  candidacyIds: string[];
+  subtopicSlug: string;
+}): Promise<PublicComparisonMeasure[]> {
+  if (candidacyIds.length === 0) return [];
+  const rows = await db.measure.findMany({
+    where: {
+      electionId,
+      candidacyId: { in: candidacyIds },
+      ...PUBLIC_CURRENT_MEASURE_WHERE,
+      publishedRevision: {
+        is: {
+          ...PUBLIC_MEASURE_REVISION_WHERE,
+          subtopics: {
+            some: { status: "APPROVED", subtopic: { slug: subtopicSlug, active: true } },
+          },
+        },
+      },
+      // The fiche gate, as on the search page each column links to: the total shown here is the
+      // number of results the reader finds there, and a hidden politician stays hidden.
+      candidacy: { is: { electionId, ...getPublicPresidentialFicheWhere() } },
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: COMPARISON_MEASURE_SELECT,
+  });
+  return toComparisonMeasures(rows);
 }
 
 /**
