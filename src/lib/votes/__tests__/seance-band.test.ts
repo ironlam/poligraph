@@ -30,7 +30,9 @@ describe("scrutinSubject", () => {
       "ensemble du texte",
     ],
     ["l'article 3 du projet de loi de finances pour 2027 (première lecture).", "article 3"],
-    ["l'article premier bis de la proposition de loi (première lecture).", "article premier"],
+    ["l'article premier bis de la proposition de loi (première lecture).", "article premier bis"],
+    ["l'article 42 sexies du projet de loi de finances (première lecture).", "article 42 sexies"],
+    ["l'article 7 decies de la proposition de loi (première lecture).", "article 7 decies"],
     [
       "la motion de censure déposée en application de l'article 49, alinéa 2, de la Constitution",
       "motion de censure",

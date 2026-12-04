@@ -10,6 +10,9 @@
 export const BAND_FULL_MAX = 40;
 export const BAND_WINDOW_SIDE = 10;
 
+const LATIN_SUFFIXES =
+  "bis|ter|quater|quinquies|sexies|septies|octies|nonies|novies|decies|undecies|duodecies|terdecies|quaterdecies|quindecies|sexdecies|septdecies|octodecies|novodecies|vicies";
+
 export interface BandScrutin {
   id: string;
   slug: string | null;
@@ -57,8 +60,12 @@ export function scrutinSubject(title: string): string {
     return `${kind} n° ${number}${/^\s*(rectifié|\(rect\.\))/i.test(rest) ? " rectifié" : ""}`;
   }
   if (/^(l'|le |la )?ensemble\b/i.test(t) || /\bl'ensemble d/i.test(t)) return "ensemble du texte";
-  const article =
-    /\bl'article\s+(premier|liminaire|\d+[a-z]*(?:\s+(?:bis|ter|quater|quinquies))?)/i.exec(t);
+  // Latin suffixes name distinct articles: « premier bis » and « 42 sexies » are not « premier »
+  // and « 42 ».
+  const article = new RegExp(
+    `\\bl'article\\s+((?:premier|liminaire|\\d+[a-z]*)(?:\\s+(?:${LATIN_SUFFIXES}))?)`,
+    "i"
+  ).exec(t);
   if (article && /^(l'|sur l')article/i.test(t)) return `article ${article[1]!.toLowerCase()}`;
   const motion =
     /\bmotion (de rejet préalable|de censure|de renvoi en commission|référendaire)/i.exec(t);

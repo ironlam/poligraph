@@ -297,7 +297,12 @@ export default async function ScrutinPage({ params }: PageProps) {
   const [dossierProgress, seanceRows, principalAmendment] = await Promise.all([
     scrutin.dossierLegislatifId ? getScrutinDossierProgress(scrutin.dossierLegislatifId) : null,
     scrutin.dossierLegislatifId
-      ? getSeanceScrutins(scrutin.dossierLegislatifId, scrutin.officialSeanceRef, votingDay)
+      ? getSeanceScrutins(
+          scrutin.dossierLegislatifId,
+          scrutin.chamber,
+          scrutin.officialSeanceRef,
+          votingDay
+        )
       : [],
     scrutin.chamber === "AN" ? getScrutinPrincipalAmendment(scrutin.id) : null,
   ]);
@@ -314,6 +319,7 @@ export default async function ScrutinPage({ params }: PageProps) {
       motion: motionKind,
       officialDossierRef: scrutin.officialDossierRef,
       dossierExternalId: dossierProgress.externalId,
+      dossierNumber: dossierProgress.number,
     })
       ? buildTextProgress({
           timeline: dossierProgress.timeline,
@@ -652,7 +658,7 @@ export default async function ScrutinPage({ params }: PageProps) {
               <span className="flex-1 bg-white" />
               <span className="flex-1 bg-[#ed2939]" />
             </div>
-            <p className="text-sm text-muted-foreground">{provenance}</p>
+            <p className="text-sm text-muted-foreground-strong">{provenance}</p>
           </div>
           {/* Where to go next: the thematic landing, the way back to the list, a correction. */}
           <nav

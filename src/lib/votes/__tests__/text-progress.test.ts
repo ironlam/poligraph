@@ -95,7 +95,7 @@ describe("buildTextProgress", () => {
       "Ce vote a eu lieu en séance publique, en première lecture à l'Assemblée."
     );
     expect(v.textSituation).toBe(
-      "L'Assemblée n'a pas encore statué sur l'ensemble du texte en première lecture (données à ce jour)."
+      "Aucune décision de l'Assemblée sur l'ensemble du texte en première lecture n'est enregistrée dans les données à ce jour."
     );
     expect(v.ariaLabel).toContain(
       "Étape 3, Séance publique : en cours. Assemblée, première lecture. Examen commencé le 3 décembre 2026. Ce vote a eu lieu à cette étape."
@@ -284,7 +284,12 @@ describe("motions", () => {
   });
 
   it("hides the chapter for a 49-2 censure motion and for a contradicted dossier link", () => {
-    const ok = { motion: null, officialDossierRef: "DLR5L17N1", dossierExternalId: "DLR5L17N1" };
+    const ok = {
+      motion: null,
+      officialDossierRef: "DLR5L17N1",
+      dossierExternalId: "DLR5L17N1",
+      dossierNumber: "PPL 55141",
+    };
     expect(canShowTextChapter(ok)).toBe(true);
     expect(canShowTextChapter({ ...ok, officialDossierRef: null })).toBe(true);
     expect(canShowTextChapter({ ...ok, motion: "censure-49-3" })).toBe(true);
@@ -297,6 +302,18 @@ describe("motions", () => {
         dossierExternalId: "DLR5L17N54951",
       })
     ).toBe(false);
+  });
+
+  it("draws the six steps for bills only, not for a resolution or an unknown procedure", () => {
+    const ok = {
+      motion: null,
+      officialDossierRef: null,
+      dossierExternalId: "DLR5L17N1",
+      dossierNumber: "PJL 1906",
+    };
+    expect(canShowTextChapter(ok)).toBe(true);
+    expect(canShowTextChapter({ ...ok, dossierNumber: "PPR 2345" })).toBe(false);
+    expect(canShowTextChapter({ ...ok, dossierNumber: null })).toBe(false);
   });
 
   const tl = [

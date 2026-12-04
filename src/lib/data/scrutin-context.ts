@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
-import type { AmendmentStatus, DossierStatus } from "@/generated/prisma";
+import type { AmendmentStatus, Chamber, DossierStatus } from "@/generated/prisma";
 import type { DossierTimelineEntry } from "@/types/legislation";
 import type { BandScrutin } from "@/lib/votes/seance-band";
 
@@ -29,7 +29,9 @@ export async function getScrutinDossierProgress(
 ): Promise<ScrutinDossierProgress | null> {
   "use cache";
   cacheLife("synced");
-  cacheTag("votes", "dossiers");
+  // "politicians": the author names are those of published profiles, and an edit or an
+  // unpublication purges that tag, not "votes" or "dossiers".
+  cacheTag("votes", "dossiers", "politicians");
 
   const d = await db.legislativeDossier.findUnique({
     where: { id: dossierId },
@@ -59,12 +61,15 @@ export async function getScrutinDossierProgress(
 }
 
 /**
- * Scrutins of one dossier in one sitting: the official sitting when known, else the same voting
- * day. Always called with the same three arguments so the cache holds one entry per sitting.
+ * Scrutins of one dossier in one sitting of one chamber: the official sitting when known, else the
+ * same voting day. The chamber matters on the fallback: the Sénat import sets no sitting reference,
+ * and both chambers can vote on one dossier the same day, with independent numbering. Always
+ * called with the same four arguments so the cache holds one entry per sitting.
  * Bounded: the largest sitting holds about a hundred scrutins.
  */
 export async function getSeanceScrutins(
   dossierId: string,
+  chamber: Chamber,
   officialSeanceRef: string | null,
   votingDay: string
 ): Promise<BandScrutin[]> {
@@ -74,8 +79,12 @@ export async function getSeanceScrutins(
 
   return db.scrutin.findMany({
     where: officialSeanceRef
-      ? { dossierLegislatifId: dossierId, officialSeanceRef }
-      : { dossierLegislatifId: dossierId, votingDate: new Date(`${votingDay}T00:00:00Z`) },
+      ? { dossierLegislatifId: dossierId, chamber, officialSeanceRef }
+      : {
+          dossierLegislatifId: dossierId,
+          chamber,
+          votingDate: new Date(`${votingDay}T00:00:00Z`),
+        },
     select: { id: true, slug: true, sequence: true, result: true, title: true },
     orderBy: { sequence: "asc" },
   });

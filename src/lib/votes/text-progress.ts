@@ -161,14 +161,18 @@ export function scrutinMotionKind(title: string): MotionKind | null {
 /**
  * Whether the chapter « Où en est le texte ? » can speak for this scrutin. Not for a 49-2 censure
  * motion, which bears on no text whatever dossier it is attached to, and not when the official
- * dossier reference of the scrutin names another dossier than the one it is attached to.
+ * dossier reference of the scrutin names another dossier than the one it is attached to. The six
+ * steps describe a bill: other procedures (a resolution has no navette and no promulgation) are
+ * not drawn on them.
  */
 export function canShowTextChapter(input: {
   motion: MotionKind | null;
   officialDossierRef: string | null;
   dossierExternalId: string;
+  dossierNumber: string | null;
 }): boolean {
   if (input.motion === "censure-49-2") return false;
+  if (!/^(PJL|PPL)/.test(input.dossierNumber ?? "")) return false;
   if (input.officialDossierRef && input.officialDossierRef !== input.dossierExternalId)
     return false;
   return true;
@@ -376,7 +380,8 @@ function decisionSentence(acts: FlatAct[], reading: Exclude<Reading, { kind: "cm
   const who = reading.chamber === "AN" ? "L'Assemblée" : "Le Sénat";
   const lecture = readingPhrase(reading).replace(/ (à l'Assemblée|au Sénat)$/, "");
   if (decisions.length === 0) {
-    return `${who} n'a pas encore statué sur l'ensemble du texte ${lecture} (données à ce jour).`;
+    // A missing decision act proves nothing about the vote itself: say only what the data hold.
+    return `Aucune décision ${reading.chamber === "AN" ? "de l'Assemblée" : "du Sénat"} sur l'ensemble du texte ${lecture} n'est enregistrée dans les données à ce jour.`;
   }
   const day = maxDay(decisions.map((d) => d.day));
   return day
