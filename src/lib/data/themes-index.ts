@@ -13,6 +13,7 @@ import { getPresidentialThemeIndexOrder, themeToSlug } from "@/lib/presidentiell
 import {
   getPublicMeasureSubtopicRollupsByElection,
   getPublicMeasureThemeRollupsByElection,
+  type PublicMeasureSubtopicRollup,
 } from "./measures";
 
 export type { FeaturedSubtopic } from "@/lib/presidentielle/featured-subtopics";
@@ -44,6 +45,8 @@ export type ThemesIndexData = {
   electionSlug: string;
   themes: ThemeIndexEntry[];
   featuredSubtopics: FeaturedSubtopic[];
+  /** Every active subtopic with a published measure, in editorial order. Feeds the comparison. */
+  subtopics: PublicMeasureSubtopicRollup[];
   publishableSubjectPageCount: number;
 };
 
@@ -83,6 +86,7 @@ async function queryThemesIndex(
     electionSlug,
     themes,
     featuredSubtopics: selectFeaturedSubtopicsFromAggregates(subtopics),
+    subtopics,
     publishableSubjectPageCount: themes.filter((t) => t.publishable).length,
   };
 }

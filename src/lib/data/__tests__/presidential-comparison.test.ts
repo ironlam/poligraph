@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => ({
   getSubject: vi.fn(),
   getThemes: vi.fn(),
   getPage: vi.fn(),
-  getRollups: vi.fn(),
   getSubtopicMeasures: vi.fn(),
   cacheTag: vi.fn(),
 }));
@@ -37,6 +36,7 @@ vi.mock("../themes-index", () => ({
           lastReviewedAt: subject.lastReviewedAt,
         },
       ],
+      subtopics: [],
     };
   },
 }));
@@ -51,7 +51,6 @@ vi.mock("../measures", () => ({
     );
   },
   getPublicComparisonMeasurePage: mocks.getPage,
-  getPublicMeasureSubtopicRollupsByElection: mocks.getRollups,
   getPublicSubtopicComparisonMeasures: mocks.getSubtopicMeasures,
 }));
 
@@ -84,15 +83,15 @@ describe("getPresidentialComparison", () => {
         .map((entry: { measure: unknown }) => entry.measure);
     });
     mocks.getCandidates.mockResolvedValue([alice, bruno]);
-    mocks.getRollups.mockResolvedValue([
-      { slug: "age-de-depart", label: "Âge de départ", theme: "RETRAITES", candidacyCount: 2 },
-      { slug: "sujet-isole", label: "Sujet isolé", theme: "SANTE", candidacyCount: 1 },
-    ]);
     mocks.getSubtopicMeasures.mockResolvedValue([]);
     mocks.getThemes.mockResolvedValue({
       themes: [
         { theme: "SANTE", slug: "sante", label: "Santé", publishable: true },
         { theme: "TRANSPORTS", slug: "transports", label: "Transports", publishable: false },
+      ],
+      subtopics: [
+        { slug: "age-de-depart", label: "Âge de départ", theme: "RETRAITES", candidacyCount: 2 },
+        { slug: "sujet-isole", label: "Sujet isolé", theme: "SANTE", candidacyCount: 1 },
       ],
     });
   });

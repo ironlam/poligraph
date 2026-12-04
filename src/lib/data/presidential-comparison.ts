@@ -11,10 +11,10 @@ import { getPublicPresidentialCandidates } from "./presidential-candidates-publi
 import {
   getPublicComparisonMeasureCounts,
   getPublicComparisonMeasurePage,
-  getPublicMeasureSubtopicRollupsByElection,
   getPublicSubtopicComparisonMeasures,
   type PublicComparisonMeasure,
   type PublicMeasure,
+  type PublicMeasureSubtopicRollup,
 } from "./measures";
 import { getThemesIndex, loadThemesIndex } from "./themes-index";
 
@@ -151,21 +151,16 @@ function toComparisonMeasure({
   };
 }
 
-async function getComparisonSubjects(electionId: string): Promise<PresidentialComparisonSubject[]> {
-  "use cache";
-  cacheLife("synced");
-  cacheTag(`election-measures:${electionId}`, `election-candidacies:${electionId}`);
-  return observeRead("presidential.comparison.subjects.load", async () => {
-    const rollups = await getPublicMeasureSubtopicRollupsByElection(electionId);
-    return rollups
-      .filter((rollup) => rollup.candidacyCount >= MIN_CANDIDACIES_PER_SUBJECT)
-      .map((rollup) => ({
-        slug: rollup.slug,
-        label: rollup.label,
-        theme: rollup.theme,
-        themeLabel: THEME_CATEGORY_LABELS[rollup.theme],
-      }));
-  });
+/** A subject is offered once enough candidacies carry it for columns to answer each other. */
+function toSubjects(subtopics: PublicMeasureSubtopicRollup[]): PresidentialComparisonSubject[] {
+  return subtopics
+    .filter((rollup) => rollup.candidacyCount >= MIN_CANDIDACIES_PER_SUBJECT)
+    .map((rollup) => ({
+      slug: rollup.slug,
+      label: rollup.label,
+      theme: rollup.theme,
+      themeLabel: THEME_CATEGORY_LABELS[rollup.theme],
+    }));
 }
 
 /**
@@ -243,10 +238,11 @@ export async function getPresidentialComparison({
 
   const theme = themeSlug && !subjectSlug ? parseThemeSlug(themeSlug) : null;
   if (theme !== null) {
-    const [{ candidates, themesIndex, counts }, subjects] = await Promise.all([
-      getComparisonContext(election.id, electionSlug, theme),
-      getComparisonSubjects(election.id),
-    ]);
+    const { candidates, themesIndex, counts } = await getComparisonContext(
+      election.id,
+      electionSlug,
+      theme
+    );
     const subject = themesIndex.themes.find((item) => item.theme === theme);
     if (!subject?.publishable) return null;
 
@@ -270,7 +266,7 @@ export async function getPresidentialComparison({
     return {
       candidateOptions,
       themes: toThemes(themesIndex.themes),
-      subjects,
+      subjects: toSubjects(themesIndex.subtopics),
       selectedTheme: { code: theme, slug: themeSlug!, label: THEME_CATEGORY_LABELS[theme] },
       selectedSubject: null,
       selectedCandidates,
@@ -278,12 +274,12 @@ export async function getPresidentialComparison({
     };
   }
 
-  const [candidates, themesIndex, subjects] = await Promise.all([
+  const [candidates, themesIndex] = await Promise.all([
     getPublicPresidentialCandidates(electionSlug),
     getThemesIndex(electionSlug),
-    getComparisonSubjects(election.id),
   ]);
   if (themesIndex === null) return null;
+  const subjects = toSubjects(themesIndex.subtopics);
   const selectedSubject = subjectSlug
     ? (subjects.find((subject) => subject.slug === subjectSlug) ?? null)
     : null;

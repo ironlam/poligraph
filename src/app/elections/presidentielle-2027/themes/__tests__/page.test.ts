@@ -19,6 +19,7 @@ describe("generateMetadata de l'index des thématiques", () => {
       electionSlug: "presidentielle-2027",
       themes: [],
       featuredSubtopics: [],
+      subtopics: [],
       publishableSubjectPageCount: 1,
     });
     const meta = await generateMetadata();
@@ -30,6 +31,7 @@ describe("generateMetadata de l'index des thématiques", () => {
       electionSlug: "presidentielle-2027",
       themes: [],
       featuredSubtopics: [],
+      subtopics: [],
       publishableSubjectPageCount: 0,
     });
     const meta = await generateMetadata();
@@ -41,6 +43,7 @@ describe("generateMetadata de l'index des thématiques", () => {
       electionSlug: "presidentielle-2027",
       themes: [],
       featuredSubtopics: [],
+      subtopics: [],
       publishableSubjectPageCount: 1,
     });
     const meta = await generateMetadata();
@@ -58,6 +61,7 @@ describe("generateMetadata de l'index des thématiques", () => {
       electionSlug: "presidentielle-2027",
       themes: [],
       featuredSubtopics: [],
+      subtopics: [],
       publishableSubjectPageCount: 1,
     });
     const meta = await generateMetadata();

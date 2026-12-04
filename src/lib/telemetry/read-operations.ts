@@ -11,7 +11,6 @@ export const READ_OPERATIONS = [
   "presidential.subject.load",
   "presidential.comparison.context.load",
   "presidential.comparison.page.load",
-  "presidential.comparison.subjects.load",
   "presidential.comparison.subject.load",
   "presidential.priorities.load",
   "presidential.reader-guides.load",

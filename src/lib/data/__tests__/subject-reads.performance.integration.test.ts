@@ -94,6 +94,27 @@ describeIfDisposableDb("subject and comparison driver volume budgets", () => {
           .map((t) => ({ code: t.theme, slug: t.slug, label: t.label }))
       );
       expect(comparison.result?.candidateOptions).toHaveLength(candidacies!);
+      // The subject view reads one subtopic for the selected candidacies in a single measure
+      // query: the fixture withdraws one measure per candidacy, and withdrawals stay out of it.
+      const bySubject = await capture(() =>
+        getPresidentialComparison({
+          electionSlug: slug,
+          subjectSlug: slug,
+          candidateSlugs: selected,
+        })
+      );
+      expect(bySubject.result?.selectedSubject).toMatchObject({ slug, theme: "SANTE" });
+      expect(bySubject.result?.selectedCandidates).toHaveLength(2);
+      for (const column of bySubject.result?.selectedCandidates ?? []) {
+        expect(column.totalMeasures).toBe(measuresPerCandidate! - 1);
+        expect(column.measures).toHaveLength(3);
+        expect(column.measures.every((m) => m.withdrawal === null)).toBe(true);
+        expect(column.measures[0]).toMatchObject({
+          sourceUrl: "https://example.org/primary",
+          sourceKind: "PROGRAMME_CANDIDAT",
+        });
+      }
+      expect(bySubject.metrics.queryCount).toBeLessThanOrEqual(comparison.metrics.queryCount);
       expect(subject.result.candidates.flatMap((c) => c.measures)).toHaveLength(
         candidacies! * measuresPerCandidate!
       );

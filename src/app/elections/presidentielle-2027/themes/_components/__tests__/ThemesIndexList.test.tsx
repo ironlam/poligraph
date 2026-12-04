@@ -8,6 +8,7 @@ function data(over: Partial<ThemesIndexData> = {}): ThemesIndexData {
     electionSlug: "presidentielle-2027",
     publishableSubjectPageCount: 1,
     featuredSubtopics: [],
+    subtopics: [],
     themes: [
       {
         theme: "LOGEMENT_URBANISME",
