@@ -12,6 +12,14 @@ const mocks = vi.hoisted(() => ({
 // result, order of the blocks, masking of the computed positions). The switch is pinned so they do
 // not depend on the editorial decision: the switched-on page has its own file,
 // historical-groups-section.test.tsx.
+// The situating reads (dossier, sitting, amendment) are "use cache" functions: outside Next they
+// throw on cacheLife(), so they are stubbed empty here, which hides chapters 1 and 2.
+vi.mock("@/lib/data/scrutin-context", () => ({
+  getScrutinDossierProgress: vi.fn(async () => null),
+  getSeanceScrutins: vi.fn(async () => []),
+  getScrutinPrincipalAmendment: vi.fn(async () => null),
+  getArticleAmendmentStats: vi.fn(async () => []),
+}));
 vi.mock("@/lib/data/scrutin-departements", () => ({
   getScrutinVotesParDepartement: vi.fn(async () => []),
 }));

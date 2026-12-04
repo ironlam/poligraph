@@ -34,3 +34,46 @@ describe("ScrutinResultCard, motion de censure", () => {
     expect(screen.getByText("331 voix pour la censure")).toBeInTheDocument();
   });
 });
+
+describe("ScrutinResultCard, scrutin ordinaire", () => {
+  const card = (monDeputeHref: string | null) =>
+    render(
+      <ScrutinResultCard
+        votesFor={19}
+        votesAgainst={56}
+        votesAbstain={2}
+        result="REJECTED"
+        source={{
+          label: "Assemblée nationale",
+          url: "https://www.assemblee-nationale.fr/dyn/17/scrutins/10348",
+        }}
+        isMotionDeCensure={false}
+        seatsFilled={null}
+        monDeputeHref={monDeputeHref}
+      />
+    );
+
+  it("décrit la barre en mots et affiche le résultat officiel", () => {
+    card(null);
+    expect(
+      screen.getByRole("img", { name: "19 pour, 56 contre, 2 abstentions sur 77 votants" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Rejeté")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Résultat officiel" })).toBeInTheDocument();
+  });
+
+  it("lie la source, et la recherche du député seulement quand elle est fournie", () => {
+    card(null);
+    expect(screen.queryByText("Comment a voté mon député ?")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Voir sur le site de l'Assemblée/ }).getAttribute("href")
+    ).toBe("https://www.assemblee-nationale.fr/dyn/17/scrutins/10348");
+  });
+
+  it("affiche le lien vers mon député quand la rubrique est ouverte", () => {
+    card("/mon-depute");
+    expect(
+      screen.getByRole("link", { name: /Comment a voté mon député/ }).getAttribute("href")
+    ).toBe("/mon-depute");
+  });
+});
