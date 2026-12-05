@@ -110,7 +110,7 @@ export function budgetFaq(data: BudgetData, candidates: BudgetCandidate[]): FaqE
   faq.push({
     question: "Que se passe-t-il si une chambre rejette le budget ?",
     answer:
-      "Le texte poursuit son parcours : un vote dans une chambre n'est pas une loi. Le budget n'est adopté qu'après un vote définitif du Parlement, puis il est promulgué. Si le Parlement ne s'est pas prononcé dans le délai fixé par la Constitution, le Gouvernement peut mettre en vigueur les dispositions du projet par ordonnance.",
+      "Le texte poursuit son parcours : un vote dans une chambre n'est pas une loi. Le budget est adopté par un vote définitif du Parlement, ou sans vote de l'Assemblée nationale lorsque le Gouvernement engage sa responsabilité sur le texte (article 49.3 de la Constitution) et qu'aucune motion de censure n'est adoptée. Il est ensuite promulgué. Si le Parlement ne s'est pas prononcé dans le délai fixé par la Constitution, le Gouvernement peut mettre en vigueur les dispositions du projet par ordonnance.",
   });
 
   const lastVotes = data.textes.flatMap((t) => {
