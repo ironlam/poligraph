@@ -1,5 +1,6 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/legislation/StatusBadge";
@@ -62,7 +63,8 @@ const ONGLETS = [
   { label: "Méthode", href: "#methode" },
 ];
 
-const EXTERNAL_LINK_CLASS = "inline-flex min-h-11 items-center underline underline-offset-2";
+const EXTERNAL_LINK_CLASS =
+  "inline-flex min-h-11 items-center text-link underline decoration-link/40 underline-offset-4 hover:decoration-link";
 
 function FigureCard({ figure }: { figure: PublicFinanceFigure }) {
   return (
@@ -133,13 +135,9 @@ function TexteSection({ texte }: { texte: BudgetTexteData }) {
       {texte.dossier && (
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <StatusBadge status={texte.dossier.status} />
-          <Link
-            href={ROUTES.dossierDetail(texte.dossier.slug)}
-            prefetch={false}
-            className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
-          >
+          <ActionLink href={ROUTES.dossierDetail(texte.dossier.slug)}>
             Le dossier législatif et tous ses scrutins
-          </Link>
+          </ActionLink>
         </p>
       )}
       {last ? (
@@ -150,11 +148,15 @@ function TexteSection({ texte }: { texte: BudgetTexteData }) {
           </ol>
           {earlier.length > 0 && (
             // Folded, not removed: every scrutin link stays in the server HTML.
-            <details className="mt-3 rounded-lg border">
-              <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold">
+            <details className="group mt-3 rounded-lg border">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold text-link [&::-webkit-details-marker]:hidden">
                 {earlier.length > 1
                   ? `Les ${earlier.length} votes précédents`
                   : "Le vote précédent"}
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                  aria-hidden="true"
+                />
               </summary>
               <ol className="space-y-3 border-t p-3">
                 {earlier.map((d) => (
@@ -319,9 +321,13 @@ export default async function BudgetEtDettePage() {
               signalée comme telle.
             </li>
           </ul>
-          <details className="mt-3">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+          <details className="group mt-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-link [&::-webkit-details-marker]:hidden">
               Les sources de cette page
+              <ChevronDown
+                className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
             </summary>
             <ul>
               {[
@@ -344,22 +350,14 @@ export default async function BudgetEtDettePage() {
           <h3 className="font-semibold mt-2">Pour aller plus loin</h3>
           <ul className="mt-1">
             <li>
-              <Link
-                href={themeHref}
-                prefetch={false}
-                className="inline-flex min-h-11 items-center text-primary underline underline-offset-2"
-              >
+              <ActionLink href={themeHref}>
                 Économie et budget : les mesures des candidats à la présidentielle 2027
-              </Link>
+              </ActionLink>
             </li>
             <li>
-              <Link
-                href={ROUTES.parcoursLegislatif}
-                prefetch={false}
-                className="inline-flex min-h-11 items-center text-primary underline underline-offset-2"
-              >
+              <ActionLink href={ROUTES.parcoursLegislatif}>
                 Le parcours d&apos;une loi, étape par étape
-              </Link>
+              </ActionLink>
             </li>
           </ul>
         </section>

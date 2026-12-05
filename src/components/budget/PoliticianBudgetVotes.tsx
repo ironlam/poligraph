@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { VotePositionBadge } from "@/components/votes/VoteBadge";
 import { Badge } from "@/components/ui/badge";
 import { ROUTES } from "@/config/routes";
@@ -60,13 +60,9 @@ export function PoliticianBudgetVotes({
           </ol>
         </div>
       ))}
-      <Link
-        href={ROUTES.budgetEtDette}
-        prefetch={false}
-        className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
-      >
+      <ActionLink href={ROUTES.budgetEtDette} className="mt-3">
         Comprendre le budget {year} et la dette publique
-      </Link>
+      </ActionLink>
     </section>
   );
 }
