@@ -268,7 +268,11 @@ export async function reconcileScrutinDossier(
     });
     const dossierIdByExt = new Map(dbDossiers.map((d) => [d.externalId, d.id]));
 
+    // AN only: every source read here (dossier ZIP, vote refs, sitting refs) is the Assemblée's.
+    // A Sénat scrutin gets its dossier from the link on its own senat.fr page, and a title match
+    // computed from AN data must never repoint or clear it.
     const dbScrutins = await db.scrutin.findMany({
+      where: { chamber: "AN" },
       select: {
         id: true,
         externalId: true,

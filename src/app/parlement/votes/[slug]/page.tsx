@@ -76,6 +76,8 @@ import {
   type IndividualVoter,
 } from "@/components/votes/scrutin-page/IndividualVotes";
 import { readableOfficialTitle } from "@/lib/votes/readable-title";
+import { scrutinMetaDescription } from "@/lib/seo/scrutin-description";
+import { decodeHtmlEntities } from "@/lib/parsing/html-utils";
 
 /** Parse externalId into human-readable label: "VTANR5L17V5729" → "Vote n°5729" */
 function formatExternalId(externalId: string, chamber: string): string {
@@ -223,19 +225,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return missingEntityMetadata("Scrutin non trouvé");
   }
 
-  // Prefer citizen impact for SEO description (more user-friendly)
-  const citizenImpactFirstSentence = scrutin.citizenImpact
-    ?.replace(/\*\*/g, "")
-    .split(/[.!?]\s/)[0];
+  // Prefer the explanation for the description (more user-friendly), headings skipped.
   const summaryFirstLine = scrutin.summary?.split("\n")[0];
   const description =
-    (citizenImpactFirstSentence ? citizenImpactFirstSentence + "." : null) ||
+    scrutinMetaDescription(scrutin.citizenImpact) ||
     summaryFirstLine ||
     `Scrutin du ${formatDate(scrutin.votingDate)} - ${scrutin.result === "ADOPTED" ? "Adopté" : "Rejeté"} avec ${scrutin.votesFor} pour, ${scrutin.votesAgainst} contre et ${scrutin.votesAbstain} abstentions.`;
 
   // Public title: policy title iff APPROVED + valid, else official (no leak).
   const view = toPublicTitleView(scrutin);
-  const displayTitle = view.mode === "policy" ? view.policyTitle : view.officialTitle;
+  // Sénat titles stored before the decoder knew « &laquo; » still carry the entity: the
+  // <title> must not print it.
+  const displayTitle = decodeHtmlEntities(
+    view.mode === "policy" ? view.policyTitle : view.officialTitle
+  );
 
   const scrutinNumber = extractScrutinNumber(scrutin.externalId);
   const chamberLabel = scrutin.chamber === "AN" ? "Assemblée nationale" : "Sénat";

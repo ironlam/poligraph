@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { VOTING_RESULT_LABELS } from "@/config/labels";
+import { CHAMBER_SHORT_LABELS, VOTING_RESULT_LABELS } from "@/config/labels";
 import { ROUTES } from "@/config/routes";
-import type { VotingResult } from "@/types";
+import type { Chamber, VotingResult } from "@/types";
 
 export interface ScrutinLinkItem {
   slug: string | null;
@@ -9,6 +9,8 @@ export interface ScrutinLinkItem {
   result: VotingResult;
   /** Shown before the result when the list spans several days. */
   votingDate?: Date | string;
+  /** Shown first when the list mixes both chambers (a dossier voted at the AN and the Sénat). */
+  chamber?: Chamber;
 }
 
 function formatDay(d: Date | string): string {
@@ -37,6 +39,7 @@ export function ScrutinLinkList({ items }: { items: ScrutinLinkItem[] }) {
             <Link href={ROUTES.voteDetail(s.slug)} prefetch={false}>
               {s.title}
               <span>
+                {s.chamber ? `${CHAMBER_SHORT_LABELS[s.chamber]} · ` : ""}
                 {s.votingDate ? `${formatDay(s.votingDate)} · ` : ""}
                 {VOTING_RESULT_LABELS[s.result]}
               </span>

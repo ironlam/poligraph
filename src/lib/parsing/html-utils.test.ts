@@ -41,7 +41,7 @@ describe("decodeHtmlEntities", () => {
 
   it("should decode punctuation entities", () => {
     expect(decodeHtmlEntities("l&rsquo;affaire")).toBe("l'affaire");
-    expect(decodeHtmlEntities("&laquo;test&raquo;")).toBe("&laquo;test&raquo;"); // Not in our map
+    expect(decodeHtmlEntities("&laquo;test&raquo;")).toBe("«test»");
     expect(decodeHtmlEntities("Jean&ndash;Pierre")).toBe("Jean–Pierre");
     expect(decodeHtmlEntities("et&hellip;")).toBe("et…");
   });

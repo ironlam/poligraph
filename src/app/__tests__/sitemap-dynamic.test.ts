@@ -197,3 +197,14 @@ describe("affair sitemap freshness", () => {
     );
   });
 });
+
+describe("the dossiers shard", () => {
+  it("announces every dossier: the read has no row cap", () => {
+    const source = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8");
+    const start = source.indexOf("async function buildDossiersSitemap");
+    const builder = source.slice(start, source.indexOf("\n}\n", start));
+
+    expect(builder).toContain("db.legislativeDossier.findMany");
+    expect(builder).not.toMatch(/\btake:/);
+  });
+});

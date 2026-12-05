@@ -20,6 +20,11 @@ import { VotePosition, VotingResult, DataSource, Chamber } from "@/generated/pri
 import { classifyScrutinTitle } from "@/lib/scrutin-type";
 import { applySenateVoteCorrections } from "@/lib/votes/senate-corrections";
 import { scrutinSequence } from "@/lib/votes/scrutin-order";
+import {
+  buildSenateDossierIndex,
+  extractSenateDossierKey,
+  planSenateScrutinRefresh,
+} from "@/lib/votes/senate-dossier-link";
 import { SENAT_RATE_LIMIT_MS } from "@/config/rate-limits";
 import {
   assessSenateVoteSource,
@@ -77,6 +82,8 @@ interface ScrutinMetadata {
   officialNonVoters: number | null;
   result: VotingResult;
   sourceUrl: string;
+  /** File name of the Sénat dossier the page links to (`pjlf2027`), when it names exactly one. */
+  senatDossierKey: string | null;
 }
 
 export interface ScrutinsSenatSyncStats {
@@ -233,6 +240,7 @@ export function parseScrutinMetadata(
       officialNonVoters: nonVotersMatch ? parseInt(nonVotersMatch[1]!, 10) : null,
       result,
       sourceUrl: `${BASE_URL}/scrutin-public/${session}/scr${session}-${number}.html`,
+      senatDossierKey: extractSenateDossierKey(html),
     };
   } catch (error) {
     console.error(`Error parsing scrutin metadata: ${error}`);
@@ -285,6 +293,15 @@ async function buildMatriculeToIdMap(): Promise<Map<string, string>> {
   }
 
   return map;
+}
+
+/** One read for the whole run: the dossiers that have an address on senat.fr. */
+async function loadSenateDossierIndex(): Promise<Map<string, string>> {
+  const dossiers = await db.legislativeDossier.findMany({
+    where: { senatUrl: { not: null } },
+    select: { id: true, senatUrl: true },
+  });
+  return buildSenateDossierIndex(dossiers);
 }
 
 /**
@@ -350,6 +367,7 @@ export async function syncScrutinsSenat(
     console.log("Building matricule to politician ID map...");
     const matriculeToId = await buildMatriculeToIdMap();
     console.log(`✓ Found ${matriculeToId.size} senators with Sénat IDs in database\n`);
+    const dossierIndex = await loadSenateDossierIndex();
 
     // Determine which sessions to process
     const sessionsToProcess = session !== null ? [session] : AVAILABLE_SESSIONS;
@@ -487,9 +505,18 @@ export async function syncScrutinsSenat(
               type: classifyScrutinTitle(metadata.title),
             };
 
+            // The official page names the dossier: set or corrected, never removed here.
+            const dossierLegislatifId = metadata.senatDossierKey
+              ? (dossierIndex.get(metadata.senatDossierKey) ?? null)
+              : null;
+
             let scrutin;
             if (existing) {
-              const updateData: typeof scrutinData & { slug?: string } = { ...scrutinData };
+              const updateData: typeof scrutinData & {
+                slug?: string;
+                dossierLegislatifId?: string;
+              } = { ...scrutinData };
+              if (dossierLegislatifId) updateData.dossierLegislatifId = dossierLegislatifId;
               if (!existing.slug) {
                 updateData.slug = await generateUniqueScrutinSlug(
                   externalId,
@@ -509,7 +536,7 @@ export async function syncScrutinsSenat(
                 metadata.title
               );
               scrutin = await db.scrutin.create({
-                data: { ...scrutinData, slug },
+                data: { ...scrutinData, slug, dossierLegislatifId },
               });
               stats.scrutinsCreated++;
             }
@@ -677,6 +704,97 @@ export async function syncScrutinsSenat(
 /**
  * Get statistics for Senate votes in the database
  */
+export interface SenateRefreshStats {
+  read: number;
+  changed: number;
+  linked: number;
+  retitled: number;
+  retyped: number;
+  unmatchedDossier: number;
+  errors: string[];
+}
+
+/**
+ * Re-reads the official page of the Sénat scrutins already stored and aligns three fields on
+ * it: dossier, title, type. Votes, counts and slugs are left alone, so a public address never
+ * moves. Written for the scrutins imported before the dossier link was read, and safe to run
+ * again: an aligned scrutin produces no write.
+ */
+export async function refreshSenateScrutinsFromSource(options: {
+  apply: boolean;
+  limit?: number;
+  onlyUnlinked?: boolean;
+}): Promise<SenateRefreshStats> {
+  const stats: SenateRefreshStats = {
+    read: 0,
+    changed: 0,
+    linked: 0,
+    retitled: 0,
+    retyped: 0,
+    unmatchedDossier: 0,
+    errors: [],
+  };
+  const dossierIndex = await loadSenateDossierIndex();
+  const scrutins = await db.scrutin.findMany({
+    where: {
+      chamber: Chamber.SENAT,
+      ...(options.onlyUnlinked ? { dossierLegislatifId: null } : {}),
+    },
+    select: { id: true, externalId: true, title: true, type: true, dossierLegislatifId: true },
+    orderBy: [{ votingDate: "desc" }, { sequence: "desc" }],
+    take: options.limit,
+  });
+
+  for (const scrutin of scrutins) {
+    const ref = /^SENAT-(\d{4})-(\d+)$/.exec(scrutin.externalId);
+    if (!ref) continue;
+    const [, session, number] = ref;
+    try {
+      const { data: html } = await senatClient.getText(
+        `/scrutin-public/${session}/scr${session}-${number}.html`,
+        { skipCache: true }
+      );
+      const metadata = parseScrutinMetadata(html, Number(session), number!);
+      if (!metadata) {
+        stats.errors.push(`${scrutin.externalId} : page illisible`);
+        continue;
+      }
+      stats.read++;
+      const dossierId = metadata.senatDossierKey
+        ? (dossierIndex.get(metadata.senatDossierKey) ?? null)
+        : null;
+      if (metadata.senatDossierKey && !dossierId) stats.unmatchedDossier++;
+
+      const changes = planSenateScrutinRefresh(scrutin, {
+        title: metadata.title,
+        type: classifyScrutinTitle(metadata.title),
+        dossierId,
+      });
+      if (!changes) continue;
+      stats.changed++;
+      if (changes.dossierLegislatifId) stats.linked++;
+      if (changes.title) stats.retitled++;
+      if (changes.type) stats.retyped++;
+      if (options.apply) {
+        await db.scrutin.update({
+          where: { id: scrutin.id },
+          data: {
+            ...(changes.title ? { title: changes.title } : {}),
+            ...(changes.type ? { type: classifyScrutinTitle(metadata.title) } : {}),
+            ...(changes.dossierLegislatifId
+              ? { dossierLegislatifId: changes.dossierLegislatifId }
+              : {}),
+          },
+        });
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      stats.errors.push(`${scrutin.externalId} : ${message}`);
+    }
+  }
+  return stats;
+}
+
 export async function getScrutinsSenatStats(): Promise<{
   scrutinsCount: number;
   votesCount: number;

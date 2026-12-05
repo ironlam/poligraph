@@ -240,4 +240,18 @@ describe("classifyScrutinTitle", () => {
       ).toBe("MOTION");
     });
   });
+
+  describe("coquille « amendent » du Sénat", () => {
+    it("reste un amendement même quand le titre cite un article", () => {
+      expect(
+        classifyScrutinTitle(
+          "sur l'amendent n° I-765, présenté par M. Frank Giletti, à l'article 12 du projet de loi de finances pour 2027"
+        )
+      ).toBe("AMENDEMENT");
+    });
+
+    it("ne touche pas au vote d'un article", () => {
+      expect(classifyScrutinTitle("sur l'article 16 du projet de loi de finances")).toBe("ARTICLE");
+    });
+  });
 });

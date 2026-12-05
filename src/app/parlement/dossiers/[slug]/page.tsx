@@ -91,6 +91,7 @@ const includeOptions = {
       votesAgainst: true,
       votesAbstain: true,
       type: true,
+      chamber: true,
     },
     orderBy: SCRUTIN_RECENT_FIRST,
   },

@@ -19,8 +19,10 @@ const APO = "['\u2019]";
 export function classifyScrutinTitle(title: string): ScrutinType {
   const t = title.toLowerCase();
 
-  // Amendments: "l'amendement", "les amendements", "sous-amendement"
-  if (new RegExp(`l${APO}amendement|les\\s+amendements|sous-amendement`).test(t)) {
+  // Amendments: "l'amendement", "les amendements", "sous-amendement".
+  // The Sénat sometimes publishes "sur l'amendent n° 12 … à l'article 3": without the optional
+  // "em", the typo fell through to ARTICLE on the article it cites.
+  if (new RegExp(`l${APO}amend(?:em)?ent|les\\s+amend(?:em)?ents|sous-amend(?:em)?ent`).test(t)) {
     return "AMENDEMENT";
   }
 
