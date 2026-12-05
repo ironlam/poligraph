@@ -61,7 +61,8 @@ export async function fetchScrutinContext(
   } else {
     const lawFragment = extractLawFragment(title);
     if (lawFragment) {
-      const dossier = await findDossierByTitle(db, lawFragment);
+      const years = yearsOf(extractFullLawFragment(title) ?? lawFragment);
+      const dossier = await findDossierByTitle(db, lawFragment, years);
       if (dossier) {
         result.dossierTitle = dossier.title;
         result.dossierSummary = dossier.summary;
@@ -81,6 +82,12 @@ export async function fetchScrutinContext(
  * Extract the law/bill name fragment from a scrutin title.
  */
 export function extractLawFragment(title: string): string | null {
+  const fragment = extractFullLawFragment(title);
+  return fragment && fragment.length > 150 ? fragment.slice(0, 150) : fragment;
+}
+
+/** L'intitulé de loi entier : les années se lisent ici, avant la coupe à 150 caractères. */
+function extractFullLawFragment(title: string): string | null {
   const patterns = [
     /(?:du |de la |de l['']\s*)((?:projet de loi|proposition de loi|texte)(?:\s+(?:organique|constitutionnel(?:le)?|de finances|de programmation))?\s+(?:relatif|portant|visant|tendant|pour|autorisant|habilitant|de\s).+)/i,
     /(?:l['']\s*ensemble\s+(?:du |de la |de l['']\s*))((?:projet de loi|proposition de loi).+)/i,
@@ -90,12 +97,10 @@ export function extractLawFragment(title: string): string | null {
   for (const pattern of patterns) {
     const match = title.match(pattern);
     if (match?.[1]) {
-      let fragment = match[1].trim();
-      fragment = fragment.replace(/\s*\([^)]*\)\s*$/, "").trim();
-      if (fragment.length > 150) {
-        fragment = fragment.slice(0, 150);
-      }
-      return fragment;
+      return match[1]
+        .trim()
+        .replace(/\s*\([^)]*\)\s*$/, "")
+        .trim();
     }
   }
 
@@ -114,7 +119,8 @@ function sameYears(left: string[], right: string[]): boolean {
 async function findDossierByTitle(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   db: any,
-  fragment: string
+  fragment: string,
+  years: string[]
 ): Promise<{ title: string; summary: string | null; slug: string | null } | null> {
   const keywords = fragment
     .toLowerCase()
@@ -173,8 +179,8 @@ async function findDossierByTitle(
   const minScore = Math.max(2, Math.ceil(keywords.length * 0.5));
   // Un texte annuel (loi de finances, de fin de gestion, de financement de la sécurité sociale)
   // porte le même intitulé chaque année : sans cette garde, le vote de 2026 recevait le dossier
-  // de 2024, et l'explication du vote parlait de la mauvaise année.
-  const years = yearsOf(fragment);
+  // de 2024, et l'explication du vote parlait de la mauvaise année. `years` vient de l'intitulé
+  // entier, pas du fragment coupé à 150 caractères.
 
   for (const dossier of dossiers) {
     const titleLower = dossier.title.toLowerCase();

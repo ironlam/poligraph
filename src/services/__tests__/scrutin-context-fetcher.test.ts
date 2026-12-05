@@ -54,4 +54,22 @@ describe("fetchScrutinContext, rapprochement par intitulé", () => {
     );
     expect(context.dossierSlug).toBe("protection-des-enfants");
   });
+
+  it("lit les années au-delà de la coupe de l'intitulé à 150 caractères", async () => {
+    const law =
+      "projet de loi relatif à la programmation des investissements dans les infrastructures de transport ferroviaire, fluvial et routier et à la modernisation des réseaux pour la période 2026-2030";
+    expect(law.indexOf("2026")).toBeGreaterThan(150);
+    const db = dbWith([
+      {
+        title:
+          "Projet de loi relatif à la programmation des investissements dans les infrastructures de transport pour la période 2024-2028",
+        summary: "Résumé",
+        slug: "programmation-2024-2028",
+      },
+    ]);
+    const context = await fetchScrutinContext(`sur l'ensemble du ${law}`, null, db, {
+      skipScrape: true,
+    });
+    expect(context.dossierSlug).toBeNull();
+  });
 });
