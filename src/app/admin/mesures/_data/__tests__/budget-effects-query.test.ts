@@ -2,8 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findMeasures = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db", () => ({ db: { measure: { findMany: findMeasures } } }));
+vi.mock("@/lib/measures/budget-effects", () => ({
+  BUDGET_EFFECT_METHOD_CONCORDANT: "AI_DOUBLE_CHECKED",
+}));
 
-function row(index: number, status: "APPROVED" | "SUGGESTED" | null, text?: string) {
+function row(
+  index: number,
+  status: "APPROVED" | "SUGGESTED" | null,
+  text?: string,
+  method = "AI_ASSISTED"
+) {
   return {
     id: `m-${index}`,
     candidacy: { candidateName: "Alice Martin" },
@@ -18,6 +26,8 @@ function row(index: number, status: "APPROVED" | "SUGGESTED" | null, text?: stri
               amountEuros: BigInt(1_000_000_000),
               period: "PAR_AN",
               status,
+              method,
+              proposedAt: new Date("2027-01-10T08:00:00.000Z"),
             },
     },
   };
@@ -48,11 +58,32 @@ describe("file de relecture des effets budgétaires", () => {
     const pending = await queryBudgetEffectQueue("a-relire");
     const approved = await queryBudgetEffectQueue("validees");
 
-    expect(pending.items.map((item) => item.measureId)).toEqual(["m-0", "m-1"]);
+    // The suggestion comes before the measure that has no proposal yet.
+    expect(pending.items.map((item) => item.measureId)).toEqual(["m-1", "m-0"]);
     expect(approved.items.map((item) => item.measureId)).toEqual(["m-2"]);
     // A number, not a BigInt: the item crosses to a client component.
     expect(approved.items[0]?.effect?.amountEuros).toBe(1_000_000_000);
     expect(pending).toMatchObject({ pendingCount: 2, approvedCount: 1 });
+  });
+
+  it("présente d’abord les propositions concordantes, puis les autres, puis les mesures sans proposition", async () => {
+    findMeasures.mockResolvedValue([
+      row(0, null),
+      row(1, "SUGGESTED"),
+      row(2, "SUGGESTED", undefined, "AI_DOUBLE_CHECKED"),
+      row(3, "SUGGESTED", undefined, "AI_DOUBLE_CHECKED"),
+    ]);
+    const { queryBudgetEffectQueue } = await import("../budget-effects-query");
+
+    const queue = await queryBudgetEffectQueue("a-relire");
+
+    expect(queue.items.map((item) => item.measureId)).toEqual(["m-2", "m-3", "m-1", "m-0"]);
+    expect(queue.items.map((item) => item.effect?.concordant ?? null)).toEqual([
+      true,
+      true,
+      false,
+      null,
+    ]);
   });
 
   it("donne accès aux étiquettes validées au-delà de la première page", async () => {

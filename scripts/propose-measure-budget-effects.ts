@@ -59,6 +59,7 @@ async function main(): Promise<void> {
 
   console.log(`${rows.length} révisions à traiter${options.dryRun ? " en simulation" : ""}.`);
   let suggested = 0;
+  let concordant = 0;
   let skipped = 0;
   let failed = 0;
 
@@ -72,7 +73,10 @@ async function main(): Promise<void> {
       if (result.outcome === "SUGGESTED") {
         suggested += 1;
         const { nature, amountEuros, period } = result.suggestion;
-        console.log(`${row.id}: ${nature}, ${amountEuros ?? "sans montant"}, ${period}`);
+        if (result.concordant) concordant += 1;
+        console.log(
+          `${row.id}: ${nature}, ${amountEuros ?? "sans montant"}, ${period}${result.concordant ? ", concordante" : ""}`
+        );
       } else {
         skipped += 1;
         console.log(`${row.id}: ignorée (${result.outcome}).`);
@@ -84,7 +88,7 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `${suggested} propositions, ${skipped} ignorées, ${failed} erreurs, ${getMistralTokensUsed()} tokens Mistral.`
+    `${suggested} propositions dont ${concordant} concordantes, ${skipped} ignorées, ${failed} erreurs, ${getMistralTokensUsed()} tokens Mistral.`
   );
   if (failed > 0) process.exitCode = 1;
 }
