@@ -273,4 +273,58 @@ describeIfDisposableDb("draftMeasureRevision", () => {
       expect.objectContaining({ subtopicId, status: "SUGGESTED" }),
     ]);
   });
+
+  it("reporte l'étiquette budgétaire en suggestion, et seulement si le texte cite encore un montant", async () => {
+    const seeded = await publishSeededMeasure();
+    await db.measureBudgetEffect.create({
+      data: {
+        revisionId: seeded.revisionId,
+        nature: "DEPENSE_NOUVELLE",
+        amountEuros: BigInt(2_000_000_000),
+        period: "PAR_AN",
+        status: "APPROVED",
+        method: "MANUAL",
+        classifierVersion: "manual",
+        reviewedAt: new Date("2027-01-02T00:00:00Z"),
+        reviewedBy: "relecteur",
+      },
+    });
+
+    const withAmount = await draftMeasureRevision(
+      draftInput(
+        seeded.measureId,
+        "Consacrer 3 milliards d'euros par an à l'encadrement des loyers."
+      )
+    );
+    expect(
+      await db.measureBudgetEffect.findUnique({ where: { revisionId: withAmount.revisionId } })
+    ).toEqual(
+      expect.objectContaining({
+        nature: "DEPENSE_NOUVELLE",
+        // The words changed: a reviewer confirms the amount again before it is public.
+        status: "SUGGESTED",
+        reviewedBy: null,
+        method: "carried-forward",
+      })
+    );
+
+    const other = await publishSeededMeasure();
+    await db.measureBudgetEffect.create({
+      data: {
+        revisionId: other.revisionId,
+        nature: "ECONOMIE",
+        status: "APPROVED",
+        method: "MANUAL",
+        classifierVersion: "manual",
+        reviewedAt: new Date("2027-01-02T00:00:00Z"),
+        reviewedBy: "relecteur",
+      },
+    });
+    const withoutAmount = await draftMeasureRevision(
+      draftInput(other.measureId, "Encadrer strictement les loyers dans les zones tendues.")
+    );
+    expect(
+      await db.measureBudgetEffect.count({ where: { revisionId: withoutAmount.revisionId } })
+    ).toBe(0);
+  });
 });

@@ -137,6 +137,7 @@ const PARTY_SURFACES = [
   "src/app/elections/presidentielle-2027/affaires-judiciaires/page.tsx",
   "src/app/elections/presidentielle-2027/comparer/page.tsx",
   "src/app/elections/presidentielle-2027/mesures/[id]/page.tsx",
+  "src/app/elections/presidentielle-2027/montants-annonces/page.tsx",
   "src/app/elections/presidentielle-2027/page.tsx",
   "src/app/elections/presidentielle-2027/priorites/page.tsx",
   "src/app/elections/presidentielle-2027/recherche/page.tsx",

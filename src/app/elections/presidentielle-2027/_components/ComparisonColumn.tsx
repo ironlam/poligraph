@@ -2,24 +2,16 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { MeasureBadge } from "@/components/measures/MeasureBadge";
-import { MEASURE_SOURCE_KIND_LABELS } from "@/config/labels";
 import type {
   PresidentialComparisonCandidate,
   PresidentialComparisonMeasure,
 } from "@/lib/data/presidential-comparison";
+import { measureSourceLabel } from "@/lib/presidentielle/measure-source";
 import { formatDate } from "@/lib/utils";
 import { PresidentialSubtopicLink } from "./PresidentialSubtopicLink";
 
 const LINK_CLASS =
   "inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary hover:underline";
-
-/** « Programme de candidature, 12 mars 2026 », or the bare word when the kind is unknown. */
-function sourceLabel(measure: PresidentialComparisonMeasure): string {
-  if (measure.sourceKind === null) return "Source";
-  const kind = MEASURE_SOURCE_KIND_LABELS[measure.sourceKind];
-  if (measure.sourcePublishedAt === null) return kind;
-  return `${kind}, ${formatDate(measure.sourcePublishedAt)}`;
-}
 
 function ComparisonMeasure({
   measure,
@@ -30,7 +22,7 @@ function ComparisonMeasure({
   candidateName: string;
   showSubtopics: boolean;
 }) {
-  const source = sourceLabel(measure);
+  const source = measureSourceLabel(measure);
   return (
     <li className="p-4 md:p-5">
       <p className="text-sm leading-relaxed">{measure.text}</p>

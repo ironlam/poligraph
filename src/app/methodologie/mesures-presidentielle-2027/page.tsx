@@ -239,6 +239,40 @@ export default function PresidentialMeasuresMethodologyPage() {
           </div>
         </section>
 
+        <section aria-labelledby="declared-amounts-title">
+          <h2 id="declared-amounts-title" className="font-display text-2xl font-bold">
+            Montants annoncés
+          </h2>
+          <div className="mt-4 space-y-4 leading-relaxed text-muted-foreground">
+            <p>
+              La page des{" "}
+              <Link
+                href="/elections/presidentielle-2027/montants-annonces"
+                className="text-primary underline underline-offset-2"
+              >
+                montants annoncés
+              </Link>{" "}
+              réunit les mesures publiées dont le texte contient un nombre suivi de « euros », « € »
+              ou « centimes ». La règle est la même pour toutes les candidatures et ne dépend
+              d&apos;aucune appréciation.
+            </p>
+            <p>
+              Une étiquette peut ensuite dire ce que le texte annonce pour les comptes publics : une
+              dépense, une économie, une recette, une baisse de recettes, ou un simple montant de
+              référence comme un seuil, un salaire ou un prix. Une analyse automatique propose
+              l&apos;étiquette parmi ces choix fermés et désigne un montant déjà présent dans le
+              texte. Elle n&apos;écrit aucun chiffre. Une personne relit chaque proposition, et
+              seule une étiquette validée est publiée.
+            </p>
+            <p>
+              Le montant affiché reste celui de la candidature : Poligraph ne l&apos;évalue pas, ne
+              le corrige pas et n&apos;additionne pas les montants entre eux, car une même annonce
+              peut citer un total et ses composantes. Le décompte des étiquettes par candidature
+              n&apos;apparaît que lorsque toutes ses mesures concernées ont été relues.
+            </p>
+          </div>
+        </section>
+
         <section aria-labelledby="limits-title" className="rounded-2xl border border-border p-5">
           <h2 id="limits-title" className="font-display text-2xl font-bold">
             Ce que couvre le corpus

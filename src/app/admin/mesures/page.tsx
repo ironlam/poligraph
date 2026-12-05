@@ -170,6 +170,13 @@ export default async function AdminMeasuresPage({ searchParams }: PageProps) {
             Repères pour comprendre
           </Link>
           <Link
+            href="/admin/mesures/effets-budgetaires"
+            prefetch={false}
+            className="inline-flex min-h-11 items-center rounded border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
+          >
+            Effets budgétaires déclarés
+          </Link>
+          <Link
             href="/admin/mesures/rapprochements"
             prefetch={false}
             className="inline-flex min-h-11 items-center rounded border border-border px-3 py-2 text-sm font-medium hover:bg-muted"

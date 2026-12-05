@@ -30,6 +30,8 @@ import { getPublicPresidentialCandidates } from "@/lib/data/presidential-candida
 import { getPublicMeasureStatsByCandidacy } from "@/lib/data/measures";
 import { loadPresidentialReaderGuideIndex } from "@/lib/data/presidential-reader-guides";
 import { getPresidentialAffairs } from "@/lib/data/presidentielle-affaires";
+import { loadPresidentialDeclaredAmounts } from "@/lib/data/presidential-declared-amounts";
+import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
 import { indexableLegislatureNumbers } from "@/lib/seo/legislature-robots";
 import { isIndexableAffairCase } from "@/lib/seo/affair-case-robots";
 import {
@@ -878,6 +880,23 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
     }
   }
 
+  // Same condition as the page's own robots metadata: listed once a measure cites an amount.
+  const presidentialDeclaredAmounts =
+    presidentielle2027 === undefined
+      ? null
+      : await loadPresidentialDeclaredAmounts(presidentielle2027.id, PRESIDENTIELLE_2027_SLUG);
+  const presidentialDeclaredAmountsPage: MetadataRoute.Sitemap =
+    presidentialDeclaredAmounts !== null && presidentialDeclaredAmounts.citingMeasureCount > 0
+      ? [
+          {
+            url: `${SITE_URL}${PRESIDENTIAL_DECLARED_AMOUNTS_PATH}`,
+            lastModified: presidentialDeclaredAmounts.lastReviewedAt ?? new Date(),
+            changeFrequency: "weekly" as const,
+            priority: 0.6,
+          },
+        ]
+      : [];
+
   const presidentialAffairs = await getPresidentialAffairs(PRESIDENTIELLE_2027_SLUG);
   const presidentialAffairsPage: MetadataRoute.Sitemap =
     presidentialAffairs.total > 0
@@ -945,6 +964,7 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
     ...presidentialSubjectPages,
     ...presidentialReaderGuidePages,
     ...presidentialAffairsPage,
+    ...presidentialDeclaredAmountsPage,
     ...candidateFichePages,
     ...presidentialMeasurePages,
     ...departmentPages,

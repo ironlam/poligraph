@@ -4016,6 +4016,51 @@ enum MeasureReaderGuideMentionStatus {
   REJECTED
 }
 
+// What the wording of a measure announces for public accounts. Declared by the candidate, never
+// estimated by Poligraph: the label names the kind of amount the text cites and says nothing of
+// whether it is realistic or funded.
+enum MeasureBudgetEffectNature {
+  DEPENSE_NOUVELLE // spending the measure adds
+  ECONOMIE // spending the measure cuts
+  RECETTE_NOUVELLE // revenue the measure raises
+  BAISSE_DE_RECETTE // revenue the measure gives up
+  MONTANT_DE_REFERENCE // a threshold, a wage, a price, a fine: no amount for public accounts
+}
+
+enum MeasureBudgetEffectPeriod {
+  PAR_AN
+  CUMULE // over several years, as the text states it
+  NON_PRECISEE
+}
+
+enum MeasureBudgetEffectStatus {
+  SUGGESTED
+  APPROVED
+}
+
+// One label per revision, attached to the revision because a rewritten formulation can cite another
+// amount. AI only creates SUGGESTED rows; APPROVED is a human editorial decision, and the only
+// status a public surface reads.
+model MeasureBudgetEffect {
+  revision   MeasureRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  revisionId String          @id
+
+  nature      MeasureBudgetEffectNature
+  // The amount as the text cites it, in euros. Null for MONTANT_DE_REFERENCE, and when the text
+  // cites several amounts that no single figure summarises.
+  amountEuros BigInt?
+  period      MeasureBudgetEffectPeriod @default(NON_PRECISEE)
+
+  status            MeasureBudgetEffectStatus @default(SUGGESTED)
+  method            String
+  classifierVersion String
+  proposedAt        DateTime                  @default(now())
+  reviewedAt        DateTime?
+  reviewedBy        String?
+
+  @@index([status])
+}
+
 // Closed, versioned navigation vocabulary. A subtopic belongs to one broad theme; it is not a
 // free-form tag and therefore cannot silently split into synonyms over successive imports.
 model MeasureSubtopic {
@@ -4163,6 +4208,7 @@ model MeasureRevision {
   applicableVoteLinks      MeasureVoteLink[]                @relation("ApplicableRevisionVoteLinks")
   applicableDossierLinks   MeasureDossierLink[]             @relation("ApplicableRevisionDossierLinks")
   subtopics                MeasureRevisionSubtopic[]
+  budgetEffect             MeasureBudgetEffect?
   readerGuideMentions      MeasureRevisionReaderGuide[]     @relation("MeasureRevisionReaderGuides")
   readerGuideDetectionRuns MeasureReaderGuideDetectionRun[]
   sourcedReaderGuides      MeasureReaderGuide[]             @relation("MeasureReaderGuideProgramSource")

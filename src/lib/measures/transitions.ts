@@ -11,6 +11,7 @@ import type {
   ThemeCategory,
 } from "@/generated/prisma";
 import { MAX_SUBTOPICS_PER_REVISION } from "@/config/measure-subtopics";
+import { citesEuroAmount } from "@/lib/presidentielle/declared-amounts";
 import { db, type DbTransactionClient } from "@/lib/db";
 import {
   GENERATED_CONTEXT_DRAFT_ACTION,
@@ -469,9 +470,9 @@ export async function draftMeasureRevision(
 }
 
 /**
- * Subtopics and reader guides hang off a revision, so without this a correction silently drops
- * the ones a reviewer approved on the version it replaces (seen on three published measures on
- * 2026-10-08). When the text is unchanged (a regenerated context), the approval still describes
+ * Subtopics, reader guides and the budget-effect label hang off a revision, so without this a
+ * correction silently drops the ones a reviewer approved on the version it replaces (seen on
+ * three published measures on 2026-10-08). When the text is unchanged (a regenerated context), the approval still describes
  * the same formulation and is kept. When the text changed, the approval was given to other words:
  * it comes back as a suggestion and goes through review again. A reader guide follows only if its
  * evidence span is still in the new text.
@@ -500,6 +501,16 @@ async function carryForwardEnrichment(
           reviewedBy: true,
         },
       },
+      budgetEffect: {
+        select: {
+          nature: true,
+          amountEuros: true,
+          period: true,
+          status: true,
+          reviewedAt: true,
+          reviewedBy: true,
+        },
+      },
       readerGuideMentions: {
         where: { status: "APPROVED" },
         select: {
@@ -516,6 +527,7 @@ async function carryForwardEnrichment(
     },
   });
 
+  let budgetEffect: Prisma.MeasureBudgetEffectCreateManyInput | null = null;
   const subtopics = new Map<string, Prisma.MeasureRevisionSubtopicCreateManyInput>();
   const guides = new Map<string, Prisma.MeasureRevisionReaderGuideCreateManyInput>();
   for (const source of sources) {
@@ -536,6 +548,23 @@ async function carryForwardEnrichment(
         taxonomyVersion: item.taxonomyVersion,
         ...review(item),
       });
+    }
+    // One label per revision. An approval given to the same words wins over any other source;
+    // on changed words the label comes back as a suggestion, since the amount may have moved.
+    if (
+      source.budgetEffect?.status === "APPROVED" &&
+      budgetEffect?.status !== "APPROVED" &&
+      citesEuroAmount(input.targetText)
+    ) {
+      budgetEffect = {
+        revisionId: input.targetRevisionId,
+        nature: source.budgetEffect.nature,
+        amountEuros: source.budgetEffect.amountEuros,
+        period: source.budgetEffect.period,
+        method: "carried-forward",
+        classifierVersion: `carried-from:${source.id}`,
+        ...review(source.budgetEffect),
+      };
     }
     for (const item of source.readerGuideMentions) {
       if (!input.targetText.includes(item.evidenceSpan)) continue;
@@ -569,6 +598,9 @@ async function carryForwardEnrichment(
   }
   if (guides.size > 0) {
     await tx.measureRevisionReaderGuide.createMany({ data: [...guides.values()] });
+  }
+  if (budgetEffect !== null) {
+    await tx.measureBudgetEffect.createMany({ data: [budgetEffect], skipDuplicates: true });
   }
 }
 
