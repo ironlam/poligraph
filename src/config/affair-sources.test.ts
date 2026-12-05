@@ -13,6 +13,7 @@ describe("sources de presse des événements d’affaire", () => {
     "moselle.tv",
     "radiomelodie.com",
     "demoisellefm.com",
+    "tf1info.fr",
   ];
 
   const completeSource = {

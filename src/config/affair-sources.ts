@@ -23,6 +23,8 @@ const VERIFIED_AFFAIR_PRESS_EXACT_HOSTS = new Set([
   "moselle.tv",
   "radiomelodie.com",
   "demoisellefm.com",
+  // Rédaction nationale du groupe TF1, admise le 5 décembre 2026 après revue de la fiche Ménard.
+  "tf1info.fr",
 ]);
 
 /** Sources journalistiques admises pour ajouter un fait judiciaire à une fiche. */
