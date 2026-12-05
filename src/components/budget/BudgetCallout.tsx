@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { ROUTES } from "@/config/routes";
 import {
   BUDGET_TEXTE_LABELS,
@@ -31,16 +30,9 @@ export function BudgetCallout({
         {BUDGET_TEXTE_LABELS[kind.texte]} {kind.year}, {budgetEtapeLabel(kind).toLowerCase()}
       </p>
       <p className="mt-1 text-muted-foreground">{budgetEtapeExplanation(kind)}</p>
-      <Link
-        href={ROUTES.budgetEtDette}
-        prefetch={false}
-        className="group mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        <span className="group-hover:underline">
-          Toutes les étapes du budget {kind.year} et les chiffres de la dette
-        </span>
-        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-      </Link>
+      <ActionLink href={ROUTES.budgetEtDette} className="mt-2">
+        Toutes les étapes du budget {kind.year} et les chiffres de la dette
+      </ActionLink>
     </aside>
   );
 }

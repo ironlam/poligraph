@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { ReactNode } from "react";
 import { VotingResultBadge } from "@/components/votes/VoteBadge";
 import { CHAMBER_LABELS } from "@/config/labels";
@@ -42,13 +42,9 @@ export function BudgetDecisionRow({
         {decision.votesAbstain > 1 ? "abstentions" : "abstention"}
       </p>
       <p className="mt-2 text-xs text-muted-foreground first-letter:uppercase">{decision.title}</p>
-      <Link
-        href={ROUTES.voteDetail(decision.slug)}
-        prefetch={false}
-        className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-      >
+      <ActionLink href={ROUTES.voteDetail(decision.slug)} className="mt-1">
         Le scrutin et le vote de chaque élu
-      </Link>
+      </ActionLink>
     </li>
   );
 }

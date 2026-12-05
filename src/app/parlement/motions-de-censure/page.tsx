@@ -1,6 +1,7 @@
 import { presidentialReaderGuidePath } from "@/lib/presidentielle/reader-guide-paths";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { CollectionPageJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
@@ -81,13 +82,9 @@ function MotionItem({ motion }: { motion: CensureMotion }) {
       <p className="mt-3 text-xs text-muted-foreground first-letter:uppercase">{motion.title}</p>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <li>
-          <Link
-            prefetch={false}
-            href={ROUTES.voteDetail(motion.slug)}
-            className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
-          >
+          <ActionLink href={ROUTES.voteDetail(motion.slug)}>
             Le scrutin et les votes des députés
-          </Link>
+          </ActionLink>
         </li>
         {motion.sourceUrl && (
           <li>
