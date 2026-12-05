@@ -170,6 +170,33 @@ describe("requalification thématique d'une mesure", () => {
     expect(mocks.createAudit).not.toHaveBeenCalled();
   });
 
+  it("n'ouvre le reclassement d'un ancien thème que vers un thème qui le remplace", async () => {
+    const { reclassifyMeasureTheme } = await import("../theme-reclassification");
+    const input = {
+      measureId: "measure-1",
+      reclassifiedBy: "admin",
+      fromHistoricalThemeOnly: true,
+      evidence,
+    } as const;
+
+    mocks.findMeasure.mockResolvedValue(measure({ theme: "EDUCATION_CULTURE" }));
+    await expect(reclassifyMeasureTheme({ ...input, targetTheme: "SANTE" })).rejects.toThrow(
+      /ancien thème/
+    );
+    expect(mocks.updateMeasure).not.toHaveBeenCalled();
+
+    mocks.findMeasure.mockResolvedValue(measure({ theme: "SANTE" }));
+    await expect(reclassifyMeasureTheme({ ...input, targetTheme: "CULTURE" })).rejects.toThrow(
+      /ancien thème/
+    );
+    expect(mocks.updateMeasure).not.toHaveBeenCalled();
+
+    mocks.findMeasure.mockResolvedValue(measure({ theme: "EDUCATION_CULTURE" }));
+    const result = await reclassifyMeasureTheme({ ...input, targetTheme: "CULTURE" });
+    expect(result.changed).toBe(true);
+    expect(result.targetTheme).toBe("CULTURE");
+  });
+
   it("refuse une version périmée avant toute écriture", async () => {
     const { reclassifyMeasureTheme } = await import("../theme-reclassification");
 

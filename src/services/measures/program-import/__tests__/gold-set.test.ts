@@ -197,7 +197,7 @@ describe("gold set François Ruffin", () => {
       sourceText: "Proposition de loi portant mesures d’urgence pour les vacances",
       normalizedText: "Proposition de loi portant mesures d’urgence pour les vacances",
       classification: "MEASURE" as const,
-      theme: "EDUCATION_CULTURE" as const,
+      theme: "SPORT_JEUNESSE" as const,
       confidence: 0.9,
       rationale: "Action législative.",
       accepted: true,

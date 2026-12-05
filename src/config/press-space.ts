@@ -188,6 +188,20 @@ export const CONTRIBUTORS: Contributor[] = [
       },
     ],
   },
+  {
+    handle: "Andrianarivelo",
+    firstContributionAt: "2026-12-05",
+    consentedAt: null,
+    contributions: [
+      {
+        verb: "a contribué",
+        label:
+          "à la séparation des thèmes « Culture » et « Éducation et recherche » des mesures présidentielles",
+        url: `${REPO}/pull/1606`,
+        state: "livré",
+      },
+    ],
+  },
 ];
 
 /** Contributors who agreed to be named, code first, then by first contribution. */

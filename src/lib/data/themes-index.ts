@@ -9,7 +9,11 @@ import {
   selectFeaturedSubtopicsFromAggregates,
   type FeaturedSubtopic,
 } from "@/lib/presidentielle/featured-subtopics";
-import { getPresidentialThemeIndexOrder, themeToSlug } from "@/lib/presidentielle/themes";
+import {
+  getPresidentialThemeIndexOrder,
+  isHistoricalPresidentialTheme,
+  themeToSlug,
+} from "@/lib/presidentielle/themes";
 import {
   getPublicMeasureSubtopicRollupsByElection,
   getPublicMeasureThemeRollupsByElection,
@@ -71,7 +75,10 @@ async function queryThemesIndex(
     const rollup = byTheme.get(theme);
     return {
       theme,
-      label: THEME_CATEGORY_LABELS[theme],
+      // A historical theme only shows while measures wait in it: say so next to its name.
+      label: isHistoricalPresidentialTheme(theme)
+        ? `${THEME_CATEGORY_LABELS[theme]} (ancien classement)`
+        : THEME_CATEGORY_LABELS[theme],
       slug: themeToSlug(theme),
       documentedMeasureCount: rollup?.documentedMeasureCount ?? 0,
       currentlyDefendedMeasureCount: rollup?.currentlyDefendedMeasureCount ?? 0,

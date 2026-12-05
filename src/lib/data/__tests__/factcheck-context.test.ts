@@ -552,7 +552,7 @@ describe("programme du thème validé", () => {
     expect(mocks.measureFindMany).toHaveBeenCalledExactlyOnceWith({
       where: {
         ...PUBLIC_PRESIDENTIAL_MEASURE_WHERE,
-        theme: "SANTE",
+        theme: { in: ["SANTE"] },
         election: { slug: "presidentielle-2027" },
         candidacy: {
           is: {
@@ -565,6 +565,22 @@ describe("programme du thème validé", () => {
       take: 5,
       orderBy: { slug: "asc" },
       select: { slug: true, publishedRevision: { select: { text: true } } },
+    });
+  });
+
+  it("lit aussi les thèmes de mesure plus fins que le thème du fact-check", async () => {
+    const row = politicianRow(null);
+    row.mandates = [];
+    mocks.politicianFindFirst.mockResolvedValue(row);
+    mocks.voteFindMany.mockResolvedValue([]);
+    mocks.voteGroupBy.mockResolvedValue([]);
+    mocks.measureFindMany.mockResolvedValue([
+      { slug: "une-mesure", publishedRevision: { text: "Formulation publiée" } },
+    ]);
+    const ctx = await queryFactCheckContext({ ...INPUT, theme: "EDUCATION_CULTURE" });
+    expect(ctx.themeProgramme?.theme).toBe("EDUCATION_CULTURE");
+    expect(mocks.measureFindMany.mock.calls[0]![0].where.theme).toEqual({
+      in: ["EDUCATION_CULTURE", "EDUCATION_RECHERCHE", "CULTURE", "SPORT_JEUNESSE"],
     });
   });
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { THEME_CATEGORY_LABELS } from "@/config/labels";
@@ -11,7 +12,7 @@ import { SubjectComparison } from "./_components/SubjectComparison";
 // ISR: 24h backstop. Real changes propagate on demand: a measure write busts election-measures:<id>.
 export const revalidate = 86400;
 
-// Empty on purpose: the 16 theme slugs are known, but each page is heavy (up to 4.7MB of HTML),
+// Empty on purpose: the theme slugs are known, but each page is heavy (up to 4.7MB of HTML),
 // so nothing is prerendered at build time. The mere
 // presence of generateStaticParams is what makes the route ISR-cacheable instead
 // of fully dynamic, so the `revalidate` above finally applies. Each URL is
@@ -70,6 +71,23 @@ export default async function SubjectPage({ params }: PageProps) {
           { label: THEME_CATEGORY_LABELS[theme] },
         ]}
       />
+      {theme === "EDUCATION_CULTURE" && (
+        <p className="text-sm text-muted-foreground">
+          Cette ancienne rubrique rassemble les mesures qui restent à classer. Retrouvez les
+          propositions déjà classées dans{" "}
+          <Link
+            className="link-inline"
+            href="/elections/presidentielle-2027/themes/education-recherche"
+          >
+            Éducation et recherche
+          </Link>{" "}
+          et{" "}
+          <Link className="link-inline" href="/elections/presidentielle-2027/themes/culture">
+            Culture
+          </Link>
+          .
+        </p>
+      )}
       <SubjectComparison
         data={data}
         parliamentBridge={

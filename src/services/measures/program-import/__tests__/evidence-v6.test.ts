@@ -330,7 +330,7 @@ describe("vertical slice V6 fondé sur les blocs de preuve", () => {
             normalizedText:
               "Créer des équipements polyvalents dans les zones qui en sont dépourvues.",
             classification: "MEASURE",
-            theme: "EDUCATION_CULTURE",
+            theme: "CULTURE",
             confidence: 0.94,
             rationale: "Action explicite.",
           },
@@ -753,7 +753,7 @@ describe("vertical slice V6 fondé sur les blocs de preuve", () => {
     const proposal = extraction(
       [evidenceUnit.id],
       "Garantir l'accès de toutes et tous aux loisirs.",
-      { theme: "EDUCATION_CULTURE" }
+      { theme: "CULTURE" }
     );
     const annotations: DiscourseAnnotation[] = [
       {

@@ -16,7 +16,12 @@ import { hasContextAttemptForRevision } from "@/lib/measures/context-generation"
 import { AnomalyList } from "../_components/AnomalyList";
 import { MeasureActionPanel } from "../_components/MeasureActionPanel";
 import { MeasureMetadataPanel } from "../_components/MeasureMetadataPanel";
+import { HistoricalThemeReclassification } from "../_components/HistoricalThemeReclassification";
 import { MeasureSubtopicsPanel } from "../_components/MeasureSubtopicsPanel";
+import {
+  HISTORICAL_THEME_SUCCESSORS,
+  isHistoricalPresidentialTheme,
+} from "@/lib/presidentielle/themes";
 import { MeasureReaderGuidesPanel } from "../_components/MeasureReaderGuidesPanel";
 import { ModerationStateBadge } from "../_components/ModerationStateBadge";
 import { PublicVisibilityCard } from "../_components/PublicVisibilityCard";
@@ -221,6 +226,17 @@ export default async function AdminMeasureDetailPage({ params }: PageProps) {
             proposés automatiquement, publiés après validation
           </span>
         </h2>
+        {isHistoricalPresidentialTheme(context.theme) && (
+          <HistoricalThemeReclassification
+            measureId={id}
+            expectedUpdatedAt={expectedUpdatedAt}
+            historicalLabel={THEME_CATEGORY_LABELS[context.theme]}
+            targets={HISTORICAL_THEME_SUCCESSORS[context.theme].map((theme) => ({
+              theme,
+              label: THEME_CATEGORY_LABELS[theme],
+            }))}
+          />
+        )}
         <div className="mt-3">
           <MeasureSubtopicsPanel
             measureId={id}
