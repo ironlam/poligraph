@@ -1,0 +1,142 @@
+import { classifyScrutinTitle } from "@/lib/scrutin-type";
+
+/**
+ * Which scrutins count as a structuring vote of a budget, decided from the official title alone.
+ *
+ * The rule is closed and identical for every text, chamber and group: a scrutin is kept when its
+ * title names the finance bill or the social security financing bill of a given year, and when it
+ * is either a procedural motion on that text or a vote on one of its parts or on the whole. The
+ * thousands of amendment and article scrutins of the same texts are left out. Nothing is selected
+ * by hand, so no editorial choice decides which votes a deputy is shown on.
+ */
+
+export type BudgetTexte = "PLF" | "PLFSS";
+export type BudgetEtape = "MOTION" | "PARTIE_1" | "PARTIE_2" | "PARTIE_3" | "ENSEMBLE";
+
+export interface BudgetScrutinKind {
+  texte: BudgetTexte;
+  /** Budget year named by the title ("pour 2027"), not the year of the vote. */
+  year: number;
+  etape: BudgetEtape;
+}
+
+/** Year the dossier page presents. One page, one budget: older years stay reachable by search. */
+export const BUDGET_YEAR = 2027;
+
+/** Fragment of the official title that names each text, without its year. */
+export const BUDGET_TITLE_FRAGMENTS: Record<BudgetTexte, string> = {
+  PLF: "projet de loi de finances pour",
+  PLFSS: "projet de loi de financement de la sécurité sociale pour",
+};
+
+const TEXTE_PATTERNS: Array<[BudgetTexte, RegExp]> = [
+  ["PLF", /projet de loi de finances pour (\d{4})/i],
+  ["PLFSS", /projet de loi de financement de la sécurité sociale pour (\d{4})/i],
+];
+
+function etapeOf(title: string, type: "MOTION" | "FINAL"): BudgetEtape {
+  if (type === "MOTION") return "MOTION";
+  // A part is tested before the whole: the Sénat writes "l'ensemble de la première partie".
+  if (/première\s+partie/i.test(title)) return "PARTIE_1";
+  if (/(?:deuxième|seconde)\s+partie/i.test(title)) return "PARTIE_2";
+  if (/troisième\s+partie/i.test(title)) return "PARTIE_3";
+  return "ENSEMBLE";
+}
+
+/**
+ * Null for every scrutin that is not a structuring vote of a yearly budget text. The amending
+ * and end-of-year finance bills ("rectificative", "de fin de gestion") do not match the fragments
+ * and are left out: they change a budget already voted.
+ */
+export function classifyBudgetScrutin(title: string): BudgetScrutinKind | null {
+  const type = classifyScrutinTitle(title);
+  if (type !== "MOTION" && type !== "FINAL") return null;
+  for (const [texte, pattern] of TEXTE_PATTERNS) {
+    const match = pattern.exec(title);
+    if (match) return { texte, year: Number(match[1]), etape: etapeOf(title, type) };
+  }
+  return null;
+}
+
+export const BUDGET_TEXTE_LABELS: Record<BudgetTexte, string> = {
+  PLF: "Budget de l'État",
+  PLFSS: "Budget de la Sécurité sociale",
+};
+
+export const BUDGET_TEXTE_OFFICIAL_LABELS: Record<BudgetTexte, string> = {
+  PLF: "projet de loi de finances",
+  PLFSS: "projet de loi de financement de la sécurité sociale",
+};
+
+/**
+ * What each part holds. The two texts do not number their parts the same way: the finance bill
+ * has two (revenue, then spending), the social security bill has three since the organic law of
+ * 14 March 2022 (current year, revenue of the coming year, spending of the coming year).
+ */
+const ETAPE_LABELS: Record<BudgetTexte, Record<BudgetEtape, string>> = {
+  PLF: {
+    MOTION: "Motion de procédure",
+    PARTIE_1: "Première partie : les recettes",
+    PARTIE_2: "Seconde partie : les dépenses",
+    PARTIE_3: "Troisième partie",
+    ENSEMBLE: "Vote sur l'ensemble du texte",
+  },
+  PLFSS: {
+    MOTION: "Motion de procédure",
+    PARTIE_1: "Première partie : l'année en cours",
+    PARTIE_2: "Deuxième partie : les recettes",
+    PARTIE_3: "Troisième partie : les dépenses",
+    ENSEMBLE: "Vote sur l'ensemble du texte",
+  },
+};
+
+const ETAPE_EXPLANATIONS: Record<BudgetTexte, Record<BudgetEtape, string>> = {
+  PLF: {
+    MOTION:
+      "Une motion de procédure propose d'écarter le texte avant d'en débattre. Si elle est adoptée, l'examen s'arrête dans cette chambre.",
+    PARTIE_1:
+      "La première partie d'une loi de finances autorise la perception des impôts et fixe l'équilibre général du budget de l'État. Elle doit être adoptée avant que les dépenses soient discutées.",
+    PARTIE_2:
+      "La seconde partie d'une loi de finances fixe les crédits de chaque politique publique de l'État.",
+    PARTIE_3: "Ce vote porte sur une partie du texte.",
+    ENSEMBLE:
+      "Ce vote porte sur le texte entier, recettes et dépenses de l'État, tel qu'il ressort des débats de cette chambre.",
+  },
+  PLFSS: {
+    MOTION:
+      "Une motion de procédure propose d'écarter le texte avant d'en débattre. Si elle est adoptée, l'examen s'arrête dans cette chambre.",
+    PARTIE_1:
+      "La première partie d'une loi de financement de la sécurité sociale corrige les prévisions de l'année en cours.",
+    PARTIE_2:
+      "La deuxième partie d'une loi de financement de la sécurité sociale fixe les recettes et l'équilibre de l'année à venir.",
+    PARTIE_3:
+      "La troisième partie d'une loi de financement de la sécurité sociale fixe les dépenses de l'année à venir.",
+    ENSEMBLE:
+      "Ce vote porte sur le texte entier, recettes et dépenses de la Sécurité sociale, tel qu'il ressort des débats de cette chambre.",
+  },
+};
+
+export function budgetEtapeLabel(kind: Pick<BudgetScrutinKind, "texte" | "etape">): string {
+  return ETAPE_LABELS[kind.texte][kind.etape];
+}
+
+/** A sentence on the procedure, never on this vote: it says what such a vote decides in general. */
+export function budgetEtapeExplanation(kind: Pick<BudgetScrutinKind, "texte" | "etape">): string {
+  return ETAPE_EXPLANATIONS[kind.texte][kind.etape];
+}
+
+/** Official pages the explanations above were written from, shown with them. */
+export const BUDGET_PROCEDURE_SOURCES = [
+  {
+    label: "Vie-publique : comment la LOLF organise le débat budgétaire",
+    url: "https://www.vie-publique.fr/fiches/21911-comment-la-lolf-organise-t-elle-le-debat-budgetaire",
+  },
+  {
+    label: "Assemblée nationale : l'examen des lois de finances (fiche n° 53)",
+    url: "https://www.assemblee-nationale.fr/dyn/contenu/telechargement/629134/file/Fiche%2053%20-%20Examen%20LF.pdf",
+  },
+  {
+    label: "Assemblée nationale : les lois de financement de la sécurité sociale (fiche n° 54)",
+    url: "https://www.assemblee-nationale.fr/dyn/contenu/telechargement/629137/file/Fiche%2054%20-%20PLFSS.pdf",
+  },
+] as const;
