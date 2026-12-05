@@ -4,6 +4,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { seatsFilled } from "@/lib/votes/motions-de-censure";
 import { MotionsDeCensureCallout } from "@/components/votes/MotionsDeCensureCallout";
+import { BudgetCallout } from "@/components/budget/BudgetCallout";
+import { BUDGET_YEAR, classifyBudgetScrutin } from "@/lib/budget/textes";
 import { db } from "@/lib/db";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { Card, CardContent } from "@/components/ui/card";
@@ -380,6 +382,9 @@ export default async function ScrutinPage({ params }: PageProps) {
   // Motion de censure: special threshold-based display. Detected against the OFFICIAL title
   // (logic, not display).
   const isMotionDeCensure = /motion\s+de\s+censure/i.test(scrutin.title);
+  // A structuring vote of the year's budget, decided from the official title by a closed rule.
+  const budgetClass = classifyBudgetScrutin(scrutin.title);
+  const budgetKind = budgetClass?.year === BUDGET_YEAR ? budgetClass : null;
   // Seats filled on the day, from the official count per group: the majority required to censure
   // is half of them plus one (289 with 577 deputies, 288 for the motion of 4 December 2024).
   const censureSeatsFilled =
@@ -503,6 +508,7 @@ export default async function ScrutinPage({ params }: PageProps) {
           {isMotionDeCensure && scrutin.chamber === "AN" && (
             <MotionsDeCensureCallout className="-mt-4 mb-8" />
           )}
+          {budgetKind && <BudgetCallout kind={budgetKind} className="-mt-4 mb-8" />}
           <div className="mb-8">
             <VoteShareSheet
               slug={scrutin.slug ?? scrutin.id}

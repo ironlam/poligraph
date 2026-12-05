@@ -1,0 +1,369 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/legislation/StatusBadge";
+import { BudgetDecisionRow } from "@/components/budget/BudgetDecisionRow";
+import { TerritoireOnglets } from "@/components/territoires/TerritoireOnglets";
+import { CollectionPageJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
+import {
+  BUDGET_FORECASTS,
+  FIGURE_STATE_LABELS,
+  PUBLIC_DEBT,
+  PUBLIC_DEBT_COMPONENTS,
+  PUBLIC_DEBT_RATIO,
+  PUBLIC_FINANCE_SOURCES,
+  type PublicFinanceFigure,
+} from "@/config/finances-publiques";
+import { CHAMBER_LABELS } from "@/config/labels";
+import { ROUTES } from "@/config/routes";
+import { SITE_URL } from "@/config/site";
+import {
+  BUDGET_PROCEDURE_SOURCES,
+  BUDGET_TEXTE_LABELS,
+  BUDGET_TEXTE_OFFICIAL_LABELS,
+  BUDGET_YEAR,
+  budgetEtapeLabel,
+} from "@/lib/budget/textes";
+import { getBudgetData, type BudgetTexteData } from "@/lib/data/budget";
+import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
+import { themeToSlug } from "@/lib/theme-utils";
+import { formatDate } from "@/lib/utils";
+import {
+  allDecisions,
+  debtShares,
+  decisionCountLabel,
+  formatBillions,
+  formatIsoDate,
+  formatShare,
+  pageDescription,
+  pageTitle,
+} from "./page-text";
+
+export const revalidate = 86400; // ISR: 24h backstop; real changes propagate via the "votes" tag
+
+export async function generateMetadata(): Promise<Metadata> {
+  const data = await getBudgetData(BUDGET_YEAR);
+  return {
+    title: pageTitle(BUDGET_YEAR),
+    description: pageDescription(data),
+    alternates: { canonical: ROUTES.budgetEtDette },
+  };
+}
+
+/** One colour per sub-sector, in the order of the config. Tokens only, so both themes follow. */
+const SEGMENT_CLASSES = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4"];
+
+/** One word each: the four tabs share one line down to 320 px. */
+const ONGLETS = [
+  { label: "Dette", href: "#dette" },
+  { label: "Prévisions", href: "#previsions" },
+  { label: "Votes", href: "#votes" },
+  { label: "Méthode", href: "#methode" },
+];
+
+const EXTERNAL_LINK_CLASS = "inline-flex min-h-11 items-center underline underline-offset-2";
+
+function FigureCard({ figure }: { figure: PublicFinanceFigure }) {
+  return (
+    <li className="rounded-lg border bg-card p-3">
+      <p className="text-xs text-muted-foreground sm:text-sm">
+        {figure.label}, {figure.period.toLowerCase()}
+      </p>
+      <p className="mt-1 text-xl font-display font-extrabold tabular-nums sm:text-2xl">
+        {figure.value}
+      </p>
+      <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Badge variant="outline">{FIGURE_STATE_LABELS[figure.state]}</Badge>
+        <span>{figure.author}</span>
+      </p>
+    </li>
+  );
+}
+
+function DebtBreakdown() {
+  const shares = debtShares();
+  return (
+    <div className="mt-6">
+      <h3 className="font-semibold mb-2">Qui porte cette dette</h3>
+      <div className="flex h-4 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+        {shares.map((s, i) => (
+          <div key={s.id} className={SEGMENT_CLASSES[i]} style={{ width: `${s.share}%` }} />
+        ))}
+      </div>
+      <ul className="mt-3 space-y-2 text-sm">
+        {PUBLIC_DEBT_COMPONENTS.map((c, i) => (
+          <li key={c.id} className="flex gap-3">
+            <span
+              className={`mt-1.5 h-3 w-3 shrink-0 rounded-sm ${SEGMENT_CLASSES[i]}`}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap justify-between gap-x-4">
+                <span className="font-medium">{c.label}</span>
+                <span className="tabular-nums">
+                  {formatBillions(c.amount)}{" "}
+                  <span className="text-muted-foreground">
+                    ({formatShare(shares[i]?.share ?? 0)})
+                  </span>
+                </span>
+              </span>
+              <span className="hidden text-muted-foreground sm:block">{c.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TexteSection({ texte }: { texte: BudgetTexteData }) {
+  const id = `texte-${texte.texte.toLowerCase()}`;
+  const last = texte.decisions.at(-1);
+  // Most recent first under the fold, the reading order of someone catching up.
+  const earlier = texte.decisions.slice(0, -1).reverse();
+  return (
+    <section aria-labelledby={id} className="mt-6">
+      <h3 id={id} className="text-xl font-display font-bold">
+        {BUDGET_TEXTE_LABELS[texte.texte]} {BUDGET_YEAR}
+      </h3>
+      <p className="text-sm text-muted-foreground first-letter:uppercase">
+        {BUDGET_TEXTE_OFFICIAL_LABELS[texte.texte]} pour {BUDGET_YEAR}
+      </p>
+      {texte.dossier && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <StatusBadge status={texte.dossier.status} />
+          <Link
+            href={ROUTES.dossierDetail(texte.dossier.slug)}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+          >
+            Le dossier législatif et tous ses scrutins
+          </Link>
+        </p>
+      )}
+      {last ? (
+        <>
+          <p className="mt-2 text-sm font-semibold">Dernier vote structurant enregistré</p>
+          <ol className="mt-2">
+            <BudgetDecisionRow decision={last} />
+          </ol>
+          {earlier.length > 0 && (
+            // Folded, not removed: every scrutin link stays in the server HTML.
+            <details className="mt-3 rounded-lg border">
+              <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold">
+                {earlier.length > 1
+                  ? `Les ${earlier.length} votes précédents`
+                  : "Le vote précédent"}
+              </summary>
+              <ol className="space-y-3 border-t p-3">
+                {earlier.map((d) => (
+                  <BudgetDecisionRow key={d.id} decision={d} />
+                ))}
+              </ol>
+            </details>
+          )}
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Aucun vote sur une partie, sur l&apos;ensemble ou sur une motion de procédure n&apos;est
+          encore enregistré pour ce texte.
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default async function BudgetEtDettePage() {
+  const data = await getBudgetData(BUDGET_YEAR);
+  const decisions = allDecisions(data);
+  const url = `${SITE_URL}${ROUTES.budgetEtDette}`;
+  const themeHref = `/elections/${PRESIDENTIELLE_2027_SLUG}/themes/${themeToSlug("ECONOMIE_BUDGET")}`;
+
+  return (
+    <>
+      <div className="container mx-auto px-4 pt-8 pb-4 max-w-4xl">
+        <Breadcrumb
+          items={[{ label: "Parlement", href: ROUTES.parlement }, { label: "Budget et dette" }]}
+        />
+        <CollectionPageJsonLd
+          name={pageTitle(BUDGET_YEAR)}
+          description={pageDescription(data)}
+          url={url}
+          numberOfItems={data.total}
+        />
+        <ItemListJsonLd
+          name={`Votes structurants du budget ${BUDGET_YEAR}`}
+          url={url}
+          itemKind="page"
+          items={decisions.map((d) => ({
+            name: `${BUDGET_TEXTE_LABELS[d.texte]} ${BUDGET_YEAR}, ${budgetEtapeLabel(d).toLowerCase()}, ${CHAMBER_LABELS[d.chamber]}, ${formatDate(d.votingDate)}`,
+            url: `${SITE_URL}${ROUTES.voteDetail(d.slug)}`,
+          }))}
+        />
+
+        <h1 className="text-3xl font-display font-extrabold tracking-tight mb-3">
+          Budget {BUDGET_YEAR} et dette publique
+        </h1>
+        <p className="text-muted-foreground max-w-2xl">
+          La dette publique atteint {PUBLIC_DEBT.value}, soit {PUBLIC_DEBT_RATIO.value},{" "}
+          {PUBLIC_DEBT.period.toLowerCase()} selon l&apos;Insee. Chaque automne, le Parlement vote
+          deux textes qui fixent les recettes et les dépenses de l&apos;année suivante : le budget
+          de l&apos;État et celui de la Sécurité sociale.
+          {data.total > 0 &&
+            ` Cette page suit les ${decisionCountLabel(data.total)} du budget ${BUDGET_YEAR}.`}
+        </p>
+      </div>
+      {/* Direct child of the page: a wrapper of its own height would stop it from sticking. */}
+      <TerritoireOnglets onglets={ONGLETS} />
+      <div className="container mx-auto px-4 pb-8 max-w-4xl">
+        <section aria-labelledby="dette" className="mt-6">
+          <h2 id="dette" className="text-2xl font-display font-bold mb-3 scroll-mt-32">
+            La dette publique aujourd&apos;hui
+          </h2>
+          <ul className="grid grid-cols-2 gap-3">
+            <FigureCard figure={PUBLIC_DEBT} />
+            <FigureCard figure={PUBLIC_DEBT_RATIO} />
+          </ul>
+          <DebtBreakdown />
+          <p className="mt-3 text-sm text-muted-foreground">
+            La dette publique, au sens du traité de Maastricht, additionne les dettes de toutes les
+            administrations publiques. La loi de finances ne porte que sur le budget de l&apos;État,
+            la loi de financement de la sécurité sociale sur celui de la Sécurité sociale. Les
+            collectivités locales votent chacune leur propre budget.
+          </p>
+          <p className="text-sm">
+            <a
+              href={PUBLIC_DEBT.source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={EXTERNAL_LINK_CLASS}
+            >
+              Source : {PUBLIC_DEBT.source.label}, {formatIsoDate(PUBLIC_DEBT.source.publishedOn)}{" "}
+              (nouvel onglet)
+            </a>
+          </p>
+        </section>
+
+        <section aria-labelledby="previsions" className="mt-10">
+          <h2 id="previsions" className="text-2xl font-display font-bold mb-2 scroll-mt-32">
+            Ce que prévoit le Gouvernement
+          </h2>
+          <p className="text-sm text-muted-foreground mb-3 max-w-2xl">
+            Ces chiffres sont des prévisions du Gouvernement, présentées avec le budget{" "}
+            {BUDGET_YEAR}. Ce ne sont pas des résultats : ils dépendent de la croissance, des taux
+            d&apos;intérêt et du texte finalement adopté. Le Haut Conseil des finances publiques,
+            organisme indépendant placé auprès de la Cour des comptes, rend un avis sur leur
+            vraisemblance.
+          </p>
+          <ul className="grid grid-cols-2 gap-3">
+            {BUDGET_FORECASTS.map((f) => (
+              <FigureCard key={f.id} figure={f} />
+            ))}
+          </ul>
+          {BUDGET_FORECASTS[0] && (
+            <p className="text-sm">
+              <a
+                href={BUDGET_FORECASTS[0].source.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={EXTERNAL_LINK_CLASS}
+              >
+                Source et avis complet : {BUDGET_FORECASTS[0].source.label},{" "}
+                {formatIsoDate(BUDGET_FORECASTS[0].source.publishedOn)} (PDF, nouvel onglet)
+              </a>
+            </p>
+          )}
+        </section>
+
+        <section aria-labelledby="votes" className="mt-10">
+          <h2 id="votes" className="text-2xl font-display font-bold mb-2 scroll-mt-32">
+            Les votes du budget {BUDGET_YEAR}
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl">
+            Un vote dans une chambre n&apos;est pas une loi : un texte rejeté ou adopté par
+            l&apos;Assemblée nationale ou par le Sénat poursuit son parcours tant qu&apos;il
+            n&apos;est pas définitivement adopté, puis promulgué. Le dernier vote de chaque texte
+            est affiché, les précédents se déplient.
+          </p>
+          {data.textes.map((t) => (
+            <TexteSection key={t.texte} texte={t} />
+          ))}
+        </section>
+
+        <section
+          aria-labelledby="methode"
+          className="mt-10 rounded-lg border bg-muted/30 p-4 text-sm scroll-mt-32"
+        >
+          <h2 id="methode" className="font-semibold mb-2">
+            Ce que montre cette page, et ce qu&apos;elle ne dit pas
+          </h2>
+          <ul className="space-y-2 list-disc pl-5">
+            <li>
+              Les votes retenus suivent une seule règle, identique pour les deux chambres et pour
+              tous les groupes : les votes sur une partie du texte, sur son ensemble, et sur les
+              motions de procédure qui proposent de l&apos;écarter. Les votes sur les amendements et
+              les articles se trouvent dans le dossier législatif de chaque texte.
+            </li>
+            <li>
+              Les décomptes et les résultats sont ceux publiés par l&apos;Assemblée nationale et le
+              Sénat. Poligraph ne calcule aucun score et n&apos;attribue aucune intention à un vote.
+            </li>
+            <li>
+              Aucun lien de cause à effet n&apos;est établi ici entre un vote et le niveau de la
+              dette : la dette résulte des budgets de nombreuses années, de la croissance et des
+              taux d&apos;intérêt.
+            </li>
+            <li>
+              Chaque chiffre porte sa date, son auteur et sa source. Une prévision est toujours
+              signalée comme telle.
+            </li>
+          </ul>
+          <details className="mt-3">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+              Les sources de cette page
+            </summary>
+            <ul>
+              {[
+                ...PUBLIC_FINANCE_SOURCES.map((s) => ({ label: s.label, url: s.url })),
+                ...BUDGET_PROCEDURE_SOURCES,
+              ].map((s) => (
+                <li key={s.url}>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={EXTERNAL_LINK_CLASS}
+                  >
+                    {s.label} (nouvel onglet)
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+          <h3 className="font-semibold mt-2">Pour aller plus loin</h3>
+          <ul className="mt-1">
+            <li>
+              <Link
+                href={themeHref}
+                prefetch={false}
+                className="inline-flex min-h-11 items-center text-primary underline underline-offset-2"
+              >
+                Économie et budget : les mesures des candidats à la présidentielle 2027
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={ROUTES.parcoursLegislatif}
+                prefetch={false}
+                className="inline-flex min-h-11 items-center text-primary underline underline-offset-2"
+              >
+                Le parcours d&apos;une loi, étape par étape
+              </Link>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </>
+  );
+}

@@ -10,6 +10,9 @@ import { toPublicTitleView, displayTitleOf } from "@/lib/votes/to-public-title-v
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { VoteStats, VotePositionBadge, VotingResultBadge } from "@/components/votes";
 import { ScrutinTypeTabs } from "@/components/votes/ScrutinTypeTabs";
+import { PoliticianBudgetVotes } from "@/components/budget/PoliticianBudgetVotes";
+import { getPoliticianBudgetVotes } from "@/lib/data/budget";
+import { BUDGET_YEAR } from "@/lib/budget/textes";
 import { formatDate } from "@/lib/utils";
 import { ArrowLeft, ExternalLink, Info } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
@@ -223,6 +226,8 @@ export default async function PoliticianVotesPage({ params, searchParams }: Page
   const defaultLegislature = legislatureOptions[0]?.legislature ?? null;
 
   const voteData = await getVotes(politician.id, page, limit, typeFilter, legislature);
+  // First page only: the block is the same on every page and tab, and `?page=` is crawl-blocked.
+  const budgetVotes = page === 1 ? await getPoliticianBudgetVotes(politician.id, BUDGET_YEAR) : [];
   const {
     votes,
     total,
@@ -338,6 +343,12 @@ export default async function PoliticianVotesPage({ params, searchParams }: Page
         }
         return null;
       })()}
+
+      <PoliticianBudgetVotes
+        fullName={politician.fullName}
+        year={BUDGET_YEAR}
+        votes={budgetVotes}
+      />
 
       {/* Legislature tabs (Assemblée nationale, several legislatures with recorded votes) */}
       {legislatureTabs.length > 1 && legislature !== null && (

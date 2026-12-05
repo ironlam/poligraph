@@ -6,6 +6,7 @@ import {
   TERRITOIRES_DEPARTEMENTS_PATH,
 } from "@/lib/territoires/paths";
 import { YOUTUBE_CHANNEL_URL } from "@/config/youtube";
+import { ROUTES } from "@/config/routes";
 
 export interface NavItem {
   href: string;
@@ -220,6 +221,7 @@ export const NAV_MENU_GROUPS: NavGroup[] = [
       { href: "/comparer", label: "Comparer", featureFlag: "COMPARISON_TOOL" },
       { href: "/politiques/gouvernements", label: "Gouvernements", featureFlag: "gouvernements" },
       { href: "/parlement/groupes", label: "Groupes parlementaires" },
+      { href: ROUTES.budgetEtDette, label: "Budget et dette" },
       { href: "/procedures-baillons", label: "Procédures-bâillons" },
     ],
   },
@@ -334,6 +336,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
       { href: "/parlement", label: "Travail parlementaire" },
       { href: "/parlement/assemblee-nationale", label: "Assemblée nationale" },
       { href: "/parlement/senat", label: "Sénat" },
+      { href: ROUTES.budgetEtDette, label: "Budget et dette" },
       { href: "/parlement/votes/archives", label: "Archives des votes" },
       {
         href: "/parlement/dossiers",

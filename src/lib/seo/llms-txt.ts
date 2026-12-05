@@ -64,6 +64,12 @@ export const LLMS_TXT_SECTIONS: LlmsTxtSection[] = [
         description: "Groupes de l'Assemblée nationale et du Sénat, leurs membres et leurs votes.",
       },
       {
+        path: "/comprendre/budget-et-dette",
+        title: "Budget et dette publique",
+        description:
+          "Votes structurants du budget de l'État et de la Sécurité sociale, et chiffres sourcés de la dette publique.",
+      },
+      {
         path: "/parlement",
         title: "Parlement",
         description: "Vue d'ensemble de l'activité parlementaire.",
