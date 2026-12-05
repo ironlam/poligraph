@@ -26,8 +26,8 @@ describe("theme route helpers", () => {
     expect(parseThemeSlug("not-a-theme")).toBeNull();
     expect(parseThemeSlug("")).toBeNull();
   });
-  it("lists all 17 presidential themes once", () => {
-    expect(THEMES_IN_ORDER).toHaveLength(17);
+  it("lists all 18 presidential themes once", () => {
+    expect(THEMES_IN_ORDER).toHaveLength(18);
     const allThemes = Object.keys(THEME_CATEGORY_LABELS) as ThemeCategory[];
     expect(new Set(THEMES_IN_ORDER)).toEqual(
       new Set(
@@ -46,6 +46,7 @@ describe("theme route helpers", () => {
     ]);
     expect(findMatchingThemes("université")).toEqual(["EDUCATION_RECHERCHE"]);
     expect(findMatchingThemes("patrimoine")).toEqual(["CULTURE"]);
+    expect(findMatchingThemes("sport")).toEqual(["SPORT_JEUNESSE"]);
   });
   it("pins the slug", () => {
     expect(PRESIDENTIELLE_2027_SLUG).toBe("presidentielle-2027");

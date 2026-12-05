@@ -318,7 +318,7 @@ export const MEASURE_SUBTOPICS: readonly MeasureSubtopicDefinition[] = [
     "Création, patrimoine, médias et audiovisuel."
   ),
   topic(
-    "CULTURE",
+    "SPORT_JEUNESSE",
     40,
     "jeunesse-sport",
     "Jeunesse et sport",

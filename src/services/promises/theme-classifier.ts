@@ -16,7 +16,7 @@ export interface ClassificationResult {
 const RULES_MIN_SCORE = 2;
 const HAIKU_MODEL = "claude-haiku-4-5-20251001";
 /** Recorded with every reclassification decided by classifyPresidentialTheme. Bump on a prompt change. */
-export const PRESIDENTIAL_THEME_CLASSIFIER_VERSION = `${HAIKU_MODEL}:presidential-theme-v2`;
+export const PRESIDENTIAL_THEME_CLASSIFIER_VERSION = `${HAIKU_MODEL}:presidential-theme-v3`;
 const FALLBACK_THEME: ThemeCategory = "INSTITUTIONS";
 const FALLBACK_CONFIDENCE = 0.1;
 
@@ -76,7 +76,7 @@ Pour les politiques auparavant regroupées sous SOCIAL_TRAVAIL, distingue impér
 - SOLIDARITES_PROTECTION_SOCIALE : prestations, pauvreté, handicap, autonomie et protection sociale ;
 - SOCIETE_DROITS_LIBERTES : égalité, discriminations, famille, bioéthique, droits et libertés.
 
-EDUCATION_RECHERCHE couvre l’école, les universités et la recherche. CULTURE couvre les arts, les médias, le patrimoine, le sport et les loisirs.
+EDUCATION_RECHERCHE couvre l’école, les universités et la recherche. CULTURE couvre les arts, les médias, le patrimoine et le jeu vidéo. SPORT_JEUNESSE couvre le sport, la jeunesse, la vie associative et les loisirs.
 SOCIAL_TRAVAIL et EDUCATION_CULTURE ne sont pas des valeurs autorisées.
 Réponds STRICTEMENT au format JSON : {"theme": "<CATEGORIE>", "confidence": <0-1>}
 Aucun texte hors JSON.

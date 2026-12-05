@@ -580,7 +580,7 @@ describe("programme du thème validé", () => {
     const ctx = await queryFactCheckContext({ ...INPUT, theme: "EDUCATION_CULTURE" });
     expect(ctx.themeProgramme?.theme).toBe("EDUCATION_CULTURE");
     expect(mocks.measureFindMany.mock.calls[0]![0].where.theme).toEqual({
-      in: ["EDUCATION_CULTURE", "EDUCATION_RECHERCHE", "CULTURE"],
+      in: ["EDUCATION_CULTURE", "EDUCATION_RECHERCHE", "CULTURE", "SPORT_JEUNESSE"],
     });
   });
 

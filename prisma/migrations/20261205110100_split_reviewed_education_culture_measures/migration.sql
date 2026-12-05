@@ -5,7 +5,9 @@ LOCK TABLE "Measure", "MeasureRevision", "MeasureRevisionSubtopic", "MeasureSubt
 
 UPDATE "MeasureSubtopic"
 SET "theme" = CASE WHEN "slug" IN ('ecole', 'enseignement-superieur-recherche')
-                   THEN 'EDUCATION_RECHERCHE'::"ThemeCategory" ELSE 'CULTURE'::"ThemeCategory" END,
+                     THEN 'EDUCATION_RECHERCHE'::"ThemeCategory"
+                   WHEN "slug" = 'jeunesse-sport' THEN 'SPORT_JEUNESSE'::"ThemeCategory"
+                   ELSE 'CULTURE'::"ThemeCategory" END,
     "updatedAt" = CURRENT_TIMESTAMP
 WHERE "theme" = 'EDUCATION_CULTURE'
   AND "slug" IN ('ecole', 'enseignement-superieur-recherche', 'culture-medias', 'jeunesse-sport', 'jeu-video');
@@ -29,7 +31,7 @@ JOIN "MeasureSubtopic" st ON st."id" = a."subtopicId"
 WHERE e."slug" = 'presidentielle-2027' AND m."theme" = 'EDUCATION_CULTURE' AND a."status" = 'APPROVED'
 GROUP BY m."id"
 HAVING count(DISTINCT st."theme") = 1
-   AND bool_and(st."active" AND st."theme" IN ('EDUCATION_RECHERCHE', 'CULTURE'));
+   AND bool_and(st."active" AND st."theme" IN ('EDUCATION_RECHERCHE', 'CULTURE', 'SPORT_JEUNESSE'));
 
 -- Same rule as reclassifyMeasureTheme(): no revision of a moved measure keeps an assignment,
 -- approved, suggested or refused, to a subtopic of another theme. Their former state goes to

@@ -6,7 +6,7 @@ Lot 1. Audit au 28 octobre 2026, mesures de production en lecture seule.
 
 | Élément                                                           | État                                                                                                                      |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `Measure.theme` et `LegislativeDossier.theme` / `Scrutin.theme`   | Même enum `ThemeCategory`, mais taxonomie fine côté mesures (16 thèmes) et historique côté textes (13 thèmes)             |
+| `Measure.theme` et `LegislativeDossier.theme` / `Scrutin.theme`   | Même enum `ThemeCategory`, mais taxonomie fine côté mesures (18 thèmes) et historique côté textes (13 thèmes)             |
 | `MeasureVoteLink`                                                 | Livré en code, **0 ligne en production** : la section « Votes parlementaires liés » de la page mesure ne s'affiche jamais |
 | Page thème présidentielle                                         | Annonçait « votes au Parlement sur ce thème » comme non construit                                                         |
 | `/parlement/dossiers?theme=` et `/parlement/votes/themes/[theme]` | Livrés, filtrés par thème historique, dossiers derrière le flag `ASSEMBLEE_SECTION`                                       |

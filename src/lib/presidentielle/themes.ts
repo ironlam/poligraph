@@ -25,6 +25,7 @@ export const THEMES_IN_ORDER = [
   "SOCIETE_DROITS_LIBERTES",
   "EDUCATION_RECHERCHE",
   "CULTURE",
+  "SPORT_JEUNESSE",
   "IMMIGRATION",
   "TRANSPORTS",
   "AGRICULTURE_ALIMENTATION",
@@ -48,7 +49,7 @@ export const HISTORICAL_THEME_SUCCESSORS = {
     "SOLIDARITES_PROTECTION_SOCIALE",
     "SOCIETE_DROITS_LIBERTES",
   ],
-  EDUCATION_CULTURE: ["EDUCATION_RECHERCHE", "CULTURE"],
+  EDUCATION_CULTURE: ["EDUCATION_RECHERCHE", "CULTURE", "SPORT_JEUNESSE"],
 } as const satisfies Record<HistoricalPresidentialTheme, readonly ThemeCategory[]>;
 
 export function isHistoricalPresidentialTheme(theme: string): theme is HistoricalPresidentialTheme {
@@ -124,7 +125,8 @@ export const PRESIDENTIAL_THEME_SEARCH_ALIASES: Record<
     "famille",
   ],
   EDUCATION_RECHERCHE: ["éducation", "école", "enseignement supérieur", "université", "recherche"],
-  CULTURE: ["culture", "patrimoine", "arts", "médias", "loisirs", "sport"],
+  CULTURE: ["culture", "patrimoine", "arts", "médias", "audiovisuel"],
+  SPORT_JEUNESSE: ["sport", "jeunesse", "vie associative", "associations", "loisirs"],
   IMMIGRATION: ["immigration", "asile", "frontières", "nationalité", "intégration"],
   TRANSPORTS: ["transport", "mobilité", "train", "routes", "automobile"],
   AGRICULTURE_ALIMENTATION: ["agriculture", "alimentation", "pêche", "ruralité"],

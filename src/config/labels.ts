@@ -960,6 +960,7 @@ export const THEME_CATEGORY_LABELS: Record<ThemeCategory, string> = {
   EDUCATION_CULTURE: "Éducation et culture",
   EDUCATION_RECHERCHE: "Éducation et recherche",
   CULTURE: "Culture",
+  SPORT_JEUNESSE: "Sport, jeunesse et vie associative",
   INSTITUTIONS: "Institutions",
   AFFAIRES_ETRANGERES_DEFENSE: "Affaires étrangères et défense",
   NUMERIQUE_TECH: "Numérique et technologies",
@@ -992,6 +993,8 @@ export const THEME_CATEGORY_COLORS: Record<ThemeCategory, string> = {
     "bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700",
   CULTURE:
     "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700",
+  SPORT_JEUNESSE:
+    "bg-yellow-100 text-yellow-800 border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-700",
   EDUCATION_CULTURE:
     "bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700",
   INSTITUTIONS:
@@ -1035,6 +1038,7 @@ export const THEME_ACCENT_BAR: Record<ThemeCategory, string> = {
   SECURITE_JUSTICE: "bg-red-600",
   EDUCATION_RECHERCHE: "bg-indigo-600",
   CULTURE: "bg-purple-600",
+  SPORT_JEUNESSE: "bg-yellow-600",
   EDUCATION_CULTURE: "bg-indigo-600",
   IMMIGRATION: "bg-orange-600",
   TRANSPORTS: "bg-teal-600",
@@ -1056,6 +1060,7 @@ export const THEME_CATEGORY_ICONS: Record<ThemeCategory, string> = {
   SANTE: "🏥",
   EDUCATION_RECHERCHE: "📚",
   CULTURE: "🎭",
+  SPORT_JEUNESSE: "⚽",
   EDUCATION_CULTURE: "📚",
   INSTITUTIONS: "🏛️",
   AFFAIRES_ETRANGERES_DEFENSE: "🌍",

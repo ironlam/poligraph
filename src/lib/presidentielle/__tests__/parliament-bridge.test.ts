@@ -44,6 +44,7 @@ describe("getMeasureThemesForParliamentTheme", () => {
       "EDUCATION_CULTURE",
       "EDUCATION_RECHERCHE",
       "CULTURE",
+      "SPORT_JEUNESSE",
     ]);
   });
 

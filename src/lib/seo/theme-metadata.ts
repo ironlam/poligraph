@@ -24,6 +24,7 @@ export const THEME_SEO_PHRASES: Record<ThemeCategory, string> = {
   SANTE: "la santé",
   EDUCATION_RECHERCHE: "l'éducation et la recherche",
   CULTURE: "la culture",
+  SPORT_JEUNESSE: "le sport, la jeunesse et la vie associative",
   EDUCATION_CULTURE: "l'éducation et la culture",
   INSTITUTIONS: "les institutions",
   AFFAIRES_ETRANGERES_DEFENSE: "les affaires étrangères et la défense",
