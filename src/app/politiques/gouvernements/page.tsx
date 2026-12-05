@@ -144,14 +144,17 @@ export default async function GouvernementsPage({ searchParams }: PageProps) {
         />
       )}
       <PolitiquesLocalNav current="gouvernements" />
-      <div className="container mx-auto flex flex-col gap-6 px-4 pb-10 pt-4">
+      {/* Below `sm` the trail's only step, back to /politiques, repeats the « Personnes » tab right
+          above it: the tabs carry the navigation there. Kept in the HTML for the JSON-LD. */}
+      <div className="max-sm:hidden">
         <Breadcrumb
           items={[
             { label: "Politiques", href: "/politiques" },
             { label: "Gouvernements", href: PATH },
           ]}
         />
-
+      </div>
+      <div className="container mx-auto flex flex-col gap-6 px-4 pb-10 pt-4">
         <div className="max-w-2xl">
           <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight md:text-4xl">
             Gouvernements

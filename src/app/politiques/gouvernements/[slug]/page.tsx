@@ -511,15 +511,15 @@ export default async function GovernmentPage({ params, searchParams }: PageProps
       )}
       <PolitiquesLocalNav current="gouvernements" />
       <ReturnScrollRestorer />
+      {/* Outside the padded container: Breadcrumb brings its own, nesting doubled the indent. */}
+      <Breadcrumb
+        items={[
+          { label: "Politiques", href: "/politiques" },
+          { label: "Gouvernements", href: BASE },
+          { label: gov.name, href: selfUrl },
+        ]}
+      />
       <div className="container mx-auto flex flex-col gap-6 px-4 pb-10 pt-4">
-        <Breadcrumb
-          items={[
-            { label: "Politiques", href: "/politiques" },
-            { label: "Gouvernements", href: BASE },
-            { label: gov.name, href: selfUrl },
-          ]}
-        />
-
         <header className="flex flex-col gap-3">
           <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight md:text-4xl">
             {gov.name}
