@@ -203,7 +203,7 @@ describe("buildCandidateSynthesisPrompt", () => {
       "EMPLOI_TRAVAIL",
       "SECURITE_JUSTICE",
       "ENVIRONNEMENT_ENERGIE",
-      "EDUCATION_CULTURE",
+      "EDUCATION_RECHERCHE",
       "INSTITUTIONS",
       "NUMERIQUE_TECH",
     ] as const;

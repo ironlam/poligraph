@@ -14,10 +14,10 @@ describe("taxonomie des sous-thèmes de mesure", () => {
     }
   });
 
-  it("range Jeu vidéo dans Éducation et culture", () => {
+  it("range Jeu vidéo dans Culture", () => {
     expect(MEASURE_SUBTOPICS.find((candidate) => candidate.slug === "jeu-video")).toMatchObject({
       label: "Jeu vidéo",
-      theme: "EDUCATION_CULTURE",
+      theme: "CULTURE",
     });
   });
 
@@ -38,7 +38,7 @@ describe("taxonomie des sous-thèmes de mesure", () => {
       (candidate) => candidate.slug === "racisme-antisemitisme"
     );
 
-    expect(MEASURE_SUBTOPIC_TAXONOMY_VERSION).toBe("2026-12-01-v5");
+    expect(MEASURE_SUBTOPIC_TAXONOMY_VERSION).toBe("2026-12-05-v6");
     expect(subtopic).toMatchObject({
       label: "Racisme et antisémitisme",
       theme: "SOCIETE_DROITS_LIBERTES",

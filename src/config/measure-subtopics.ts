@@ -1,10 +1,10 @@
 import type { ThemeCategory } from "@/generated/prisma";
 
-export const MEASURE_SUBTOPIC_TAXONOMY_VERSION = "2026-12-01-v5";
+export const MEASURE_SUBTOPIC_TAXONOMY_VERSION = "2026-12-05-v6";
 
 /** A reviewer approves at most this many subtopics on one revision. */
 export const MAX_SUBTOPICS_PER_REVISION = 3;
-export const MEASURE_SUBTOPIC_PREVIOUS_TAXONOMY_VERSION = "2026-08-30-v4";
+export const MEASURE_SUBTOPIC_PREVIOUS_TAXONOMY_VERSION = "2026-12-01-v5";
 
 export type MeasureSubtopicDefinition = {
   slug: string;
@@ -297,35 +297,35 @@ export const MEASURE_SUBTOPICS: readonly MeasureSubtopicDefinition[] = [
   ),
 
   topic(
-    "EDUCATION_CULTURE",
+    "EDUCATION_RECHERCHE",
     10,
     "ecole",
     "École",
     "Enseignement primaire et secondaire, personnels et élèves."
   ),
   topic(
-    "EDUCATION_CULTURE",
+    "EDUCATION_RECHERCHE",
     20,
     "enseignement-superieur-recherche",
     "Enseignement supérieur et recherche",
     "Universités, étudiants et recherche publique."
   ),
   topic(
-    "EDUCATION_CULTURE",
+    "CULTURE",
     30,
     "culture-medias",
     "Culture et médias",
     "Création, patrimoine, médias et audiovisuel."
   ),
   topic(
-    "EDUCATION_CULTURE",
+    "CULTURE",
     40,
     "jeunesse-sport",
     "Jeunesse et sport",
     "Jeunesse, vie associative et pratiques sportives."
   ),
   topic(
-    "EDUCATION_CULTURE",
+    "CULTURE",
     50,
     "jeu-video",
     "Jeu vidéo",
