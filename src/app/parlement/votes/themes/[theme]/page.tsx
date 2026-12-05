@@ -15,7 +15,9 @@ import {
 import type { ThemeCategory } from "@/generated/prisma";
 import { VoteCard } from "@/components/votes";
 import { ScrutinTypeTabs } from "@/components/votes/ScrutinTypeTabs";
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { Vote } from "lucide-react";
+import { VotesBandeau } from "@/components/votes/VotesBandeau";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import { SeoIntro } from "@/components/seo/SeoIntro";
 import { THEME_CATEGORY_LABELS } from "@/config/labels";
 import { ThemeIcon } from "@/components/ui/ThemeIcon";
@@ -207,159 +209,163 @@ export default async function ThemePage({
   ];
 
   return (
-    <div className="container mx-auto px-4 pt-4 pb-8">
-      <Breadcrumb
-        items={[
+    <>
+      <VotesBandeau
+        titleId="votes-theme-titre"
+        trail={[
           { label: "Parlement", href: "/parlement" },
           { label: "Votes", href: "/parlement/votes" },
           { label: "Thématiques", href: "/parlement/votes/themes" },
           { label },
         ]}
+        title={
+          <>
+            <ThemeIcon
+              theme={theme}
+              className="mr-2 inline-block h-[0.8em] w-[0.8em] align-[-0.05em]"
+            />
+            {buildThemeH1(theme)}
+          </>
+        }
       />
+      <div className="container mx-auto px-4 pb-8">
+        <SeoIntro text={introText} />
 
-      <h1 className="text-3xl font-display font-extrabold tracking-tight mb-2">
-        <ThemeIcon
-          theme={theme}
-          className="mr-2 inline-block h-[0.8em] w-[0.8em] align-[-0.05em] text-primary"
-        />
-        {buildThemeH1(theme)}
-      </h1>
-      <SeoIntro text={introText} />
+        {/* Type tabs */}
+        <ScrutinTypeTabs tabs={tabs} activeKey={typeTab} />
 
-      {/* Type tabs */}
-      <ScrutinTypeTabs tabs={tabs} activeKey={typeTab} />
-
-      {/* Stats summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-muted rounded-lg p-4 text-center">
-          <p className="text-2xl font-bold">{total.toLocaleString("fr-FR")}</p>
-          <p className="text-sm text-muted-foreground">Scrutins</p>
-        </div>
-        <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4 text-center">
-          <p className="text-2xl font-bold text-green-600">{adopted}</p>
-          <p className="text-sm text-muted-foreground">Adoptés</p>
-        </div>
-        <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-4 text-center">
-          <p className="text-2xl font-bold text-red-600">{rejected}</p>
-          <p className="text-sm text-muted-foreground">Rejetés</p>
-        </div>
-        <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 text-center">
-          <p className="text-2xl font-bold text-primary">{adoptedPercent}%</p>
-          <p className="text-sm text-muted-foreground">Taux d&apos;adoption</p>
-        </div>
-      </div>
-
-      {/* Adopted/Rejected bar */}
-      {total > 0 && (
-        <div className="mb-8">
-          <div className="flex h-3 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-            <div
-              className="bg-green-500 transition-all"
-              style={{ width: `${(adopted / total) * 100}%` }}
-              title={`Adoptes: ${adopted}`}
-            />
-            <div
-              className="bg-red-500 transition-all"
-              style={{ width: `${(rejected / total) * 100}%` }}
-              title={`Rejetes: ${rejected}`}
-            />
+        {/* Stats summary */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <div className="bg-muted rounded-lg p-4 text-center">
+            <p className="text-2xl font-bold">{total.toLocaleString("fr-FR")}</p>
+            <p className="text-sm text-muted-foreground">Scrutins</p>
           </div>
-          <div className="flex justify-between text-xs text-muted-foreground mt-1">
-            <span className="text-green-600">
-              Adoptés : {adopted} ({adoptedPercent}%)
-            </span>
-            <span className="text-red-600">
-              Rejetés : {rejected} ({total > 0 ? Math.round((rejected / total) * 100) : 0}%)
-            </span>
+          <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-4 text-center">
+            <p className="text-2xl font-bold text-green-600">{adopted}</p>
+            <p className="text-sm text-muted-foreground">Adoptés</p>
+          </div>
+          <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-4 text-center">
+            <p className="text-2xl font-bold text-red-600">{rejected}</p>
+            <p className="text-sm text-muted-foreground">Rejetés</p>
+          </div>
+          <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 text-center">
+            <p className="text-2xl font-bold text-primary">{adoptedPercent}%</p>
+            <p className="text-sm text-muted-foreground">Taux d&apos;adoption</p>
           </div>
         </div>
-      )}
 
-      {/* Scrutin list */}
-      <h2 className="text-lg font-semibold mb-4">Scrutins {label}</h2>
-      {scrutins.length > 0 ? (
-        <div className="space-y-4">
-          {scrutins.map((scrutin) => (
-            <VoteCard
-              key={scrutin.id}
-              id={scrutin.id}
-              externalId={scrutin.externalId}
-              slug={scrutin.slug}
-              title={scrutin.title}
-              votingDate={scrutin.votingDate}
-              legislature={scrutin.legislature}
-              chamber={scrutin.chamber}
-              votesFor={scrutin.votesFor}
-              votesAgainst={scrutin.votesAgainst}
-              votesAbstain={scrutin.votesAbstain}
-              result={scrutin.result}
-              sourceUrl={scrutin.sourceUrl}
-              theme={scrutin.theme}
-              type={scrutin.type}
-              policy={scrutin.policyTitle}
-            />
-          ))}
+        {/* Adopted/Rejected bar */}
+        {total > 0 && (
+          <div className="mb-8">
+            <div className="flex h-3 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-800">
+              <div
+                className="bg-green-500 transition-all"
+                style={{ width: `${(adopted / total) * 100}%` }}
+                title={`Adoptes: ${adopted}`}
+              />
+              <div
+                className="bg-red-500 transition-all"
+                style={{ width: `${(rejected / total) * 100}%` }}
+                title={`Rejetes: ${rejected}`}
+              />
+            </div>
+            <div className="flex justify-between text-xs text-muted-foreground mt-1">
+              <span className="text-green-600">
+                Adoptés : {adopted} ({adoptedPercent}%)
+              </span>
+              <span className="text-red-600">
+                Rejetés : {rejected} ({total > 0 ? Math.round((rejected / total) * 100) : 0}%)
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Scrutin list */}
+        <ChapterHeading icon={Vote} title={<>Scrutins {label}</>} className="mb-4" />
+        {scrutins.length > 0 ? (
+          <div className="space-y-4">
+            {scrutins.map((scrutin) => (
+              <VoteCard
+                key={scrutin.id}
+                id={scrutin.id}
+                externalId={scrutin.externalId}
+                slug={scrutin.slug}
+                title={scrutin.title}
+                votingDate={scrutin.votingDate}
+                legislature={scrutin.legislature}
+                chamber={scrutin.chamber}
+                votesFor={scrutin.votesFor}
+                votesAgainst={scrutin.votesAgainst}
+                votesAbstain={scrutin.votesAbstain}
+                result={scrutin.result}
+                sourceUrl={scrutin.sourceUrl}
+                theme={scrutin.theme}
+                type={scrutin.type}
+                policy={scrutin.policyTitle}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12 text-muted-foreground">
+            <p>Aucun scrutin trouvé pour cette thématique.</p>
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <nav aria-label="Pagination" className="flex justify-center gap-2 mt-8">
+            {page > 1 && (
+              <Link
+                href={buildPageUrl(page - 1, typeTab)}
+                className="px-4 py-2 rounded-lg bg-muted hover:bg-muted/80"
+              >
+                Précédent
+              </Link>
+            )}
+            <span className="px-4 py-2 text-muted-foreground">
+              Page {page} sur {totalPages}
+            </span>
+            {page < totalPages && (
+              <Link
+                href={buildPageUrl(page + 1, typeTab)}
+                className="px-4 py-2 rounded-lg bg-muted hover:bg-muted/80"
+              >
+                Suivant
+              </Link>
+            )}
+          </nav>
+        )}
+
+        {/* Back link */}
+        <div className="mt-8 text-center">
+          <ActionLink href="/parlement/votes/themes">Voir toutes les thématiques</ActionLink>
         </div>
-      ) : (
-        <div className="text-center py-12 text-muted-foreground">
-          <p>Aucun scrutin trouvé pour cette thématique.</p>
+
+        {/* Source */}
+        <div className="mt-4 text-center text-sm text-muted-foreground">
+          <p>
+            Données issues de{" "}
+            <a
+              href="https://data.assemblee-nationale.fr"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-inline"
+            >
+              data.assemblee-nationale.fr
+            </a>{" "}
+            et{" "}
+            <a
+              href="https://www.senat.fr/scrutin-public/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-inline"
+            >
+              senat.fr
+            </a>{" "}
+            (Open Data officiel)
+          </p>
         </div>
-      )}
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <nav aria-label="Pagination" className="flex justify-center gap-2 mt-8">
-          {page > 1 && (
-            <Link
-              href={buildPageUrl(page - 1, typeTab)}
-              className="px-4 py-2 rounded-lg bg-muted hover:bg-muted/80"
-            >
-              Précédent
-            </Link>
-          )}
-          <span className="px-4 py-2 text-muted-foreground">
-            Page {page} sur {totalPages}
-          </span>
-          {page < totalPages && (
-            <Link
-              href={buildPageUrl(page + 1, typeTab)}
-              className="px-4 py-2 rounded-lg bg-muted hover:bg-muted/80"
-            >
-              Suivant
-            </Link>
-          )}
-        </nav>
-      )}
-
-      {/* Back link */}
-      <div className="mt-8 text-center">
-        <ActionLink href="/parlement/votes/themes">Voir toutes les thématiques</ActionLink>
       </div>
-
-      {/* Source */}
-      <div className="mt-4 text-center text-sm text-muted-foreground">
-        <p>
-          Données issues de{" "}
-          <a
-            href="https://data.assemblee-nationale.fr"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link-inline"
-          >
-            data.assemblee-nationale.fr
-          </a>{" "}
-          et{" "}
-          <a
-            href="https://www.senat.fr/scrutin-public/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link-inline"
-          >
-            senat.fr
-          </a>{" "}
-          (Open Data officiel)
-        </p>
-      </div>
-    </div>
+    </>
   );
 }

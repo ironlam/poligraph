@@ -1,5 +1,9 @@
 import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
+import { Archive, CalendarDays, ChartColumn, Tags, Vote } from "lucide-react";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
+import { BANDEAU_SHORTCUT_CLASS, VotesBandeau } from "@/components/votes/VotesBandeau";
 import { SimplePagination } from "@/components/ui/SimplePagination";
 import { VoteCard } from "@/components/votes";
 import { VotesFilterBar } from "@/components/votes/VotesFilterBar";
@@ -164,47 +168,31 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
         url={`${SITE_URL}/parlement/votes`}
         numberOfItems={total}
       />
-      <div className="container mx-auto px-4 pb-8 sm:pt-8">
-        {/* Header */}
-        <div className="mb-3 flex flex-col gap-2 sm:mb-6 sm:gap-4 md:flex-row md:items-start md:justify-between">
-          <div>
-            <h1 className="text-2xl font-display font-extrabold tracking-tight mb-1 sm:text-3xl">
-              {pageTitle}
-            </h1>
-            <p className="text-muted-foreground text-sm max-sm:sr-only">{pageSubtitle}</p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href={ROUTES.votesToday}
-              prefetch={false}
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg bg-muted hover:bg-muted/80 text-sm font-medium transition-colors"
-            >
-              Aujourd{"'"}hui
-            </Link>
-            <Link
-              href={ROUTES.voteArchives}
-              prefetch={false}
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg bg-muted hover:bg-muted/80 text-sm font-medium transition-colors"
-            >
-              Archives
-            </Link>
-            <Link
-              href={statsHref("legislatif")}
-              className="inline-flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg bg-muted hover:bg-muted/80 text-sm font-medium transition-colors"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                />
-              </svg>
-              Statistiques
-            </Link>
-          </div>
-        </div>
-
+      <VotesBandeau
+        titleId="votes-titre"
+        trail={[{ label: "Parlement", href: "/parlement" }, { label: "Votes" }]}
+        title={pageTitle}
+        intro={pageSubtitle}
+      >
+        <nav
+          aria-label="Raccourcis des votes"
+          className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:mt-5 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0"
+        >
+          <Link href={ROUTES.votesToday} prefetch={false} className={BANDEAU_SHORTCUT_CLASS}>
+            <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            Aujourd{"'"}hui
+          </Link>
+          <Link href={ROUTES.voteArchives} prefetch={false} className={BANDEAU_SHORTCUT_CLASS}>
+            <Archive className="h-4 w-4" aria-hidden="true" />
+            Archives
+          </Link>
+          <Link href={statsHref("legislatif")} className={BANDEAU_SHORTCUT_CLASS}>
+            <ChartColumn className="h-4 w-4" aria-hidden="true" />
+            Statistiques
+          </Link>
+        </nav>
+      </VotesBandeau>
+      <div className="container mx-auto px-4 pb-8">
         {/* Unified filter bar: chamber, portée, thème, résultat, législature, tri, recherche */}
         <VotesFilterBar
           current={{
@@ -230,7 +218,10 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
             bare listing, which is the variant that stays indexable. */}
         {showThemeLandings && (
           <nav aria-label="Votes par thème" className="mb-6">
-            <p className="text-sm text-muted-foreground mb-2">Explorer les votes par thème</p>
+            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
+              <Tags className="h-4 w-4" aria-hidden="true" />
+              Explorer les votes par thème
+            </p>
             {/* Below sm: one line that scrolls sideways. Wrapped, the links stood between the
                 filters and the first vote. They stay in the HTML either way. */}
             <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
@@ -240,6 +231,7 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
                     href={`/parlement/votes/themes/${themeToSlug(themeCategory)}`}
                     className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-md border px-3 py-1.5 text-sm hover:bg-muted transition-colors"
                   >
+                    <ThemeIcon theme={themeCategory} className="h-4 w-4 text-primary" />
                     Votes sur {themeSeoPhrase(themeCategory)}
                     <span className="text-xs text-muted-foreground tabular-nums">
                       {_count.toLocaleString("fr-FR")}
@@ -271,6 +263,9 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
         </div>
 
         {showShowcase && <ExplainedVotesModule />}
+        {showShowcase && scrutins.length > 0 && (
+          <ChapterHeading icon={Vote} title="Tous les votes" className="mb-4" />
+        )}
 
         {/* List */}
         {scrutins.length > 0 ? (
