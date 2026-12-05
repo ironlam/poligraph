@@ -54,4 +54,17 @@ describe("DossierVotesList", () => {
     expect(container.querySelector("details")).toBeNull();
     expect(scrutinLinks(container)).toHaveLength(2);
   });
+
+  it("says in which chamber each vote was held, on the cards and in the folded list", () => {
+    const votes = Array.from({ length: 12 }, (_, i) => ({
+      ...vote(i, "ARTICLE"),
+      chamber: i === 0 || i === 11 ? ("SENAT" as const) : ("AN" as const),
+    }));
+    const { container } = render(<DossierVotesList votes={votes} />);
+
+    const links = [...container.querySelectorAll('a[href^="/parlement/votes/"]')];
+    expect(links[0]!.textContent).toContain("Sénat · ");
+    expect(links[1]!.textContent).toContain("AN · ");
+    expect(links[11]!.textContent).toContain("Sénat · ");
+  });
 });

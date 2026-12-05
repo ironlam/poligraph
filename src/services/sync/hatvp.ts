@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { DataSource, DeclarationType, Prisma } from "@/generated/prisma";
+import { DataSource, DeclarationType, MandateType, Prisma } from "@/generated/prisma";
 import { parse } from "csv-parse/sync";
 import { HATVPCSV, HATVPSyncResult, HATVP_DOCUMENT_TYPE_MAPPING } from "./types";
 import { HTTPClient } from "@/lib/api/http-client";
@@ -38,8 +38,67 @@ async function fetchHATVPCSV(): Promise<HATVPCSV[]> {
  * Filter declarations for our target mandate types
  */
 function filterRelevantDeclarations(records: HATVPCSV[]): HATVPCSV[] {
-  const relevantTypes = ["depute", "senateur", "gouvernement", "europe", "president", "commune"];
+  const relevantTypes = [
+    "depute",
+    "senateur",
+    "gouvernement",
+    "europe",
+    "president",
+    "commune",
+    ...Object.keys(LOCAL_EXECUTIVE_MANDATES),
+  ];
   return records.filter((r) => relevantTypes.includes(r.type_mandat));
+}
+
+/**
+ * Regional and departmental declarations, read since a president of region running for the
+ * Élysée had seven published declarations and none on this site.
+ *
+ * These two lists add some four thousand local office holders, most of them unknown to us, so a
+ * first name and a last name are not enough: a namesake would put a stranger's assets on a
+ * national figure's page. Such a record is attached only on proof of identity: the HATVP id we
+ * already hold for the person, or a single namesake who holds a mandate of that very level.
+ */
+export const LOCAL_EXECUTIVE_MANDATES: Record<string, MandateType[]> = {
+  region: [
+    MandateType.PRESIDENT_REGION,
+    MandateType.VICE_PRESIDENT_REGION,
+    MandateType.CONSEILLER_REGIONAL,
+  ],
+  departement: [
+    MandateType.PRESIDENT_DEPARTEMENT,
+    MandateType.VICE_PRESIDENT_DEPARTEMENT,
+    MandateType.CONSEILLER_DEPARTEMENTAL,
+  ],
+};
+
+/** The ids under which a HATVP person may already be stored: `classement`, or the page path. */
+export function hatvpIdentityKeys(decl: Pick<HATVPCSV, "classement" | "url_dossier">): string[] {
+  return [decl.classement, decl.url_dossier?.replace(/^\//, "")].filter((key): key is string =>
+    Boolean(key && key.trim())
+  );
+}
+
+async function findLocalExecutive(decl: HATVPCSV): Promise<string | null> {
+  const keys = hatvpIdentityKeys(decl);
+  if (keys.length > 0) {
+    const known = await db.externalId.findFirst({
+      where: { source: DataSource.HATVP, externalId: { in: keys } },
+      select: { politicianId: true },
+    });
+    if (known?.politicianId) return known.politicianId;
+  }
+
+  const namesakes = await db.politician.findMany({
+    where: {
+      firstName: { equals: decl.prenom, mode: "insensitive" },
+      lastName: { equals: decl.nom, mode: "insensitive" },
+      mandates: { some: { type: { in: LOCAL_EXECUTIVE_MANDATES[decl.type_mandat] } } },
+    },
+    select: { id: true },
+    take: 2,
+  });
+  return namesakes.length === 1 ? namesakes[0]!.id : null;
 }
 
 /**
@@ -273,15 +332,21 @@ export async function syncHATVP(): Promise<HATVPSyncResult> {
     for (const [_key, declarations] of byPolitician) {
       const firstDecl = declarations[0];
 
-      // Try to find politician by external ID first
-      let politicianId = await findPoliticianByExternalId(
-        firstDecl!.id_origine,
-        firstDecl!.type_mandat
-      );
+      let politicianId: string | null;
+      if (firstDecl!.type_mandat in LOCAL_EXECUTIVE_MANDATES) {
+        // Stricter than the name fallback below: see LOCAL_EXECUTIVE_MANDATES.
+        politicianId = await findLocalExecutive(firstDecl!);
+      } else {
+        // Try to find politician by external ID first
+        politicianId = await findPoliticianByExternalId(
+          firstDecl!.id_origine,
+          firstDecl!.type_mandat
+        );
 
-      // Fallback to name matching
-      if (!politicianId) {
-        politicianId = await findPoliticianByName(firstDecl!.prenom, firstDecl!.nom);
+        // Fallback to name matching
+        if (!politicianId) {
+          politicianId = await findPoliticianByName(firstDecl!.prenom, firstDecl!.nom);
+        }
       }
 
       if (!politicianId) {

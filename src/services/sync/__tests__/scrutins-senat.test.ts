@@ -107,4 +107,22 @@ describe("sessions du Sénat", () => {
     expect(sessionToLegislature(2025)).toBe(2023);
     expect(sessionToLegislature(2026)).toBe(2026);
   });
+
+  it("lit le dossier du Sénat sur la page du scrutin et décode les guillemets du titre", () => {
+    const html = `
+      <p class="page-lead">sur les cr&eacute;dits de la mission &laquo; Justice &raquo; du projet de loi de finances pour 2027</p>
+      <p>Séance du 4 décembre 2026</p>
+      <h3 class="h6">SUR LE TEXTE</h3>
+      <ul><li><a href="/dossier-legislatif/pjlf2027.html">Le dossier l&eacute;gislatif</a></li></ul>
+    `;
+
+    expect(parseScrutinMetadata(html, 2026, "225")).toMatchObject({
+      title: "sur les crédits de la mission « Justice » du projet de loi de finances pour 2027",
+      senatDossierKey: "pjlf2027",
+    });
+  });
+
+  it("ne rattache rien quand la page ne nomme aucun dossier", () => {
+    expect(parseScrutinMetadata("<h1>Scrutin n°2</h1>", 2024, "2")?.senatDossierKey).toBeNull();
+  });
 });

@@ -980,7 +980,13 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
   ];
 }
 
-// Sitemap 2: Legislative dossiers (top 300 most recent, priority 0.6) + parliamentary groups (0.7)
+// Sitemap 2: every legislative dossier (priority 0.6) + parliamentary groups (0.7).
+//
+// The shard used to list the 300 most recently filed dossiers. Every dossier page is indexable
+// and carries its own summary, so the cap only hid pages from discovery: on 2026-12-05 it left
+// out 198 of the 208 dossiers that have a recorded vote and all 116 adopted texts, the pages a
+// reader is most likely to look for. One two-column read of a few thousand rows, cached with
+// the shard, far under the 50,000 URLs a sitemap file may hold.
 async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
   cacheTag(...SITEMAP_SHARD_TAGS[2]);
@@ -990,7 +996,6 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
     where: { slug: { not: null } },
     select: { slug: true, updatedAt: true },
     orderBy: { filingDate: "desc" },
-    take: 300,
   });
 
   // Same perimeter as the /parlement/groupes listing (getGroupesListing + seatCount > 0):
@@ -1006,23 +1011,6 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
     select: { slug: true, updatedAt: true },
     orderBy: { code: "asc" },
   });
-
-  // The year's budget dossiers stay announced whatever their rank: they are filed in the autumn
-  // and would leave the 300 most recent while the budget is still being voted.
-  const budgetData = await getBudgetData(BUDGET_YEAR);
-  const listed = new Set(dossiers.map((d) => d.slug));
-  const budgetDossierPages: MetadataRoute.Sitemap = budgetData.textes.flatMap((t) =>
-    t.dossier && !listed.has(t.dossier.slug)
-      ? [
-          {
-            url: `${SITE_URL}/parlement/dossiers/${t.dossier.slug}`,
-            lastModified: t.decisions.at(-1)?.votingDate,
-            changeFrequency: "weekly" as const,
-            priority: 0.6,
-          },
-        ]
-      : []
-  );
 
   const dossierPages: MetadataRoute.Sitemap = dossiers
     .filter((d) => d.slug)
@@ -1040,7 +1028,7 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...dossierPages, ...budgetDossierPages, ...groupPages];
+  return [...dossierPages, ...groupPages];
 }
 
 // Sitemap 3: Top 500 indexable scrutins by recency (priority 0.4).

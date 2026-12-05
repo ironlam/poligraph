@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { VotingResultBadge } from "@/components/votes/VoteBadge";
 import { ScrutinLinkList } from "@/components/votes/ScrutinLinkList";
+import { CHAMBER_SHORT_LABELS } from "@/config/labels";
 import { ROUTES } from "@/config/routes";
-import type { VotingResult, ScrutinType } from "@/types";
+import type { Chamber, VotingResult, ScrutinType } from "@/types";
 
 /** Rows shown as full cards, with the tally bar, before the rest folds into a plain list. */
 const CARD_COUNT = 10;
@@ -16,6 +17,8 @@ interface DossierVote {
   votesAbstain: number;
   result: VotingResult;
   type: ScrutinType | null;
+  /** A dossier now gathers the votes of both chambers: each row says where it was held. */
+  chamber?: Chamber;
 }
 
 function formatDate(d: Date | string): string {
@@ -35,7 +38,10 @@ function VoteCardRow({ scrutin }: { scrutin: DossierVote }) {
       <div className="flex items-start justify-between gap-3 mb-2">
         <p className="text-sm font-medium flex-1 min-w-0 leading-snug">{scrutin.title}</p>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs text-muted-foreground">{formatDate(scrutin.votingDate)}</span>
+          <span className="text-xs text-muted-foreground">
+            {scrutin.chamber ? `${CHAMBER_SHORT_LABELS[scrutin.chamber]} · ` : ""}
+            {formatDate(scrutin.votingDate)}
+          </span>
           <VotingResultBadge result={scrutin.result} />
         </div>
       </div>

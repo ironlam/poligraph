@@ -67,6 +67,8 @@ const HTML_ENTITIES: Record<string, string> = {
   "&ndash;": "–",
   "&mdash;": "—",
   "&hellip;": "…",
+  "&laquo;": "«",
+  "&raquo;": "»",
   "&bull;": "•",
   "&middot;": "·",
 };

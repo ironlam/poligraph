@@ -188,6 +188,8 @@
     "audit:sync-health": "tsx scripts/audit-sync-health.ts",
     "backfill:factcheck-sources": "dotenv -e .env -- tsx scripts/backfill-factcheck-sources.ts",
     "backfill:factcheck-sources:apply": "dotenv -e .env -- tsx scripts/backfill-factcheck-sources.ts --apply --confirm-production",
+    "backfill:senat-scrutin-dossiers": "dotenv -e .env -- tsx scripts/backfill-senat-scrutin-dossiers.ts",
+    "backfill:senat-scrutin-dossiers:apply": "dotenv -e .env -- tsx scripts/backfill-senat-scrutin-dossiers.ts --apply --confirm-production",
     "backfill:citizen-impact-reader-role": "dotenv -e .env -- tsx scripts/backfill-citizen-impact-reader-role.ts",
     "backfill:citizen-impact-reader-role:apply": "dotenv -e .env -- tsx scripts/backfill-citizen-impact-reader-role.ts --apply --confirm-production",
     "perf:check": "dotenv -e .env -- tsx scripts/perf-check-vote-denorm.ts",

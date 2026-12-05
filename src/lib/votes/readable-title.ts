@@ -30,12 +30,7 @@ const PROCEDURAL = /lecture|paritaire|délibération|constitution|règlement/i;
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function readableOfficialTitle(official: string): ReadableTitle {
-  let title = decodeHtmlEntities(
-    // The shared decoder has no guillemets; Sénat titles carry them.
-    official.replace(/&laquo;/g, "«").replace(/&raquo;/g, "»")
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+  let title = decodeHtmlEntities(official).replace(/\s+/g, " ").trim();
   let mention: string | null = null;
 
   const final = FINAL_MENTION.exec(title);
