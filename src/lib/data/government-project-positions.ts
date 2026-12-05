@@ -285,7 +285,6 @@ export async function getGovernmentProjectPositionDataset(
             "SOURCE_DIAGNOSTIC",
             "COUNTS_INCOMPLETE",
             "POSITION_TIE",
-            "MAJORITY_MISMATCH",
           ].includes(row.exclusion)
             ? (row.exclusion as GovernmentProjectPositionResult["exclusion"])
             : "SOURCE_DIAGNOSTIC",

@@ -189,8 +189,8 @@ export default async function MembresPage({ searchParams }: PageProps) {
     return (
       <>
         {header}
+        {breadcrumb}
         <div className="container mx-auto flex flex-col gap-6 px-4 pb-10 pt-4">
-          {breadcrumb}
           <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
             Membres des gouvernements
           </h1>
@@ -397,9 +397,8 @@ export default async function MembresPage({ searchParams }: PageProps) {
         />
       )}
       {header}
+      {breadcrumb}
       <div className="container mx-auto flex flex-col gap-6 px-4 pb-10 pt-4">
-        {breadcrumb}
-
         <div className="max-w-2xl">
           <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight md:text-4xl">
             Membres des gouvernements

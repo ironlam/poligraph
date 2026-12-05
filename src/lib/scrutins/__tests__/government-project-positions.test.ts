@@ -42,9 +42,23 @@ describe("positions sur les projets gouvernementaux", () => {
         exclusion: "COUNTS_INCOMPLETE",
       }
     );
+  });
+
+  it("retient les voix du groupe quand le libellé de la source les contredit", () => {
     expect(
-      evaluateOfficialGroupPosition([{ ...row, majorityPosition: "CONTRE" }], ["PO845401"])
-    ).toMatchObject({ exclusion: "MAJORITY_MISMATCH" });
+      evaluateOfficialGroupPosition(
+        [
+          {
+            ...row,
+            forCount: 18,
+            againstCount: 0,
+            abstainCount: 3,
+            majorityPosition: "ABSTENTION",
+          },
+        ],
+        ["PO845401"]
+      )
+    ).toMatchObject({ position: "POUR", exclusion: null });
   });
 
   it("ignore les diagnostics sans effet sur les trois positions calculées", () => {
