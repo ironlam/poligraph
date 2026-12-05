@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { HubCandidacy } from "@/lib/data/hub";
-import { HubParrainagesEntry, HubPrimaryPaths } from "../HubPrimaryPaths";
+import { HubParrainagesEntry, HubPrimaryPaths, HubSecondaryPaths } from "../HubPrimaryPaths";
 
 function candidacy(over: Partial<HubCandidacy> = {}): HubCandidacy {
   return {
@@ -54,7 +54,12 @@ describe("HubPrimaryPaths", () => {
       screen.getByText(/dès leur publication par le Conseil constitutionnel/)
     ).toBeInTheDocument();
     expect(screen.getByText(/la liste de 2022/)).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(4);
+    expect(screen.getByRole("link", { name: /Voir les montants annoncés/ })).toHaveAttribute(
+      "href",
+      "/elections/presidentielle-2027/montants-annonces"
+    );
+    expect(screen.getByText(/Sans addition ni classement/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(5);
     expect(screen.getByText(/1 a déjà des propositions publiées, sur 2/)).toBeInTheDocument();
     expect(screen.getByText(/16 thèmes/)).toBeInTheDocument();
   });
@@ -84,11 +89,20 @@ describe("HubPrimaryPaths", () => {
     expect(screen.getByText("Candidatures en cours, par ordre alphabétique")).toBeInTheDocument();
   });
 
-  it("garde l'entrée des parrainages seule, pour les largeurs où le bloc est masqué", () => {
+  it("garde les entrées sans onglet, pour les largeurs où le bloc est masqué", () => {
+    render(<HubSecondaryPaths />);
+    const links = screen.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/elections/presidentielle-2027/montants-annonces",
+      "/elections/presidentielle-2027/parrainages",
+    ]);
+    expect(links[1]).toHaveTextContent("Suivre les parrainages");
+  });
+
+  it("garde l'entrée des parrainages seule, sous la liste des candidats", () => {
     render(<HubParrainagesEntry />);
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute("href", "/elections/presidentielle-2027/parrainages");
-    expect(links[0]).toHaveTextContent("Suivre les parrainages");
   });
 });

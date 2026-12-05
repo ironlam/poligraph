@@ -72,14 +72,27 @@ describe("montants annoncés par les candidats", () => {
     expect(container.textContent).toContain(
       "Investir 12 milliards d'euros par an dans le logement."
     );
-    expect(
-      within(section).getByRole("link", {
-        name: "Voir la mesure de Alice Martin : Porter le SMIC à 1 700 euros net.",
-      })
-    ).toHaveAttribute("href", "/elections/presidentielle-2027/mesures/m2");
+    // The label stays short and the wording is attached by reference, not copied into the link.
+    const link = within(section).getAllByRole("link", {
+      name: "Voir la mesure de Alice Martin",
+    })[1]!;
+    expect(link).toHaveAttribute("href", "/elections/presidentielle-2027/mesures/m2");
+    expect(link).toHaveAccessibleDescription("Porter le SMIC à 1 700 euros net.");
     const source = within(section).getAllByRole("link", { name: /lien externe/ })[0]!;
     expect(source).toHaveAttribute("href", "https://example.org/m1");
     expect(source).toHaveAttribute("rel", "nofollow noopener noreferrer");
+  });
+
+  it("garde chaque ligne légère : ni icône ni texte recopié dans un attribut", async () => {
+    const { default: Page } = await import("./page");
+    const { container } = render(await Page());
+
+    const row = container.querySelector("article li")!;
+    expect(row.querySelector("svg")).toBeNull();
+    const attributes = [...row.querySelectorAll("*")].flatMap((node) =>
+      [...node.attributes].map((attribute) => attribute.value)
+    );
+    expect(attributes.some((value) => value.includes("Investir"))).toBe(false);
   });
 
   it("replie les mesures au-delà des premières sans les sortir du HTML", async () => {
