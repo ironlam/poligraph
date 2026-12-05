@@ -15,7 +15,6 @@
  *   npm run backfill:senat-scrutin-dossiers -- --limit=20
  *   npm run backfill:senat-scrutin-dossiers:apply
  */
-import "dotenv/config";
 
 export interface BackfillSenateArgs {
   apply: boolean;
