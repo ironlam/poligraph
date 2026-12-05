@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ExternalLink, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { MeasureBadge } from "@/components/measures/MeasureBadge";
 import { ContextBlock } from "@/components/ui/ContextBlock";
@@ -38,8 +38,8 @@ const PAGE_DESCRIPTION =
 /** Measures shown before the fold of a candidacy. The rest stays in the HTML, folded. */
 const VISIBLE_MEASURES = 4;
 
-const LINK_CLASS =
-  "inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary hover:underline";
+// Underlined at rest (the `link-inline` rule) so the two links of a row read as links on a phone.
+const ROW_LINK_CLASS = "link-inline inline-flex min-h-11 items-center text-sm font-bold";
 const TEXT_LINK_CLASS =
   "inline-flex min-h-11 items-center text-primary underline underline-offset-2 hover:no-underline";
 
@@ -67,18 +67,21 @@ function MeasureItem({
   candidateName: string;
 }) {
   const source = measureSourceLabel(measure);
+  // The row repeats 200 times and more: no icon and no text copied into a label. The wording is
+  // tied to its link by reference, so a screen reader still hears which measure the link opens.
+  const textId = `mesure-${measure.id}`;
   return (
     <li className="p-4 md:p-5">
       <p className="text-xs font-semibold text-muted-foreground-strong">{measure.themeLabel}</p>
       {/* The reviewed wording, unchanged: the amounts are set in bold, nothing is rewritten. */}
-      <p className="mt-1 text-sm leading-relaxed">
+      <p id={textId} className="mt-1 text-sm leading-relaxed">
         {splitEuroAmounts(measure.text).map((segment, index) =>
           segment.isAmount ? (
-            <strong key={index} className="whitespace-nowrap font-bold">
+            <strong key={index} className="whitespace-nowrap">
               {segment.text}
             </strong>
           ) : (
-            <span key={index}>{segment.text}</span>
+            segment.text
           )
         )}
       </p>
@@ -100,22 +103,21 @@ function MeasureItem({
         <Link
           href={`${BASE_PATH}/mesures/${measure.slug}`}
           prefetch={false}
-          aria-label={`Voir la mesure de ${candidateName} : ${measure.text}`}
-          className={LINK_CLASS}
+          aria-label={`Voir la mesure de ${candidateName}`}
+          aria-describedby={textId}
+          className={ROW_LINK_CLASS}
         >
           Voir la mesure
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
         {measure.sourceUrl && (
           <a
             href={measure.sourceUrl}
             target="_blank"
             rel="nofollow noopener noreferrer"
-            aria-label={`${source}, source de la mesure de ${candidateName}, lien externe`}
-            className={LINK_CLASS}
+            aria-label={`${source}, source, lien externe`}
+            className={ROW_LINK_CLASS}
           >
             {source}
-            <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0" />
           </a>
         )}
       </div>
