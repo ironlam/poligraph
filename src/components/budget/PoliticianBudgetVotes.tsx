@@ -15,23 +15,30 @@ export function PoliticianBudgetVotes({
   fullName,
   year,
   votes,
+  allVotesHref,
+  className = "mb-8 rounded-lg border bg-muted/30 p-4",
 }: {
   fullName: string;
   year: number;
   votes: PoliticianBudgetVote[];
+  /** Set where the full list of votes is on another page (candidate fiche): the block links to it. */
+  allVotesHref?: string;
+  /** Frame of the block, so it takes the card style of the page it sits on. */
+  className?: string;
 }) {
   if (votes.length === 0) return null;
   const textes = [...new Set(votes.map((v) => v.decision.texte))];
 
   return (
-    <section aria-labelledby="votes-budget" className="mb-8 rounded-lg border bg-muted/30 p-4">
-      <h2 id="votes-budget" className="text-lg font-display font-bold">
+    <section id="votes-budget" aria-labelledby="votes-budget-titre" className={className}>
+      <h2 id="votes-budget-titre" className="text-lg font-display font-bold">
         Ses votes sur le budget {year}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground max-w-3xl">
         Les votes sur les parties, sur l&apos;ensemble et sur les motions de procédure des deux
         textes budgétaires, dans la chambre où siège {fullName}. Les votes sur les amendements et
-        les articles figurent dans la liste plus bas.
+        les articles figurent {allVotesHref ? "sur la page de ses votes" : "dans la liste plus bas"}
+        .
       </p>
       {textes.map((texte) => (
         <div key={texte} className="mt-4">
@@ -60,9 +67,12 @@ export function PoliticianBudgetVotes({
           </ol>
         </div>
       ))}
-      <ActionLink href={ROUTES.budgetEtDette} className="mt-3">
-        Comprendre le budget {year} et la dette publique
-      </ActionLink>
+      <div className="mt-3 flex flex-col items-start">
+        <ActionLink href={ROUTES.budgetEtDette}>
+          Comprendre le budget {year} et la dette publique
+        </ActionLink>
+        {allVotesHref && <ActionLink href={allVotesHref}>Tous ses votes au Parlement</ActionLink>}
+      </div>
     </section>
   );
 }

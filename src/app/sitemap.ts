@@ -5,6 +5,9 @@ import { connection } from "next/server";
 import { Prisma } from "@/generated/prisma";
 import { SITEMAP_SHARD_IDS, SITEMAP_SHARD_TAGS, type SitemapShardId } from "@/lib/seo/sitemap-tags";
 import { db } from "@/lib/db";
+import { PUBLIC_DEBT } from "@/config/finances-publiques";
+import { BUDGET_YEAR } from "@/lib/budget/textes";
+import { getBudgetData, latestBudgetDecisionDate } from "@/lib/data/budget";
 import { getAffairContentDates } from "@/lib/affairs/content-dates";
 import { PUBLIC_EVENT_WHERE } from "@/lib/affairs/events/public";
 import { isFeatureEnabled } from "@/lib/feature-flags";
@@ -129,6 +132,7 @@ async function buildStaticAndPoliticiansSitemap(): Promise<MetadataRoute.Sitemap
   cacheTag(...SITEMAP_SHARD_TAGS[0]);
   cacheLife("synced");
 
+  const budgetData = await getBudgetData(BUDGET_YEAR);
   const latestChangelogDay = (await getPublishedChangelog())[0]?.date;
   const changelogLastmod = latestChangelogDay
     ? new Date(`${latestChangelogDay}T00:00:00Z`)
@@ -230,7 +234,11 @@ async function buildStaticAndPoliticiansSitemap(): Promise<MetadataRoute.Sitemap
     },
     {
       url: `${SITE_URL}${ROUTES.budgetEtDette}`,
-      lastModified: new Date(),
+      // When the content last changed, not when this shard was built: the latest structuring
+      // vote, else the release date of the debt figure the page shows.
+      lastModified:
+        latestBudgetDecisionDate(budgetData) ??
+        new Date(`${PUBLIC_DEBT.source.publishedOn}T12:00:00Z`),
       changeFrequency: "weekly",
       priority: 0.7,
     },
@@ -999,6 +1007,23 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
     orderBy: { code: "asc" },
   });
 
+  // The year's budget dossiers stay announced whatever their rank: they are filed in the autumn
+  // and would leave the 300 most recent while the budget is still being voted.
+  const budgetData = await getBudgetData(BUDGET_YEAR);
+  const listed = new Set(dossiers.map((d) => d.slug));
+  const budgetDossierPages: MetadataRoute.Sitemap = budgetData.textes.flatMap((t) =>
+    t.dossier && !listed.has(t.dossier.slug)
+      ? [
+          {
+            url: `${SITE_URL}/parlement/dossiers/${t.dossier.slug}`,
+            lastModified: t.decisions.at(-1)?.votingDate,
+            changeFrequency: "weekly" as const,
+            priority: 0.6,
+          },
+        ]
+      : []
+  );
+
   const dossierPages: MetadataRoute.Sitemap = dossiers
     .filter((d) => d.slug)
     .map((d) => ({
@@ -1015,12 +1040,12 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...dossierPages, ...groupPages];
+  return [...dossierPages, ...budgetDossierPages, ...groupPages];
 }
 
 // Sitemap 3: Top 500 indexable scrutins by recency (priority 0.4).
-// Bare amendment scrutins (no key-vote flag, no citizen impact) and scrutins with no
-// ballot recorded are excluded: they are noindex,follow on the page itself, so
+// Bare amendment scrutins (no key-vote flag, no citizen impact), article votes with neither a
+// dossier nor a sole article, and scrutins with no ballot recorded are excluded: they are noindex,follow on the page itself, so
 // announcing them here only spends crawl budget to reach a noindex. This query mirrors
 // isIndexableScrutin() from src/lib/seo/scrutin-robots.ts, keep both in sync (guarded
 // by src/lib/seo/__tests__/indexation-doctrine.test.ts).
@@ -1032,7 +1057,8 @@ async function buildScrutinsSitemap(): Promise<MetadataRoute.Sitemap> {
   // Raw SQL rather than findMany, for the same reason as the politician shard above:
   // isIndexableScrutin() reads text through trim(), so only btrim() gives the SQL side
   // the same verdict on a value made of whitespace. `IS DISTINCT FROM` keeps an unknown
-  // type fail-open, like the predicate's `type !== "AMENDEMENT"`.
+  // type fail-open, like the predicate. An article vote passes on its dossier or on a title that
+  // names a sole article (`isSingleArticleTitle`), else on the editorial signals of an amendment.
   const scrutins = await db.$queryRaw<Array<{ slug: string; updatedAt: Date }>>(Prisma.sql`
     SELECT s."slug", s."updatedAt"
     FROM "Scrutin" s
@@ -1040,7 +1066,11 @@ async function buildScrutinsSitemap(): Promise<MetadataRoute.Sitemap> {
     WHERE s."slug" IS NOT NULL
       AND (s."votesFor" + s."votesAgainst" + s."votesAbstain") > 0
       AND (
-        s."type" IS DISTINCT FROM 'AMENDEMENT'
+        (s."type" IS DISTINCT FROM 'AMENDEMENT' AND s."type" IS DISTINCT FROM 'ARTICLE')
+        OR (
+          s."type" = 'ARTICLE'
+          AND (s."dossierLegislatifId" IS NOT NULL OR s."title" ILIKE '%article unique%')
+        )
         OR COALESCE(i."isKeyVote", false)
         OR btrim(COALESCE(s."citizenImpact", ''), E' \t\n\r') <> ''
       )

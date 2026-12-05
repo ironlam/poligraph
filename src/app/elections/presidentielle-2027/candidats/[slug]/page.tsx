@@ -33,6 +33,7 @@ import {
 import { CandidacyStatusBadge } from "../../_components/CandidacyStatusBadge";
 import { PartyLogo } from "../../_components/PartyLogo";
 import { CandidacyBackBar } from "./_components/CandidacyBackBar";
+import { CandidateBudgetVotes } from "./_components/CandidateBudgetVotes";
 import { CandidateFactChecksSection } from "./_components/CandidateFactChecks";
 import { CandidatePublicationsSection } from "./_components/CandidatePublications";
 import { CandidateRendezVous } from "./_components/CandidateRendezVous";
@@ -367,6 +368,17 @@ export default async function CandidateFichePage({ params }: PageProps) {
             <CandidateRecentVotes votes={detail.recentVotes} politicianSlug={slug} />
           </>
         )}
+
+        {/* Outside the programme guard, like the fact-checks below: a recorded vote does not depend
+            on our coverage of a programme. Renders nothing for a candidate who sat in neither
+            chamber during the budget debate. */}
+        <Suspense fallback={null}>
+          <CandidateBudgetVotes
+            politicianId={politician.id}
+            slug={slug}
+            fullName={politician.fullName}
+          />
+        </Suspense>
 
         {/* Outside the programme guard: claims are checked whether or not we have processed a
             programme. After the votes, so on a phone the record reads "what they voted, then what

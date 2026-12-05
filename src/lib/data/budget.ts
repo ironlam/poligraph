@@ -131,6 +131,15 @@ export function buildBudgetData(rows: DecisionRow[], year: number): BudgetData {
   return { year, textes: [...textes.values()], total };
 }
 
+/**
+ * Most recent structuring vote of the year: the date the page last changed, for the sitemap and
+ * the structured data. Null before the first vote.
+ */
+export function latestBudgetDecisionDate(data: BudgetData): Date | null {
+  const times = data.textes.flatMap((t) => t.decisions.map((d) => d.votingDate.getTime()));
+  return times.length > 0 ? new Date(Math.max(...times)) : null;
+}
+
 export async function getBudgetData(year: number): Promise<BudgetData> {
   "use cache";
   cacheTag("votes");

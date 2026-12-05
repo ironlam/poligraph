@@ -4,9 +4,14 @@ import { ChevronDown } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/legislation/StatusBadge";
+import { BookOpen, CircleHelp } from "lucide-react";
+import { BudgetCandidates } from "@/components/budget/BudgetCandidates";
 import { BudgetDecisionRow } from "@/components/budget/BudgetDecisionRow";
+import { ThemeFactChecks } from "@/components/factchecks/ThemeFactChecks";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
+import { ContextBlock } from "@/components/ui/ContextBlock";
 import { TerritoireOnglets } from "@/components/territoires/TerritoireOnglets";
-import { CollectionPageJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
+import { CollectionPageJsonLd, FAQJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
 import {
   BUDGET_FORECASTS,
   FIGURE_STATE_LABELS,
@@ -16,6 +21,7 @@ import {
   PUBLIC_FINANCE_SOURCES,
   type PublicFinanceFigure,
 } from "@/config/finances-publiques";
+import { GLOSSAIRE_BUDGET_IDS, glossaireTermes } from "@/config/glossaire-parlement";
 import { CHAMBER_LABELS } from "@/config/labels";
 import { ROUTES } from "@/config/routes";
 import { SITE_URL } from "@/config/site";
@@ -26,13 +32,16 @@ import {
   BUDGET_YEAR,
   budgetEtapeLabel,
 } from "@/lib/budget/textes";
-import { getBudgetData, type BudgetTexteData } from "@/lib/data/budget";
+import { getBudgetData, latestBudgetDecisionDate, type BudgetTexteData } from "@/lib/data/budget";
+import { getBudgetCandidates } from "@/lib/data/budget-candidates";
+import { getThemeFactChecks } from "@/lib/data/factcheck-theme";
 import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { themeToSlug } from "@/lib/theme-utils";
 import { formatDate } from "@/lib/utils";
 import {
   allDecisions,
+  budgetFaq,
   debtShares,
   decisionCountLabel,
   formatBillions,
@@ -42,7 +51,9 @@ import {
   pageTitle,
 } from "./page-text";
 
-export const revalidate = 86400; // ISR: 24h backstop; real changes propagate via the "votes" tag
+// ISR: 24h backstop. Real changes propagate through the tags of the reads: votes, fact-checks,
+// and the measures and candidacies of the presidential election.
+export const revalidate = 86400;
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getBudgetData(BUDGET_YEAR);
@@ -56,11 +67,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** One colour per sub-sector, in the order of the config. Tokens only, so both themes follow. */
 const SEGMENT_CLASSES = ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4"];
 
-/** One word each: the four tabs share one line down to 320 px. */
+/** One word each: the five tabs share one line down to 320 px. */
 const ONGLETS = [
   { label: "Dette", href: "#dette" },
-  { label: "Prévisions", href: "#previsions" },
   { label: "Votes", href: "#votes" },
+  { label: "Candidats", href: "#candidats" },
+  { label: "Questions", href: "#questions" },
   { label: "Méthode", href: "#methode" },
 ];
 
@@ -179,7 +191,13 @@ function TexteSection({ texte }: { texte: BudgetTexteData }) {
 
 export default async function BudgetEtDettePage() {
   const data = await getBudgetData(BUDGET_YEAR);
+  // One after the other, not together: the pool holds four connections and each read opens up to
+  // three. Both are extras on a page that stands without them, so a failed read hides its block.
+  const candidates = await getBudgetCandidates(BUDGET_YEAR).catch(() => []);
+  const factChecks = await getThemeFactChecks("ECONOMIE_BUDGET", "all").catch(() => null);
   const decisions = allDecisions(data);
+  const faq = budgetFaq(data, candidates);
+  const motsDuBudget = glossaireTermes(GLOSSAIRE_BUDGET_IDS);
   const url = `${SITE_URL}${ROUTES.budgetEtDette}`;
   const themeHref = `/elections/${PRESIDENTIELLE_2027_SLUG}/themes/${themeToSlug("ECONOMIE_BUDGET")}`;
 
@@ -194,7 +212,9 @@ export default async function BudgetEtDettePage() {
           description={pageDescription(data)}
           url={url}
           numberOfItems={data.total}
+          dateModified={latestBudgetDecisionDate(data)?.toISOString().slice(0, 10)}
         />
+        <FAQJsonLd questions={faq} />
         <ItemListJsonLd
           name={`Votes structurants du budget ${BUDGET_YEAR}`}
           url={url}
@@ -214,7 +234,7 @@ export default async function BudgetEtDettePage() {
           deux textes qui fixent les recettes et les dépenses de l&apos;année suivante : le budget
           de l&apos;État et celui de la Sécurité sociale.
           {data.total > 0 &&
-            ` Cette page suit les ${decisionCountLabel(data.total)} du budget ${BUDGET_YEAR}.`}
+            ` Cette page suit les ${decisionCountLabel(data.total)} du budget ${BUDGET_YEAR} : qui a voté quoi à l'Assemblée nationale et au Sénat, et le vote des candidats à la présidentielle 2027 qui siègent au Parlement.`}
         </p>
       </div>
       {/* Direct child of the page: a wrapper of its own height would stop it from sticking. */}
@@ -294,6 +314,53 @@ export default async function BudgetEtDettePage() {
           ))}
         </section>
 
+        <BudgetCandidates year={BUDGET_YEAR} candidates={candidates} />
+
+        {factChecks && (
+          <ThemeFactChecks
+            id="fact-checks"
+            title="Déclarations vérifiées sur les finances publiques"
+            data={factChecks}
+            className="mt-10"
+            intro={`${factChecks.total.toLocaleString("fr-FR")} déclarations classées dans le thème « Économie et budget » ont été vérifiées par des rédactions. Voici les plus récentes.`}
+          />
+        )}
+
+        <section id="questions" aria-labelledby="questions-titre" className="mt-10 scroll-mt-32">
+          <ChapterHeading
+            icon={CircleHelp}
+            id="questions-titre"
+            title="Budget et dette en questions"
+          />
+          <dl className="mt-3 space-y-3">
+            {faq.map((entry) => (
+              <div key={entry.question} className="rounded-lg border bg-card p-4">
+                <dt className="font-display text-base font-bold">{entry.question}</dt>
+                <dd className="mt-1 text-sm leading-relaxed">{entry.answer}</dd>
+              </div>
+            ))}
+          </dl>
+          <ContextBlock
+            icon={BookOpen}
+            title="Les mots du budget"
+            titleId="mots-du-budget"
+            as="h3"
+            className="mt-4"
+          >
+            <dl className="space-y-3 text-sm">
+              {motsDuBudget.map((t) => (
+                <div key={t.id}>
+                  <dt className="font-semibold">{t.terme}</dt>
+                  <dd className="text-muted-foreground-strong">{t.definition}</dd>
+                </div>
+              ))}
+            </dl>
+            <ActionLink href={ROUTES.glossaire} className="mt-2">
+              Tous les mots du Parlement
+            </ActionLink>
+          </ContextBlock>
+        </section>
+
         <section
           aria-labelledby="methode"
           className="mt-10 rounded-lg border bg-muted/30 p-4 text-sm scroll-mt-32"
@@ -358,6 +425,11 @@ export default async function BudgetEtDettePage() {
             <li>
               <ActionLink href={PRESIDENTIAL_DECLARED_AMOUNTS_PATH}>
                 Les montants en euros annoncés par les candidats, mesure par mesure
+              </ActionLink>
+            </li>
+            <li>
+              <ActionLink href={ROUTES.motionsDeCensure}>
+                Les motions de censure à l&apos;Assemblée nationale, vote par vote
               </ActionLink>
             </li>
             <li>

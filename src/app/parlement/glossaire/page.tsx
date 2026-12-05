@@ -5,6 +5,7 @@ import {
   BandeauSurtitre,
   RubriqueBandeau,
 } from "@/components/ui/RubriqueBandeau";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { GLOSSAIRE_PARLEMENT, glossaireParLettre } from "@/config/glossaire-parlement";
 import { ROUTES } from "@/config/routes";
@@ -13,7 +14,7 @@ import { SITE_URL } from "@/config/site";
 export const revalidate = 86400;
 
 const DESCRIPTION =
-  "Scrutin, navette, CMP : le vocabulaire parlementaire expliqué simplement, pour suivre un texte de loi sans être spécialiste.";
+  "Scrutin, navette, CMP, loi de finances, dette publique : le vocabulaire parlementaire et budgétaire expliqué simplement, pour suivre un texte de loi.";
 
 export const metadata: Metadata = {
   title: "Les mots du Parlement : glossaire",
@@ -86,6 +87,11 @@ export default function GlossairePage() {
                 >
                   <dt className="font-display text-lg font-bold text-primary">{t.terme}</dt>
                   <dd className="mt-1 text-sm leading-relaxed">{t.definition}</dd>
+                  {t.page && (
+                    <dd>
+                      <ActionLink href={t.page.href}>{t.page.label}</ActionLink>
+                    </dd>
+                  )}
                   {t.voirAussi && (
                     <dd className="mt-2 text-sm text-muted-foreground">
                       Voir aussi :{" "}

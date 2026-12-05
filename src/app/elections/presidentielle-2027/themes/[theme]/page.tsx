@@ -4,6 +4,7 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { THEME_CATEGORY_LABELS } from "@/config/labels";
 import { getSubjectPageData } from "@/lib/data/subject-page";
 import { parseThemeSlug, PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
+import { FactCheckThemeBridgeLoader } from "@/components/elections/FactCheckThemeBridgeLoader";
 import { ParliamentThemeBridgeLoader } from "@/components/elections/ParliamentThemeBridgeLoader";
 import { SubjectComparison } from "./_components/SubjectComparison";
 
@@ -71,7 +72,12 @@ export default async function SubjectPage({ params }: PageProps) {
       />
       <SubjectComparison
         data={data}
-        parliamentBridge={<ParliamentThemeBridgeLoader theme={theme} source="theme" />}
+        parliamentBridge={
+          <>
+            <ParliamentThemeBridgeLoader theme={theme} source="theme" />
+            <FactCheckThemeBridgeLoader theme={theme} />
+          </>
+        }
       />
     </div>
   );
