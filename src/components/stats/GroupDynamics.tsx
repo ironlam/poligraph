@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GOVERNMENT_GROUP_CODE, SENATE_GOVERNMENT_GROUP_CODE } from "@/config/scrutin-importance";
+import { isGroupStatsPublishable } from "@/lib/votes/group-attribution";
 import type { GroupDynamicsStats } from "@/services/voteStats";
+import type { Chamber } from "@/generated/prisma";
 
 interface GroupDynamicsProps {
   dynamicsAN: GroupDynamicsStats[];
@@ -160,14 +162,27 @@ function MetricsList({
 
 function ChamberCard({
   groups,
+  chamber,
   chamberLabel,
   referenceCode,
 }: {
   groups: GroupDynamicsStats[];
+  chamber: Chamber;
   chamberLabel: string;
   referenceCode: string;
 }) {
   const refGroup = groups.find((g) => g.groupCode === referenceCode);
+  // No figure for this chamber: one line that says why, not an empty chart frame.
+  if (groups.length === 0) {
+    return (
+      <p className="rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+        <strong className="text-foreground">{chamberLabel}</strong> :{" "}
+        {isGroupStatsPublishable(chamber)
+          ? "aucune donnée disponible."
+          : "ces chiffres sont en cours de recalcul et ne sont pas publiés pour le moment."}
+      </p>
+    );
+  }
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -188,14 +203,16 @@ function ChamberCard({
 
 export function GroupDynamics({ dynamicsAN, dynamicsSENAT }: GroupDynamicsProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
       <ChamberCard
         groups={dynamicsAN}
+        chamber="AN"
         chamberLabel="Assemblée nationale"
         referenceCode={GOVERNMENT_GROUP_CODE}
       />
       <ChamberCard
         groups={dynamicsSENAT}
+        chamber="SENAT"
         chamberLabel="Sénat"
         referenceCode={SENATE_GOVERNMENT_GROUP_CODE}
       />

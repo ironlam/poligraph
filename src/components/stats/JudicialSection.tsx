@@ -13,6 +13,8 @@ import type { AffairCategory, AffairStatus } from "@/types";
 import { DonutChart } from "./DonutChart";
 import { HorizontalBars } from "./HorizontalBars";
 import { MethodologyDisclaimer } from "./MethodologyDisclaimer";
+import { KpiGrid, KpiTile } from "./KpiGrid";
+import { Fold } from "@/components/ui/Fold";
 import { Hemicycle } from "./Hemicycle";
 import { ViolenceSection } from "./ViolenceSection";
 import type { HemicycleGroup } from "@/lib/data/hemicycle";
@@ -72,6 +74,36 @@ const ONGOING_STATUSES = new Set<AffairStatus>([
   "APPEL_EN_COURS",
 ]);
 
+/** Categories shown before the fold. They arrive sorted, the largest first. */
+const CATEGORIES_SHOWN = 3;
+
+function CritiqueCategoryCard({ entry }: { entry: CritiqueCategoryData }) {
+  const { label, total, parties } = entry;
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base flex items-center justify-between">
+          <span>{label}</span>
+          <span className="text-sm font-normal text-muted-foreground">
+            {total} affaire{total !== 1 ? "s" : ""}
+          </span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <HorizontalBars
+          title={`${label} par parti`}
+          bars={parties.map((p) => ({
+            label: p.name,
+            value: p.count,
+            color: p.color || undefined,
+            href: p.slug ? `/affaires/parti/${p.slug}` : undefined,
+          }))}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
 export function JudicialSection({
   maturityCounts,
   uniqueCondamnes,
@@ -91,48 +123,31 @@ export function JudicialSection({
 
   return (
     <section aria-labelledby="judicial-heading" className="py-8 overflow-x-hidden">
-      {/* 3 maturity-based KPIs. One row at every width: stacked, they filled a phone screen and a
-          half before the first chart. */}
-      <div className="mb-8 grid grid-cols-3 gap-2 md:gap-4">
-        <Card>
-          <CardContent className="px-2 pt-4 text-center md:px-6 md:pt-6">
-            <div className="text-2xl font-bold tabular-nums md:text-3xl text-red-600">
-              {uniqueCondamnes.toLocaleString("fr-FR")}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground md:text-sm">Élus condamnés</div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              {maturityCounts.CONDAMNATION} condamnation
-              {maturityCounts.CONDAMNATION !== 1 ? "s" : ""}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="px-2 pt-4 text-center md:px-6 md:pt-6">
-            <div className="text-2xl font-bold tabular-nums md:text-3xl text-amber-600">
-              {uniqueMisEnCause.toLocaleString("fr-FR")}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground md:text-sm">Élus mis en cause</div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              {maturityCounts.PROCEDURE_VALIDEE} procédure
-              {maturityCounts.PROCEDURE_VALIDEE !== 1 ? "s" : ""} validée
-              {maturityCounts.PROCEDURE_VALIDEE !== 1 ? "s" : ""} par un juge
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="px-2 pt-4 text-center md:px-6 md:pt-6">
-            <div className="text-2xl font-bold tabular-nums md:text-3xl text-gray-500">
-              {maturityCounts.CLOSE_SANS_CONDAMNATION.toLocaleString("fr-FR")}
-            </div>
-            <div className="mt-1 text-xs text-muted-foreground md:text-sm">
-              Relaxes / acquittements
-            </div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              Procédures closes sans condamnation
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      {/* 3 maturity-based KPIs, on one row at every width. */}
+      <KpiGrid columns={3} className="mb-8">
+        <KpiTile
+          value={uniqueCondamnes.toLocaleString("fr-FR")}
+          label="Élus condamnés"
+          valueClassName="text-red-600"
+          detail={`${maturityCounts.CONDAMNATION} condamnation${maturityCounts.CONDAMNATION !== 1 ? "s" : ""}`}
+        />
+        <KpiTile
+          value={uniqueMisEnCause.toLocaleString("fr-FR")}
+          label="Élus mis en cause"
+          valueClassName="text-amber-600"
+          detail={
+            maturityCounts.PROCEDURE_VALIDEE !== 1
+              ? `${maturityCounts.PROCEDURE_VALIDEE} procédures validées par un juge`
+              : "1 procédure validée par un juge"
+          }
+        />
+        <KpiTile
+          value={maturityCounts.CLOSE_SANS_CONDAMNATION.toLocaleString("fr-FR")}
+          label="Relaxes / acquittements"
+          valueClassName="text-gray-500"
+          detail="Procédures closes sans condamnation"
+        />
+      </KpiGrid>
 
       {/* Hemicycle visualization */}
       {hemicycleGroups.length > 0 && (
@@ -198,29 +213,24 @@ export function JudicialSection({
           </p>
 
           <div className="space-y-6 mb-8">
-            {critiqueByCategory.map(({ category, label, total, parties }) => (
-              <Card key={category}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center justify-between">
-                    <span>{label}</span>
-                    <span className="text-sm font-normal text-muted-foreground">
-                      {total} affaire{total !== 1 ? "s" : ""}
-                    </span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <HorizontalBars
-                    title={`${label} par parti`}
-                    bars={parties.map((p) => ({
-                      label: p.name,
-                      value: p.count,
-                      color: p.color || undefined,
-                      href: p.slug ? `/affaires/parti/${p.slug}` : undefined,
-                    }))}
-                  />
-                </CardContent>
-              </Card>
+            {critiqueByCategory.slice(0, CATEGORIES_SHOWN).map((entry) => (
+              <CritiqueCategoryCard key={entry.category} entry={entry} />
             ))}
+            {critiqueByCategory.length > CATEGORIES_SHOWN && (
+              <Fold
+                summary={
+                  critiqueByCategory.length - CATEGORIES_SHOWN === 1
+                    ? "Afficher la catégorie suivante"
+                    : `Afficher les ${critiqueByCategory.length - CATEGORIES_SHOWN} autres catégories`
+                }
+              >
+                <div className="mt-2 space-y-6">
+                  {critiqueByCategory.slice(CATEGORIES_SHOWN).map((entry) => (
+                    <CritiqueCategoryCard key={entry.category} entry={entry} />
+                  ))}
+                </div>
+              </Fold>
+            )}
           </div>
         </>
       )}

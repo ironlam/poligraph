@@ -25,8 +25,6 @@ export function ParticipationSection({
 }: ParticipationSectionProps) {
   return (
     <section aria-labelledby="participation-heading" className="py-8">
-      <ParliamentaryWorkCallout />
-
       <Card className="mb-8">
         <CardHeader>
           <CardTitle id="participation-heading">Participation aux scrutins publics</CardTitle>
@@ -61,6 +59,9 @@ export function ParticipationSection({
           </div>
         </div>
       )}
+
+      {/* After the figures: the note explains how to read them, it is not the entry point. */}
+      <ParliamentaryWorkCallout />
 
       <MethodologyDisclaimer
         details={

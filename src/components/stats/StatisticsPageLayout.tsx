@@ -36,7 +36,7 @@ export function StatisticsPageLayout({
           }
         />
         <h1 className="mb-2 font-display text-3xl font-extrabold tracking-tight">{title}</h1>
-        <p className="mb-8 text-muted-foreground">{description}</p>
+        <p className="mb-4 text-muted-foreground md:mb-8">{description}</p>
         <StatsTabs active={active}>{children}</StatsTabs>
         {presidentialStats ? <PresidentialEntry stats={presidentialStats} /> : null}
       </div>

@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StatCard } from "@/components/ui/StatCard";
+import { Fold } from "@/components/ui/Fold";
 import { HorizontalBars } from "./HorizontalBars";
 import { GroupDynamics } from "./GroupDynamics";
 import { MethodologyDisclaimer } from "./MethodologyDisclaimer";
+import { KpiGrid, KpiTile } from "./KpiGrid";
 import { formatDate } from "@/lib/utils";
 import { STAT_ACCENTS } from "@/config/colors";
 import { ROUTES } from "@/config/routes";
@@ -48,10 +49,34 @@ function ThemeBars({ themes, title }: { themes: ThemeDistribution[]; title: stri
   );
 }
 
+/** Votes shown before the fold: the closest ones, the rest stays one tap away. */
+const KEY_VOTES_SHOWN = 3;
+
 function KeyVotesList({ votes }: { votes: KeyVote[] }) {
   if (votes.length === 0) {
     return <p className="text-sm text-muted-foreground">Aucun scrutin disponible</p>;
   }
+  const folded = votes.slice(KEY_VOTES_SHOWN);
+  return (
+    <>
+      <KeyVoteRows votes={votes.slice(0, KEY_VOTES_SHOWN)} />
+      {folded.length > 0 && (
+        <Fold
+          className="mt-2 border-t"
+          summary={
+            folded.length === 1
+              ? "Afficher le vote suivant"
+              : `Afficher les ${folded.length} autres votes`
+          }
+        >
+          <KeyVoteRows votes={folded} />
+        </Fold>
+      )}
+    </>
+  );
+}
+
+function KeyVoteRows({ votes }: { votes: KeyVote[] }) {
   return (
     <div className="divide-y">
       {votes.map((v) => (
@@ -96,19 +121,23 @@ export function LegislativeSection({ stats, dynamicsAN, dynamicsSENAT }: Legisla
   return (
     <section aria-labelledby="legislative-heading" className="py-8">
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-2">
-        <StatCard
-          count={kpi.scrutinsAnalyses}
+      <KpiGrid columns={3} className="mb-2">
+        <KpiTile
+          value={kpi.scrutinsAnalyses.toLocaleString("fr-FR")}
           label="Scrutins analysés"
-          accent={STAT_ACCENTS.primary}
+          valueStyle={{ color: STAT_ACCENTS.primary.border }}
         />
-        <StatCard count={kpi.textesAdoptes} label="Textes adoptés" accent={STAT_ACCENTS.primary} />
-        <StatCard
-          count={kpi.dossiersEnDiscussion}
+        <KpiTile
+          value={kpi.textesAdoptes.toLocaleString("fr-FR")}
+          label="Textes adoptés"
+          valueStyle={{ color: STAT_ACCENTS.primary.border }}
+        />
+        <KpiTile
+          value={kpi.dossiersEnDiscussion.toLocaleString("fr-FR")}
           label="Dossiers en discussion"
-          accent={STAT_ACCENTS.primary}
+          valueStyle={{ color: STAT_ACCENTS.primary.border }}
         />
-      </div>
+      </KpiGrid>
       <p className="text-xs text-muted-foreground mb-8 text-center">
         XVIIe législature · Données mises à jour quotidiennement
       </p>

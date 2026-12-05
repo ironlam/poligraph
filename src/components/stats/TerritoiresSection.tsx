@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { KpiGrid, KpiTile } from "./KpiGrid";
 import { COMMUNE_POPULATION_SOURCE } from "@/config/communes";
 import { DATA_SOURCE_URLS } from "@/config/labels";
 import { TERRITOIRES_PATH } from "@/lib/territoires/paths";
@@ -59,20 +60,6 @@ function ShareList({ rows, unit }: { rows: CountShare[]; unit: string }) {
   );
 }
 
-function Kpi({ value, label, detail }: { value: string; label: string; detail: string }) {
-  return (
-    <Card>
-      <CardContent className="p-4">
-        <p className="font-display text-2xl font-extrabold tracking-tight tabular-nums md:text-3xl">
-          {value}
-        </p>
-        <p className="mt-1 text-sm font-medium leading-tight">{label}</p>
-        <p className="mt-1 text-xs leading-snug text-muted-foreground">{detail}</p>
-      </CardContent>
-    </Card>
-  );
-}
-
 export function TerritoiresSection({ stats }: { stats: TerritoiresStats }) {
   const { maires, communes } = stats;
   const computedOn = formatDate(stats.computedAt);
@@ -83,22 +70,28 @@ export function TerritoiresSection({ stats }: { stats: TerritoiresStats }) {
 
   return (
     <div className="mt-6 space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Kpi
-          value={nf.format(maires.etablis)}
-          label="maires en fonction"
-          detail={`Communes au maire établi, sur ${nf.format(communes.total)} communes. Calcul du ${computedOn}.`}
-        />
-        <Kpi
-          value={formatShare(femmes, maires.etablis)}
-          label="de femmes parmi les maires"
-          detail={`${nf.format(femmes)} maires. Civilité inscrite sur la fiche.`}
-        />
-        <Kpi
-          value={maires.medianAge === null ? "Non calculable" : `${maires.medianAge} ans`}
-          label="âge médian des maires"
-          detail="Parmi les maires dont la date de naissance est connue."
-        />
+      <div>
+        <KpiGrid columns={3}>
+          <KpiTile
+            value={nf.format(maires.etablis)}
+            label="maires en fonction"
+            detail={`sur ${nf.format(communes.total)} communes`}
+          />
+          <KpiTile
+            value={formatShare(femmes, maires.etablis)}
+            label="de femmes parmi les maires"
+            detail={`${nf.format(femmes)} maires`}
+          />
+          <KpiTile
+            value={maires.medianAge === null ? "Non calculable" : `${maires.medianAge} ans`}
+            label="âge médian des maires"
+          />
+        </KpiGrid>
+        {/* One caption under the row: in three narrow tiles these sentences ran over ten lines. */}
+        <p className="mt-2 text-xs leading-snug text-muted-foreground">
+          Communes au maire établi. Calcul du {computedOn}. Civilité inscrite sur la fiche. Âge
+          médian parmi les maires dont la date de naissance est connue.
+        </p>
       </div>
 
       <Card>
