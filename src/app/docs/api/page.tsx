@@ -260,7 +260,7 @@ join = affaires.merge(
           </ul>
           <p className="mt-4 text-sm">
             Méthodologie complète :{" "}
-            <Link href="/sources" className="text-primary hover:underline">
+            <Link href="/sources" className="link-inline">
               /sources
             </Link>
           </p>
@@ -283,7 +283,7 @@ join = affaires.merge(
           <p className="text-sm text-muted-foreground mt-4">
             Pour signaler une erreur ou demander l{"'"}exercice d{"'"}un droit (correction,
             opposition) :{" "}
-            <Link href="/support" className="text-primary hover:underline">
+            <Link href="/support" className="link-inline">
               nous contacter
             </Link>
             .

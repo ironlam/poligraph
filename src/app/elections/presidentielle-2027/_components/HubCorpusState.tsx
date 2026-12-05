@@ -1,6 +1,6 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowRight, Landmark } from "lucide-react";
+import { Landmark } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils";
 import { DataProvenance } from "./DataProvenance";
@@ -56,14 +56,9 @@ export function HubCorpusState({
           <p className="border-t border-border pt-4 text-sm text-muted-foreground">
             Les compteurs décrivent le corpus Poligraph, pas la totalité de la campagne.
           </p>
-          <Link
-            href="/elections/presidentielle-2027/themes"
-            prefetch={false}
-            className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
+          <ActionLink href="/elections/presidentielle-2027/themes" className="self-start">
             Couverture par thématique
-            <ArrowRight aria-hidden="true" className="h-4 w-4" />
-          </Link>
+          </ActionLink>
         </Card>
 
         <div className="space-y-4">

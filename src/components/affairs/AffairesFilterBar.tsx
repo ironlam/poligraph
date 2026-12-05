@@ -348,11 +348,7 @@ export function AffairesFilterBar({
                 />
 
                 {activeFilters.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={clearAll}
-                    className="text-sm text-primary hover:underline"
-                  >
+                  <button type="button" onClick={clearAll} className="text-sm link-inline">
                     Tout effacer
                   </button>
                 )}

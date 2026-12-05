@@ -344,7 +344,7 @@ export function AffairsSection({ affairs, civility }: AffairsSectionProps) {
                                   href={source.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-primary hover:underline"
+                                  className="link-inline"
                                 >
                                   {source.title}
                                 </a>

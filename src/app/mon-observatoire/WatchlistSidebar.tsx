@@ -41,10 +41,7 @@ export function WatchlistSidebar({
     <div className="space-y-6">
       {/* Clear filter button */}
       {hasActiveFilter && onClearFilter && (
-        <button
-          onClick={onClearFilter}
-          className="text-xs text-primary hover:underline font-medium"
-        >
+        <button onClick={onClearFilter} className="text-xs link-inline font-medium">
           Tout afficher
         </button>
       )}

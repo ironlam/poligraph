@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { AFFAIR_STATUS_COLORS } from "@/config/labels";
 import { cn } from "@/lib/utils";
 import type { MemberAffairs } from "@/lib/governments/affairs";
@@ -62,12 +62,9 @@ export function MemberAffairsSummary({
           {item.label}
         </span>
       ))}
-      <Link
-        href={memberAffairsHref(slug)}
-        className="inline-flex min-h-11 items-center text-[13px] font-bold text-primary underline-offset-4 hover:underline"
-      >
+      <ActionLink href={memberAffairsHref(slug)} className="text-[13px]">
         Voir les affaires
-      </Link>
+      </ActionLink>
     </div>
   );
 }

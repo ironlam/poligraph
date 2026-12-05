@@ -261,11 +261,7 @@ export default async function PressePage({ searchParams }: PageProps) {
           <div className="text-center py-12 text-muted-foreground">
             <p>Aucun article trouvé</p>
             {(source || partyId || search) && (
-              <Link
-                href="/presse"
-                scroll={false}
-                className="text-primary hover:underline mt-2 inline-block"
-              >
+              <Link href="/presse" scroll={false} className="link-inline mt-2 inline-block">
                 Effacer les filtres
               </Link>
             )}
@@ -287,7 +283,7 @@ export default async function PressePage({ searchParams }: PageProps) {
               href="https://www.lemonde.fr/politique/rss_full.xml"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="link-inline"
             >
               Le Monde
             </a>
@@ -296,7 +292,7 @@ export default async function PressePage({ searchParams }: PageProps) {
               href="https://www.politico.eu/section/politics/feed/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="link-inline"
             >
               Politico.eu
             </a>{" "}
@@ -305,7 +301,7 @@ export default async function PressePage({ searchParams }: PageProps) {
               href="https://www.mediapart.fr/articles/feed"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="link-inline"
             >
               Mediapart
             </a>

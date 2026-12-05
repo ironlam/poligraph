@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { MANDATE_TYPE_LABELS, feminizeRole } from "@/config/labels";
@@ -54,8 +55,7 @@ interface MandateTimelineProps {
   governmentsEnabled?: boolean;
 }
 
-const TERRITOIRE_LINK =
-  "inline-flex min-h-11 items-center text-xs text-primary underline-offset-2 hover:underline";
+const TERRITOIRE_LINK = "inline-flex min-h-11 items-center text-xs link-inline";
 
 /**
  * Links from a mandate to the Territoires pages: the commune of a local mandate (flagged
@@ -91,13 +91,9 @@ function DecisionsLink({ mandate }: { mandate: MandateWithGroup }) {
   const href = mandateDecisionsHref(mandate);
   if (!href) return null;
   return (
-    <Link
-      href={href}
-      prefetch={false}
-      className="inline-flex min-h-11 items-center text-xs text-primary hover:underline"
-    >
-      Décisions du conseil pendant ce mandat (collectives) →
-    </Link>
+    <ActionLink href={href} className="text-xs">
+      Décisions du conseil pendant ce mandat (collectives)
+    </ActionLink>
   );
 }
 
@@ -105,7 +101,7 @@ function DecisionsLink({ mandate }: { mandate: MandateWithGroup }) {
 function GovernmentLinks({ mandate, enabled }: { mandate: MandateWithGroup; enabled: boolean }) {
   const link = mandateGovernmentLink(mandate, enabled);
   if (!link) return null;
-  const linkClass = "inline-flex min-h-11 items-center text-xs text-primary hover:underline";
+  const linkClass = "inline-flex min-h-11 items-center text-xs link-inline";
   return (
     <div className="flex flex-wrap items-center gap-x-4 text-xs">
       <Link href={link.href} className={linkClass} prefetch={false}>
@@ -319,7 +315,7 @@ export function MandateTimeline({
                           href={mandate.officialUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs text-primary hover:underline inline-block"
+                          className="text-xs link-inline inline-block"
                         >
                           Voir sur le site officiel →
                         </a>
@@ -327,13 +323,9 @@ export function MandateTimeline({
                       {(() => {
                         const url = getCommuneElectionUrl(mandate);
                         return url ? (
-                          <Link
-                            href={url}
-                            className="text-xs text-primary hover:underline inline-block"
-                            prefetch={false}
-                          >
-                            Municipales 2026 →
-                          </Link>
+                          <ActionLink href={url} className="text-xs">
+                            Municipales 2026
+                          </ActionLink>
                         ) : null;
                       })()}
                       <TerritoireLinks mandate={mandate} />

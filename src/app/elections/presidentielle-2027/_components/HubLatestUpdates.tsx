@@ -1,5 +1,5 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { THEME_ACCENT_BAR } from "@/config/labels";
 import type { HubLatestMeasure, HubLatestUpdate } from "@/lib/data/hub";
@@ -122,14 +122,7 @@ export function HubLatestUpdates({
         })}
       </ul>
 
-      <Link
-        href={`${BASE_PATH}/themes`}
-        prefetch={false}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        Parcourir toutes les mesures par thème
-        <ArrowRight aria-hidden="true" className="h-4 w-4" />
-      </Link>
+      <ActionLink href={`${BASE_PATH}/themes`}>Parcourir toutes les mesures par thème</ActionLink>
     </section>
   );
 }

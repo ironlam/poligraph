@@ -101,7 +101,7 @@ export default async function PartiesPage({ searchParams }: PageProps) {
             {sort !== "members" && (
               <Badge variant="outline">Tri : {sort === "alpha" ? "A-Z" : "Z-A"}</Badge>
             )}
-            <Link href="/partis" className="text-primary hover:underline ml-2">
+            <Link href="/partis" className="link-inline ml-2">
               Réinitialiser
             </Link>
           </div>
@@ -184,7 +184,7 @@ export default async function PartiesPage({ searchParams }: PageProps) {
               <p className="text-muted-foreground mb-2">Aucun parti trouvé</p>
               <p className="text-sm text-muted-foreground">
                 Essayez de modifier vos filtres ou{" "}
-                <Link href="/partis" className="text-primary hover:underline">
+                <Link href="/partis" className="link-inline">
                   réinitialisez la recherche
                 </Link>
                 .

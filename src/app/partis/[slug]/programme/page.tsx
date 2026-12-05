@@ -150,7 +150,7 @@ export default async function PartyProgrammePage({ params }: PageProps) {
                   href={platform.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm link-inline"
                   aria-label={`Programme source de ${party.name} (ouvre dans un nouvel onglet)`}
                 >
                   Voir le programme complet
@@ -210,7 +210,7 @@ export default async function PartyProgrammePage({ params }: PageProps) {
         {/* Methodology link: only the dated platform carries positions to explain */}
         {platform && (
           <p className="text-sm text-muted-foreground">
-            <Link href="/sources" className="text-primary hover:underline">
+            <Link href="/sources" className="link-inline">
               Comment sont déterminées ces positions ?
             </Link>
           </p>

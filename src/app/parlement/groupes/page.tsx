@@ -126,7 +126,7 @@ export default async function GroupesPage() {
             ))}
             <Link
               href={ROUTES.governmentProjectsMethodology}
-              className="inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center link-inline"
             >
               Comment c&apos;est calculé
             </Link>

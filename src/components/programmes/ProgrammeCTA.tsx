@@ -53,7 +53,7 @@ export function ProgrammeCTA({
             href={externalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+            className="inline-flex items-center gap-1.5 text-sm link-inline"
             aria-label={`Programme officiel de ${partyName} (ouvre dans un nouvel onglet)`}
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -93,7 +93,7 @@ export function ProgrammeCTAEmpty({
           href={partyWebsite}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm link-inline"
           aria-label={`Site officiel de ${partyName} (ouvre dans un nouvel onglet)`}
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

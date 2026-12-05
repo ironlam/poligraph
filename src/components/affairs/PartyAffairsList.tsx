@@ -212,7 +212,7 @@ export function PartyAffairsList({ affairs }: PartyAffairsListProps) {
                   <div className="mt-1">
                     <Link
                       href={`/politiques/${affair.politician.slug}`}
-                      className="text-sm text-primary hover:underline"
+                      className="text-sm link-inline"
                     >
                       {affair.politician.fullName}
                     </Link>

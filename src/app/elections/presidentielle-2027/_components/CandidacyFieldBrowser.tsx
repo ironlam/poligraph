@@ -246,7 +246,7 @@ export function CandidacyFieldBrowser({ candidacies }: { candidacies: HubCandida
           <button
             type="button"
             onClick={resetFilters}
-            className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold link-inline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Réinitialiser les filtres
           </button>

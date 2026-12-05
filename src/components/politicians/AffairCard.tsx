@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, stripMarkdown } from "@/lib/utils";
@@ -176,13 +177,9 @@ export function AffairCard({ affair, variant }: AffairCardProps) {
       {hasChronology && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 border-t pt-3">
           <ChronologySummary events={affair.events} today={today} />
-          <Link
-            href={`/affaires/${affair.slug || affair.id}`}
-            className="inline-flex min-h-11 items-center text-sm text-primary underline-offset-2 hover:underline"
-            prefetch={false}
-          >
+          <ActionLink href={`/affaires/${affair.slug || affair.id}`}>
             Voir la chronologie
-          </Link>
+          </ActionLink>
         </div>
       )}
 
@@ -206,7 +203,7 @@ export function AffairCard({ affair, variant }: AffairCardProps) {
                     href={source.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary hover:underline"
+                    className="link-inline"
                   >
                     {source.title}
                   </a>

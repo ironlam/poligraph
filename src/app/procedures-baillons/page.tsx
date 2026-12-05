@@ -42,7 +42,7 @@ export default async function ProceduresBaillonsPage() {
             href={SLAPP_DIRECTIVE_EU.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary hover:underline"
+            className="link-inline"
           >
             {SLAPP_DIRECTIVE_EU.shortName} {SLAPP_DIRECTIVE_EU.identifier}
             <span className="sr-only"> (ouvre un nouvel onglet)</span>

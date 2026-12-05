@@ -74,7 +74,7 @@ function VoteGroup({ votes, noun }: { votes: DossierVote[]; noun: string }) {
       </div>
       {rest.length > 0 && (
         <details className="mt-3">
-          <summary className="cursor-pointer py-3 text-sm font-medium text-primary hover:underline">
+          <summary className="cursor-pointer py-3 text-sm font-medium link-inline">
             Voir les {rest.length.toLocaleString("fr-FR")} autres {noun}
           </summary>
           <div className="max-h-[600px] overflow-y-auto pr-1">

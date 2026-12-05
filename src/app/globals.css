@@ -300,6 +300,20 @@
     }
   }
 
+  /* A link inside a sentence, a list or a table cell: it must read as a link at rest, without
+     hovering, which a phone never does. Link colour and underline; the underline firms up on
+     hover. A link that stands alone on its line uses `ActionLink` instead. */
+  .link-inline {
+    color: var(--link);
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, var(--link) 45%, transparent);
+    text-decoration-thickness: max(1px, 0.07em);
+    text-underline-offset: 0.2em;
+  }
+  .link-inline:hover {
+    text-decoration-color: currentColor;
+  }
+
   /* Animated underline for navigation links */
   .nav-link-underline {
     position: relative;

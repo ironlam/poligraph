@@ -157,9 +157,9 @@ export function MunicipalesChiffres({
             <Link
               href="/elections/municipales-2026/cumul"
               prefetch={false}
-              className="text-xs text-primary hover:underline mt-1 inline-block"
+              className="mt-1 inline-flex min-h-11 items-center text-xs link-inline"
             >
-              Voir les détails &rarr;
+              Voir les détails
             </Link>
           </CardContent>
         </Card>

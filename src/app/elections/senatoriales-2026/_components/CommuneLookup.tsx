@@ -1,4 +1,5 @@
 "use client";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { getDepartmentName, formatDepartment } from "@/config/departments";
 
 import { useEffect, useId, useRef, useState, type Ref } from "react";
@@ -375,12 +376,9 @@ function CommuneAnswerPanel({
           )}
         </div>
 
-        <Link
-          href="/elections/senatoriales-2026/college-electoral"
-          className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-        >
+        <ActionLink href="/elections/senatoriales-2026/college-electoral" className="mt-3">
           Voir le calcul du barème
-        </Link>
+        </ActionLink>
       </div>
 
       {elected.length > 0 && (
@@ -457,7 +455,7 @@ function SenatorsList({
                   target, and measured at 24px it fell short of the 44px rule. */}
               <Link
                 href={`/politiques/${senator.slug}`}
-                className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+                className="inline-flex min-h-11 items-center font-medium link-inline"
               >
                 {senator.fullName}
               </Link>

@@ -165,11 +165,11 @@ export default async function AffairCasePage({ params }: PageProps) {
           <div className="flex flex-wrap gap-x-6">
             <Link
               href="/methodologie#dossiers-communs"
-              className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
+              className="inline-flex min-h-11 items-center font-semibold link-inline"
             >
               Lire notre méthodologie
             </Link>
-            <ReportLink className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline" />
+            <ReportLink className="inline-flex min-h-11 items-center font-semibold link-inline" />
           </div>
         </ContextBlock>
       </div>

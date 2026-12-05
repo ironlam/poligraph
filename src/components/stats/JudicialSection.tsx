@@ -285,7 +285,7 @@ export function JudicialSection({
         condamnations, mises en examen, instructions, renvois devant un tribunal et procès en cours.
         Les enquêtes préliminaires, les simples mentions, les personnes victimes ou plaignantes et
         les procédures closes sans condamnation en sont exclues.{" "}
-        <a href="/methodologie#comment-nous-comptons" className="text-primary hover:underline">
+        <a href="/methodologie#comment-nous-comptons" className="link-inline">
           Comment nous comptons
         </a>
       </MethodologyDisclaimer>

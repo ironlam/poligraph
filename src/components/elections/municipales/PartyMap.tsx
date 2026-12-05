@@ -1,8 +1,8 @@
 "use client";
 
+import { ActionLink } from "@/components/ui/ActionLink";
 import { memo, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { NO_DATA_COLOR, getContrastTextColor, getPartyColor } from "@/config/party-colors";
 
 // Dynamic imports to avoid SSR issues with react-simple-maps
@@ -326,13 +326,12 @@ function PartyMapComponent({ departments, mini = false }: PartyMapProps) {
               );
             })}
           </div>
-          <Link
+          <ActionLink
             href={`/elections/municipales-2026/departements/${selectedDept.code}`}
-            prefetch={false}
-            className="block mt-4 text-sm text-primary hover:underline"
+            className="mt-4"
           >
-            Voir les communes de ce département →
-          </Link>
+            Voir les communes de ce département
+          </ActionLink>
         </aside>
       )}
 

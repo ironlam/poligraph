@@ -335,7 +335,7 @@ export default async function FactChecksPage({ searchParams }: PageProps) {
                 <Link
                   href="/factchecks"
                   scroll={false}
-                  className="mt-2 inline-flex min-h-11 items-center text-primary hover:underline"
+                  className="mt-2 inline-flex min-h-11 items-center link-inline"
                 >
                   Effacer les filtres
                 </Link>

@@ -153,10 +153,7 @@ export default async function ProgrammesPage({}: ProgrammesPageProps) {
               Chaque parti est présenté d’après le dernier programme qu’il a publié, avec l’élection
               dont il est issu. Les positions par axe sont rédigées par Poligraph à partir d’un
               extrait du programme, cité avec sa source.{" "}
-              <Link
-                href="/sources"
-                className="font-medium text-primary underline-offset-4 hover:underline"
-              >
+              <Link href="/sources" className="font-medium link-inline">
                 Consulter nos sources
               </Link>
             </p>

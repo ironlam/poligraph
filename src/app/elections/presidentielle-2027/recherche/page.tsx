@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -121,9 +122,13 @@ function CorpusSearchForm({ query, compact = false }: { query: string; compact?:
           </button>
         </div>
       </form>
-      <details id="full-corpus-ai-notice" className="mt-2 text-sm text-muted-foreground">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-primary hover:underline">
+      <details id="full-corpus-ai-notice" className="group mt-2 text-sm text-muted-foreground">
+        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-medium link-inline [&::-webkit-details-marker]:hidden">
           Comment fonctionne la recherche ?
+          <ChevronDown
+            className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            aria-hidden="true"
+          />
         </summary>
         <p className="max-w-3xl pb-2 leading-relaxed">
           Le texte saisi peut être transmis à Mistral AI pour retrouver et ordonner les résultats
@@ -300,7 +305,7 @@ export default async function PresidentialSearchPage({
         {!subtopicFilter && (
           <Link
             href="/elections/presidentielle-2027"
-            className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
           >
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             Retour au hub
@@ -358,13 +363,9 @@ export default async function PresidentialSearchPage({
               />
             </details>
             {activeCandidate && (
-              <Link
-                href={subtopicHref(subtopicFilter.slug)}
-                prefetch={false}
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
+              <ActionLink href={subtopicHref(subtopicFilter.slug)}>
                 Voir les {subtopicFilter.subtopicTotal} mesures de tous les candidats
-              </Link>
+              </ActionLink>
             )}
           </nav>
         )}

@@ -102,7 +102,7 @@ export function AmendmentChapter({ amendment, articleStats }: AmendmentChapterPr
               href={sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium link-inline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Lire l&apos;amendement complet
               <span className="sr-only">

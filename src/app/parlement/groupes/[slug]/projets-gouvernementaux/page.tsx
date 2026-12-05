@@ -107,7 +107,7 @@ function ScrutinRow({ row }: { row: GovernmentProjectPositionRow }) {
             <Link
               href={ROUTES.dossierDetail(row.dossier.slug)}
               prefetch={false}
-              className="inline-flex min-h-11 items-center text-primary hover:underline"
+              className="inline-flex min-h-11 items-center link-inline"
             >
               Dossier législatif
             </Link>
@@ -118,7 +118,7 @@ function ScrutinRow({ row }: { row: GovernmentProjectPositionRow }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Voir le scrutin sur le site de l’Assemblée nationale, nouvelle fenêtre"
-              className="inline-flex min-h-11 items-center gap-1 text-primary hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 link-inline"
             >
               Source Assemblée nationale
               <ExternalLink className="size-3" aria-hidden="true" />

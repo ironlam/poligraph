@@ -76,7 +76,7 @@ export function CommunesMembres({ membres }: { membres: CommuneMembreCarte[] }) 
                 prefetch={false}
                 className="group flex h-full min-h-11 flex-col justify-center rounded-xl border bg-card px-3 py-2 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none sm:px-4 sm:py-3"
               >
-                <span className="break-words text-sm font-semibold leading-snug text-primary group-hover:underline sm:text-base">
+                <span className="break-words text-sm font-semibold leading-snug link-inline sm:text-base">
                   {m.name}
                 </span>
                 {(m.population || m.departement) && (

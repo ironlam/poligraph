@@ -34,7 +34,7 @@ export function ViolenceSection({ stats }: { stats: ViolenceStats }) {
       </div>
       <p className="text-xs text-muted-foreground">
         Critères d{"'"}inclusion : source journalistique vérifiable, affaire documentée.{" "}
-        <Link href="/sources" className="text-primary hover:underline">
+        <Link href="/sources" className="link-inline">
           En savoir plus
         </Link>
       </p>

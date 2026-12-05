@@ -20,7 +20,7 @@ export function MotionsDeCensureCallout({ className }: { className?: string }) {
       )}
     >
       <span className="min-w-0">
-        <span className="block font-semibold text-primary group-hover:underline">
+        <span className="block font-semibold link-inline">
           Toutes les motions de censure votées à l&apos;Assemblée
         </span>
         <span className="block text-muted-foreground">

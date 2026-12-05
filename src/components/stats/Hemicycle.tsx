@@ -322,7 +322,7 @@ export function Hemicycle({ groups }: HemicycleProps) {
       {highlightGroup && (
         <div className="mt-2 text-center">
           <button
-            className="text-xs text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded-sm"
+            className="text-xs link-inline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 rounded-sm"
             onClick={() => setHighlightGroup(null)}
           >
             Voir tous les groupes

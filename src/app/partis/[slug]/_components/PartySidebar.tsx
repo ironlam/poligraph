@@ -85,7 +85,7 @@ export function PartySidebar({
                   href={party.politicalPositionSourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-primary hover:underline"
+                  className="text-xs link-inline"
                 >
                   Voir la source
                 </a>
@@ -104,7 +104,7 @@ export function PartySidebar({
                 href={party.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm text-primary hover:underline"
+                className="text-sm link-inline"
               >
                 Site officiel
               </a>
@@ -166,7 +166,7 @@ export function PartySidebar({
                       href={ext.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-primary hover:underline"
+                      className="text-xs link-inline"
                     >
                       {ext.source.replace("_", " ")}
                     </a>
@@ -185,7 +185,7 @@ function PartyLink({ party, className }: { party: RelatedParty; className: strin
   return (
     <Link
       href={party.slug ? `/partis/${party.slug}` : "/partis"}
-      className={`${className} items-center gap-2 text-primary hover:underline`}
+      className={`${className} items-center gap-2 link-inline`}
     >
       <span
         className="w-3 h-3 rounded-full"

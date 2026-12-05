@@ -97,7 +97,7 @@ export default async function DepartementsPage() {
         <div className="mb-6 p-4 bg-muted rounded-lg">
           <p className="text-sm">
             Vous cherchez votre député ?{" "}
-            <Link href="/mon-depute" className="text-primary hover:underline font-medium">
+            <Link href="/mon-depute" className="link-inline font-medium">
               Utilisez la recherche par code postal →
             </Link>
           </p>

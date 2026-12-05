@@ -1,5 +1,5 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
@@ -119,13 +119,9 @@ function PresidentialAffairsLink() {
         Consultez aussi les affaires judiciaires documentées des candidats et personnalités suivies
         pour la présidentielle 2027.
       </p>
-      <Link
-        href="/elections/presidentielle-2027/affaires-judiciaires"
-        prefetch={false}
-        className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
+      <ActionLink href="/elections/presidentielle-2027/affaires-judiciaires" className="mt-2">
         Voir la page présidentielle 2027
-      </Link>
+      </ActionLink>
     </aside>
   );
 }

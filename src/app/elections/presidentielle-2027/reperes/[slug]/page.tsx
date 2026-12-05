@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -161,7 +162,7 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
                   <h3 className="font-display text-xl font-bold">
                     <Link
                       href={`/elections/presidentielle-2027/candidats/${candidateSlug}`}
-                      className="inline-flex min-h-11 items-center text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      className="inline-flex min-h-11 items-center link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                       {candidate.candidateName}
                     </Link>
@@ -180,7 +181,7 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
                         </Link>
                         <Link
                           href={`/elections/presidentielle-2027/themes/${measure.themeSlug}`}
-                          className="mt-1 block min-h-11 py-2 text-xs font-semibold text-muted-foreground-strong hover:text-primary hover:underline"
+                          className="mt-1 block min-h-11 py-2 text-xs font-semibold text-muted-foreground-strong underline decoration-foreground/30 underline-offset-4 hover:text-link hover:decoration-current"
                         >
                           {measure.themeLabel}
                         </Link>
@@ -194,12 +195,9 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
         </section>
 
         <footer className="border-t border-border pt-6">
-          <Link
-            href={presidentialReaderGuidesPath()}
-            className="inline-flex min-h-11 items-center font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
+          <ActionLink href={presidentialReaderGuidesPath()}>
             Voir tous les repères de la présidentielle 2027
-          </Link>
+          </ActionLink>
         </footer>
       </article>
     </main>

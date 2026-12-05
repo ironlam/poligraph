@@ -28,7 +28,7 @@ export default async function ChangelogPage() {
           </p>
           <a
             href="/changelog/rss.xml"
-            className="inline-flex min-h-11 items-center gap-2 text-sm text-primary hover:underline"
+            className="inline-flex min-h-11 items-center gap-2 text-sm link-inline"
           >
             <Rss className="h-4 w-4" aria-hidden="true" />
             S&apos;abonner au flux RSS

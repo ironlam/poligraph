@@ -20,7 +20,7 @@ export function SecondaryPlatformLink({
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => trackUmami("donation_platform_click", { platform: platformId })}
-      className="mt-3 inline-block text-sm text-primary hover:underline"
+      className="mt-3 inline-block text-sm link-inline"
     >
       Soutenir sur {displayName}
       <span className="sr-only"> (ouvre un nouvel onglet)</span>

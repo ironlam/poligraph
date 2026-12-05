@@ -28,7 +28,7 @@ type ContextProps = { context: FactCheckContext };
 const POSITIONS = ["POUR", "CONTRE", "ABSTENTION"] as const;
 
 /** A scrutin link in a vote list: 44 px tall even when its title fits on one line (AGENTS.md). */
-const voteLinkClass = "inline-flex min-h-11 items-center text-primary hover:underline";
+const voteLinkClass = "inline-flex min-h-11 items-center link-inline";
 export const cardClass = "flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-5";
 export const buttonClass =
   "inline-flex min-h-11 items-center justify-center rounded-lg border bg-card px-4 text-sm font-bold hover:bg-muted transition-colors";
@@ -240,12 +240,7 @@ export function ClaimDayBlock({ context }: ContextProps) {
         {buildClaimDaySegments(claimDay.chambers, author.fullName, participation.total).map(
           (segment, i) =>
             segment.href ? (
-              <Link
-                key={i}
-                prefetch={false}
-                href={segment.href}
-                className="text-primary hover:underline"
-              >
+              <Link key={i} prefetch={false} href={segment.href} className="link-inline">
                 {segment.text}
               </Link>
             ) : (

@@ -26,7 +26,7 @@ export function ActionLink({
       href={href}
       prefetch={false}
       className={cn(
-        "group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "group inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-link focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className
       )}
     >

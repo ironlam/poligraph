@@ -16,7 +16,7 @@ interface ParliamentThemeBridgeProps {
 }
 
 const LINK_CLASS =
-  "inline-flex min-h-11 items-center gap-2 font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex min-h-11 items-center gap-2 font-bold link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /**
  * Door from a presidential subject to the permanent parliamentary sections.

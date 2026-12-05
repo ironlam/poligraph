@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { ChevronRight, Map } from "lucide-react";
 import type { TerritoiresEntry } from "@/lib/data/territoires";
@@ -89,16 +90,12 @@ export function EntreeRegions({ entry }: { entry: TerritoiresEntry }) {
                       <span className="text-muted-foreground"> · {t.statut}</span>
                     </span>
                     {slug && t.communeCount > 0 ? (
-                      <Link
-                        href={territoireDepartementPath(slug)}
-                        prefetch={false}
-                        className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline"
-                      >
+                      <ActionLink href={territoireDepartementPath(slug)}>
                         {t.communeCount > 1
                           ? `Voir les ${formatCompte(t.communeCount, "commune", "communes")}`
                           : "Voir la commune"}
                         <span className="sr-only"> de {t.name}</span>
-                      </Link>
+                      </ActionLink>
                     ) : null}
                   </li>
                 );

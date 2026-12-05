@@ -215,7 +215,7 @@ export default async function AssembleePage({ searchParams }: PageProps) {
           </span>
           <a
             href="#comprendre-les-statuts"
-            className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center link-inline"
           >
             Comprendre les statuts
           </a>

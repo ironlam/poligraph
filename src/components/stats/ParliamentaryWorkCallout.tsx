@@ -59,7 +59,7 @@ export function ParliamentaryWorkCallout() {
 
           <button
             onClick={() => setExpanded(!expanded)}
-            className="mt-2 text-sm text-primary hover:underline font-medium"
+            className="mt-2 text-sm link-inline font-medium"
             aria-expanded={expanded}
           >
             {expanded ? "Réduire" : "En savoir plus"}

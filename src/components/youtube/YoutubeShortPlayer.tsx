@@ -47,7 +47,7 @@ export function YoutubeShortPlayer({ videoId, title }: YoutubeShortPlayerProps) 
         href={youtubeShortUrl(videoId)}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-2 inline-block text-sm text-primary hover:underline"
+        className="mt-2 inline-block text-sm link-inline"
       >
         Voir sur YouTube
         <span className="sr-only"> (ouvre un nouvel onglet)</span>

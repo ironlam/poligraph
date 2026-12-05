@@ -54,7 +54,7 @@ export function PartyPresidentialSection({ partyName, partySlug, programme, vari
               {candidacy.ficheOpen ? (
                 <Link
                   href={`${HUB_PATH}/candidats/${candidacy.politicianSlug}`}
-                  className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+                  className="inline-flex min-h-11 items-center link-inline"
                   prefetch={false}
                 >
                   {candidacy.candidateName}
@@ -135,7 +135,7 @@ export function PartyPresidentialSection({ partyName, partySlug, programme, vari
                   href={edition.documentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1.5 link-inline"
                 >
                   {edition.label}
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

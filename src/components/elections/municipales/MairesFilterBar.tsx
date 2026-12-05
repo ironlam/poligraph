@@ -95,7 +95,7 @@ export function MairesFilterBar({
           <button
             type="button"
             onClick={() => updateParams({ search: "", dept: "", party: "", gender: "", fiche: "" })}
-            className="text-primary hover:underline text-xs"
+            className="link-inline text-xs"
           >
             Effacer les filtres ({activeFilterCount})
           </button>

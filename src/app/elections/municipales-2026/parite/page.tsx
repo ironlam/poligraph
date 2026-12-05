@@ -116,7 +116,7 @@ export default async function ParitePage() {
                     <Link
                       href={`/elections/municipales-2026/communes/${list.communeId}`}
                       prefetch={false}
-                      className="text-sm text-primary hover:underline"
+                      className="text-sm link-inline"
                     >
                       {list.communeName} ({list.departmentCode})
                     </Link>
@@ -167,7 +167,7 @@ export default async function ParitePage() {
                     <Link
                       href={`/elections/municipales-2026/communes/${list.communeId}`}
                       prefetch={false}
-                      className="text-sm text-primary hover:underline"
+                      className="text-sm link-inline"
                     >
                       {list.communeName} ({list.departmentCode})
                     </Link>

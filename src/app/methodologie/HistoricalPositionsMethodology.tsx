@@ -79,7 +79,7 @@ export function HistoricalPositionsMethodology() {
         consultation est celle où PoliGraph a lu le fichier des scrutins, pas la date de publication
         par l&apos;Assemblée. La mention « Groupes et mandats arrêtés au » donne la date à laquelle
         le fichier des groupes est arrêté. Pour les autres règles de sourcing, voir{" "}
-        <Link href="/sources" className="text-primary hover:underline">
+        <Link href="/sources" className="link-inline">
           Sources et principes éditoriaux
         </Link>
         .

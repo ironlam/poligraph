@@ -119,7 +119,7 @@ export function InfoTooltip({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="block mt-1.5 text-xs text-primary hover:underline"
+            className="block mt-1.5 text-xs link-inline"
           >
             En savoir plus →
           </a>

@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -37,14 +38,6 @@ function InfoIcon() {
         strokeWidth={2}
         d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
       />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
     </svg>
   );
 }
@@ -161,24 +154,16 @@ export function PartyAffairsCard({ affairs, partySlug }: PartyAffairsCardProps) 
 
         {/* CTA to satellite page */}
         {partySlug && (
-          <Link
-            href={`/affaires/parti/${partySlug}`}
-            className="inline-flex items-center gap-1 text-sm text-primary hover:underline mt-4"
-          >
+          <ActionLink href={`/affaires/parti/${partySlug}`} className="mt-4">
             Voir toutes les affaires ({affairs.length})
-            <ChevronIcon />
-          </Link>
+          </ActionLink>
         )}
 
         {partySlug && (
           <p className="text-sm mt-2">
-            <Link
-              href={`/affaires/condamnations?parti=${partySlug}&certainty=etabli`}
-              className="text-primary hover:underline"
-              prefetch={false}
-            >
-              Voir les condamnations définitives →
-            </Link>
+            <ActionLink href={`/affaires/condamnations?parti=${partySlug}&certainty=etabli`}>
+              Voir les condamnations définitives
+            </ActionLink>
           </p>
         )}
       </CardContent>

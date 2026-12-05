@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -244,28 +245,19 @@ export default async function ElectionDetailPage({ params }: PageProps) {
                   </p>
                 </div>
                 {slug === "municipales-2026" && (
-                  <Link
-                    href="/elections/municipales-2026"
-                    className="shrink-0 text-sm font-medium text-primary hover:underline"
-                  >
-                    Explorer le portail &rarr;
-                  </Link>
+                  <ActionLink href="/elections/municipales-2026" className="shrink-0">
+                    Explorer le portail
+                  </ActionLink>
                 )}
                 {slug === "municipales-2020" && (
-                  <Link
-                    href="/elections/municipales-2020"
-                    className="shrink-0 text-sm font-medium text-primary hover:underline"
-                  >
-                    Voir les résultats &rarr;
-                  </Link>
+                  <ActionLink href="/elections/municipales-2020" className="shrink-0">
+                    Voir les résultats
+                  </ActionLink>
                 )}
                 {slug === "municipales-2014" && (
-                  <Link
-                    href="/elections/municipales-2014"
-                    className="shrink-0 text-sm font-medium text-primary hover:underline"
-                  >
-                    Voir les résultats &rarr;
-                  </Link>
+                  <ActionLink href="/elections/municipales-2014" className="shrink-0">
+                    Voir les résultats
+                  </ActionLink>
                 )}
               </div>
             )}
@@ -576,7 +568,7 @@ export default async function ElectionDetailPage({ params }: PageProps) {
                           href={election.decreeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary hover:underline inline-flex items-center gap-1"
+                          className="link-inline inline-flex items-center gap-1"
                         >
                           Décret de convocation
                           <span className="sr-only">(ouvre un nouvel onglet)</span>
@@ -603,7 +595,7 @@ export default async function ElectionDetailPage({ params }: PageProps) {
                           href={election.sourceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-primary hover:underline inline-flex items-center gap-1"
+                          className="link-inline inline-flex items-center gap-1"
                         >
                           Source officielle
                           <span className="sr-only">(ouvre un nouvel onglet)</span>

@@ -72,7 +72,7 @@ export function ActiveFilterChips({
       <button
         type="button"
         onClick={onClearAll}
-        className={cn("ml-1 text-primary hover:underline", isRow && "min-h-11 px-2")}
+        className={cn("ml-1 link-inline", isRow && "min-h-11 px-2")}
       >
         Tout effacer
       </button>

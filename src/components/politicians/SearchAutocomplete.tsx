@@ -260,7 +260,7 @@ export function SearchAutocomplete({
                 setIsOpen(false);
                 onSearch?.(query);
               }}
-              className="text-sm text-primary hover:underline"
+              className="text-sm link-inline"
             >
               Voir tous les résultats pour &quot;{query}&quot;
             </button>

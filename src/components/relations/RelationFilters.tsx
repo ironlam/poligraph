@@ -83,7 +83,7 @@ export function RelationFilters({
         {selectedTypes.length < ALL_RELATION_TYPES.length && (
           <button
             onClick={handleSelectAll}
-            className="text-xs text-primary hover:underline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none rounded"
+            className="text-xs link-inline focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:outline-none rounded"
           >
             Tout sélectionner
           </button>

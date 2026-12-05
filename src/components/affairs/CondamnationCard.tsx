@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -107,7 +108,7 @@ export function CondamnationCard({ affair, definitif }: { affair: Affair; defini
             <p className="text-sm">
               <Link
                 href={`/politiques/${affair.politician.slug}`}
-                className="text-primary hover:underline font-medium"
+                className="link-inline font-medium"
                 prefetch={false}
               >
                 {affair.politician.fullName}
@@ -173,13 +174,7 @@ export function CondamnationCard({ affair, definitif }: { affair: Affair; defini
                 {affair.sources.length} source
                 {affair.sources.length !== 1 ? "s" : ""}
               </span>
-              <Link
-                href={`/affaires/${affair.slug}`}
-                className="text-primary hover:underline"
-                prefetch={false}
-              >
-                Voir les détails →
-              </Link>
+              <ActionLink href={`/affaires/${affair.slug}`}>Voir les détails</ActionLink>
             </div>
           </div>
         </div>

@@ -92,7 +92,7 @@ export default function SoutenirPage() {
                   href={YOUTUBE_CHANNEL_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline"
+                  className="link-inline"
                 >
                   chaîne YouTube
                   <span className="sr-only"> (ouvre un nouvel onglet)</span>
@@ -113,7 +113,7 @@ export default function SoutenirPage() {
                   href="https://github.com/ironlam/poligraph"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline"
+                  className="link-inline"
                 >
                   GitHub
                   <span className="sr-only"> (ouvre un nouvel onglet)</span>
@@ -129,7 +129,7 @@ export default function SoutenirPage() {
             <CardContent>
               <p className="text-sm text-muted-foreground">
                 Une donnée obsolète, une coquille ? Contactez-nous via les{" "}
-                <Link href="/mentions-legales" className="text-primary hover:underline">
+                <Link href="/mentions-legales" className="link-inline">
                   mentions légales
                 </Link>
                 . Chaque correction améliore le projet.
@@ -143,7 +143,7 @@ export default function SoutenirPage() {
             <CardContent>
               <p className="text-sm text-muted-foreground">
                 Journalistes, chercheurs, développeurs : notre{" "}
-                <Link href="/docs/api" className="text-primary hover:underline">
+                <Link href="/docs/api" className="link-inline">
                   API ouverte
                 </Link>{" "}
                 donne accès à toutes nos données.

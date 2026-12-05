@@ -43,7 +43,7 @@ export function SubtopicCandidateFilter({
   const needle = fold(query.trim());
   const visible = needle ? items.filter((item) => fold(item.name).includes(needle)) : items;
   const rowClass =
-    "flex min-h-11 items-center justify-between gap-3 border-b border-border px-1 font-semibold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=true]:text-foreground";
+    "flex min-h-11 items-center justify-between gap-3 border-b border-border px-1 font-semibold link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=true]:text-foreground";
 
   return (
     <div className="border-t border-border px-4 pb-2 pt-3">

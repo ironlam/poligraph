@@ -280,7 +280,7 @@ export default async function CandidateFichePage({ params }: PageProps) {
                 <p className="text-base font-semibold">
                   <Link
                     href={`/partis/${candidacy.partySlug}`}
-                    className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+                    className="inline-flex min-h-11 items-center link-inline"
                     prefetch={false}
                   >
                     {candidacy.partyLabel}
