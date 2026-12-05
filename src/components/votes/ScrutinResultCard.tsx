@@ -1,5 +1,6 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { SourceLine } from "@/components/ui/SourceLine";
+import Link from "next/link";
+import { ExternalLink, MapPin } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { requiredMajority } from "@/lib/votes/motions-de-censure";
 import type { OfficialSource } from "@/lib/votes/scrutin-provenance";
 
@@ -7,8 +8,12 @@ interface ScrutinResultCardProps {
   votesFor: number;
   votesAgainst: number;
   votesAbstain: number;
+  /** Official result, shown as a pill next to the heading. Optional: without it, no pill. */
+  result?: "ADOPTED" | "REJECTED";
   /** Source institutionnelle, ou `null` quand le lien n'en est pas une. */
   source: OfficialSource | null;
+  /** Link recorded with the scrutin when it is not institutional: shown, never called official. */
+  otherSourceUrl?: string | null;
   /** Détecté sur le titre officiel du scrutin. */
   isMotionDeCensure: boolean;
   /**
@@ -17,69 +22,98 @@ interface ScrutinResultCardProps {
    * quand le décompte n'est pas lisible : le seuil n'est alors pas affiché.
    */
   seatsFilled: number | null;
+  /** The « mon député » search, only while that page exists and for the Assemblée. */
+  monDeputeHref?: string | null;
+  className?: string;
 }
 
+const RESULT_TONE = { ADOPTED: "var(--vote-pour)", REJECTED: "var(--vote-contre)" } as const;
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
+
 /**
- * Bloc A de la page de scrutin : ce que l'institution a publié. Quand le lien ne pointe pas vers
- * un site institutionnel, le bloc ne s'intitule pas « officiel ».
+ * Bloc A de la page de scrutin : ce que l'institution a publié, en tête de page. Quand le lien ne
+ * pointe pas vers un site institutionnel, le bloc ne s'intitule pas « officiel ». Les couleurs
+ * viennent des tokens `--vote-*` ; chaque part est aussi écrite en chiffres et en mots.
  */
 export function ScrutinResultCard({
   votesFor,
   votesAgainst,
   votesAbstain,
+  result,
   source,
+  otherSourceUrl,
   isMotionDeCensure,
   seatsFilled,
+  monDeputeHref,
+  className,
 }: ScrutinResultCardProps) {
   const required = seatsFilled ? requiredMajority([seatsFilled]) : null;
   const total = votesFor + votesAgainst + votesAbstain;
-  const forPercent = total > 0 ? (votesFor / total) * 100 : 0;
-  const againstPercent = total > 0 ? (votesAgainst / total) * 100 : 0;
-  const abstainPercent = total > 0 ? (votesAbstain / total) * 100 : 0;
+  const parts = [
+    { key: "pour", count: votesFor, label: "pour", color: "var(--vote-pour)" },
+    { key: "contre", count: votesAgainst, label: "contre", color: "var(--vote-contre)" },
+    {
+      key: "abstention",
+      count: votesAbstain,
+      label: votesAbstain > 1 ? "abstentions" : "abstention",
+      color: "var(--vote-abstention)",
+    },
+  ];
+  const sourceHref = source?.url ?? otherSourceUrl ?? null;
 
   return (
-    <Card className="mb-8">
-      <CardHeader>
-        <h2 className="leading-none font-semibold">
-          {source ? "Résultat officiel" : "Résultat du vote"}
-        </h2>
-      </CardHeader>
-      <CardContent>
-        {isMotionDeCensure ? (
-          <div className="space-y-4">
-            {/* Threshold bar for motion de censure */}
-            <div className="relative">
-              <div className="h-8 bg-muted rounded-lg overflow-hidden">
-                <div
-                  className="h-full flex items-center justify-center text-white text-sm font-medium bg-red-700"
-                  style={{
-                    width: required ? `${Math.min((votesFor / required) * 100, 100)}%` : "100%",
-                  }}
-                >
-                  {votesFor}
-                </div>
-              </div>
-              {/* Threshold marker */}
-              {required && (
-                <div
-                  className="absolute top-0 h-8 border-r-2 border-dashed border-foreground/60"
-                  style={{ left: "100%" }}
-                />
-              )}
-            </div>
+    <section
+      aria-labelledby="sc-resultat"
+      className={cn(
+        "grid gap-6 rounded-2xl border bg-card p-4 shadow-sm sm:p-6 md:grid-cols-[minmax(0,1fr)_17rem] md:items-center",
+        className
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="sc-resultat" className="font-display text-lg font-bold">
+            {source ? "Résultat officiel" : "Résultat du vote"}
+          </h2>
+          {result ? (
+            <span
+              className="inline-flex items-center rounded-full border px-3.5 py-0.5 font-display text-lg font-extrabold"
+              style={{
+                borderColor: RESULT_TONE[result],
+                backgroundColor: `color-mix(in srgb, ${RESULT_TONE[result]} 14%, transparent)`,
+              }}
+            >
+              {result === "ADOPTED" ? "Adopté" : "Rejeté"}
+            </span>
+          ) : null}
+        </div>
 
-            <div className="flex flex-wrap justify-between text-sm">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-red-700" />
-                <span>{votesFor} voix pour la censure</span>
-              </div>
+        {isMotionDeCensure ? (
+          <div className="space-y-3">
+            <div
+              role="img"
+              aria-label={
+                required
+                  ? `${votesFor} voix pour la censure, ${required} nécessaires`
+                  : `${votesFor} voix pour la censure`
+              }
+              className="relative h-3.5 overflow-hidden rounded-full bg-muted"
+            >
+              <span
+                className="block h-full"
+                style={{
+                  width: required ? `${Math.min((votesFor / required) * 100, 100)}%` : "100%",
+                  backgroundColor: "var(--vote-pour)",
+                }}
+              />
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+              <span>{votesFor} voix pour la censure</span>
               {required && (
                 <span className="text-muted-foreground tabular-nums">
                   {required} nécessaires (majorité absolue)
                 </span>
               )}
             </div>
-
             <p className="text-xs text-muted-foreground">
               Une motion de censure n{"'"}est adoptée que si elle recueille la majorité absolue des
               membres composant l{"'"}Assemblée
@@ -88,66 +122,89 @@ export function ScrutinResultCard({
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {/* Vote bar */}
-            <div className="flex h-8 rounded-lg overflow-hidden">
-              <div
-                className="bg-green-700 flex items-center justify-center text-white text-sm font-medium"
-                style={{ width: `${forPercent}%` }}
-              >
-                {votesFor > 0 && votesFor}
-              </div>
-              <div
-                className="bg-red-700 flex items-center justify-center text-white text-sm font-medium"
-                style={{ width: `${againstPercent}%` }}
-              >
-                {votesAgainst > 0 && votesAgainst}
-              </div>
-              <div
-                className="bg-yellow-500 flex items-center justify-center text-black text-sm font-medium"
-                style={{ width: `${abstainPercent}%` }}
-              >
-                {votesAbstain > 0 && votesAbstain}
-              </div>
+          <div className="space-y-2">
+            <div
+              role="img"
+              aria-label={`${votesFor} pour, ${votesAgainst} contre, ${plural(votesAbstain, "abstention", "abstentions")} sur ${total} votants`}
+              className="flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-muted"
+            >
+              {parts.map((p) =>
+                p.count > 0 ? (
+                  <span
+                    key={p.key}
+                    className="h-full"
+                    style={{ flexGrow: p.count, flexBasis: 0, backgroundColor: p.color }}
+                  />
+                ) : null
+              )}
             </div>
-
-            {/* Legend */}
-            <div className="flex flex-wrap justify-center gap-6 text-sm">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-green-700" />
-                <span>
-                  Pour: {votesFor} ({forPercent.toFixed(1)}%)
+            <p aria-hidden="true" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {parts.map((p) => (
+                <span key={p.key} className="inline-flex items-baseline gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 self-center rounded-full"
+                    style={{ backgroundColor: p.color }}
+                  />
+                  <strong className="font-display text-xl font-extrabold tabular-nums">
+                    {p.count}
+                  </strong>
+                  {p.label}
                 </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-red-700" />
-                <span>
-                  Contre: {votesAgainst} ({againstPercent.toFixed(1)}%)
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-yellow-500" />
-                <span>
-                  Abstention: {votesAbstain} ({abstainPercent.toFixed(1)}%)
-                </span>
-              </div>
-            </div>
+              ))}
+            </p>
           </div>
         )}
 
-        <div className="mt-4 space-y-1 border-t pt-3 text-xs text-muted-foreground">
+        <div className="space-y-1 text-xs text-muted-foreground">
+          <p>
+            {total} votants : somme, calculée par PoliGraph, des pour, des contre et des abstentions
+            (hors non-votants).
+          </p>
           <p>
             {source
               ? "Le titre, la date, le résultat et les trois décomptes sont importés depuis la source indiquée. Le thème, le type de scrutin et les synthèses sont produits par PoliGraph."
               : "Le lien enregistré ne mène pas à un site institutionnel : ces chiffres ne sont pas présentés comme officiels."}
           </p>
-          <p>
-            {total} votants : somme, calculée par PoliGraph, des pour, des contre et des abstentions
-            (hors non-votants).
-          </p>
-          {source ? <SourceLine sources={[{ label: source.label, url: source.url }]} /> : null}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+
+      {monDeputeHref || sourceHref ? (
+        <div className="flex flex-col gap-2">
+          {/* Two steps, and the wording says so: the search finds the deputy sitting today, who is
+              not always the one who sat on the day of this vote. */}
+          {monDeputeHref ? (
+            <Link
+              href={monDeputeHref}
+              prefetch={false}
+              className="flex min-h-12 items-center gap-3 rounded-xl bg-primary px-4 py-2 text-primary-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <MapPin aria-hidden="true" className="h-5 w-5 shrink-0" />
+              <span className="min-w-0">
+                <span className="block font-bold">Comment a voté mon député ?</span>
+                <span className="block text-xs opacity-85">
+                  Trouvez-le par code postal, puis ses votes
+                </span>
+              </span>
+            </Link>
+          ) : null}
+          {sourceHref ? (
+            <a
+              href={sourceHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {source
+                ? source.label === "Sénat"
+                  ? "Voir sur le site du Sénat"
+                  : "Voir sur le site de l'Assemblée"
+                : "Voir le lien enregistré"}
+              <span className="sr-only"> (nouvel onglet)</span>
+              <ExternalLink aria-hidden="true" className="h-4 w-4" />
+            </a>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }
