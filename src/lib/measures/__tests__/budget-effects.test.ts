@@ -405,6 +405,9 @@ describe("étiquette d’effet budgétaire déclaré", () => {
   });
 
   describe("approveSuggestedBudgetEffects", () => {
+    const SEEN_AT = "2027-01-10T08:00:00.000Z";
+    const refs = (...ids: string[]) =>
+      ids.map((revisionId) => ({ revisionId, proposedAt: SEEN_AT }));
     const suggested = (overrides: Record<string, unknown> = {}) => ({
       text: TEXT,
       discardedAt: null,
@@ -416,6 +419,7 @@ describe("étiquette d’effet budgétaire déclaré", () => {
         amountEuros: BigInt(12_000_000_000),
         period: "PAR_AN",
         status: "SUGGESTED",
+        proposedAt: new Date(SEEN_AT),
       },
       ...overrides,
     });
@@ -427,14 +431,14 @@ describe("étiquette d’effet budgétaire déclaré", () => {
 
       await expect(
         approveSuggestedBudgetEffects({
-          revisionIds: ["rev-1", "rev-2", "rev-1"],
+          suggestions: refs("rev-1", "rev-2", "rev-1"),
           reviewedBy: "admin",
         })
       ).resolves.toEqual({ approved: 2, skipped: 0 });
 
       expect(mocks.updateEffects).toHaveBeenCalledTimes(2);
       expect(mocks.updateEffects).toHaveBeenCalledWith({
-        where: { revisionId: "rev-1", status: "SUGGESTED" },
+        where: { revisionId: "rev-1", status: "SUGGESTED", proposedAt: new Date(SEEN_AT) },
         data: expect.objectContaining({ status: "APPROVED", reviewedBy: "admin" }),
       });
       expect(mocks.createAudit).toHaveBeenCalledWith({
@@ -459,6 +463,7 @@ describe("étiquette d’effet budgétaire déclaré", () => {
               amountEuros: null,
               period: "PAR_AN",
               status: "APPROVED",
+              proposedAt: new Date(SEEN_AT),
             },
           })
         )
@@ -472,7 +477,7 @@ describe("étiquette d’effet budgétaire déclaré", () => {
 
       await expect(
         approveSuggestedBudgetEffects({
-          revisionIds: ["a", "b", "c", "d", "e"],
+          suggestions: refs("a", "b", "c", "d", "e"),
           reviewedBy: "admin",
         })
       ).resolves.toEqual({ approved: 0, skipped: 5 });
@@ -481,17 +486,29 @@ describe("étiquette d’effet budgétaire déclaré", () => {
       expect(mocks.invalidateMeasureTags).not.toHaveBeenCalled();
     });
 
+    it("laisse de côté une proposition recalculée depuis son affichage", async () => {
+      const recomputed = suggested();
+      recomputed.budgetEffect.proposedAt = new Date("2027-01-11T08:00:00.000Z");
+      mocks.findRevisionInTransaction.mockResolvedValue(recomputed);
+      const { approveSuggestedBudgetEffects } = await subject();
+
+      await expect(
+        approveSuggestedBudgetEffects({ suggestions: refs("rev-1"), reviewedBy: "admin" })
+      ).resolves.toEqual({ approved: 0, skipped: 1 });
+      expect(mocks.updateEffects).not.toHaveBeenCalled();
+      expect(mocks.createAudit).not.toHaveBeenCalled();
+    });
+
     it("refuse un lot vide ou trop grand avant toute lecture", async () => {
       const { approveSuggestedBudgetEffects, MAX_BUDGET_EFFECT_BATCH } = await subject();
 
       await expect(
-        approveSuggestedBudgetEffects({ revisionIds: [], reviewedBy: "admin" })
+        approveSuggestedBudgetEffects({ suggestions: [], reviewedBy: "admin" })
       ).rejects.toThrow(MeasureValidationError);
       await expect(
         approveSuggestedBudgetEffects({
-          revisionIds: Array.from(
-            { length: MAX_BUDGET_EFFECT_BATCH + 1 },
-            (_, index) => `r-${index}`
+          suggestions: refs(
+            ...Array.from({ length: MAX_BUDGET_EFFECT_BATCH + 1 }, (_, index) => `r-${index}`)
           ),
           reviewedBy: "admin",
         })

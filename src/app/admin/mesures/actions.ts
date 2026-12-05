@@ -177,7 +177,12 @@ const budgetEffectReviewInputSchema = budgetEffectTargetInputSchema
   .strict();
 
 const budgetEffectBatchInputSchema = z
-  .object({ revisionIds: z.array(z.string().min(1)).min(1).max(MAX_BUDGET_EFFECT_BATCH) })
+  .object({
+    suggestions: z
+      .array(z.object({ revisionId: z.string().min(1), proposedAt: z.iso.datetime() }).strict())
+      .min(1)
+      .max(MAX_BUDGET_EFFECT_BATCH),
+  })
   .strict();
 
 const contextGenerationInputSchema = z
@@ -567,7 +572,7 @@ export async function approveBudgetEffectBatchAction(
     }
     const requestMetadata = await getAuditRequestMetadata();
     const result = await approveSuggestedBudgetEffects({
-      revisionIds: parsed.data.revisionIds,
+      suggestions: parsed.data.suggestions,
       reviewedBy: ACTOR,
       ...requestMetadata,
     });

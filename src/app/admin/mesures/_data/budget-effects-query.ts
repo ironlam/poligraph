@@ -29,6 +29,8 @@ export type BudgetEffectQueueItem = {
     status: MeasureBudgetEffectStatus;
     /** Two independent automatic readings gave the same nature. */
     concordant: boolean;
+    /** The version of the proposal on display; a batch validation is bound to it. */
+    proposedAt: string;
   } | null;
 };
 
@@ -77,7 +79,14 @@ export async function queryBudgetEffectQueue(
           id: true,
           text: true,
           budgetEffect: {
-            select: { nature: true, amountEuros: true, period: true, status: true, method: true },
+            select: {
+              nature: true,
+              amountEuros: true,
+              period: true,
+              status: true,
+              method: true,
+              proposedAt: true,
+            },
           },
         },
       },
@@ -107,6 +116,7 @@ export async function queryBudgetEffectQueue(
               period: revision.budgetEffect.period,
               status: revision.budgetEffect.status,
               concordant: revision.budgetEffect.method === BUDGET_EFFECT_METHOD_CONCORDANT,
+              proposedAt: revision.budgetEffect.proposedAt.toISOString(),
             }
           : null,
       },

@@ -30,6 +30,7 @@ const suggestion = (concordant: boolean): BudgetEffectQueueItem["effect"] => ({
   period: "PAR_AN",
   status: "SUGGESTED",
   concordant,
+  proposedAt: "2027-01-10T08:00:00.000Z",
 });
 
 describe("relecture par lot des effets budgétaires", () => {
@@ -65,8 +66,27 @@ describe("relecture par lot des effets budgétaires", () => {
     fireEvent.click(screen.getByRole("button", { name: "Valider les 2 propositions cochées" }));
 
     await waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect(approveBatch).toHaveBeenCalledWith({ revisionIds: ["rev-0", "rev-1"] });
+    expect(approveBatch).toHaveBeenCalledWith({
+      suggestions: [
+        { revisionId: "rev-0", proposedAt: "2027-01-10T08:00:00.000Z" },
+        { revisionId: "rev-1", proposedAt: "2027-01-10T08:00:00.000Z" },
+      ],
+    });
     expect(screen.getByRole("status")).toHaveTextContent("2 validées.");
+  });
+
+  it("coche d'avance les propositions qui arrivent après une validation", async () => {
+    const { BudgetEffectReviewList } = await import("./BudgetEffectReviewList");
+    const { rerender } = render(<BudgetEffectReviewList items={[item(0, suggestion(true))]} />);
+
+    rerender(
+      <BudgetEffectReviewList items={[item(5, suggestion(true)), item(6, suggestion(false))]} />
+    );
+
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes[0]).toBeChecked();
+    expect(boxes[1]).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Valider la proposition cochée" })).toBeEnabled();
   });
 
   it("n'offre pas de lot sur des étiquettes déjà validées", async () => {

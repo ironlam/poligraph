@@ -251,27 +251,25 @@ export function BudgetEffectReviewList({ items }: { items: BudgetEffectQueueItem
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const selectable = items.filter((item) => item.effect?.status === "SUGGESTED");
-  // Concordant suggestions start checked. The others wait for an explicit tick.
-  const [selection, setSelection] = useState<Set<string>>(
-    () =>
-      new Set(selectable.filter((item) => item.effect?.concordant).map((item) => item.revisionId))
-  );
-  const chosen = selectable.filter((item) => selection.has(item.revisionId));
+  // Only the reviewer's own ticks are kept. A row they have not touched follows its suggestion:
+  // checked when the two readings agree. Rows that arrive after a validation are therefore
+  // pre-checked like the first ones.
+  const [overrides, setOverrides] = useState<Map<string, boolean>>(() => new Map());
+  const isSelected = (item: BudgetEffectQueueItem): boolean =>
+    overrides.get(item.revisionId) ?? item.effect?.concordant === true;
+  const chosen = selectable.filter(isSelected);
 
   function toggle(revisionId: string, checked: boolean): void {
-    setSelection((current) => {
-      const next = new Set(current);
-      if (checked) next.add(revisionId);
-      else next.delete(revisionId);
-      return next;
-    });
+    setOverrides((current) => new Map(current).set(revisionId, checked));
   }
 
   function approveSelection(): void {
     setMessage(null);
     startTransition(async () => {
       const result = await approveBudgetEffectBatchAction({
-        revisionIds: chosen.map((item) => item.revisionId),
+        suggestions: chosen.flatMap((item) =>
+          item.effect ? [{ revisionId: item.revisionId, proposedAt: item.effect.proposedAt }] : []
+        ),
       });
       if (!result.ok) {
         setMessage({ tone: "error", text: result.message });
@@ -311,7 +309,7 @@ export function BudgetEffectReviewList({ items }: { items: BudgetEffectQueueItem
             <ReviewItem
               key={`${item.revisionId}:${item.effect?.status ?? "none"}:${item.effect?.nature ?? ""}`}
               item={item}
-              selected={inBatch ? selection.has(item.revisionId) : undefined}
+              selected={inBatch ? isSelected(item) : undefined}
               onToggle={inBatch ? (checked) => toggle(item.revisionId, checked) : undefined}
             />
           );

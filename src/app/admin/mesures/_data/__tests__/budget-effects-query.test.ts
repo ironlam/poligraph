@@ -27,6 +27,7 @@ function row(
               period: "PAR_AN",
               status,
               method,
+              proposedAt: new Date("2027-01-10T08:00:00.000Z"),
             },
     },
   };

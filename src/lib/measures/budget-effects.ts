@@ -361,6 +361,9 @@ export async function reviewMeasureBudgetEffect(
   invalidateMeasureTags(measure.id, measure.electionId);
 }
 
+/** A suggestion as the reviewer saw it: its revision and the date it was proposed. */
+export type BudgetEffectSuggestionRef = { revisionId: string; proposedAt: string };
+
 /**
  * A reviewer validates several suggestions as they stand, after reading them in a list. The
  * values are read from the database and never taken from the form, so a batch cannot carry a
@@ -368,10 +371,11 @@ export async function reviewMeasureBudgetEffect(
  * else decided in the meantime, and that decision stands.
  */
 export async function approveSuggestedBudgetEffects(
-  input: { revisionIds: string[] } & ReviewMetadata
+  input: { suggestions: BudgetEffectSuggestionRef[] } & ReviewMetadata
 ): Promise<{ approved: number; skipped: number }> {
-  const revisionIds = [...new Set(input.revisionIds)];
-  if (revisionIds.length === 0 || revisionIds.length > MAX_BUDGET_EFFECT_BATCH) {
+  // One entry per revision; the version the reviewer saw travels with it.
+  const seen = new Map(input.suggestions.map((entry) => [entry.revisionId, entry.proposedAt]));
+  if (seen.size === 0 || seen.size > MAX_BUDGET_EFFECT_BATCH) {
     throw new MeasureValidationError(
       `Un lot contient entre 1 et ${MAX_BUDGET_EFFECT_BATCH} étiquettes`
     );
@@ -379,7 +383,7 @@ export async function approveSuggestedBudgetEffects(
 
   const measures = await db.$transaction(async (tx) => {
     const touched: Array<{ id: string; electionId: string }> = [];
-    for (const revisionId of revisionIds) {
+    for (const [revisionId, proposedAt] of seen) {
       const revision = await tx.measureRevision.findUnique({
         where: { id: revisionId },
         select: {
@@ -389,7 +393,13 @@ export async function approveSuggestedBudgetEffects(
           rejectedAt: true,
           measure: { select: { id: true, electionId: true } },
           budgetEffect: {
-            select: { nature: true, amountEuros: true, period: true, status: true },
+            select: {
+              nature: true,
+              amountEuros: true,
+              period: true,
+              status: true,
+              proposedAt: true,
+            },
           },
         },
       });
@@ -398,6 +408,8 @@ export async function approveSuggestedBudgetEffects(
         !revision ||
         !effect ||
         effect.status !== "SUGGESTED" ||
+        // A suggestion recomputed since the list was displayed is not the one that was read.
+        effect.proposedAt.toISOString() !== proposedAt ||
         revision.discardedAt ||
         revision.supersededAt ||
         revision.rejectedAt ||
@@ -405,9 +417,10 @@ export async function approveSuggestedBudgetEffects(
       ) {
         continue;
       }
-      // Conditional on the status read above: a concurrent correction is never overwritten.
+      // Conditional on the version read above: a concurrent correction or recomputation is never
+      // overwritten, and the audit entry records exactly the values that become public.
       const updated = await tx.measureBudgetEffect.updateMany({
-        where: { revisionId, status: "SUGGESTED" },
+        where: { revisionId, status: "SUGGESTED", proposedAt: effect.proposedAt },
         data: { status: "APPROVED", reviewedAt: new Date(), reviewedBy: input.reviewedBy },
       });
       if (updated.count === 0) continue;
@@ -433,7 +446,7 @@ export async function approveSuggestedBudgetEffects(
   });
 
   for (const measure of measures) invalidateMeasureTags(measure.id, measure.electionId);
-  return { approved: measures.length, skipped: revisionIds.length - measures.length };
+  return { approved: measures.length, skipped: seen.size - measures.length };
 }
 
 /** A reviewer decides the measure carries no label: the suggestion, or the approval, is removed. */

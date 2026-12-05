@@ -196,7 +196,10 @@ async function everyAction(): Promise<{ name: string; call: () => Promise<unknow
     },
     {
       name: "approveBudgetEffectBatchAction",
-      call: () => a.approveBudgetEffectBatchAction({ revisionIds: ["rev-1", "rev-2"] }),
+      call: () =>
+        a.approveBudgetEffectBatchAction({
+          suggestions: [{ revisionId: "rev-1", proposedAt: "2027-01-10T08:00:00.000Z" }],
+        }),
     },
     {
       name: "removeBudgetEffectAction",
@@ -352,7 +355,7 @@ describe("actions éditoriales : la session", () => {
       userAgent: "vitest-agent",
     });
     expect(budgetEffectsMock.approveSuggestedBudgetEffects).toHaveBeenCalledWith({
-      revisionIds: ["rev-1", "rev-2"],
+      suggestions: [{ revisionId: "rev-1", proposedAt: "2027-01-10T08:00:00.000Z" }],
       reviewedBy: "admin",
       ipAddress: "203.0.113.8",
       userAgent: "vitest-agent",
@@ -417,10 +420,26 @@ describe("étiquette budgétaire", () => {
   });
 
   it.each([
-    ["un lot vide", { revisionIds: [] }],
-    ["un lot trop grand", { revisionIds: Array.from({ length: 51 }, (_, index) => `r-${index}`) }],
+    ["un lot vide", { suggestions: [] }],
+    [
+      "un lot trop grand",
+      {
+        suggestions: Array.from({ length: 51 }, (_, index) => ({
+          revisionId: `r-${index}`,
+          proposedAt: "2027-01-10T08:00:00.000Z",
+        })),
+      },
+    ],
+    ["une proposition sans version", { suggestions: [{ revisionId: "rev-1" }] }],
     // The batch carries ids only: a value sent with it is refused, never applied.
-    ["des valeurs jointes au lot", { revisionIds: ["rev-1"], nature: "ECONOMIE" }],
+    [
+      "des valeurs jointes au lot",
+      {
+        suggestions: [
+          { revisionId: "rev-1", proposedAt: "2027-01-10T08:00:00.000Z", nature: "ECONOMIE" },
+        ],
+      },
+    ],
   ])("refuse %s sans rien valider", async (_label, input) => {
     const { approveBudgetEffectBatchAction } = await actions();
 
