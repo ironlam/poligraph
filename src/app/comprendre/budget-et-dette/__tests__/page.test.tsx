@@ -174,4 +174,16 @@ describe("page Budget et dette", () => {
       "/parlement/glossaire"
     );
   });
+
+  it("nomme le déficit et la dette dans la réponse qui les distingue", async () => {
+    const { container } = render(await Page());
+    const faq = [...container.querySelectorAll('script[type="application/ld+json"]')]
+      .map((s) => JSON.parse(s.textContent ?? "{}"))
+      .find((j) => j["@type"] === "FAQPage");
+    const entry = faq.mainEntity.find(
+      (q: { name: string }) => q.name === "Quelle est la différence entre la dette et le déficit ?"
+    );
+    expect(entry.acceptedAnswer.text).toMatch(/^Le déficit public : écart entre/);
+    expect(entry.acceptedAnswer.text).toContain("La dette publique : total de ce que");
+  });
 });
