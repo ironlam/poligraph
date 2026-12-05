@@ -1,6 +1,7 @@
 import { XMLParser } from "fast-xml-parser";
 import type {
   DeclarationDetails,
+  DeclarationSectionStatus,
   FinancialParticipation,
   ProfessionalActivity,
   ElectoralMandate,
@@ -67,6 +68,27 @@ export function parseItems(node: unknown): unknown[] {
 
   // If it's an array, return it directly; if it's a single object, wrap it
   return Array.isArray(innerItems) ? innerItems : [innerItems];
+}
+
+/** Only an explicit Néant establishes absence; missing or unusable data stays unknown. */
+function parseSectionStatus(
+  section: unknown,
+  identifyingFields: string[]
+): DeclarationSectionStatus {
+  if (!section || typeof section !== "object") return "unavailable";
+  const node = section as Record<string, unknown>;
+  if (String(node.neant) === "true") return "none";
+  const items = parseItems(section);
+  if (items.length === 0) return "unavailable";
+  const usable = items.every((item) => {
+    if (!item || typeof item !== "object") return false;
+    const entry = item as Record<string, unknown>;
+    return identifyingFields.some((field) => {
+      const value = entry[field];
+      return typeof value === "string" && value.trim() !== "" && !isRedacted(value);
+    });
+  });
+  return usable ? "declared" : "unavailable";
 }
 
 /**
@@ -281,6 +303,13 @@ export function parseHATVPXml(xmlString: string): DeclarationDetails {
     professionalActivities,
     electoralMandates,
     directorships,
+    electoralMandatesStatus: parseSectionStatus(declaration.mandatElectifDto, [
+      "descriptionMandat",
+    ]),
+    directorshipsStatus: parseSectionStatus(declaration.participationDirigeantDto, [
+      "nomSociete",
+      "activite",
+    ]),
     spouseActivity,
     collaborators,
     totalPortfolioValue,
