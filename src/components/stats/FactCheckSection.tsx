@@ -4,6 +4,7 @@ import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { HorizontalBars } from "./HorizontalBars";
 import { ProportionBar } from "./ProportionBar";
 import { MethodologyDisclaimer } from "./MethodologyDisclaimer";
+import { KpiGrid, KpiTile } from "./KpiGrid";
 import { VERDICT_GROUP_COLORS, VERDICT_GROUP_LABELS } from "@/config/labels";
 import { statsHref } from "@/config/routes";
 import { SITE_URL } from "@/config/site";
@@ -230,83 +231,61 @@ export function FactCheckSection({
       <h2 id="factcheck-heading" className="sr-only">
         Fact-checking
       </h2>
-      {/* Methodology — top, before data */}
-      <MethodologyDisclaimer
-        details={
-          <ul className="list-disc list-inside space-y-1">
-            <li>
-              <strong>Biais de visibilité :</strong> les figures médiatiques sont plus scrutées par
-              les fact-checkeurs
-            </li>
-            <li>
-              <strong>Biais de sélection :</strong> les fact-checkeurs ciblent les propos douteux,
-              pas les évidences
-            </li>
-            <li>
-              <strong>Score pondéré :</strong> le classement utilise une moyenne pondérée qui réduit
-              l&apos;impact des petits échantillons (méthode bayésienne)
-            </li>
-            <li>
-              <strong>Seuil :</strong> minimum 5 propos vérifiés pour figurer dans les classements
-            </li>
-            <li>
-              <strong>Unité comptée :</strong> uniquement les affirmations dont le responsable
-              politique est l&apos;auteur direct, pas les simples mentions
-            </li>
-            <li>
-              <strong>Parti affiché :</strong> affiliation partisane actuelle, pas nécessairement
-              celle au moment de l&apos;affirmation
-            </li>
-          </ul>
-        }
-      >
-        Ces classements décrivent la répartition des verdicts sur un corpus d&apos;affirmations
-        attribuées : ils ne constituent pas un jugement global sur l&apos;honnêteté d&apos;une
-        personne ou d&apos;un parti. Le nombre de fact-checks reflète surtout la place d&apos;un
-        responsable politique dans le débat public.
-      </MethodologyDisclaimer>
+      {/* Corpus figures first, then the caveat, which stays above every ranking. */}
+      <KpiGrid columns={4} className="mb-4">
+        <KpiTile value={total.toLocaleString("fr-FR")} label="Propos vérifiés" />
+        <KpiTile
+          value={`${vraiPct}%`}
+          label="Vrai"
+          valueStyle={{ color: VERDICT_GROUP_COLORS.vrai }}
+        />
+        <KpiTile
+          value={`${trompeurPct}%`}
+          label="Mitigé"
+          valueStyle={{ color: VERDICT_GROUP_COLORS.trompeur }}
+        />
+        <KpiTile
+          value={`${fauxPct}%`}
+          label="Faux"
+          valueStyle={{ color: VERDICT_GROUP_COLORS.faux }}
+        />
+      </KpiGrid>
 
-      {/* KPI cards — 4 columns */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mt-6 mb-8">
-        <Card>
-          <CardContent className="pt-6 text-center">
-            <div className="text-3xl font-bold tabular-nums">{total.toLocaleString("fr-FR")}</div>
-            <div className="text-sm text-muted-foreground mt-1">Propos vérifiés</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6 text-center">
-            <div
-              className="text-3xl font-bold tabular-nums"
-              style={{ color: VERDICT_GROUP_COLORS.vrai }}
-            >
-              {vraiPct}%
-            </div>
-            <div className="text-sm text-muted-foreground mt-1">Vrai</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6 text-center">
-            <div
-              className="text-3xl font-bold tabular-nums"
-              style={{ color: VERDICT_GROUP_COLORS.trompeur }}
-            >
-              {trompeurPct}%
-            </div>
-            <div className="text-sm text-muted-foreground mt-1">Mitigé</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6 text-center">
-            <div
-              className="text-3xl font-bold tabular-nums"
-              style={{ color: VERDICT_GROUP_COLORS.faux }}
-            >
-              {fauxPct}%
-            </div>
-            <div className="text-sm text-muted-foreground mt-1">Faux</div>
-          </CardContent>
-        </Card>
+      <div className="mb-8">
+        <MethodologyDisclaimer
+          details={
+            <ul className="list-disc list-inside space-y-1">
+              <li>
+                <strong>Biais de visibilité :</strong> les figures médiatiques sont plus scrutées
+                par les fact-checkeurs
+              </li>
+              <li>
+                <strong>Biais de sélection :</strong> les fact-checkeurs ciblent les propos douteux,
+                pas les évidences
+              </li>
+              <li>
+                <strong>Score pondéré :</strong> le classement utilise une moyenne pondérée qui
+                réduit l&apos;impact des petits échantillons (méthode bayésienne)
+              </li>
+              <li>
+                <strong>Seuil :</strong> minimum 5 propos vérifiés pour figurer dans les classements
+              </li>
+              <li>
+                <strong>Unité comptée :</strong> uniquement les affirmations dont le responsable
+                politique est l&apos;auteur direct, pas les simples mentions
+              </li>
+              <li>
+                <strong>Parti affiché :</strong> affiliation partisane actuelle, pas nécessairement
+                celle au moment de l&apos;affirmation
+              </li>
+            </ul>
+          }
+        >
+          Ces classements décrivent la répartition des verdicts sur un corpus d&apos;affirmations
+          attribuées : ils ne constituent pas un jugement global sur l&apos;honnêteté d&apos;une
+          personne ou d&apos;un parti. Le nombre de fact-checks reflète surtout la place d&apos;un
+          responsable politique dans le débat public.
+        </MethodologyDisclaimer>
       </div>
 
       {/* Politician rankings — 2 columns */}
