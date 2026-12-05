@@ -227,6 +227,12 @@ async function buildStaticAndPoliticiansSitemap(): Promise<MetadataRoute.Sitemap
       priority: 0.6,
     },
     {
+      url: `${SITE_URL}${ROUTES.budgetEtDette}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    {
       url: `${SITE_URL}${ROUTES.parcoursLegislatif}`,
       lastModified: new Date(),
       changeFrequency: "monthly",
