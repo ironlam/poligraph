@@ -154,3 +154,50 @@ describe("syncFactchecks et nos propres pages", () => {
     expect(stats.apiErrors).toBe(0);
   });
 });
+
+describe("syncFactchecks : raison de chaque review non créée", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    h.factCheckFindUnique.mockResolvedValue(null);
+    h.factCheckFindFirst.mockResolvedValue(null);
+    h.factCheckCreate.mockResolvedValue({ id: "f-nouveau" });
+    h.mentionFindMany.mockResolvedValue([]);
+    h.mentionFindUnique.mockResolvedValue({ id: "m-existant" });
+  });
+
+  it("compte à part les reviews déjà importées par URL et par titre", async () => {
+    h.searchClaims.mockResolvedValue([
+      claimWith(
+        review("https://example.org/deja-par-url"),
+        review("https://example.org/deja-par-titre"),
+        { ...review("https://example.org/nouvelle"), publisher: { name: "AFP Factuel" } }
+      ),
+    ]);
+    h.factCheckFindUnique.mockImplementation(async ({ where }: { where: { sourceUrl: string } }) =>
+      where.sourceUrl === "https://example.org/deja-par-url" ? { id: "f-url" } : null
+    );
+    h.factCheckFindFirst.mockResolvedValueOnce({ id: "f-titre" }).mockResolvedValueOnce(null);
+
+    const stats = await syncFactchecks({ politician: "exemple" });
+
+    expect(stats.skippedKnownUrl).toBe(1);
+    expect(stats.skippedKnownTitle).toBe(1);
+    expect(stats.factChecksSkipped).toBe(2);
+    expect(stats.factChecksCreated).toBe(1);
+    expect(stats.draftsCreated).toBe(0);
+  });
+
+  it("compte les créations laissées en brouillon faute de rédaction autorisée", async () => {
+    h.searchClaims.mockResolvedValue([
+      claimWith({
+        ...review("https://example.org/hors-liste"),
+        publisher: { name: "Rédaction fictive hors liste" },
+      }),
+    ]);
+
+    const stats = await syncFactchecks({ politician: "exemple" });
+
+    expect(stats.factChecksCreated).toBe(1);
+    expect(stats.draftsCreated).toBe(1);
+  });
+});

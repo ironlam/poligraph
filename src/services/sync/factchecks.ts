@@ -168,7 +168,14 @@ export interface FactcheckSyncStats {
   candidatesSearched: number;
   claimsFound: number;
   factChecksCreated: number;
+  /** Reviews not created: already imported (by URL or by title) or lost to a concurrent write. */
   factChecksSkipped: number;
+  /** Of the skipped reviews, those whose source URL is already stored. */
+  skippedKnownUrl: number;
+  /** Of the skipped reviews, those stored under another URL with the same title. */
+  skippedKnownTitle: number;
+  /** Of the created fact-checks, those left as drafts because the publisher is off the allow-list. */
+  draftsCreated: number;
   /** Reviews ignored because they point at our own fact-check pages. */
   ownSiteSkipped: number;
   mentionsCreated: number;
@@ -355,6 +362,9 @@ export async function syncFactchecks(
     claimsFound: 0,
     factChecksCreated: 0,
     factChecksSkipped: 0,
+    skippedKnownUrl: 0,
+    skippedKnownTitle: 0,
+    draftsCreated: 0,
     ownSiteSkipped: 0,
     mentionsCreated: 0,
     mentionsBlocked: 0,
@@ -463,6 +473,7 @@ export async function syncFactchecks(
             });
             if (existing) {
               stats.factChecksSkipped++;
+              stats.skippedKnownUrl++;
               continue;
             }
           }
@@ -543,12 +554,14 @@ export async function syncFactchecks(
                 }
               }
               stats.factChecksSkipped++;
+              stats.skippedKnownTitle++;
               continue;
             }
           }
 
           if (dryRun) {
             stats.factChecksCreated++;
+            if (getPublicationStatusForSource(source) === "DRAFT") stats.draftsCreated++;
             stats.mentionsCreated += mentions.length;
           } else {
             try {
@@ -656,6 +669,8 @@ export async function syncFactchecks(
               }
 
               stats.factChecksCreated++;
+              if (!force && getPublicationStatusForSource(source) === "DRAFT")
+                stats.draftsCreated++;
               stats.mentionsCreated += mentions.length;
             } catch (error) {
               if (error instanceof Error && error.message.includes("Unique constraint")) {
