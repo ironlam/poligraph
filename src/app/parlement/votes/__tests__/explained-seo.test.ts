@@ -67,7 +67,7 @@ describe("métadonnées de la liste des votes", () => {
     const m = await metadata({ ...params, filter: "expliques" });
     expect(m.title).toBe("Votes expliqués");
     expect(m.description).toBe(
-      "Les votes de l'Assemblée nationale et du Sénat traduits en titres clairs et vérifiés."
+      "Les votes de l'Assemblée nationale et du Sénat, avec un titre réécrit sans jargon et vérifié."
     );
     expect(m.robots).toBeUndefined();
     expect(m.alternates?.canonical).toBe("/parlement/votes?filter=expliques");

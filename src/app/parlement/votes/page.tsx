@@ -65,7 +65,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
         ? BARE_VOTES_TITLE
         : chamberTitle,
     description: isBareExplainedView
-      ? "Les votes de l'Assemblée nationale et du Sénat traduits en titres clairs et vérifiés."
+      ? "Les votes de l'Assemblée nationale et du Sénat, avec un titre réécrit sans jargon et vérifié."
       : isBareVotesView(params)
         ? BARE_VOTES_DESCRIPTION
         : "Suivez les votes de l'Assemblée nationale et du Sénat. Consultez les scrutins et découvrez comment votent vos représentants.",

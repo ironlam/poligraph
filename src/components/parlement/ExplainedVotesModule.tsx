@@ -25,7 +25,7 @@ export async function ExplainedVotesModule({
         className="mt-0"
       />
       <p className="text-sm text-muted-foreground mb-3">
-        Des votes récents traduits en langage clair.
+        Des votes récents, avec un titre réécrit pour dire simplement de quoi il s&apos;agit.
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {votes.map((s) => (

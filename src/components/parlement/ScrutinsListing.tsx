@@ -125,7 +125,7 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
         ? BARE_VOTES_TITLE
         : "Votes parlementaires";
   const pageSubtitle = explainedOnly
-    ? "Les votes de l'Assemblée nationale et du Sénat traduits en titres clairs."
+    ? "Les votes de l'Assemblée nationale et du Sénat, avec un titre réécrit sans jargon."
     : "Scrutins publics en séance - résultats, thèmes et positions des groupes";
 
   // Adoption rate for results summary
