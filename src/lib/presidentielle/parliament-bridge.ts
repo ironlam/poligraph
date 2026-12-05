@@ -30,3 +30,19 @@ export function getParliamentThemeTarget(theme: ThemeCategory): ParliamentThemeT
   const broader = BROADER[theme];
   return broader ? { theme: broader, scope: "broader" } : { theme, scope: "same" };
 }
+
+/**
+ * The reverse reading: every measure theme that lands on one parliamentary theme, the theme itself
+ * first. A fact-check carries the parliamentary vocabulary, so its programme block and its sitemap
+ * gate must read the finer presidential themes too, or a measure leaves the block the day it is
+ * reclassified.
+ */
+export function getMeasureThemesForParliamentTheme(theme: ThemeCategory): ThemeCategory[] {
+  const finer = (Object.keys(BROADER) as ThemeCategory[]).filter((key) => BROADER[key] === theme);
+  return [theme, ...finer];
+}
+
+/** [measure theme, parliamentary theme] pairs of the broader scope, for SQL that cannot call the function. */
+export const BROADER_THEME_PAIRS: ReadonlyArray<readonly [ThemeCategory, ThemeCategory]> = (
+  Object.entries(BROADER) as Array<[ThemeCategory, ThemeCategory]>
+).map(([measureTheme, parliamentTheme]) => [measureTheme, parliamentTheme] as const);

@@ -12,6 +12,7 @@ import {
 import { isFicheCandidatPublishable } from "@/config/publication-gates";
 import { VERDICT_GROUPS } from "@/config/labels";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
+import { getMeasureThemesForParliamentTheme } from "@/lib/presidentielle/parliament-bridge";
 import { SCRUTIN_THEMES, type ScrutinTheme } from "@/config/scrutin-themes";
 import { VOTE_RECENT_FIRST } from "@/lib/votes/scrutin-order";
 import {
@@ -539,7 +540,8 @@ async function queryThemeProgramme(
   const measures = await db.measure.findMany({
     where: {
       ...PUBLIC_PRESIDENTIAL_MEASURE_WHERE,
-      theme,
+      // Measures carry a finer taxonomy than fact-checks: read every theme that folds into this one.
+      theme: { in: getMeasureThemesForParliamentTheme(theme) },
       election: { slug: PRESIDENTIELLE_2027_SLUG },
       candidacy: {
         is: {

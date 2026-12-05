@@ -4,7 +4,11 @@ import { invalidateMeasureTags } from "@/lib/measures/cache";
 import { MeasureConcurrencyError, MeasureValidationError } from "@/lib/measures/errors";
 import { lockMeasure } from "@/lib/measures/lock";
 import { syncSearchDocument } from "@/lib/measures/search-sync";
-import { isAllowedPresidentialMeasureTheme } from "@/lib/presidentielle/themes";
+import {
+  HISTORICAL_THEME_SUCCESSORS,
+  isAllowedPresidentialMeasureTheme,
+  isHistoricalPresidentialTheme,
+} from "@/lib/presidentielle/themes";
 
 export const MAX_THEME_RECLASSIFICATION_BATCH_SIZE = 100;
 
@@ -21,6 +25,11 @@ export type ReclassifyMeasureThemeInput = {
   targetTheme: ThemeCategory;
   expectedUpdatedAt?: Date;
   reclassifiedBy: string;
+  /**
+   * Refuses any move that is not the resolution of a split: the measure must still carry a
+   * historical theme and the target must be one of the themes that replaced it.
+   */
+  fromHistoricalThemeOnly?: boolean;
   evidence: ThemeReclassificationEvidence;
 };
 
@@ -107,6 +116,17 @@ export async function reclassifyMeasureTheme(
     }
     if (!isAllowedPresidentialMeasureTheme(measure.election.slug, input.targetTheme)) {
       throw new MeasureValidationError("Ce thème n'est pas autorisé pour cette élection");
+    }
+
+    if (input.fromHistoricalThemeOnly && measure.theme !== input.targetTheme) {
+      const successors: readonly ThemeCategory[] = isHistoricalPresidentialTheme(measure.theme)
+        ? HISTORICAL_THEME_SUCCESSORS[measure.theme]
+        : [];
+      if (!successors.includes(input.targetTheme)) {
+        throw new MeasureValidationError(
+          "Ce reclassement n'est ouvert qu'aux mesures d'un ancien thème, vers un thème qui le remplace"
+        );
+      }
     }
 
     if (measure.theme === input.targetTheme) {

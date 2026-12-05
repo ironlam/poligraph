@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { QUALIFICATION_KIND_LABELS } from "@/config/labels";
@@ -43,6 +44,8 @@ import {
   reviewMeasureBudgetEffect,
 } from "@/lib/measures/budget-effects";
 import { MeasureConcurrencyError, MeasureValidationError } from "@/lib/measures/errors";
+import { reclassifyMeasureTheme } from "@/lib/measures/theme-reclassification";
+import { MEASURE_SUBTOPIC_TAXONOMY_VERSION } from "@/config/measure-subtopics";
 import {
   generateMeasureContextDraft,
   type ContextGenerationSkipReason,
@@ -505,6 +508,52 @@ export async function addSubtopicAction(input: {
       addedBy: ACTOR,
     });
     revalidate(parsed.data.measureId);
+    return { ok: true };
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+const themeReclassificationInputSchema = z
+  .object({
+    measureId: z.string().min(1),
+    targetTheme: z.string().min(1),
+    rationale: z.string().trim().min(10).max(500),
+    expectedUpdatedAt: z.string().min(1),
+  })
+  .strict();
+
+/**
+ * A human moves one measure out of a historical theme. Only the themes that replaced it are
+ * accepted, so this never becomes a general theme editor.
+ */
+export async function reclassifyHistoricalThemeAction(input: unknown): Promise<ActionResult> {
+  await assertAuthenticated();
+
+  try {
+    const parsed = themeReclassificationInputSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new MeasureValidationError(
+        "Reclassement invalide : choisir un thème et donner une justification de dix caractères au moins"
+      );
+    }
+    const { measureId, targetTheme, rationale } = parsed.data;
+    const decision = JSON.stringify({ measureId, targetTheme, rationale });
+    await reclassifyMeasureTheme({
+      measureId,
+      targetTheme: targetTheme as ThemeCategory,
+      expectedUpdatedAt: parseDate(parsed.data.expectedUpdatedAt, "Le jeton de version"),
+      reclassifiedBy: ACTOR,
+      fromHistoricalThemeOnly: true,
+      evidence: {
+        classifierVersion: "manual",
+        taxonomyVersion: MEASURE_SUBTOPIC_TAXONOMY_VERSION,
+        reportHash: createHash("sha256").update(decision).digest("hex"),
+        confidence: 1,
+        rationale,
+      },
+    });
+    revalidate(measureId);
     return { ok: true };
   } catch (error) {
     return toFailure(error);

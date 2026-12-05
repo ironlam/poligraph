@@ -74,6 +74,11 @@ const subtopicsMock = {
 };
 vi.mock("@/lib/measures/subtopics", () => subtopicsMock);
 
+const themeReclassificationMock = {
+  reclassifyMeasureTheme: vi.fn(async () => undefined),
+};
+vi.mock("@/lib/measures/theme-reclassification", () => themeReclassificationMock);
+
 const readerGuidesMock = {
   proposeReaderGuidesForRevision: vi.fn(async () => ({ created: 0, proposals: [] })),
   reviewReaderGuideMention: vi.fn(async () => undefined),
@@ -178,6 +183,16 @@ async function everyAction(): Promise<{ name: string; call: () => Promise<unknow
       name: "addSubtopicAction",
       call: () =>
         a.addSubtopicAction({ measureId: "m-1", revisionId: "rev-1", subtopicId: "subtopic-1" }),
+    },
+    {
+      name: "reclassifyHistoricalThemeAction",
+      call: () =>
+        a.reclassifyHistoricalThemeAction({
+          measureId: "m-1",
+          targetTheme: "CULTURE",
+          rationale: "La mesure porte sur le patrimoine.",
+          expectedUpdatedAt: "2027-01-10T08:00:00.000Z",
+        }),
     },
     {
       name: "proposeBudgetEffectAction",
@@ -314,6 +329,7 @@ describe("actions éditoriales : la session", () => {
     expect(subtopicsMock.proposeMeasureRevisionSubtopics).not.toHaveBeenCalled();
     expect(subtopicsMock.reviewMeasureRevisionSubtopic).not.toHaveBeenCalled();
     expect(subtopicsMock.addMeasureRevisionSubtopic).not.toHaveBeenCalled();
+    expect(themeReclassificationMock.reclassifyMeasureTheme).not.toHaveBeenCalled();
     expect(budgetEffectsMock.proposeMeasureBudgetEffect).not.toHaveBeenCalled();
     expect(budgetEffectsMock.reviewMeasureBudgetEffect).not.toHaveBeenCalled();
     expect(budgetEffectsMock.removeMeasureBudgetEffect).not.toHaveBeenCalled();
@@ -904,6 +920,48 @@ describe("sous-thèmes : proposition continue et ajout manuel", () => {
 
     expect(result.ok).toBe(false);
     expect(subtopicsMock.addMeasureRevisionSubtopic).not.toHaveBeenCalled();
+  });
+
+  it("reclasse une mesure d'un ancien thème au nom de l'admin, garde historique activée", async () => {
+    const { reclassifyHistoricalThemeAction } = await actions();
+
+    const result = await reclassifyHistoricalThemeAction({
+      measureId: "m-1",
+      targetTheme: "CULTURE",
+      rationale: "La mesure porte sur le patrimoine.",
+      expectedUpdatedAt: "2027-01-10T08:00:00.000Z",
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(themeReclassificationMock.reclassifyMeasureTheme).toHaveBeenCalledExactlyOnceWith({
+      measureId: "m-1",
+      targetTheme: "CULTURE",
+      expectedUpdatedAt: new Date("2027-01-10T08:00:00.000Z"),
+      reclassifiedBy: "admin",
+      fromHistoricalThemeOnly: true,
+      evidence: {
+        classifierVersion: "manual",
+        taxonomyVersion: expect.any(String),
+        reportHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+        confidence: 1,
+        rationale: "La mesure porte sur le patrimoine.",
+      },
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/mesures/m-1");
+  });
+
+  it("refuse un reclassement sans justification, sans rien écrire", async () => {
+    const { reclassifyHistoricalThemeAction } = await actions();
+
+    const result = await reclassifyHistoricalThemeAction({
+      measureId: "m-1",
+      targetTheme: "CULTURE",
+      rationale: "court",
+      expectedUpdatedAt: "2027-01-10T08:00:00.000Z",
+    });
+
+    expect(result.ok).toBe(false);
+    expect(themeReclassificationMock.reclassifyMeasureTheme).not.toHaveBeenCalled();
   });
 
   it("remonte le refus de la règle des trois sous-thèmes comme un message", async () => {

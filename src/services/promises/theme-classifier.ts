@@ -15,6 +15,8 @@ export interface ClassificationResult {
 
 const RULES_MIN_SCORE = 2;
 const HAIKU_MODEL = "claude-haiku-4-5-20251001";
+/** Recorded with every reclassification decided by classifyPresidentialTheme. Bump on a prompt change. */
+export const PRESIDENTIAL_THEME_CLASSIFIER_VERSION = `${HAIKU_MODEL}:presidential-theme-v2`;
 const FALLBACK_THEME: ThemeCategory = "INSTITUTIONS";
 const FALLBACK_CONFIDENCE = 0.1;
 

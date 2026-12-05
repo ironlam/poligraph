@@ -25,6 +25,7 @@ import { getWeekStart, getISOWeekString } from "@/lib/data/recap";
 import { loadThemesIndex } from "@/lib/data/themes-index";
 import { isFicheCandidatPublishable, isHubPublishable } from "@/config/publication-gates";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
+import { BROADER_THEME_PAIRS } from "@/lib/presidentielle/parliament-bridge";
 import {
   PUBLIC_PRESIDENTIAL_FICHE_WHERE,
   PUBLIC_PRESIDENTIAL_MEASURE_WHERE,
@@ -1355,7 +1356,16 @@ async function buildFactChecksSitemap(): Promise<MetadataRoute.Sitemap> {
               AND e."slug" = ${PRESIDENTIELLE_2027_SLUG}
               AND me."publicationStatus" = 'PUBLISHED'
               AND me."withdrawnAt" IS NULL
-              AND me."theme" = fc."theme"
+              -- Same reading as queryThemeProgramme: the theme itself or a finer measure theme.
+              AND (
+                me."theme" = fc."theme"
+                OR (me."theme"::text, fc."theme"::text) IN (${Prisma.join(
+                  BROADER_THEME_PAIRS.map(
+                    ([measureTheme, parliamentTheme]) =>
+                      Prisma.sql`(${measureTheme}, ${parliamentTheme})`
+                  )
+                )})
+              )
               -- PUBLIC_PRESIDENTIAL_MEASURE_WHERE / PUBLIC_MEASURE_REVISION_WHERE.
               AND mr."reviewedAt" IS NOT NULL
               AND mr."publishedAt" IS NOT NULL

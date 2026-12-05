@@ -76,13 +76,13 @@ export default async function SubjectPage({ params }: PageProps) {
           Cette ancienne rubrique rassemble les mesures qui restent à classer. Retrouvez les
           propositions déjà classées dans{" "}
           <Link
-            className="underline"
+            className="link-inline"
             href="/elections/presidentielle-2027/themes/education-recherche"
           >
             Éducation et recherche
           </Link>{" "}
           et{" "}
-          <Link className="underline" href="/elections/presidentielle-2027/themes/culture">
+          <Link className="link-inline" href="/elections/presidentielle-2027/themes/culture">
             Culture
           </Link>
           .

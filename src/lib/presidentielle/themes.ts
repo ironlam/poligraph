@@ -34,7 +34,26 @@ export const THEMES_IN_ORDER = [
 ] as const satisfies readonly ThemeCategory[];
 
 export type PresidentialThemeCategory = (typeof THEMES_IN_ORDER)[number];
-const HISTORICAL_THEMES = ["SOCIAL_TRAVAIL", "EDUCATION_CULTURE"] as const;
+export const HISTORICAL_THEMES = ["SOCIAL_TRAVAIL", "EDUCATION_CULTURE"] as const;
+export type HistoricalPresidentialTheme = (typeof HISTORICAL_THEMES)[number];
+
+/**
+ * The current themes each historical theme was split into: the only targets a reclassification
+ * of a legacy measure may choose, by the classifier batch or by a human in the admin.
+ */
+export const HISTORICAL_THEME_SUCCESSORS = {
+  SOCIAL_TRAVAIL: [
+    "EMPLOI_TRAVAIL",
+    "RETRAITES",
+    "SOLIDARITES_PROTECTION_SOCIALE",
+    "SOCIETE_DROITS_LIBERTES",
+  ],
+  EDUCATION_CULTURE: ["EDUCATION_RECHERCHE", "CULTURE"],
+} as const satisfies Record<HistoricalPresidentialTheme, readonly ThemeCategory[]>;
+
+export function isHistoricalPresidentialTheme(theme: string): theme is HistoricalPresidentialTheme {
+  return (HISTORICAL_THEMES as readonly string[]).includes(theme);
+}
 export type PresidentialThemeRouteCategory =
   | PresidentialThemeCategory
   | (typeof HISTORICAL_THEMES)[number];
