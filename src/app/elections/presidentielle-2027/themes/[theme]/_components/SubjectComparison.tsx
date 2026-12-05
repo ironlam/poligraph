@@ -1,3 +1,4 @@
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import type { ReactNode } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
@@ -338,6 +339,7 @@ export function SubjectComparison({
               aria-hidden="true"
               className={`h-2 w-2 rounded-full ${THEME_ACCENT_BAR[data.theme]}`}
             />
+            <ThemeIcon theme={data.theme} className="h-3.5 w-3.5 text-primary" />
             {themeLabel}
           </span>
           <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight md:text-4xl">

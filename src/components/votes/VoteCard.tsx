@@ -16,11 +16,11 @@ import type { VotingResult, Chamber, ThemeCategory, ScrutinType } from "@/types"
 import {
   CHAMBER_SHORT_LABELS,
   THEME_CATEGORY_LABELS,
-  THEME_CATEGORY_ICONS,
   THEME_CATEGORY_COLORS,
   SCRUTIN_TYPE_LABELS,
   SCRUTIN_TYPE_COLORS,
 } from "@/config/labels";
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { ExternalLink, Building2, FileText } from "lucide-react";
 
 interface VoteCardProps {
@@ -154,9 +154,10 @@ export function VoteCard({
               )}
               {theme && (
                 <span
-                  className={`px-1.5 py-0.5 rounded text-xs font-medium ${THEME_CATEGORY_COLORS[theme]}`}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${THEME_CATEGORY_COLORS[theme]}`}
                 >
-                  {THEME_CATEGORY_ICONS[theme]} {THEME_CATEGORY_LABELS[theme]}
+                  <ThemeIcon theme={theme} className="h-3 w-3" />
+                  {THEME_CATEGORY_LABELS[theme]}
                 </span>
               )}
             </div>

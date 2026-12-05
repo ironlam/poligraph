@@ -1,3 +1,4 @@
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { THEME_ACCENT_BAR } from "@/config/labels";
@@ -44,6 +45,7 @@ export function HubSubjects({ themes }: { themes: HubTheme[] }) {
                 aria-hidden="true"
                 className={`h-7 w-1 shrink-0 rounded-full ${THEME_ACCENT_BAR[theme.theme]}`}
               />
+              <ThemeIcon theme={theme.theme} className="h-[18px] w-[18px] text-primary" />
               <span className="min-w-0 flex-1 text-sm font-medium">{theme.label}</span>
               <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Link>

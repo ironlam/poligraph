@@ -1,6 +1,8 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ChevronRight, FolderOpen, Folders } from "lucide-react";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import { SimplePagination } from "@/components/ui/SimplePagination";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -309,20 +311,44 @@ export default async function AffairesPage({ searchParams }: PageProps) {
         </div>
 
         {isLanding && publicCases.length > 0 && (
-          <section aria-labelledby="dossiers-communs" className="mb-6 rounded-lg border p-4">
-            <h2 id="dossiers-communs" className="font-display text-lg font-bold">
-              Dossiers communs
-            </h2>
-            {/* A directory of procedures, without attributing a judicial status by association. */}
-            <ul className="mt-2">
+          <section aria-labelledby="dossiers-communs" className="mb-8">
+            <ChapterHeading
+              icon={Folders}
+              id="dossiers-communs"
+              title="Dossiers communs"
+              className="mt-2"
+            />
+            <p className="mt-2 text-sm text-muted-foreground">
+              Des fiches nées d&apos;une même procédure. Le dossier ne dit rien du rôle de chacun.
+            </p>
+            {/* A directory of procedures, without attributing a judicial status by association:
+                no face and no status on a tile, only the title and the number of fiches. */}
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {publicCases.map((c) => (
                 <li key={c.slug}>
                   <Link
                     href={`/affaires/dossiers/${c.slug}`}
                     prefetch={false}
-                    className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+                    className="group flex h-full min-h-11 items-start gap-3 rounded-2xl border bg-card p-3.5 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
                   >
-                    {c.title} ({c.publicFicheCount} fiches)
+                    <span
+                      aria-hidden="true"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-teinte text-primary"
+                    >
+                      <FolderOpen className="h-[18px] w-[18px]" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-[15px] leading-snug font-bold group-hover:underline">
+                        {c.title}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-muted-foreground tabular-nums">
+                        {c.publicFicheCount} fiches
+                      </span>
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="mt-2.5 h-4 w-4 shrink-0 text-muted-foreground"
+                    />
                   </Link>
                 </li>
               ))}

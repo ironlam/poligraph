@@ -1,9 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, ExternalLink, PlayCircle, Quote } from "lucide-react";
+import {
+  ArrowRight,
+  BookMarked,
+  ExternalLink,
+  FileText,
+  Info,
+  PlayCircle,
+  Quote,
+  Users,
+  Vote,
+} from "lucide-react";
 import { ParliamentThemeBridgeLoader } from "@/components/elections/ParliamentThemeBridgeLoader";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { SupportAppeal } from "@/components/donation/SupportAppeal";
 import { MarkdownText } from "@/components/ui/markdown";
 import { MeasureParliamentLinks } from "@/components/measures/MeasureParliamentLinks";
@@ -159,8 +171,9 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
           </Link>
           <Link
             href={themeUrl}
-            className="mt-2 flex min-h-11 w-fit items-center text-sm font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="mt-2 flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
+            <ThemeIcon theme={measure.theme} />
             {themeLabel}
           </Link>
           <h1 className={`font-display tracking-tight ${titleClass}`}>{measure.text}</h1>
@@ -257,9 +270,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
 
         <div className="lg:col-start-1">
           <section id="sources" aria-labelledby="sources-title" className="scroll-mt-24 py-6">
-            <h2 id="sources-title" className="title-card font-display">
-              Sources
-            </h2>
+            <ChapterHeading icon={FileText} id="sources-title" title="Sources" className="mt-0" />
             <ul className="mt-4 space-y-3">
               {measure.sources.map((source) => {
                 const isVideo = isVideoSource(source.url, source.startAtSeconds);
@@ -337,9 +348,12 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
               {/* La comparaison porte sur tout le thème, pas sur cette mesure : elle se propose une
                   fois la mesure lue, à côté des mesures voisines qu'elle élargit. */}
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <h2 id="related-title" className="title-card font-display">
-                  Ce que proposent d&apos;autres candidates et candidats
-                </h2>
+                <ChapterHeading
+                  icon={Users}
+                  id="related-title"
+                  title="Ce que proposent d'autres candidates et candidats"
+                  className="mt-0 w-full"
+                />
                 <Link
                   href={comparisonUrl}
                   className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-border bg-card px-4 text-sm font-bold text-primary hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
@@ -391,9 +405,12 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
 
           {measure.details !== null && (
             <section aria-labelledby="details-title" className="py-6">
-              <h2 id="details-title" className="title-card font-display">
-                Contexte et précisions
-              </h2>
+              <ChapterHeading
+                icon={Info}
+                id="details-title"
+                title="Contexte et précisions"
+                className="mt-0"
+              />
               <MarkdownText className="mt-4 max-w-[80ch] leading-relaxed text-foreground">
                 {measure.details}
               </MarkdownText>
@@ -447,9 +464,12 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
 
           {measure.readerGuides.length > 0 && (
             <section aria-labelledby="reader-guides-title" className="py-6">
-              <h2 id="reader-guides-title" className="title-card font-display">
-                Repères pour comprendre
-              </h2>
+              <ChapterHeading
+                icon={BookMarked}
+                id="reader-guides-title"
+                title="Repères pour comprendre"
+                className="mt-0"
+              />
               <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
                 Des définitions factuelles pour comprendre les dispositifs cités, sans évaluer la
                 mesure.
@@ -458,7 +478,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
                 {measure.readerGuides.map((guide) => (
                   <article
                     key={guide.slug}
-                    className="rounded-2xl border border-border bg-card p-5"
+                    className="rounded-2xl border border-border bg-teinte p-5"
                   >
                     <h3 className="font-display text-lg font-bold">
                       <Link
@@ -493,9 +513,12 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
 
           {measure.votes.length > 0 && (
             <section aria-labelledby="votes-title" className="py-6">
-              <h2 id="votes-title" className="title-card font-display">
-                Votes parlementaires liés
-              </h2>
+              <ChapterHeading
+                icon={Vote}
+                id="votes-title"
+                title="Votes parlementaires liés"
+                className="mt-0"
+              />
               <ul className="mt-4 space-y-3">
                 {measure.votes.map((vote) => {
                   const details =

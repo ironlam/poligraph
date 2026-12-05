@@ -1,3 +1,4 @@
+import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import Link from "next/link";
 import { THEME_ACCENT_BAR } from "@/config/labels";
 import type { SubjectPageData } from "@/lib/data/subject-page";
@@ -39,6 +40,7 @@ function ThemeLinks({
                 aria-hidden="true"
                 className={`h-6 w-1.5 shrink-0 rounded-full ${THEME_ACCENT_BAR[t.theme]}`}
               />
+              <ThemeIcon theme={t.theme} className="text-primary" />
               <span className="min-w-0 flex-1 text-sm">{t.label}</span>
               {/* The number is meaningless without its unit for a screen reader, and repeating
                   "mesures" thirteen times on screen would be noise: the unit is spoken, not shown. */}

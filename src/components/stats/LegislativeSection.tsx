@@ -38,7 +38,7 @@ function ThemeBars({ themes, title }: { themes: ThemeDistribution[]; title: stri
         // table and only link the ones the theme route can actually serve.
         const slug = themeToSlug(t.theme as ThemeCategory);
         return {
-          label: `${t.icon} ${t.label}`,
+          label: t.label,
           value: t.count,
           suffix: " scrutins",
           href: themeFromSlug(slug) ? ROUTES.voteTheme(slug) : undefined,
@@ -75,7 +75,7 @@ function KeyVotesList({ votes }: { votes: KeyVote[] }) {
             <span>{formatDate(v.votingDate)}</span>
             {v.themeLabel && (
               <Badge variant="outline" className="text-xs py-0">
-                {v.themeIcon} {v.themeLabel}
+                {v.themeLabel}
               </Badge>
             )}
             <span className="text-green-700 dark:text-green-400">{v.votesFor} pour</span>

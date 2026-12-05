@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, FolderOpen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ContextBlock } from "@/components/ui/ContextBlock";
 import { INVOLVEMENT_COLORS, INVOLVEMENT_LABELS } from "@/config/labels";
 import { isPublicAffairCase } from "@/lib/seo/affair-case-robots";
 import type { Involvement } from "@/generated/prisma";
@@ -39,12 +39,9 @@ export function AffairCaseSection({
   if (others.length === 0) return null;
 
   return (
-    <Card aria-labelledby="meme-dossier">
-      <CardHeader>
-        <h2 id="meme-dossier" className="text-lg font-semibold">
-          Dans le même dossier
-        </h2>
-        <p className="text-sm text-muted-foreground">
+    <ContextBlock icon={FolderOpen} title="Dans le même dossier" titleId="meme-dossier">
+      <div className="space-y-3">
+        <p className="font-bold">
           {href ? (
             <Link
               href={href}
@@ -57,18 +54,7 @@ export function AffairCaseSection({
             title
           )}
         </p>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {href && (
-          <Link
-            href={href}
-            prefetch={false}
-            className="inline-flex min-h-11 items-center text-primary hover:underline"
-          >
-            Voir le dossier ({members.length} fiches)
-          </Link>
-        )}
-        <ul className="divide-y rounded-md border">
+        <ul className="divide-y rounded-xl border bg-card">
           {others.map((m) => (
             <li key={m.id}>
               <Link
@@ -96,10 +82,20 @@ export function AffairCaseSection({
             </li>
           ))}
         </ul>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground-strong">
           La situation de chaque personne figure sur sa propre fiche.
         </p>
-      </CardContent>
-    </Card>
+        {href && (
+          <Link
+            href={href}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center gap-1.5 font-bold text-primary hover:underline"
+          >
+            Voir le dossier ({members.length} fiches)
+            <ChevronRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        )}
+      </div>
+    </ContextBlock>
   );
 }

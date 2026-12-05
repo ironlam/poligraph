@@ -47,29 +47,7 @@ export function TricolourRule({ className }: { className?: string }) {
   );
 }
 
-/** Numbered chapter heading: navy disc, Outfit title, a rule that starts red. */
-export function ChapterHeading({ n, id, title }: { n: number; id: string; title: string }) {
-  return (
-    <div className="mt-7 mb-1 flex items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary font-display text-[15px] font-extrabold text-primary-foreground"
-      >
-        {n}
-      </span>
-      <h2
-        id={id}
-        className="font-display text-xl font-extrabold tracking-tight text-primary sm:text-2xl"
-      >
-        {title}
-      </h2>
-      <span aria-hidden="true" className="flex h-0.5 flex-1">
-        <span className="w-8 shrink-0" style={{ backgroundColor: BRAND_RED }} />
-        <span className="flex-1 bg-border" />
-      </span>
-    </div>
-  );
-}
+export { ChapterHeading } from "@/components/ui/ChapterHeading";
 
 /** Department part of "Val-de-Marne (10)". */
 function constituencyLabel(constituency: string | null): string | null {
