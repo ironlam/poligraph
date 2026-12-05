@@ -7,6 +7,7 @@ const mockRedirect = vi.fn((href: string) => {
 const mockNotFound = vi.fn(() => {
   throw new Error("NOT_FOUND");
 });
+vi.mock("../_components/CandidateBudgetVotes", () => ({ CandidateBudgetVotes: () => null }));
 vi.mock("next/navigation", () => ({
   redirect: (href: string) => mockRedirect(href),
   notFound: () => mockNotFound(),

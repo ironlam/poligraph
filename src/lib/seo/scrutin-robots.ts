@@ -17,6 +17,18 @@ export interface ScrutinIndexSignals {
   citizenImpact: string | null;
   /** `ScrutinImportance.isKeyVote`: editorially promoted on the parliament hub. */
   isKeyVote: boolean;
+  /** `Scrutin.dossierLegislatifId` is set: the page shows where the text stands and the sitting. */
+  hasDossier: boolean;
+  /** The official title names a sole article, see `isSingleArticleTitle`. */
+  isSingleArticle: boolean;
+}
+
+/**
+ * A vote on the "article unique" of a text decides the whole text in fact: it is the only article.
+ * Mirrored in the sitemap by `ILIKE '%article unique%'`.
+ */
+export function isSingleArticleTitle(title: string): boolean {
+  return /article unique/i.test(title);
 }
 
 const hasText = (value: string | null): boolean => Boolean(value && value.trim().length > 0);
@@ -34,9 +46,19 @@ const hasText = (value: string | null): boolean => Boolean(value && value.trim()
  * under docs/search-console/ (gitignored), never in the repo.
  *
  * So an amendment has to earn its slot through a signal that took an editorial decision:
- * the key-vote flag, or a written citizen impact. Everything that is not an amendment
- * (vote solennel, motion, article) keeps its page: those decide a text or the fate of a
- * government, which is documentary value of its own even with no prose attached.
+ * the key-vote flag, or a written citizen impact. A vote solennel or a motion keeps its page:
+ * those decide a text or the fate of a government, which is documentary value of its own even
+ * with no prose attached.
+ *
+ * An article vote sits between the two. Its page carries no prose of its own (measured on
+ * production on 2026-12-05: practically no summary, a citizen impact on a handful), so what
+ * sets it apart from its neighbour is the block that says where the text stands and what else
+ * was voted in the sitting, and that block exists only when the scrutin is attached to a
+ * dossier. Without a dossier the page is an official title and a count, the same near-duplicate
+ * as a bare amendment: about 770 of 1,700 article votes at that date. So an article vote keeps
+ * its page when it is attached to a dossier, when it is the vote on a sole article, or when it
+ * carries one of the editorial signals of an amendment. The Sénat article votes come back as
+ * their scrutins get attached to dossiers.
  *
  * Note on what is NOT a signal here, though it looks like one: `summary` and an APPROVED
  * policy title. Both are produced by generators that have since covered practically the
@@ -48,7 +70,7 @@ const hasText = (value: string | null): boolean => Boolean(value && value.trim()
  * Vote data is a precondition on top: a scrutin with no ballots recorded has nothing to
  * show whatever text hangs off it.
  *
- * An unknown `type` is fail-open (treated as not-an-amendment), consistent with the
+ * An unknown `type` is fail-open (treated as a vote that decides a text), consistent with the
  * commune-population and MAIRE-without-commune fallbacks elsewhere in the SEO rules:
  * a missing signal must never silently deindex a page.
  *
@@ -57,7 +79,8 @@ const hasText = (value: string | null): boolean => Boolean(value && value.trim()
  */
 export function isIndexableScrutin(signals: ScrutinIndexSignals): boolean {
   if (signals.totalVotes <= 0) return false;
-  if (signals.type !== "AMENDEMENT") return true;
+  if (signals.type !== "AMENDEMENT" && signals.type !== "ARTICLE") return true;
+  if (signals.type === "ARTICLE" && (signals.hasDossier || signals.isSingleArticle)) return true;
 
   return signals.isKeyVote || hasText(signals.citizenImpact);
 }

@@ -28,6 +28,8 @@ import { getDossierAliasMatches } from "@/lib/data/dossier-aliases";
 import Link from "next/link";
 import { DossierAliasChoices } from "@/components/legislation/DossierAliasChoices";
 import { SCRUTIN_RECENT_FIRST } from "@/lib/votes/scrutin-order";
+import { BudgetDossierCallout } from "@/components/budget/BudgetDossierCallout";
+import { BUDGET_YEAR, classifyBudgetDossier } from "@/lib/budget/textes";
 
 export const revalidate = 86400; // ISR: 24h backstop; real changes propagate on-demand via revalidateTag
 
@@ -217,6 +219,9 @@ export default async function DossierDetailPage({ params }: PageProps) {
   }
 
   const preferredAlias = getPreferredDossierAlias(dossier.aliases);
+  // The year's budget texts only: an older budget has no page to lead to.
+  const dossierBudgetKind = classifyBudgetDossier(dossier.title);
+  const budgetKind = dossierBudgetKind?.year === BUDGET_YEAR ? dossierBudgetKind : null;
 
   // Curated amendments: stats + the first "adopted" page rendered server-side
   // (SEO / no-JS); the client component paginates and switches filters from there.
@@ -315,6 +320,10 @@ export default async function DossierDetailPage({ params }: PageProps) {
             )}
           </div>
         </div>
+
+        {budgetKind && (
+          <BudgetDossierCallout texte={budgetKind.texte} year={budgetKind.year} className="mb-8" />
+        )}
 
         {/* Summary */}
         {dossier.summary && (

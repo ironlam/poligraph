@@ -134,8 +134,11 @@ const BARE_AMENDMENT: ScrutinIndexSignals = {
   totalVotes: 212,
   citizenImpact: null,
   isKeyVote: false,
+  hasDossier: false,
+  isSingleArticle: false,
 };
 const BARE_VOTE_SOLENNEL: ScrutinIndexSignals = { ...BARE_AMENDMENT, type: "FINAL" };
+const BARE_ARTICLE_VOTE: ScrutinIndexSignals = { ...BARE_AMENDMENT, type: "ARTICLE" };
 
 const factCheckRobots = (signals: FactCheckIndexSignals) =>
   factCheckRobotsMetadata(isIndexableFactCheck(signals));
@@ -296,6 +299,12 @@ describe("doctrine — strong surfaces stay indexable", () => {
   it("editorially promoted key vote", () => {
     expect(scrutinRobotsMetadata({ ...BARE_AMENDMENT, isKeyVote: true })).toEqual(INDEXABLE);
   });
+  it("article vote attached to a dossier, or on a sole article", () => {
+    expect(scrutinRobotsMetadata({ ...BARE_ARTICLE_VOTE, hasDossier: true })).toEqual(INDEXABLE);
+    expect(scrutinRobotsMetadata({ ...BARE_ARTICLE_VOTE, isSingleArticle: true })).toEqual(
+      INDEXABLE
+    );
+  });
   it("fact-check with a vote of its author on the day of the claim, and a record", () => {
     expect(factCheckRobots({ ...FACTCHECK_AUTHOR_WITH_RECORD, hasClaimDayVotes: true })).toEqual(
       INDEXABLE
@@ -441,6 +450,9 @@ describe("doctrine — thin/duplicate surfaces stay out of the index", () => {
         hasClaimDayVotes: true,
       })
     ).toEqual(NOINDEX_FOLLOW);
+  });
+  it("article vote with neither a dossier nor a sole article", () => {
+    expect(scrutinRobotsMetadata(BARE_ARTICLE_VOTE)).toEqual(NOINDEX_FOLLOW);
   });
   it("scrutin with no ballot recorded, whatever its type", () => {
     expect(scrutinRobotsMetadata({ ...BARE_VOTE_SOLENNEL, totalVotes: 0 })).toEqual(NOINDEX_FOLLOW);
@@ -590,12 +602,17 @@ describe("doctrine — sitemap shares the indexability thresholds (no drift)", (
       .join("\n");
   })();
 
-  it.each(["AMENDEMENT", "isKeyVote", "citizenImpact", "votesFor"])(
-    "scrutin shard filters on the %s signal",
-    (signal) => {
-      expect(scrutinShardQuery).toContain(signal);
-    }
-  );
+  it.each([
+    "AMENDEMENT",
+    "ARTICLE",
+    "dossierLegislatifId",
+    "article unique",
+    "isKeyVote",
+    "citizenImpact",
+    "votesFor",
+  ])("scrutin shard filters on the %s signal", (signal) => {
+    expect(scrutinShardQuery).toContain(signal);
+  });
 
   it("keeps the SQL/JS parity that isIndexableScrutin() needs on the text signal", () => {
     // hasText() trims before testing, so a value made of whitespace must not count here

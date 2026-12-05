@@ -1,3 +1,5 @@
+import { ROUTES } from "@/config/routes";
+
 /**
  * Plain-language definitions shown on /parlement/glossaire. Simplified for civic education, not
  * legal sources: the page says so. Keep each entry short and free of figures that go stale.
@@ -8,7 +10,11 @@ export interface GlossaireTerme {
   definition: string;
   /** Ids of related terms, rendered as "Voir aussi". */
   voirAussi?: string[];
+  /** Page of the site where the term is at work, linked under the definition. */
+  page?: { href: string; label: string };
 }
+
+const PAGE_BUDGET = { href: ROUTES.budgetEtDette, label: "Budget et dette publique" };
 
 export const GLOSSAIRE_PARLEMENT: GlossaireTerme[] = [
   {
@@ -38,6 +44,22 @@ export const GLOSSAIRE_PARLEMENT: GlossaireTerme[] = [
     voirAussi: ["promulgation"],
   },
   {
+    id: "deficit-public",
+    terme: "Déficit public",
+    definition:
+      "Écart entre les dépenses et les recettes des administrations publiques sur une année, quand les dépenses sont les plus élevées. Il est financé par l'emprunt et s'ajoute à la dette.",
+    voirAussi: ["dette-publique"],
+    page: PAGE_BUDGET,
+  },
+  {
+    id: "dette-publique",
+    terme: "Dette publique",
+    definition:
+      "Total de ce que les administrations publiques (État, Sécurité sociale, collectivités locales) ont emprunté et n'ont pas encore remboursé. Elle se mesure à une date donnée, alors que le déficit se mesure sur une année.",
+    voirAussi: ["deficit-public"],
+    page: PAGE_BUDGET,
+  },
+  {
     id: "dissolution",
     terme: "Dissolution",
     definition:
@@ -63,10 +85,33 @@ export const GLOSSAIRE_PARLEMENT: GlossaireTerme[] = [
     voirAussi: ["dissolution"],
   },
   {
+    id: "loi-de-finances",
+    terme: "Loi de finances (PLF)",
+    definition:
+      "Loi votée chaque année qui autorise l'État à percevoir les impôts et fixe ses dépenses pour l'année suivante. Tant qu'elle n'est pas adoptée, on parle de projet de loi de finances (PLF).",
+    voirAussi: ["loi-de-financement-de-la-securite-sociale", "navette"],
+    page: PAGE_BUDGET,
+  },
+  {
+    id: "loi-de-financement-de-la-securite-sociale",
+    terme: "Loi de financement de la sécurité sociale (PLFSS)",
+    definition:
+      "Loi votée chaque année qui fixe les prévisions de recettes et les objectifs de dépenses de la Sécurité sociale. Tant qu'elle n'est pas adoptée, on parle de projet de loi de financement de la sécurité sociale (PLFSS).",
+    voirAussi: ["loi-de-finances"],
+    page: PAGE_BUDGET,
+  },
+  {
     id: "motion-de-censure",
     terme: "Motion de censure",
     definition:
       "Vote par lequel l'Assemblée nationale peut renverser le Gouvernement. Le Sénat ne peut pas en voter.",
+  },
+  {
+    id: "motion-de-rejet-prealable",
+    terme: "Motion de rejet préalable",
+    definition:
+      "Motion qui propose d'écarter un texte avant d'en débattre. Si elle est adoptée, le texte est rejeté dans cette chambre.",
+    voirAussi: ["navette"],
   },
   {
     id: "navette",
@@ -115,6 +160,18 @@ export const GLOSSAIRE_PARLEMENT: GlossaireTerme[] = [
     voirAussi: ["hemicycle"],
   },
 ];
+
+/** The terms of the budget, in the order the budget page explains them. */
+export const GLOSSAIRE_BUDGET_IDS = [
+  "loi-de-finances",
+  "loi-de-financement-de-la-securite-sociale",
+  "deficit-public",
+  "dette-publique",
+] as const;
+
+export function glossaireTermes(ids: readonly string[]): GlossaireTerme[] {
+  return ids.flatMap((id) => GLOSSAIRE_PARLEMENT.filter((t) => t.id === id));
+}
 
 /** First letter without accent, uppercase: "Hémicycle" sorts under H. */
 export function glossaireLettre(terme: string): string {
