@@ -64,8 +64,10 @@ Quatre briques donnent leur identité aux pages, toutes dans `src/components/ui/
 | Bloc de contexte     | `ContextBlock`    | Fond `--teinte` et icône pour ce qui explique sans appartenir au sujet : définition, rattachement à un dossier, note de méthode.                          |
 | Pictogramme de thème | `ThemeIcon`       | Une icône Lucide par thème, toujours à côté du libellé. Les emojis de `THEME_CATEGORY_ICONS` ne s'affichent plus.                                         |
 
-Un bloc qui regroupe des fiches judiciaires (dossier commun) ne montre ni portrait ni statut :
-la situation d'une personne se lit sur sa propre fiche (voir `legal-invariants.md`).
+Un bloc qui renvoie vers un dossier commun (tuile de la liste des affaires, « Dans le même
+dossier » sur une fiche) ne montre ni portrait ni statut : rien ne doit s'attribuer par
+association. Seule la page du dossier liste ses membres, chacun avec son portrait et sa propre
+situation, telle que `getCaseMemberSituation()` la formule (voir `legal-invariants.md`).
 
 ## Ajouter ou modifier un composant
 
