@@ -559,9 +559,18 @@ export async function syncFactchecks(
             }
           }
 
+          // A forced run rewrites rows that already exist: only a row it inserts is a new draft.
+          const isNewDraft =
+            getPublicationStatusForSource(source) === "DRAFT" &&
+            (!force ||
+              (await db.factCheck.findUnique({
+                where: { sourceUrl: review.url },
+                select: { id: true },
+              })) === null);
+
           if (dryRun) {
             stats.factChecksCreated++;
-            if (getPublicationStatusForSource(source) === "DRAFT") stats.draftsCreated++;
+            if (isNewDraft) stats.draftsCreated++;
             stats.mentionsCreated += mentions.length;
           } else {
             try {
@@ -669,8 +678,7 @@ export async function syncFactchecks(
               }
 
               stats.factChecksCreated++;
-              if (!force && getPublicationStatusForSource(source) === "DRAFT")
-                stats.draftsCreated++;
+              if (isNewDraft) stats.draftsCreated++;
               stats.mentionsCreated += mentions.length;
             } catch (error) {
               if (error instanceof Error && error.message.includes("Unique constraint")) {

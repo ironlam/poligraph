@@ -200,4 +200,27 @@ describe("syncFactchecks : raison de chaque review non créée", () => {
     expect(stats.factChecksCreated).toBe(1);
     expect(stats.draftsCreated).toBe(1);
   });
+
+  it("avec --force, ne compte en brouillon que les lignes réellement insérées", async () => {
+    h.searchClaims.mockResolvedValue([
+      claimWith(
+        {
+          ...review("https://example.org/hors-liste-connue"),
+          publisher: { name: "Rédaction fictive hors liste" },
+        },
+        {
+          ...review("https://example.org/hors-liste-nouvelle"),
+          publisher: { name: "Rédaction fictive hors liste" },
+        }
+      ),
+    ]);
+    h.factCheckFindUnique.mockImplementation(async ({ where }: { where: { sourceUrl: string } }) =>
+      where.sourceUrl === "https://example.org/hors-liste-connue" ? { id: "f-connue" } : null
+    );
+
+    const stats = await syncFactchecks({ politician: "exemple", force: true, dryRun: true });
+
+    expect(stats.factChecksCreated).toBe(2);
+    expect(stats.draftsCreated).toBe(1);
+  });
 });
