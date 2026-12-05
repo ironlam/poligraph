@@ -58,6 +58,20 @@ export function classifyBudgetScrutin(title: string): BudgetScrutinKind | null {
   return null;
 }
 
+/**
+ * The budget text a legislative dossier carries, from its official title. Same fragments as the
+ * scrutins: an amending or end-of-year finance bill does not match.
+ */
+export function classifyBudgetDossier(
+  title: string
+): Pick<BudgetScrutinKind, "texte" | "year"> | null {
+  for (const [texte, pattern] of TEXTE_PATTERNS) {
+    const match = pattern.exec(title);
+    if (match) return { texte, year: Number(match[1]) };
+  }
+  return null;
+}
+
 export const BUDGET_TEXTE_LABELS: Record<BudgetTexte, string> = {
   PLF: "Budget de l'État",
   PLFSS: "Budget de la Sécurité sociale",
@@ -138,5 +152,9 @@ export const BUDGET_PROCEDURE_SOURCES = [
   {
     label: "Assemblée nationale : les lois de financement de la sécurité sociale (fiche n° 54)",
     url: "https://www.assemblee-nationale.fr/dyn/contenu/telechargement/629137/file/Fiche%2054%20-%20PLFSS.pdf",
+  },
+  {
+    label: "Conseil constitutionnel : Constitution, articles 47 et 47-1 (délais d'examen)",
+    url: "https://www.conseil-constitutionnel.fr/le-bloc-de-constitutionnalite/texte-integral-de-la-constitution-du-4-octobre-1958-en-vigueur",
   },
 ] as const;

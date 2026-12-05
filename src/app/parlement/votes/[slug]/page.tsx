@@ -49,7 +49,7 @@ import { toPublicTitleView } from "@/lib/votes/to-public-title-view";
 import { formatLegislature } from "@/lib/votes/legislature";
 import { extractScrutinNumber } from "@/lib/votes/scrutin-number";
 import { isVoteDateArchiveSlug, voteDateArchiveRobotsMetadata } from "@/lib/seo/parliament-robots";
-import { scrutinRobotsMetadata } from "@/lib/seo/scrutin-robots";
+import { isSingleArticleTitle, scrutinRobotsMetadata } from "@/lib/seo/scrutin-robots";
 import { getScrutinVideoId } from "@/config/youtube";
 import { ScrutinVideoLayout } from "@/components/youtube/ScrutinVideoLayout";
 import {
@@ -252,6 +252,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       totalVotes: scrutin.votesFor + scrutin.votesAgainst + scrutin.votesAbstain,
       citizenImpact: scrutin.citizenImpact,
       isKeyVote: scrutin.importance?.isKeyVote ?? false,
+      hasDossier: scrutin.dossierLegislatifId !== null,
+      isSingleArticle: isSingleArticleTitle(scrutin.title),
     }),
   };
 }

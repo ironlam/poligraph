@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   budgetEtapeExplanation,
   budgetEtapeLabel,
+  classifyBudgetDossier,
   classifyBudgetScrutin,
   type BudgetEtape,
   type BudgetTexte,
@@ -87,5 +88,22 @@ describe("libellés des étapes", () => {
         expect(text).not.toMatch(/[—–]/);
       }
     }
+  });
+});
+
+describe("classifyBudgetDossier", () => {
+  it("reconnaît les deux textes budgétaires de l'année à leur intitulé officiel", () => {
+    expect(classifyBudgetDossier("Projet de loi de finances pour 2027")).toEqual({
+      texte: "PLF",
+      year: 2027,
+    });
+    expect(
+      classifyBudgetDossier("Projet de loi de financement de la sécurité sociale pour 2027")
+    ).toEqual({ texte: "PLFSS", year: 2027 });
+  });
+
+  it("écarte les lois de finances rectificatives et les autres dossiers", () => {
+    expect(classifyBudgetDossier("Projet de loi de finances rectificative pour 2026")).toBeNull();
+    expect(classifyBudgetDossier("Projet de loi relatif à la résilience des finances")).toBeNull();
   });
 });

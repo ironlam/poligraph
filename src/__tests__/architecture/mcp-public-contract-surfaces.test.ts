@@ -116,6 +116,9 @@ const PARTY_SURFACES = [
   "src/app/api/v1/territoires/regions/[slug]/route.ts",
   "src/app/api/votes/stats/route.ts",
   "src/app/carte/page.tsx",
+  // Budget and debt page: the party label of a declared presidential candidacy, read by
+  // budget-candidates.ts under PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE (public politician).
+  "src/app/comprendre/budget-et-dette/page.tsx",
   "src/app/comparer/page.tsx",
   "src/app/declarations-et-patrimoine/page.tsx",
   // Commune-list variants of the department page: same body and same deputies and senators
@@ -227,9 +230,13 @@ const FACTCHECK_SURFACES = [
   "src/app/api/rss/factchecks.xml/route.ts",
   "src/app/api/search/global/route.ts",
   "src/app/api/stats/route.ts",
+  // Theme fact-checks of the budget page and of the presidential subject pages, read by
+  // factcheck-theme.ts through getPublicFactCheckWhere(), with mentions of published politicians.
+  "src/app/comprendre/budget-et-dette/page.tsx",
   "src/app/comparer/page.tsx",
   "src/app/elections/presidentielle-2027/candidats/[slug]/mesures/page.tsx",
   "src/app/elections/presidentielle-2027/candidats/[slug]/page.tsx",
+  "src/app/elections/presidentielle-2027/themes/[theme]/page.tsx",
   "src/app/factchecks/[slug]/opengraph-image.tsx",
   "src/app/factchecks/[slug]/page.tsx",
   "src/app/factchecks/page.tsx",
@@ -278,6 +285,11 @@ const AFFAIR_SURFACES = [
   "src/app/api/search/global/route.ts",
   "src/app/api/search/popular/route.ts",
   "src/app/api/stats/route.ts",
+  // Flagged only through getPresidentialElectionId, whose module (politician-candidacy.ts) also
+  // holds the fiche readers that count affairs. The budget page and the theme fact-checks call
+  // that one function and read no affair.
+  "src/app/comprendre/budget-et-dette/page.tsx",
+  "src/app/elections/presidentielle-2027/themes/[theme]/page.tsx",
   "src/app/comparer/page.tsx",
   "src/app/elections/[slug]/page.tsx",
   "src/app/elections/municipales-2026/carte/page.tsx",
