@@ -958,6 +958,8 @@ export const THEME_CATEGORY_LABELS: Record<ThemeCategory, string> = {
   ENVIRONNEMENT_ENERGIE: "Environnement et énergie",
   SANTE: "Santé",
   EDUCATION_CULTURE: "Éducation et culture",
+  EDUCATION_RECHERCHE: "Éducation et recherche",
+  CULTURE: "Culture",
   INSTITUTIONS: "Institutions",
   AFFAIRES_ETRANGERES_DEFENSE: "Affaires étrangères et défense",
   NUMERIQUE_TECH: "Numérique et technologies",
@@ -986,6 +988,10 @@ export const THEME_CATEGORY_COLORS: Record<ThemeCategory, string> = {
     "bg-green-100 text-green-800 border-green-300 dark:bg-green-900/40 dark:text-green-300 dark:border-green-700",
   SANTE:
     "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-900/40 dark:text-rose-300 dark:border-rose-700",
+  EDUCATION_RECHERCHE:
+    "bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700",
+  CULTURE:
+    "bg-purple-100 text-purple-800 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700",
   EDUCATION_CULTURE:
     "bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-700",
   INSTITUTIONS:
@@ -1027,6 +1033,8 @@ export const THEME_ACCENT_BAR: Record<ThemeCategory, string> = {
   ECONOMIE_BUDGET: "bg-emerald-600",
   ENVIRONNEMENT_ENERGIE: "bg-green-600",
   SECURITE_JUSTICE: "bg-red-600",
+  EDUCATION_RECHERCHE: "bg-indigo-600",
+  CULTURE: "bg-purple-600",
   EDUCATION_CULTURE: "bg-indigo-600",
   IMMIGRATION: "bg-orange-600",
   TRANSPORTS: "bg-teal-600",
@@ -1046,6 +1054,8 @@ export const THEME_CATEGORY_ICONS: Record<ThemeCategory, string> = {
   SECURITE_JUSTICE: "🔒",
   ENVIRONNEMENT_ENERGIE: "🌿",
   SANTE: "🏥",
+  EDUCATION_RECHERCHE: "📚",
+  CULTURE: "🎭",
   EDUCATION_CULTURE: "📚",
   INSTITUTIONS: "🏛️",
   AFFAIRES_ETRANGERES_DEFENSE: "🌍",

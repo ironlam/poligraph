@@ -135,9 +135,11 @@ export default function PresidentialMeasuresMethodologyPage() {
           </h2>
           <div className="mt-4 space-y-4 leading-relaxed text-muted-foreground">
             <p>
-              Chaque mesure appartient à l&apos;un des seize thèmes communs au corpus. Des
-              sous-thèmes issus d&apos;une taxonomie fermée peuvent être proposés automatiquement,
-              mais ils ne deviennent publics qu&apos;après validation humaine.
+              Chaque mesure est classée par thème. L’école, l’enseignement supérieur et la recherche
+              relèvent du thème « Éducation et recherche ». Les arts, les médias, le patrimoine et
+              les loisirs relèvent du thème « Culture ». Des sous-thèmes issus d&apos;une taxonomie
+              fermée peuvent être proposés automatiquement, mais ils ne deviennent publics
+              qu&apos;après validation humaine.
             </p>
             <p>
               Lorsqu&apos;un sous-thème est ajouté à cette taxonomie, Poligraph analyse uniquement

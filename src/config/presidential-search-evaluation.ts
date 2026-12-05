@@ -46,7 +46,7 @@ export const PRESIDENTIAL_SEARCH_EVALUATION_CASES: readonly PresidentialSearchEv
   theme("exact-environnement", "exact", "écologie", "ENVIRONNEMENT_ENERGIE"),
   theme("exact-securite", "exact", "justice", "SECURITE_JUSTICE"),
   theme("exact-droits", "exact", "libertés", "SOCIETE_DROITS_LIBERTES"),
-  theme("exact-education", "exact", "éducation", "EDUCATION_CULTURE"),
+  theme("exact-education", "exact", "éducation", "EDUCATION_RECHERCHE"),
   theme("exact-immigration", "exact", "immigration", "IMMIGRATION"),
   theme("exact-transports", "exact", "transports", "TRANSPORTS"),
   theme("exact-agriculture", "exact", "agriculture", "AGRICULTURE_ALIMENTATION"),
@@ -92,7 +92,7 @@ export const PRESIDENTIAL_SEARCH_EVALUATION_CASES: readonly PresidentialSearchEv
     "natural-education",
     "natural",
     "Comment réduire le nombre d'élèves par classe ?",
-    "EDUCATION_CULTURE"
+    "EDUCATION_RECHERCHE"
   ),
   theme(
     "natural-immigration",
@@ -171,7 +171,7 @@ export const PRESIDENTIAL_SEARCH_EVALUATION_CASES: readonly PresidentialSearchEv
   theme("approximate-loge", "approximate", "loge", "LOGEMENT_URBANISME"),
   theme("approximate-retratite", "approximate", "retratite", "RETRAITES"),
   theme("approximate-hopital", "approximate", "hopital", "SANTE"),
-  theme("approximate-ecole", "approximate", "ecole", "EDUCATION_CULTURE"),
+  theme("approximate-ecole", "approximate", "ecole", "EDUCATION_RECHERCHE"),
 
   {
     id: "negative-xylophone",

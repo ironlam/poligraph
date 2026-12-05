@@ -74,7 +74,8 @@ Pour les politiques auparavant regroupées sous SOCIAL_TRAVAIL, distingue impér
 - SOLIDARITES_PROTECTION_SOCIALE : prestations, pauvreté, handicap, autonomie et protection sociale ;
 - SOCIETE_DROITS_LIBERTES : égalité, discriminations, famille, bioéthique, droits et libertés.
 
-SOCIAL_TRAVAIL n'est pas une valeur autorisée.
+EDUCATION_RECHERCHE couvre l’école, les universités et la recherche. CULTURE couvre les arts, les médias, le patrimoine, le sport et les loisirs.
+SOCIAL_TRAVAIL et EDUCATION_CULTURE ne sont pas des valeurs autorisées.
 Réponds STRICTEMENT au format JSON : {"theme": "<CATEGORIE>", "confidence": <0-1>}
 Aucun texte hors JSON.
 

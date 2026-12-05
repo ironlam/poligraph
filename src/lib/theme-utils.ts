@@ -11,6 +11,8 @@ const THEME_SLUGS: Record<string, ThemeCategory> = {
   "securite-justice": "SECURITE_JUSTICE",
   "environnement-energie": "ENVIRONNEMENT_ENERGIE",
   sante: "SANTE",
+  "education-recherche": "EDUCATION_RECHERCHE",
+  culture: "CULTURE",
   "education-culture": "EDUCATION_CULTURE",
   institutions: "INSTITUTIONS",
   "affaires-etrangeres-defense": "AFFAIRES_ETRANGERES_DEFENSE",

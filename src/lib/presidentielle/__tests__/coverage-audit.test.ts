@@ -154,7 +154,7 @@ describe("classifyCandidacyCoverage", () => {
         { theme: "ECONOMIE_BUDGET", state: "MISSING" },
         { theme: "SANTE", state: "OBSOLETE" },
         { theme: "SECURITE_JUSTICE", state: "PENDING_REVIEW" },
-        { theme: "EDUCATION_CULTURE", state: "PUBLISHED" },
+        { theme: "EDUCATION_RECHERCHE", state: "PUBLISHED" },
       ],
     });
     expect(result.findings.map((f) => f.kind)).toEqual([
