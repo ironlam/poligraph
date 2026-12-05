@@ -454,3 +454,38 @@ describe("parseHATVPXml", () => {
     });
   });
 });
+
+describe("mandate and directorship section status", () => {
+  it("recognizes populated sections including ended functions", () => {
+    const details = parseHATVPXml(FULL_FIXTURE);
+    expect(details.electoralMandatesStatus).toBe("declared");
+    expect(details.directorshipsStatus).toBe("declared");
+    expect(details.directorships).toHaveLength(1);
+    expect(details.directorships[0]!.endDate).toBe("06/2022");
+  });
+
+  it.each(["mandatElectifDto", "participationDirigeantDto"])(
+    "only treats explicit neant as absence in %s",
+    (section) => {
+      const key =
+        section === "mandatElectifDto" ? "electoralMandatesStatus" : "directorshipsStatus";
+      expect(
+        parseHATVPXml(`<declaration><${section}><neant>true</neant></${section}></declaration>`)[
+          key
+        ]
+      ).toBe("none");
+      for (const content of [
+        "",
+        "<neant>false</neant>",
+        "<items/>",
+        "<items><items/></items>",
+        "<items><items>[Données non publiées]</items></items>",
+      ]) {
+        expect(
+          parseHATVPXml(`<declaration><${section}>${content}</${section}></declaration>`)[key]
+        ).toBe("unavailable");
+      }
+      expect(parseHATVPXml("<declaration/>")[key]).toBe("unavailable");
+    }
+  );
+});

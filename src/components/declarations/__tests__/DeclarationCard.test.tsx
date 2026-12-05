@@ -60,6 +60,23 @@ function renderCard() {
 }
 
 describe("DeclarationCard (integration)", () => {
+  it("passes the explicit Néant status to the mandate metric", () => {
+    render(
+      <TooltipProvider>
+        <DeclarationCard
+          declarations={[
+            {
+              ...declarations[0]!,
+              details: { ...details, electoralMandates: [], electoralMandatesStatus: "none" },
+            },
+          ]}
+        />
+      </TooltipProvider>
+    );
+    const metric = screen.getByText("Mandats électifs déclarés").closest("div")?.parentElement;
+    expect(metric).toHaveTextContent("Néant déclaré");
+  });
+
   it("keeps the declarative banner", () => {
     renderCard();
     expect(screen.getByText(/Données déclaratives, non auditées/)).toBeInTheDocument();

@@ -152,7 +152,16 @@ export function DeclarationCard({ id, declarations }: DeclarationCardProps) {
             latestAnnualIncome={details.latestAnnualIncome}
             electoralMandatesCount={details.electoralMandates.length}
             directorshipsCount={details.directorships.length}
+            electoralMandatesStatus={details.electoralMandatesStatus}
+            directorshipsStatus={details.directorshipsStatus}
           />
+        )}
+
+        {details && (
+          <p className="text-xs text-muted-foreground">
+            Ces compteurs décrivent la déclaration HATVP retenue. Les mandats électifs et fonctions
+            de direction peuvent inclure des fonctions passées, sans indiquer un cumul actuel.
+          </p>
         )}
 
         {/* Financial participations */}

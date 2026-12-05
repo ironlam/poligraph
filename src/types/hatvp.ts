@@ -45,11 +45,16 @@ export interface Collaborator {
   employer: string;
 }
 
+export type DeclarationSectionStatus = "declared" | "none" | "unavailable";
+
 export interface DeclarationDetails {
   financialParticipations: FinancialParticipation[];
   professionalActivities: ProfessionalActivity[];
   electoralMandates: ElectoralMandate[];
   directorships: Directorship[];
+  // Absent in older stored JSON: an empty array alone cannot establish "Néant".
+  electoralMandatesStatus?: DeclarationSectionStatus;
+  directorshipsStatus?: DeclarationSectionStatus;
   spouseActivity: string | null;
   collaborators: Collaborator[];
   // Computed summaries

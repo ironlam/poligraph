@@ -96,8 +96,10 @@ export const METRIC_TERMS = {
     "Nombre de sociétés dans lesquelles l'élu détient des parts ou actions (SCI, SARL, SA…). Chaque participation est déclarée séparément avec sa valorisation.",
   revenusAnnuels:
     "Total des revenus déclarés sur la dernière année : indemnités parlementaires, salaires, revenus fonciers, dividendes, pensions. Montant net avant impôt sur le revenu.",
-  mandatsDirections:
-    "Nombre de mandats électifs et postes de direction (conseil d'administration, gérance…) déclarés, rémunérés ou non.",
+  mandatsElectifsDeclares:
+    "Nombre d'entrées de mandats électifs (sénateur, maire, conseiller municipal…) dans la déclaration HATVP retenue, avec leurs éventuelles indemnités. Ce compteur peut inclure des mandats passés et diffère du parcours politique recensé par Poligraph. Néant déclaré signifie que la rubrique indique explicitement Néant ; Indisponible signifie que les données ne permettent pas de conclure.",
+  fonctionsDirectionDeclarees:
+    "Nombre d'entrées de fonctions de direction (gérance, présidence, conseil d'administration…) dans la déclaration HATVP retenue, rémunérées ou non. Ce compteur peut inclure des fonctions passées et plusieurs fonctions dans un même organisme. Il ne mesure pas un cumul actuel. Néant déclaré signifie que la rubrique indique explicitement Néant ; Indisponible signifie que les données ne permettent pas de conclure.",
 } as const;
 
 // Unified lookup for any term
