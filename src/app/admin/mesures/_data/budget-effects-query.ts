@@ -4,6 +4,7 @@ import type {
   MeasureBudgetEffectStatus,
 } from "@/generated/prisma";
 import { db } from "@/lib/db";
+import { BUDGET_EFFECT_METHOD_CONCORDANT } from "@/lib/measures/budget-effects";
 import {
   citesEuroAmount,
   EURO_AMOUNT_PREFILTER_TERMS,
@@ -26,6 +27,8 @@ export type BudgetEffectQueueItem = {
     amountEuros: number | null;
     period: MeasureBudgetEffectPeriod;
     status: MeasureBudgetEffectStatus;
+    /** Two independent automatic readings gave the same nature. */
+    concordant: boolean;
   } | null;
 };
 
@@ -74,7 +77,7 @@ export async function queryBudgetEffectQueue(
           id: true,
           text: true,
           budgetEffect: {
-            select: { nature: true, amountEuros: true, period: true, status: true },
+            select: { nature: true, amountEuros: true, period: true, status: true, method: true },
           },
         },
       },
@@ -103,6 +106,7 @@ export async function queryBudgetEffectQueue(
                   : Number(revision.budgetEffect.amountEuros),
               period: revision.budgetEffect.period,
               status: revision.budgetEffect.status,
+              concordant: revision.budgetEffect.method === BUDGET_EFFECT_METHOD_CONCORDANT,
             }
           : null,
       },
@@ -111,6 +115,11 @@ export async function queryBudgetEffectQueue(
 
   const approved = items.filter((item) => item.effect?.status === "APPROVED");
   const pending = items.filter((item) => item.effect?.status !== "APPROVED");
+  // Suggestions two readings agree on come first, then the others, then the measures with no
+  // proposal: the reviewer starts with what a glance can settle. The sort is stable.
+  const rank = (item: BudgetEffectQueueItem) =>
+    item.effect === null ? 2 : item.effect.concordant ? 0 : 1;
+  pending.sort((a, b) => rank(a) - rank(b));
   const selected = view === "validees" ? approved : pending;
   const pageCount = Math.max(1, Math.ceil(selected.length / BUDGET_EFFECT_QUEUE_PAGE_SIZE));
   const page = Math.min(Math.max(1, Math.trunc(requestedPage) || 1), pageCount);

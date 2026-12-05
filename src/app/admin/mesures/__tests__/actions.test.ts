@@ -85,6 +85,8 @@ vi.mock("@/lib/measures/reader-guides", () => readerGuidesMock);
 
 const budgetEffectsMock = {
   MAX_BUDGET_EFFECT_AMOUNT_EUROS: 5_000_000_000_000,
+  MAX_BUDGET_EFFECT_BATCH: 50,
+  approveSuggestedBudgetEffects: vi.fn(async () => ({ approved: 2, skipped: 0 })),
   proposeMeasureBudgetEffect: vi.fn(async () => ({
     revisionId: "rev-1",
     outcome: "SUGGESTED" as const,
@@ -191,6 +193,10 @@ async function everyAction(): Promise<{ name: string; call: () => Promise<unknow
           amountEuros: 12_000_000_000,
           period: "PAR_AN",
         }),
+    },
+    {
+      name: "approveBudgetEffectBatchAction",
+      call: () => a.approveBudgetEffectBatchAction({ revisionIds: ["rev-1", "rev-2"] }),
     },
     {
       name: "removeBudgetEffectAction",
@@ -308,6 +314,7 @@ describe("actions éditoriales : la session", () => {
     expect(budgetEffectsMock.proposeMeasureBudgetEffect).not.toHaveBeenCalled();
     expect(budgetEffectsMock.reviewMeasureBudgetEffect).not.toHaveBeenCalled();
     expect(budgetEffectsMock.removeMeasureBudgetEffect).not.toHaveBeenCalled();
+    expect(budgetEffectsMock.approveSuggestedBudgetEffects).not.toHaveBeenCalled();
     expect(readerGuidesMock.proposeReaderGuidesForRevision).not.toHaveBeenCalled();
     expect(readerGuidesMock.reviewReaderGuideMention).not.toHaveBeenCalled();
     expect(readerGuidesMock.saveReaderGuideDraft).not.toHaveBeenCalled();
@@ -340,6 +347,12 @@ describe("actions éditoriales : la session", () => {
       nature: "DEPENSE_NOUVELLE",
       amountEuros: 12_000_000_000,
       period: "PAR_AN",
+      reviewedBy: "admin",
+      ipAddress: "203.0.113.8",
+      userAgent: "vitest-agent",
+    });
+    expect(budgetEffectsMock.approveSuggestedBudgetEffects).toHaveBeenCalledWith({
+      revisionIds: ["rev-1", "rev-2"],
       reviewedBy: "admin",
       ipAddress: "203.0.113.8",
       userAgent: "vitest-agent",
@@ -400,6 +413,19 @@ describe("étiquette budgétaire", () => {
       reviewBudgetEffectAction({ measureId: "m-1", revisionId: "rev-1", ...values })
     ).resolves.toMatchObject({ ok: false });
     expect(budgetEffectsMock.reviewMeasureBudgetEffect).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["un lot vide", { revisionIds: [] }],
+    ["un lot trop grand", { revisionIds: Array.from({ length: 51 }, (_, index) => `r-${index}`) }],
+    // The batch carries ids only: a value sent with it is refused, never applied.
+    ["des valeurs jointes au lot", { revisionIds: ["rev-1"], nature: "ECONOMIE" }],
+  ])("refuse %s sans rien valider", async (_label, input) => {
+    const { approveBudgetEffectBatchAction } = await actions();
+
+    await expect(approveBudgetEffectBatchAction(input)).resolves.toMatchObject({ ok: false });
+    expect(budgetEffectsMock.approveSuggestedBudgetEffects).not.toHaveBeenCalled();
     expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 

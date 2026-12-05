@@ -3,6 +3,7 @@ import {
   citesEuroAmount,
   EURO_AMOUNT_PREFILTER_TERMS,
   formatEuroAmount,
+  detectAmountPeriod,
   parseEuroAmount,
   splitEuroAmounts,
 } from "../declared-amounts";
@@ -101,16 +102,35 @@ describe("montants en euros cités par une mesure", () => {
     ["un million d'euros", 1_000_000],
     ["le milliard d’euros", 1_000_000_000],
     ["50 millions d'euros", 50_000_000],
+    // Numbers in letters, as programmes often write unit amounts.
+    ["trois mille euros", 3_000],
+    ["quatre-vingt-dix euros", 90],
+    ["deux cents euros", 200],
+    ["vingt et un euros", 21],
+    ["deux cent mille euros", 200_000],
+    ["mille euros", 1_000],
+    ["trois millions d'euros", 3_000_000],
   ])("lit la valeur de « %s »", (amount, expected) => {
     expect(parseEuroAmount(amount)).toBe(expected);
   });
 
-  it.each(["13 centimes", "quatre-vingt-dix euros", "des euros", ""])(
-    "ne devine pas la valeur de « %s »",
-    (amount) => {
-      expect(parseEuroAmount(amount)).toBeNull();
-    }
-  );
+  it.each(["13 centimes", "des euros", ""])("ne devine pas la valeur de « %s »", (amount) => {
+    expect(parseEuroAmount(amount)).toBeNull();
+  });
+
+  it.each([
+    ["Investir 12 milliards d'euros par an dans le rail.", "PAR_AN"],
+    ["Une économie annuelle de 3 milliards d'euros.", "PAR_AN"],
+    ["Investir 100 milliards d'euros sur cinq ans.", "CUMULE"],
+    ["Mobiliser 200 milliards d'euros sur le quinquennat.", "CUMULE"],
+    ["Créer une avance jeunesse de trois mille euros.", "NON_PRECISEE"],
+    // Both stated: the page does not choose for the candidate.
+    ["Investir 10 milliards d'euros par an, soit 50 milliards sur cinq ans.", "NON_PRECISEE"],
+    // An age range is not a duration.
+    ["Verser 500 euros aux jeunes de dix-huit à vingt-quatre ans.", "NON_PRECISEE"],
+  ])("lit la durée écrite dans « %s »", (text, expected) => {
+    expect(detectAmountPeriod(text)).toBe(expected);
+  });
 
   it("lit chaque montant que la règle isole", () => {
     const text = "Doter le fonds de 500 M€, puis de 2 Md€ et de 150 000 euros.";

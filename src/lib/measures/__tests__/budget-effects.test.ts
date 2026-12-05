@@ -69,11 +69,12 @@ describe("étiquette d’effet budgétaire déclaré", () => {
     });
     mocks.callMistral.mockResolvedValue({ model: "mistral-small-2506", choices: [] });
     mocks.extractMistralText.mockReturnValue("{}");
-    mocks.parseMistralJSON.mockReturnValue({
-      nature: "DEPENSE_NOUVELLE",
-      amountIndex: 0,
-      period: "PAR_AN",
-    });
+    // First reading (nature and amount), then the cross-check, which answers by letter.
+    mocks.parseMistralJSON.mockImplementation(() =>
+      mocks.parseMistralJSON.mock.calls.length % 2 === 1
+        ? { nature: "DEPENSE_NOUVELLE", amountIndex: 0, period: "CUMULE" }
+        : { answer: "A" }
+    );
     mocks.updateEffects.mockResolvedValue({ count: 0 });
     mocks.createEffects.mockResolvedValue({ count: 1 });
   });
@@ -153,7 +154,9 @@ describe("étiquette d’effet budgétaire déclaré", () => {
       await expect(proposeMeasureBudgetEffect("rev-1", { proposedBy: "admin" })).resolves.toEqual({
         revisionId: "rev-1",
         outcome: "SUGGESTED",
+        // « par an » is read in the text: the duration the model answered is ignored.
         suggestion: { nature: "DEPENSE_NOUVELLE", amountEuros: 12_000_000_000, period: "PAR_AN" },
+        concordant: true,
       });
 
       expect(mocks.createEffects).toHaveBeenCalledWith({
@@ -164,8 +167,8 @@ describe("étiquette d’effet budgétaire déclaré", () => {
             amountEuros: BigInt(12_000_000_000),
             period: "PAR_AN",
             status: "SUGGESTED",
-            method: "AI_ASSISTED",
-            classifierVersion: "mistral-small-2506:v1",
+            method: "AI_DOUBLE_CHECKED",
+            classifierVersion: "mistral-small-2506:v2",
           }),
         ],
         skipDuplicates: true,
@@ -217,6 +220,38 @@ describe("étiquette d’effet budgétaire déclaré", () => {
         outcome: "NO_ANSWER",
       });
       expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+
+    it("ne marque pas concordante une proposition que la seconde lecture contredit", async () => {
+      mocks.parseMistralJSON.mockImplementation(() =>
+        mocks.parseMistralJSON.mock.calls.length % 2 === 1
+          ? { nature: "DEPENSE_NOUVELLE", amountIndex: 0 }
+          : { answer: "D" }
+      );
+      const { proposeMeasureBudgetEffect } = await subject();
+
+      await expect(proposeMeasureBudgetEffect("rev-1")).resolves.toMatchObject({
+        outcome: "SUGGESTED",
+        concordant: false,
+      });
+      expect(mocks.createEffects).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: [expect.objectContaining({ method: "AI_ASSISTED", status: "SUGGESTED" })],
+        })
+      );
+    });
+
+    it("laisse la durée non précisée quand le texte n’en écrit aucune", async () => {
+      mocks.findRevision.mockResolvedValue({
+        id: "rev-1",
+        text: "Créer une avance jeunesse de trois mille euros pour les jeunes de dix-huit à vingt-quatre ans.",
+        budgetEffect: null,
+      });
+      const { proposeMeasureBudgetEffect } = await subject();
+
+      await expect(proposeMeasureBudgetEffect("rev-1")).resolves.toMatchObject({
+        suggestion: { amountEuros: 3_000, period: "NON_PRECISEE" },
+      });
     });
 
     it("n’écrit rien en simulation", async () => {
@@ -362,6 +397,102 @@ describe("étiquette d’effet budgétaire déclaré", () => {
           nature: "ECONOMIE",
           amountEuros: -1,
           period: "PAR_AN",
+          reviewedBy: "admin",
+        })
+      ).rejects.toThrow(MeasureValidationError);
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("approveSuggestedBudgetEffects", () => {
+    const suggested = (overrides: Record<string, unknown> = {}) => ({
+      text: TEXT,
+      discardedAt: null,
+      supersededAt: null,
+      rejectedAt: null,
+      measure: { id: "m-1", electionId: "e-1" },
+      budgetEffect: {
+        nature: "DEPENSE_NOUVELLE",
+        amountEuros: BigInt(12_000_000_000),
+        period: "PAR_AN",
+        status: "SUGGESTED",
+      },
+      ...overrides,
+    });
+
+    it("valide les propositions telles qu’elles sont en base, avec une trace par mesure", async () => {
+      mocks.findRevisionInTransaction.mockResolvedValue(suggested());
+      mocks.updateEffects.mockResolvedValue({ count: 1 });
+      const { approveSuggestedBudgetEffects } = await subject();
+
+      await expect(
+        approveSuggestedBudgetEffects({
+          revisionIds: ["rev-1", "rev-2", "rev-1"],
+          reviewedBy: "admin",
+        })
+      ).resolves.toEqual({ approved: 2, skipped: 0 });
+
+      expect(mocks.updateEffects).toHaveBeenCalledTimes(2);
+      expect(mocks.updateEffects).toHaveBeenCalledWith({
+        where: { revisionId: "rev-1", status: "SUGGESTED" },
+        data: expect.objectContaining({ status: "APPROVED", reviewedBy: "admin" }),
+      });
+      expect(mocks.createAudit).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          action: "REVIEW_BUDGET_EFFECT",
+          entityId: "rev-2",
+          changes: expect.objectContaining({
+            batch: true,
+            after: { nature: "DEPENSE_NOUVELLE", amountEuros: 12_000_000_000, period: "PAR_AN" },
+          }),
+        }),
+      });
+      expect(mocks.invalidateMeasureTags).toHaveBeenCalledTimes(2);
+    });
+
+    it("laisse de côté ce qui n’est plus une proposition en attente", async () => {
+      mocks.findRevisionInTransaction
+        .mockResolvedValueOnce(
+          suggested({
+            budgetEffect: {
+              nature: "ECONOMIE",
+              amountEuros: null,
+              period: "PAR_AN",
+              status: "APPROVED",
+            },
+          })
+        )
+        .mockResolvedValueOnce(suggested({ budgetEffect: null }))
+        .mockResolvedValueOnce(suggested({ supersededAt: new Date("2027-01-20T00:00:00.000Z") }))
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(suggested());
+      // The last one is decided by someone else between the read and the write.
+      mocks.updateEffects.mockResolvedValue({ count: 0 });
+      const { approveSuggestedBudgetEffects } = await subject();
+
+      await expect(
+        approveSuggestedBudgetEffects({
+          revisionIds: ["a", "b", "c", "d", "e"],
+          reviewedBy: "admin",
+        })
+      ).resolves.toEqual({ approved: 0, skipped: 5 });
+      expect(mocks.updateEffects).toHaveBeenCalledTimes(1);
+      expect(mocks.createAudit).not.toHaveBeenCalled();
+      expect(mocks.invalidateMeasureTags).not.toHaveBeenCalled();
+    });
+
+    it("refuse un lot vide ou trop grand avant toute lecture", async () => {
+      const { approveSuggestedBudgetEffects, MAX_BUDGET_EFFECT_BATCH } = await subject();
+
+      await expect(
+        approveSuggestedBudgetEffects({ revisionIds: [], reviewedBy: "admin" })
+      ).rejects.toThrow(MeasureValidationError);
+      await expect(
+        approveSuggestedBudgetEffects({
+          revisionIds: Array.from(
+            { length: MAX_BUDGET_EFFECT_BATCH + 1 },
+            (_, index) => `r-${index}`
+          ),
           reviewedBy: "admin",
         })
       ).rejects.toThrow(MeasureValidationError);

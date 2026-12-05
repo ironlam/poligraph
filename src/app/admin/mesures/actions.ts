@@ -36,6 +36,8 @@ import {
 } from "@/lib/presidentielle/budget-effect-natures";
 import {
   MAX_BUDGET_EFFECT_AMOUNT_EUROS,
+  approveSuggestedBudgetEffects,
+  MAX_BUDGET_EFFECT_BATCH,
   proposeMeasureBudgetEffect,
   removeMeasureBudgetEffect,
   reviewMeasureBudgetEffect,
@@ -172,6 +174,10 @@ const budgetEffectReviewInputSchema = budgetEffectTargetInputSchema
     amountEuros: z.number().int().positive().max(MAX_BUDGET_EFFECT_AMOUNT_EUROS).nullable(),
     period: z.enum(BUDGET_EFFECT_PERIODS),
   })
+  .strict();
+
+const budgetEffectBatchInputSchema = z
+  .object({ revisionIds: z.array(z.string().min(1)).min(1).max(MAX_BUDGET_EFFECT_BATCH) })
   .strict();
 
 const contextGenerationInputSchema = z
@@ -540,6 +546,36 @@ export async function reviewBudgetEffectAction(input: unknown): Promise<ActionRe
     return { ok: true };
   } catch (error) {
     return toFailure(error);
+  }
+}
+
+export type BudgetEffectBatchActionResult =
+  | { ok: true; approved: number; skipped: number }
+  | { ok: false; message: string };
+
+/** Validates suggestions as they stand. The values come from the database, never from the form. */
+export async function approveBudgetEffectBatchAction(
+  input: unknown
+): Promise<BudgetEffectBatchActionResult> {
+  await assertAuthenticated();
+  try {
+    const parsed = budgetEffectBatchInputSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new MeasureValidationError(
+        `Un lot contient entre 1 et ${MAX_BUDGET_EFFECT_BATCH} étiquettes`
+      );
+    }
+    const requestMetadata = await getAuditRequestMetadata();
+    const result = await approveSuggestedBudgetEffects({
+      revisionIds: parsed.data.revisionIds,
+      reviewedBy: ACTOR,
+      ...requestMetadata,
+    });
+    revalidatePath("/admin/mesures/effets-budgetaires");
+    return { ok: true, ...result };
+  } catch (error) {
+    const failure = toFailure(error);
+    return { ok: false, message: failure.ok ? "La validation du lot a échoué." : failure.message };
   }
 }
 

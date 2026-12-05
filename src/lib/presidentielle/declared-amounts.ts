@@ -115,9 +115,40 @@ const AMOUNT_PARTS = new RegExp(
 );
 
 /**
+/**
+ * A number written in French words: « trois mille », « quatre-vingt-dix », « deux cent mille ».
+ * Null on any word outside the closed list, so an unexpected turn of phrase is never guessed.
+ */
+function parseNumberWords(words: string): number | null {
+  const tokens = words
+    .toLowerCase()
+    .split(/[- ]/)
+    .filter((token) => token !== "" && token !== "et");
+  if (tokens.length === 0) return null;
+  let total = 0;
+  let current = 0;
+  for (const token of tokens) {
+    if (token === "mille") {
+      total += (current || 1) * 1000;
+      current = 0;
+    } else if (token === "cent" || token === "cents") {
+      current = (current || 1) * 100;
+    } else if ((token === "vingt" || token === "vingts") && current % 100 === 4) {
+      // « quatre-vingt » is eighty, not twenty-four.
+      current += 76;
+    } else {
+      const value = WORD_VALUES[token === "vingts" ? "vingt" : token];
+      if (value === undefined) return null;
+      current += value;
+    }
+  }
+  return total + current;
+}
+
+/**
  * The value in euros of one amount found by `splitEuroAmounts`, or null when reading it would
- * take a guess: a compound number in letters, or centimes. Used to prefill a reviewer's form,
- * never shown without a human validation.
+ * take a guess: centimes, or a wording outside the rule. Used to prefill a reviewer's form, never
+ * shown without a human validation.
  */
 export function parseEuroAmount(amount: string): number | null {
   const parts = AMOUNT_PARTS.exec(amount.trim());
@@ -131,8 +162,8 @@ export function parseEuroAmount(amount: string): number | null {
       ? Number(quantity.replace(/[ \u00A0\u202F.]/g, "").replace(",", "."))
       : Number(quantity.replace(",", "."));
   } else {
-    const word = WORD_VALUES[quantity.toLowerCase()];
-    if (word === undefined) return null;
+    const word = parseNumberWords(quantity);
+    if (word === null) return null;
     value = word;
   }
   if (!Number.isFinite(value)) return null;
@@ -143,6 +174,25 @@ export function parseEuroAmount(amount: string): number | null {
   if (factor === null) return null;
   // Rounded to the euro: 4,5 × 1e9 must not come back as 4499999999.999.
   return Math.round(value * factor);
+}
+
+export type AmountPeriod = "PAR_AN" | "CUMULE" | "NON_PRECISEE";
+
+const YEARLY = /\b(?:par an|par année|chaque année|annuel(?:le)?s?|annuellement)\b|\/ ?an\b/iu;
+// « sur cinq ans », « sur 10 ans », « sur le quinquennat », « sur la durée du mandat ».
+const CUMULATED =
+  /\bsur (?:\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze|vingt) ans\b|\bsur (?:le|la durée du) (?:quinquennat|mandat)\b|\ben (?:\d+|cinq|dix) ans\b/iu;
+
+/**
+ * The duration a wording states for its amounts, read from the text and never inferred. A text
+ * that says nothing, or says both, gets « non précisée » : a reader must not be handed a yearly
+ * figure the candidate did not write.
+ */
+export function detectAmountPeriod(text: string): AmountPeriod {
+  const yearly = YEARLY.test(text);
+  const cumulated = CUMULATED.test(text);
+  if (yearly === cumulated) return "NON_PRECISEE";
+  return yearly ? "PAR_AN" : "CUMULE";
 }
 
 const AMOUNT_FORMAT = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
