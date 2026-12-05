@@ -132,7 +132,7 @@ function ReviewItem({
           <p className="text-xs text-muted-foreground">
             {item.effect.concordant
               ? "Deux analyses automatiques concordent."
-              : "Les deux analyses automatiques ne concordent pas : à lire de près."}
+              : "Pas de concordance entre deux analyses automatiques : à lire de près."}
           </p>
         </div>
       )}

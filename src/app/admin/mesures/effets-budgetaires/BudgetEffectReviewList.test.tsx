@@ -52,7 +52,7 @@ describe("relecture par lot des effets budgétaires", () => {
     expect(boxes[0]).toBeChecked();
     expect(boxes[1]).not.toBeChecked();
     expect(boxes[0]!.closest("label")).toHaveTextContent("Dépense annoncée, 1 Md€, par an");
-    expect(screen.getByText(/ne concordent pas/)).toBeInTheDocument();
+    expect(screen.getByText(/Pas de concordance/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Valider la proposition cochée" })).toBeEnabled();
   });
 

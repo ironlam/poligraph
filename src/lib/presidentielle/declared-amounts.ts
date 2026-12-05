@@ -183,14 +183,51 @@ const YEARLY = /\b(?:par an|par année|chaque année|annuel(?:le)?s?|annuellemen
 const CUMULATED =
   /\bsur (?:\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze|vingt) ans\b|\bsur (?:le|la durée du) (?:quinquennat|mandat)\b|\ben (?:\d+|cinq|dix) ans\b/iu;
 
+/** How far from an amount a duration is still read as its own, after it and before it. */
+const PERIOD_WINDOW = 45;
+// « Ramener la contribution annuelle de la France au budget de l'Union à 5 milliards d'euros » :
+// the noun that carries the duration often sits well before the amount.
+const PERIOD_WINDOW_BEFORE = 80;
+// After an amount, its own clause ends at a punctuation mark or a coordination.
+const CLAUSE_END = /[.;,:]|\b(?:et|puis|ainsi que)\b/iu;
+// Before an amount, a comma is allowed: « Sur cinq ans, investir 10 milliards d'euros ».
+const CLAUSE_START = /[\s\S]*(?:[.;:]|\b(?:et|puis|ainsi que)\b)/iu;
+
 /**
- * The duration a wording states for its amounts, read from the text and never inferred. A text
- * that says nothing, or says both, gets « non précisée » : a reader must not be handed a yearly
- * figure the candidate did not write.
+ * The duration a wording states for an amount, read next to that amount and never inferred. A
+ * duration elsewhere in the sentence (« … et publier chaque année un rapport ») belongs to
+ * something else. A text that says nothing near the amount, or says both, gets « non précisée » :
+ * a reader must not be handed a yearly figure the candidate did not write.
+ *
+ * `amountIndex` is the position of the amount among those `splitEuroAmounts` isolates. Without
+ * it, every amount is read and they must agree.
  */
-export function detectAmountPeriod(text: string): AmountPeriod {
-  const yearly = YEARLY.test(text);
-  const cumulated = CUMULATED.test(text);
+export function detectAmountPeriod(text: string, amountIndex?: number | null): AmountPeriod {
+  const segments = splitEuroAmounts(text);
+  let yearly = false;
+  let cumulated = false;
+  let position = -1;
+  segments.forEach((segment, at) => {
+    if (!segment.isAmount) return;
+    position += 1;
+    if (typeof amountIndex === "number" && position !== amountIndex) return;
+    const previous = segments[at - 1];
+    const next = segments[at + 1];
+    // What follows the previous amount, up to the end of its clause, is that amount's own.
+    const lead =
+      previous && !previous.isAmount && segments[at - 2]?.isAmount
+        ? (previous.text.split(CLAUSE_END)[0] ?? "").length
+        : 0;
+    const before =
+      previous && !previous.isAmount
+        ? previous.text.slice(lead).replace(CLAUSE_START, "").slice(-PERIOD_WINDOW_BEFORE)
+        : "";
+    const after =
+      next && !next.isAmount ? (next.text.split(CLAUSE_END)[0] ?? "").slice(0, PERIOD_WINDOW) : "";
+    const around = `${before} ${after}`;
+    yearly ||= YEARLY.test(around);
+    cumulated ||= CUMULATED.test(around);
+  });
   if (yearly === cumulated) return "NON_PRECISEE";
   return yearly ? "PAR_AN" : "CUMULE";
 }

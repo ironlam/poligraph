@@ -124,12 +124,31 @@ describe("montants en euros cités par une mesure", () => {
     ["Investir 100 milliards d'euros sur cinq ans.", "CUMULE"],
     ["Mobiliser 200 milliards d'euros sur le quinquennat.", "CUMULE"],
     ["Créer une avance jeunesse de trois mille euros.", "NON_PRECISEE"],
-    // Both stated: the page does not choose for the candidate.
-    ["Investir 10 milliards d'euros par an, soit 50 milliards sur cinq ans.", "NON_PRECISEE"],
+    ["Sur cinq ans, investir 100 milliards d'euros.", "CUMULE"],
+    [
+      "Ramener la contribution nette annuelle de la France au budget de l'Union européenne à 5 milliards d'euros.",
+      "PAR_AN",
+    ],
+    // Both stated for the same amount: the page does not choose for the candidate.
+    ["Investir 10 milliards d'euros par an sur cinq ans.", "NON_PRECISEE"],
+    // The duration belongs to something else than the amount.
+    [
+      "Investir 10 milliards d'euros dans le rail et publier chaque année un rapport.",
+      "NON_PRECISEE",
+    ],
+    ["Investir 10 milliards d'euros. Un bilan annuel sera publié.", "NON_PRECISEE"],
     // An age range is not a duration.
     ["Verser 500 euros aux jeunes de dix-huit à vingt-quatre ans.", "NON_PRECISEE"],
   ])("lit la durée écrite dans « %s »", (text, expected) => {
     expect(detectAmountPeriod(text)).toBe(expected);
+  });
+
+  it("lit la durée du montant désigné quand le texte en cite plusieurs", () => {
+    const text =
+      "Investir 10 milliards d'euros par an, financés par 50 milliards d'euros sur cinq ans.";
+    expect(detectAmountPeriod(text, 0)).toBe("PAR_AN");
+    expect(detectAmountPeriod(text, 1)).toBe("CUMULE");
+    expect(detectAmountPeriod(text)).toBe("NON_PRECISEE");
   });
 
   it("lit chaque montant que la règle isole", () => {

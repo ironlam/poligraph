@@ -172,14 +172,15 @@ Réponds uniquement avec un objet JSON de cette forme :
 
   const nature = BUDGET_EFFECT_NATURES.find((value) => value === answer.nature);
   if (nature === undefined) return null;
-  // The duration is read from the text by a rule. Left to the model, it answered « par an » for
-  // wordings that state no duration at all.
-  const period = detectAmountPeriod(text);
   const index = answer.amountIndex;
-  const pointed =
+  const pointedIndex =
     typeof index === "number" && Number.isInteger(index) && index >= 0 && index < amounts.length
-      ? parseEuroAmount(amounts[index]!)
+      ? index
       : null;
+  const pointed = pointedIndex === null ? null : parseEuroAmount(amounts[pointedIndex]!);
+  // The duration is read next to the amount by a rule. Left to the model, it answered « par an »
+  // for wordings that state no duration at all.
+  const period = detectAmountPeriod(text, pointedIndex);
 
   const resolvedModel = response.model?.trim() || CLASSIFIER_MODEL;
   const classifierVersion = `${resolvedModel}:${CLASSIFIER_REVISION}`;
