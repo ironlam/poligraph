@@ -100,10 +100,13 @@ const WORD_VALUES: Record<string, number> = {
   mille: 1000,
 };
 
+// Whole-word matches: an unanchored « M » would read « MILLIERS » as millions. The lone letter
+// stays case-sensitive, since « m » is not a written abbreviation of million.
 const MULTIPLIER_VALUES: Array<[RegExp, number]> = [
-  [/milliards?|Mds?/i, 1e9],
-  [/millions?|M/, 1e6],
-  [/milliers?|mille|k/i, 1e3],
+  [/^(?:milliards?|Mds?)$/i, 1e9],
+  [/^(?:millions?)$/i, 1e6],
+  [/^M$/, 1e6],
+  [/^(?:milliers?|mille|k)$/i, 1e3],
 ];
 
 const AMOUNT_PARTS = new RegExp(

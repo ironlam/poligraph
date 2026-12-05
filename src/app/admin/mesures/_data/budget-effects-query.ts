@@ -33,11 +33,12 @@ export type BudgetEffectQueue = {
   items: BudgetEffectQueueItem[];
   pendingCount: number;
   approvedCount: number;
-  /** True when the view holds more items than the page shows. */
-  truncated: boolean;
+  /** The page served, clamped to the pages the view holds. */
+  page: number;
+  pageCount: number;
 };
 
-/** A reviewer's sitting, not a page size: the list shrinks as labels are validated. */
+/** A reviewer's sitting. Validated labels stay in their view, so both views are paginated. */
 export const BUDGET_EFFECT_QUEUE_PAGE_SIZE = 40;
 /** Far above the published measures that cite an amount; a ceiling on the transfer. */
 const SCAN_LIMIT = 2000;
@@ -48,7 +49,8 @@ const SCAN_LIMIT = 2000;
  * public page decides what cites an amount.
  */
 export async function queryBudgetEffectQueue(
-  view: BudgetEffectQueueView
+  view: BudgetEffectQueueView,
+  requestedPage = 1
 ): Promise<BudgetEffectQueue> {
   const rows = await db.measure.findMany({
     where: {
@@ -110,10 +112,14 @@ export async function queryBudgetEffectQueue(
   const approved = items.filter((item) => item.effect?.status === "APPROVED");
   const pending = items.filter((item) => item.effect?.status !== "APPROVED");
   const selected = view === "validees" ? approved : pending;
+  const pageCount = Math.max(1, Math.ceil(selected.length / BUDGET_EFFECT_QUEUE_PAGE_SIZE));
+  const page = Math.min(Math.max(1, Math.trunc(requestedPage) || 1), pageCount);
+  const start = (page - 1) * BUDGET_EFFECT_QUEUE_PAGE_SIZE;
   return {
-    items: selected.slice(0, BUDGET_EFFECT_QUEUE_PAGE_SIZE),
+    items: selected.slice(start, start + BUDGET_EFFECT_QUEUE_PAGE_SIZE),
     pendingCount: pending.length,
     approvedCount: approved.length,
-    truncated: selected.length > BUDGET_EFFECT_QUEUE_PAGE_SIZE,
+    page,
+    pageCount,
   };
 }

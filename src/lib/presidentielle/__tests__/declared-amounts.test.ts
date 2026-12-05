@@ -93,6 +93,11 @@ describe("montants en euros cités par une mesure", () => {
     ["150 000 €", 150_000],
     ["1.700 euros", 1_700],
     ["0,5 milliard d’euros", 500_000_000],
+    // A multiplier is read as a whole word, whatever its case.
+    ["5 MILLIERS D’EUROS", 5_000],
+    ["5 Mille euros", 5_000],
+    ["3 MILLIONS D’EUROS", 3_000_000],
+    ["2 MILLIARDS D’EUROS", 2_000_000_000],
     ["un million d'euros", 1_000_000],
     ["le milliard d’euros", 1_000_000_000],
     ["50 millions d'euros", 50_000_000],

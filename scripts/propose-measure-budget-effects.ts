@@ -5,7 +5,13 @@ import {
   proposeMeasureBudgetEffect,
 } from "../src/lib/measures/budget-effects";
 import { parseMeasureSubtopicClassificationOptions } from "../src/lib/measures/subtopic-classification-options";
-import { EURO_AMOUNT_PREFILTER_TERMS } from "../src/lib/presidentielle/declared-amounts";
+import {
+  citesEuroAmount,
+  EURO_AMOUNT_PREFILTER_TERMS,
+} from "../src/lib/presidentielle/declared-amounts";
+
+/** Far above the published measures that contain a prefilter term; a ceiling on the transfer. */
+const SCAN_LIMIT = 5000;
 
 /**
  * Proposes the « effet budgétaire déclaré » label of published measures that cite an amount in
@@ -18,7 +24,7 @@ async function main(): Promise<void> {
     throw new Error("MISTRAL_API_KEY doit être définie dans .env");
   }
   const seenRevisionIds = options.force ? [] : await getPreviouslyProposedBudgetEffectRevisionIds();
-  const rows = await db.measure.findMany({
+  const candidates = await db.measure.findMany({
     where: {
       election: { slug: options.electionSlug },
       publicationStatus: "PUBLISHED",
@@ -41,10 +47,15 @@ async function main(): Promise<void> {
         },
       },
     },
-    select: { id: true, publishedRevisionId: true },
+    select: { id: true, publishedRevisionId: true, publishedRevision: { select: { text: true } } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    take: options.limit,
+    take: SCAN_LIMIT,
   });
+  // The database only narrows on a substring. The rule decides before the batch limit applies:
+  // otherwise texts such as « sortir de l'euro » would fill every batch and block the rest.
+  const rows = candidates
+    .filter((row) => row.publishedRevision && citesEuroAmount(row.publishedRevision.text))
+    .slice(0, options.limit);
 
   console.log(`${rows.length} révisions à traiter${options.dryRun ? " en simulation" : ""}.`);
   let suggested = 0;

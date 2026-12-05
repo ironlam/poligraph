@@ -10,18 +10,18 @@ const redirectMock = vi.fn((path: string) => {
   throw new Error(`REDIRECT:${path}`);
 });
 const isAuthenticatedMock = vi.fn<() => Promise<boolean>>();
-const queryBudgetEffectQueueMock = vi.fn(async (_view?: unknown) => ({
+const queryBudgetEffectQueueMock = vi.fn(async (_view?: unknown, _page?: unknown) => ({
   items: [],
   pendingCount: 0,
   approvedCount: 0,
-  truncated: false,
+  page: 1,
+  pageCount: 1,
 }));
 
 vi.mock("next/navigation", () => ({ redirect: (path: string) => redirectMock(path) }));
 vi.mock("@/lib/auth", () => ({ isAuthenticated: () => isAuthenticatedMock() }));
 vi.mock("../_data/budget-effects-query", () => ({
-  queryBudgetEffectQueue: (view: unknown) => queryBudgetEffectQueueMock(view),
-  BUDGET_EFFECT_QUEUE_PAGE_SIZE: 40,
+  queryBudgetEffectQueue: (view: unknown, page: unknown) => queryBudgetEffectQueueMock(view, page),
 }));
 vi.mock("../actions", () => ({
   proposeBudgetEffectAction: vi.fn(async () => ({ ok: true })),
@@ -50,12 +50,14 @@ describe("accès à la relecture des effets budgétaires", () => {
 
     await Page({ searchParams: Promise.resolve({}) });
     await Page({ searchParams: Promise.resolve({ vue: "validees" }) });
-    await Page({ searchParams: Promise.resolve({ vue: "n-importe-quoi" }) });
+    await Page({ searchParams: Promise.resolve({ vue: "n-importe-quoi", page: "abc" }) });
+    await Page({ searchParams: Promise.resolve({ vue: "validees", page: "3" }) });
 
-    expect(queryBudgetEffectQueueMock.mock.calls.map(([view]) => view)).toEqual([
-      "a-relire",
-      "validees",
-      "a-relire",
+    expect(queryBudgetEffectQueueMock.mock.calls).toEqual([
+      ["a-relire", 1],
+      ["validees", 1],
+      ["a-relire", 1],
+      ["validees", 3],
     ]);
   });
 

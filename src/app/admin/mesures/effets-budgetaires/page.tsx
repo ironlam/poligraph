@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAuthenticated } from "@/lib/auth";
-import {
-  BUDGET_EFFECT_QUEUE_PAGE_SIZE,
-  queryBudgetEffectQueue,
-  type BudgetEffectQueueView,
-} from "../_data/budget-effects-query";
+import { queryBudgetEffectQueue, type BudgetEffectQueueView } from "../_data/budget-effects-query";
 import { BudgetEffectReviewList } from "./BudgetEffectReviewList";
 
 export const metadata = {
@@ -19,12 +15,22 @@ const TAB_CLASS =
 export default async function BudgetEffectsAdminPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ vue?: string | string[] }>;
+  searchParams?: Promise<{ vue?: string | string[]; page?: string | string[] }>;
 }) {
   if (!(await isAuthenticated())) redirect("/admin/login");
   const params = await searchParams;
   const view: BudgetEffectQueueView = params?.vue === "validees" ? "validees" : "a-relire";
-  const queue = await queryBudgetEffectQueue(view);
+  const requestedPage = typeof params?.page === "string" ? Number.parseInt(params.page, 10) : 1;
+  const queue = await queryBudgetEffectQueue(view, Number.isNaN(requestedPage) ? 1 : requestedPage);
+  const pageHref = (page: number) => {
+    const query = new URLSearchParams();
+    if (view === "validees") query.set("vue", "validees");
+    if (page > 1) query.set("page", String(page));
+    const suffix = query.toString();
+    return suffix
+      ? `/admin/mesures/effets-budgetaires?${suffix}`
+      : "/admin/mesures/effets-budgetaires";
+  };
 
   return (
     <div className="space-y-6">
@@ -72,13 +78,24 @@ export default async function BudgetEffectsAdminPage({
         </p>
       ) : (
         <>
-          {queue.truncated && (
-            <p className="text-sm text-muted-foreground">
-              Les {BUDGET_EFFECT_QUEUE_PAGE_SIZE} premières mesures sont affichées. La liste avance
-              à mesure des validations.
-            </p>
-          )}
           <BudgetEffectReviewList items={queue.items} />
+          {queue.pageCount > 1 && (
+            <nav aria-label="Pages" className="flex flex-wrap items-center gap-3">
+              {queue.page > 1 && (
+                <Link href={pageHref(queue.page - 1)} prefetch={false} className={TAB_CLASS}>
+                  Page précédente
+                </Link>
+              )}
+              <p className="text-sm text-muted-foreground">
+                Page {queue.page} sur {queue.pageCount}
+              </p>
+              {queue.page < queue.pageCount && (
+                <Link href={pageHref(queue.page + 1)} prefetch={false} className={TAB_CLASS}>
+                  Page suivante
+                </Link>
+              )}
+            </nav>
+          )}
         </>
       )}
     </div>
