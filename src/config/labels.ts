@@ -77,7 +77,6 @@ export const GOVERNMENT_PROJECT_EXCLUSION_LABELS = {
   SOURCE_DIAGNOSTIC: "Le bloc officiel du groupe contient un diagnostic",
   COUNTS_INCOMPLETE: "Les voix du groupe sont incomplètes",
   POSITION_TIE: "Plusieurs positions arrivent à égalité",
-  MAJORITY_MISMATCH: "La position calculée contredit le libellé officiel",
 } as const;
 
 /**
