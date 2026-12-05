@@ -1,6 +1,5 @@
 import { Metadata } from "next";
 import { ScrutinsListing } from "@/components/parlement";
-import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { hasActiveListingFilter, listingRobotsMetadata } from "@/lib/seo/listing-robots";
 import { VOTES_LISTING_FILTER_KEYS } from "@/lib/seo/listing-filters";
 import { normalizeSort } from "@/lib/data/scrutins";
@@ -66,7 +65,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
         ? BARE_VOTES_TITLE
         : chamberTitle,
     description: isBareExplainedView
-      ? "Les votes de l'Assemblée nationale et du Sénat traduits en titres clairs et vérifiés."
+      ? "Les votes de l'Assemblée nationale et du Sénat, avec un titre réécrit sans jargon et vérifié."
       : isBareVotesView(params)
         ? BARE_VOTES_DESCRIPTION
         : "Suivez les votes de l'Assemblée nationale et du Sénat. Consultez les scrutins et découvrez comment votent vos représentants.",
@@ -83,10 +82,5 @@ export default async function VotesListingPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const sort = normalizeSort(params.sort);
 
-  return (
-    <>
-      <Breadcrumb items={[{ label: "Parlement", href: "/parlement" }, { label: "Votes" }]} />
-      <ScrutinsListing searchParams={params} sort={sort} />
-    </>
-  );
+  return <ScrutinsListing searchParams={params} sort={sort} />;
 }

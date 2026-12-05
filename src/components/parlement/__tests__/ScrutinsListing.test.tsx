@@ -24,7 +24,10 @@ vi.mock("@/lib/data/groupes", () => ({
 vi.mock("@/components/votes", () => ({ VoteCard: () => null }));
 vi.mock("@/components/votes/VotesFilterBar", () => ({ VotesFilterBar: () => null }));
 vi.mock("../ExplainedVotesModule", () => ({ ExplainedVotesModule: () => null }));
-vi.mock("@/components/seo/JsonLd", () => ({ CollectionPageJsonLd: () => null }));
+vi.mock("@/components/seo/JsonLd", () => ({
+  CollectionPageJsonLd: () => null,
+  BreadcrumbJsonLd: () => null,
+}));
 
 import { ScrutinsListing } from "../ScrutinsListing";
 

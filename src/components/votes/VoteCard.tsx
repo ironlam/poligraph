@@ -115,7 +115,7 @@ export function VoteCard({
   ].join(" · ");
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="py-0 hover:shadow-md transition-shadow">
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-4 mb-3">
           <div className="flex-1 min-w-0">

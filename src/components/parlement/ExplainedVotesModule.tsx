@@ -1,3 +1,5 @@
+import { BookOpenText } from "lucide-react";
+import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import { getExplainedShowcase } from "@/lib/data/scrutins";
 import { VoteCard } from "@/components/votes";
 import { EXPLAINED_LISTING_SHOWCASE_COUNT } from "@/config/votes";
@@ -16,11 +18,14 @@ export async function ExplainedVotesModule({
 
   return (
     <section className="mb-8" aria-labelledby="votes-expliques-heading">
-      <h2 id="votes-expliques-heading" className="text-lg font-semibold mb-1">
-        Votes expliqués
-      </h2>
+      <ChapterHeading
+        icon={BookOpenText}
+        id="votes-expliques-heading"
+        title="Votes expliqués"
+        className="mt-0"
+      />
       <p className="text-sm text-muted-foreground mb-3">
-        Des votes récents traduits en langage clair.
+        Des votes récents, avec un titre réécrit pour dire simplement de quoi il s&apos;agit.
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {votes.map((s) => (
