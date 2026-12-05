@@ -30,6 +30,16 @@ import {
   publishMeasureRevisionBatch,
   type MeasurePublicationBatchFailure,
 } from "@/lib/measures/batch-publication";
+import {
+  BUDGET_EFFECT_NATURES,
+  BUDGET_EFFECT_PERIODS,
+} from "@/lib/presidentielle/budget-effect-natures";
+import {
+  MAX_BUDGET_EFFECT_AMOUNT_EUROS,
+  proposeMeasureBudgetEffect,
+  removeMeasureBudgetEffect,
+  reviewMeasureBudgetEffect,
+} from "@/lib/measures/budget-effects";
 import { MeasureConcurrencyError, MeasureValidationError } from "@/lib/measures/errors";
 import {
   generateMeasureContextDraft,
@@ -150,6 +160,18 @@ const subtopicReviewInputSchema = subtopicProposalInputSchema
 
 const subtopicAddInputSchema = subtopicProposalInputSchema
   .extend({ subtopicId: z.string().min(1) })
+  .strict();
+
+const budgetEffectTargetInputSchema = z
+  .object({ measureId: z.string().min(1), revisionId: z.string().min(1) })
+  .strict();
+
+const budgetEffectReviewInputSchema = budgetEffectTargetInputSchema
+  .extend({
+    nature: z.enum(BUDGET_EFFECT_NATURES),
+    amountEuros: z.number().int().positive().max(MAX_BUDGET_EFFECT_AMOUNT_EUROS).nullable(),
+    period: z.enum(BUDGET_EFFECT_PERIODS),
+  })
   .strict();
 
 const contextGenerationInputSchema = z
@@ -472,6 +494,67 @@ export async function addSubtopicAction(input: {
       addedBy: ACTOR,
     });
     revalidate(parsed.data.measureId);
+    return { ok: true };
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+function revalidateBudgetEffects(measureId: string): void {
+  revalidatePath("/admin/mesures/effets-budgetaires");
+  revalidatePath(`/admin/mesures/${measureId}`);
+}
+
+export async function proposeBudgetEffectAction(input: unknown): Promise<ActionResult> {
+  await assertAuthenticated();
+  try {
+    const parsed = budgetEffectTargetInputSchema.safeParse(input);
+    if (!parsed.success) throw new MeasureValidationError("Révision à analyser invalide");
+    const result = await proposeMeasureBudgetEffect(parsed.data.revisionId, { proposedBy: ACTOR });
+    if (result.outcome === "NO_ANSWER") {
+      return { ok: false, message: "L’analyse automatique n’a rien proposé pour cette mesure." };
+    }
+    revalidateBudgetEffects(parsed.data.measureId);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof MeasureValidationError) return toFailure(error);
+    return { ok: false, message: "L’analyse automatique a échoué. Réessayez plus tard." };
+  }
+}
+
+export async function reviewBudgetEffectAction(input: unknown): Promise<ActionResult> {
+  await assertAuthenticated();
+  try {
+    const parsed = budgetEffectReviewInputSchema.safeParse(input);
+    if (!parsed.success) throw new MeasureValidationError("Étiquette budgétaire invalide");
+    const requestMetadata = await getAuditRequestMetadata();
+    await reviewMeasureBudgetEffect({
+      revisionId: parsed.data.revisionId,
+      nature: parsed.data.nature,
+      amountEuros: parsed.data.amountEuros,
+      period: parsed.data.period,
+      reviewedBy: ACTOR,
+      ...requestMetadata,
+    });
+    revalidateBudgetEffects(parsed.data.measureId);
+    return { ok: true };
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+export async function removeBudgetEffectAction(input: unknown): Promise<ActionResult> {
+  await assertAuthenticated();
+  try {
+    const parsed = budgetEffectTargetInputSchema.safeParse(input);
+    if (!parsed.success) throw new MeasureValidationError("Étiquette budgétaire invalide");
+    const requestMetadata = await getAuditRequestMetadata();
+    await removeMeasureBudgetEffect({
+      revisionId: parsed.data.revisionId,
+      reviewedBy: ACTOR,
+      ...requestMetadata,
+    });
+    revalidateBudgetEffects(parsed.data.measureId);
     return { ok: true };
   } catch (error) {
     return toFailure(error);

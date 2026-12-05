@@ -1,4 +1,11 @@
-import { Prisma, type ThemeCategory } from "@/generated/prisma";
+import {
+  Prisma,
+  type MeasureBudgetEffectNature,
+  type MeasureBudgetEffectPeriod,
+  type MeasureBudgetEffectStatus,
+  type MeasureSourceKind,
+  type ThemeCategory,
+} from "@/generated/prisma";
 import {
   MEASURE_ATTRIBUTION_LABELS,
   MEASURE_PRECISION_LABELS,
@@ -440,6 +447,132 @@ function buildPublicPresidentialMeasureWhere(
     ...withdrawalFilter(options),
     candidacy: { is: candidacyWhere },
   };
+}
+
+/**
+ * Currently defended public measures per candidacy, on the population the presidential search
+ * and detail pages render (fiche gate included). The denominator shown next to a filtered list
+ * has to come from the same predicate as the list, or the two numbers describe different sets.
+ */
+export async function getPublicCurrentMeasureCountsByCandidacy(
+  electionId: string
+): Promise<Map<string, number>> {
+  const groups = await db.measure.groupBy({
+    by: ["candidacyId"],
+    where: buildPublicPresidentialMeasureWhere({ electionId }),
+    _count: { _all: true },
+  });
+  const counts = new Map<string, number>();
+  for (const group of groups) {
+    if (group.candidacyId !== null) counts.set(group.candidacyId, group._count._all);
+  }
+  return counts;
+}
+
+const TEXT_MATCH_MEASURE_SELECT = {
+  id: true,
+  slug: true,
+  theme: true,
+  candidacyId: true,
+  publishedRevision: {
+    select: {
+      text: true,
+      sources: {
+        select: { url: true, tier: true, sourceKind: true, publishedAt: true },
+        orderBy: [{ publishedAt: "asc" }, { id: "asc" }],
+      },
+      budgetEffect: { select: { nature: true, amountEuros: true, period: true, status: true } },
+    },
+  },
+} satisfies Prisma.MeasureSelect;
+
+/** Far above what one election holds; a ceiling on the transfer, not a page size. */
+const TEXT_MATCH_MEASURE_LIMIT = 5000;
+
+export type PublicTextMatchMeasure = {
+  id: string;
+  slug: string;
+  theme: ThemeCategory;
+  candidacyId: string;
+  text: string;
+  sources: Array<{
+    url: string;
+    tier: string;
+    sourceKind: MeasureSourceKind;
+    publishedAt: Date | null;
+  }>;
+  /** The label a human validated, never a pending suggestion. */
+  budgetEffect: PublicMeasureBudgetEffect | null;
+};
+
+export type PublicMeasureBudgetEffect = {
+  nature: MeasureBudgetEffectNature;
+  amountEuros: number | null;
+  period: MeasureBudgetEffectPeriod;
+};
+
+/**
+ * The public reading of a budget-effect row: APPROVED or nothing. A suggestion is an unreviewed
+ * automatic output and must not reach a page, whatever the caller selects.
+ */
+function toPublicBudgetEffect(
+  row: {
+    nature: MeasureBudgetEffectNature;
+    amountEuros: bigint | null;
+    period: MeasureBudgetEffectPeriod;
+    status: MeasureBudgetEffectStatus;
+  } | null
+): PublicMeasureBudgetEffect | null {
+  if (row === null || row.status !== "APPROVED") return null;
+  return {
+    nature: row.nature,
+    // BigInt crosses neither the cache boundary nor the client one.
+    amountEuros: row.amountEuros === null ? null : Number(row.amountEuros),
+    period: row.period,
+  };
+}
+
+/**
+ * Currently defended public measures whose published wording contains one of the given terms.
+ *
+ * The terms are fixed constants chosen by a domain rule, never reader input: this narrows the
+ * corpus for a rule that then decides in code, and it is not a search (searches go through
+ * `src/lib/search/engine.ts`). Same population as `getPublicCurrentMeasureCountsByCandidacy`.
+ */
+export async function getPublicMeasuresContainingTerms(
+  electionId: string,
+  terms: readonly string[]
+): Promise<PublicTextMatchMeasure[]> {
+  if (terms.length === 0) return [];
+  const rows = await db.measure.findMany({
+    where: {
+      ...buildPublicPresidentialMeasureWhere({ electionId }),
+      publishedRevision: {
+        is: {
+          ...PUBLIC_MEASURE_REVISION_WHERE,
+          OR: terms.map((term) => ({ text: { contains: term, mode: "insensitive" as const } })),
+        },
+      },
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: TEXT_MATCH_MEASURE_LIMIT,
+    select: TEXT_MATCH_MEASURE_SELECT,
+  });
+  return rows.flatMap((row) =>
+    row.publishedRevision && row.candidacyId !== null
+      ? [
+          {
+            id: row.id,
+            slug: row.slug,
+            theme: row.theme,
+            candidacyId: row.candidacyId,
+            text: row.publishedRevision.text,
+            sources: row.publishedRevision.sources,
+            budgetEffect: toPublicBudgetEffect(row.publishedRevision.budgetEffect),
+          },
+        ]
+      : []
+  );
 }
 
 export type PublicMeasureSubtopicCount = {

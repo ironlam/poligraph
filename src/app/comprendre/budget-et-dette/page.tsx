@@ -35,6 +35,7 @@ import {
 import { getBudgetData, latestBudgetDecisionDate, type BudgetTexteData } from "@/lib/data/budget";
 import { getBudgetCandidates } from "@/lib/data/budget-candidates";
 import { getThemeFactChecks } from "@/lib/data/factcheck-theme";
+import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { themeToSlug } from "@/lib/theme-utils";
 import { formatDate } from "@/lib/utils";
@@ -419,6 +420,11 @@ export default async function BudgetEtDettePage() {
             <li>
               <ActionLink href={themeHref}>
                 Économie et budget : les mesures des candidats à la présidentielle 2027
+              </ActionLink>
+            </li>
+            <li>
+              <ActionLink href={PRESIDENTIAL_DECLARED_AMOUNTS_PATH}>
+                Les montants en euros annoncés par les candidats, mesure par mesure
               </ActionLink>
             </li>
             <li>

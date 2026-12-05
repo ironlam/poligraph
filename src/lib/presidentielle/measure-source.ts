@@ -1,3 +1,7 @@
+import type { MeasureSourceKind } from "@/generated/prisma";
+import { MEASURE_SOURCE_KIND_LABELS } from "@/config/labels";
+import { formatDate } from "@/lib/utils";
+
 /**
  * Which source a surface cites for a measure, as a pure function.
  *
@@ -24,4 +28,15 @@ export function pickMeasureSourceUrl(sources: readonly CitableSource[]): string 
 /** Same rule, for surfaces that also show what kind of source it is and when it was published. */
 export function pickMeasureSource<T extends CitableSource>(sources: readonly T[]): T | null {
   return sources.find((source) => source.tier === "PRIMARY") ?? sources[0] ?? null;
+}
+
+/** « Programme de candidature, 12 mars 2026 », or the bare word when the kind is unknown. */
+export function measureSourceLabel(source: {
+  sourceKind: MeasureSourceKind | null;
+  sourcePublishedAt: Date | null;
+}): string {
+  if (source.sourceKind === null) return "Source";
+  const kind = MEASURE_SOURCE_KIND_LABELS[source.sourceKind];
+  if (source.sourcePublishedAt === null) return kind;
+  return `${kind}, ${formatDate(source.sourcePublishedAt)}`;
 }

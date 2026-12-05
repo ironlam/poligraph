@@ -35,6 +35,8 @@ import type {
 import type {
   MeasureAttribution,
   MeasureExtractionMethod,
+  MeasureBudgetEffectNature,
+  MeasureBudgetEffectPeriod,
   MeasurePrecision,
   MeasureRejectionReason,
   MeasureReviewReadiness,
@@ -1636,6 +1638,45 @@ export function candidacyPossibleLabel(civility: string | null | undefined): str
 export const MEASURE_ATTRIBUTION_LABELS: Record<MeasureAttribution, string> = {
   PERSONAL: "Formulée personnellement",
   PARTY_PROGRAM: "Reprise du programme du parti",
+};
+
+// What a measure's wording announces for public accounts. « annoncée » in every label: the amount
+// is the candidate's, Poligraph estimates nothing.
+export const MEASURE_BUDGET_EFFECT_NATURE_LABELS: Record<MeasureBudgetEffectNature, string> = {
+  DEPENSE_NOUVELLE: "Dépense annoncée",
+  ECONOMIE: "Économie annoncée",
+  RECETTE_NOUVELLE: "Recette annoncée",
+  BAISSE_DE_RECETTE: "Baisse de recettes annoncée",
+  MONTANT_DE_REFERENCE: "Montant de référence",
+};
+
+/** One line each, for the reviewer who chooses and for the reader who wonders what a label covers. */
+export const MEASURE_BUDGET_EFFECT_NATURE_DESCRIPTIONS: Record<MeasureBudgetEffectNature, string> =
+  {
+    DEPENSE_NOUVELLE: "La mesure ajoute une dépense publique : investissement, aide, recrutement.",
+    ECONOMIE: "La mesure réduit une dépense publique.",
+    RECETTE_NOUVELLE: "La mesure crée ou augmente un impôt, une taxe ou une cotisation.",
+    BAISSE_DE_RECETTE: "La mesure supprime ou réduit un impôt, une taxe ou une cotisation.",
+    MONTANT_DE_REFERENCE:
+      "Le montant est un seuil, un salaire, un prix ou une amende, et non une somme pour les comptes publics.",
+  };
+
+/** Singular and plural, lower case, for a tally written inside a sentence. */
+export const MEASURE_BUDGET_EFFECT_NATURE_COUNT_LABELS: Record<
+  MeasureBudgetEffectNature,
+  readonly [string, string]
+> = {
+  DEPENSE_NOUVELLE: ["dépense annoncée", "dépenses annoncées"],
+  ECONOMIE: ["économie annoncée", "économies annoncées"],
+  RECETTE_NOUVELLE: ["recette annoncée", "recettes annoncées"],
+  BAISSE_DE_RECETTE: ["baisse de recettes annoncée", "baisses de recettes annoncées"],
+  MONTANT_DE_REFERENCE: ["montant de référence", "montants de référence"],
+};
+
+export const MEASURE_BUDGET_EFFECT_PERIOD_LABELS: Record<MeasureBudgetEffectPeriod, string> = {
+  PAR_AN: "par an",
+  CUMULE: "sur plusieurs années",
+  NON_PRECISEE: "durée non précisée",
 };
 
 export const MEASURE_PRECISION_LABELS: Record<MeasurePrecision, string> = {

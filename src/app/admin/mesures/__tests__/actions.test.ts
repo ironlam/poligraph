@@ -83,6 +83,18 @@ const readerGuidesMock = {
 };
 vi.mock("@/lib/measures/reader-guides", () => readerGuidesMock);
 
+const budgetEffectsMock = {
+  MAX_BUDGET_EFFECT_AMOUNT_EUROS: 5_000_000_000_000,
+  proposeMeasureBudgetEffect: vi.fn(async () => ({
+    revisionId: "rev-1",
+    outcome: "SUGGESTED" as const,
+    suggestion: { nature: "ECONOMIE" as const, amountEuros: null, period: "NON_PRECISEE" as const },
+  })),
+  reviewMeasureBudgetEffect: vi.fn(async () => undefined),
+  removeMeasureBudgetEffect: vi.fn(async () => undefined),
+};
+vi.mock("@/lib/measures/budget-effects", () => budgetEffectsMock);
+
 const contextGenerationMock = {
   generateMeasureContextDraft: vi.fn(async () => ({
     status: "CREATED" as const,
@@ -164,6 +176,25 @@ async function everyAction(): Promise<{ name: string; call: () => Promise<unknow
       name: "addSubtopicAction",
       call: () =>
         a.addSubtopicAction({ measureId: "m-1", revisionId: "rev-1", subtopicId: "subtopic-1" }),
+    },
+    {
+      name: "proposeBudgetEffectAction",
+      call: () => a.proposeBudgetEffectAction({ measureId: "m-1", revisionId: "rev-1" }),
+    },
+    {
+      name: "reviewBudgetEffectAction",
+      call: () =>
+        a.reviewBudgetEffectAction({
+          measureId: "m-1",
+          revisionId: "rev-1",
+          nature: "DEPENSE_NOUVELLE",
+          amountEuros: 12_000_000_000,
+          period: "PAR_AN",
+        }),
+    },
+    {
+      name: "removeBudgetEffectAction",
+      call: () => a.removeBudgetEffectAction({ measureId: "m-1", revisionId: "rev-1" }),
     },
     {
       name: "proposeReaderGuidesAction",
@@ -274,6 +305,9 @@ describe("actions éditoriales : la session", () => {
     expect(subtopicsMock.proposeMeasureRevisionSubtopics).not.toHaveBeenCalled();
     expect(subtopicsMock.reviewMeasureRevisionSubtopic).not.toHaveBeenCalled();
     expect(subtopicsMock.addMeasureRevisionSubtopic).not.toHaveBeenCalled();
+    expect(budgetEffectsMock.proposeMeasureBudgetEffect).not.toHaveBeenCalled();
+    expect(budgetEffectsMock.reviewMeasureBudgetEffect).not.toHaveBeenCalled();
+    expect(budgetEffectsMock.removeMeasureBudgetEffect).not.toHaveBeenCalled();
     expect(readerGuidesMock.proposeReaderGuidesForRevision).not.toHaveBeenCalled();
     expect(readerGuidesMock.reviewReaderGuideMention).not.toHaveBeenCalled();
     expect(readerGuidesMock.saveReaderGuideDraft).not.toHaveBeenCalled();
@@ -298,6 +332,24 @@ describe("actions éditoriales : la session", () => {
     expect(subtopicsMock.proposeMeasureRevisionSubtopics).toHaveBeenCalledTimes(1);
     expect(subtopicsMock.reviewMeasureRevisionSubtopic).toHaveBeenCalledTimes(1);
     expect(subtopicsMock.addMeasureRevisionSubtopic).toHaveBeenCalledTimes(1);
+    expect(budgetEffectsMock.proposeMeasureBudgetEffect).toHaveBeenCalledWith("rev-1", {
+      proposedBy: "admin",
+    });
+    expect(budgetEffectsMock.reviewMeasureBudgetEffect).toHaveBeenCalledWith({
+      revisionId: "rev-1",
+      nature: "DEPENSE_NOUVELLE",
+      amountEuros: 12_000_000_000,
+      period: "PAR_AN",
+      reviewedBy: "admin",
+      ipAddress: "203.0.113.8",
+      userAgent: "vitest-agent",
+    });
+    expect(budgetEffectsMock.removeMeasureBudgetEffect).toHaveBeenCalledWith({
+      revisionId: "rev-1",
+      reviewedBy: "admin",
+      ipAddress: "203.0.113.8",
+      userAgent: "vitest-agent",
+    });
     expect(readerGuidesMock.proposeReaderGuidesForRevision).toHaveBeenCalledTimes(1);
     expect(readerGuidesMock.reviewReaderGuideMention).toHaveBeenCalledTimes(1);
     expect(readerGuidesMock.saveReaderGuideDraft).toHaveBeenCalledTimes(1);
@@ -323,6 +375,61 @@ describe("actions éditoriales : la session", () => {
     expect(readerGuidesMock.deactivateReaderGuide).toHaveBeenCalledWith("guide-1", "admin", {
       ipAddress: "203.0.113.8",
       userAgent: "vitest-agent",
+    });
+  });
+});
+
+describe("étiquette budgétaire", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    isAuthenticatedMock.mockResolvedValue(true);
+  });
+
+  it.each([
+    ["une nature hors liste", { nature: "COUT_REEL", amountEuros: null, period: "PAR_AN" }],
+    ["un montant négatif", { nature: "ECONOMIE", amountEuros: -1, period: "PAR_AN" }],
+    ["un montant décimal", { nature: "ECONOMIE", amountEuros: 1.5, period: "PAR_AN" }],
+    [
+      "un champ en trop",
+      { nature: "ECONOMIE", amountEuros: null, period: "PAR_AN", status: "APPROVED" },
+    ],
+  ])("refuse %s sans rien écrire", async (_label, values) => {
+    const { reviewBudgetEffectAction } = await actions();
+
+    await expect(
+      reviewBudgetEffectAction({ measureId: "m-1", revisionId: "rev-1", ...values })
+    ).resolves.toMatchObject({ ok: false });
+    expect(budgetEffectsMock.reviewMeasureBudgetEffect).not.toHaveBeenCalled();
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("dit quand l’analyse automatique ne propose rien", async () => {
+    budgetEffectsMock.proposeMeasureBudgetEffect.mockResolvedValueOnce({
+      revisionId: "rev-1",
+      outcome: "NO_ANSWER",
+    } as never);
+    const { proposeBudgetEffectAction } = await actions();
+
+    await expect(
+      proposeBudgetEffectAction({ measureId: "m-1", revisionId: "rev-1" })
+    ).resolves.toEqual({
+      ok: false,
+      message: "L’analyse automatique n’a rien proposé pour cette mesure.",
+    });
+    expect(revalidatePathMock).not.toHaveBeenCalled();
+  });
+
+  it("ne laisse pas fuiter une erreur technique de l’analyse", async () => {
+    budgetEffectsMock.proposeMeasureBudgetEffect.mockRejectedValueOnce(
+      new Error("Mistral 503: upstream connect error")
+    );
+    const { proposeBudgetEffectAction } = await actions();
+
+    const result = await proposeBudgetEffectAction({ measureId: "m-1", revisionId: "rev-1" });
+
+    expect(result).toEqual({
+      ok: false,
+      message: "L’analyse automatique a échoué. Réessayez plus tard.",
     });
   });
 });
