@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   findMatchingThemes,
   findThemesMentionedInQuery,
+  isAllowedPresidentialMeasureTheme,
   getPresidentialThemeIndexOrder,
   themeToSlug,
   parseThemeSlug,
@@ -25,12 +26,26 @@ describe("theme route helpers", () => {
     expect(parseThemeSlug("not-a-theme")).toBeNull();
     expect(parseThemeSlug("")).toBeNull();
   });
-  it("lists all 16 presidential themes once", () => {
-    expect(THEMES_IN_ORDER).toHaveLength(16);
+  it("lists all 17 presidential themes once", () => {
+    expect(THEMES_IN_ORDER).toHaveLength(17);
     const allThemes = Object.keys(THEME_CATEGORY_LABELS) as ThemeCategory[];
     expect(new Set(THEMES_IN_ORDER)).toEqual(
-      new Set(allThemes.filter((theme) => theme !== "SOCIAL_TRAVAIL"))
+      new Set(
+        allThemes.filter((theme) => theme !== "SOCIAL_TRAVAIL" && theme !== "EDUCATION_CULTURE")
+      )
     );
+  });
+  it("keeps the historical route readable while directing new measures to separate themes", () => {
+    expect(isAllowedPresidentialMeasureTheme(PRESIDENTIELLE_2027_SLUG, "EDUCATION_CULTURE")).toBe(
+      false
+    );
+    expect(parseThemeSlug("education-culture")).toBe("EDUCATION_CULTURE");
+    expect(getPresidentialThemeIndexOrder(new Set(["EDUCATION_CULTURE"]))).toEqual([
+      ...THEMES_IN_ORDER,
+      "EDUCATION_CULTURE",
+    ]);
+    expect(findMatchingThemes("université")).toEqual(["EDUCATION_RECHERCHE"]);
+    expect(findMatchingThemes("patrimoine")).toEqual(["CULTURE"]);
   });
   it("pins the slug", () => {
     expect(PRESIDENTIELLE_2027_SLUG).toBe("presidentielle-2027");

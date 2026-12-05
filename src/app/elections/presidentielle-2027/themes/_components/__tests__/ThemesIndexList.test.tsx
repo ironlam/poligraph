@@ -55,6 +55,34 @@ describe("ThemesIndexList", () => {
     expect(screen.getAllByText(/21 août 2026/).length).toBeGreaterThan(0);
   });
 
+  it("donne un accès direct au supérieur depuis Éducation et recherche sur mobile et ordinateur", () => {
+    const index = data();
+    const base = index.themes[0]!;
+    index.themes = [
+      {
+        ...base,
+        theme: "EDUCATION_RECHERCHE",
+        slug: "education-recherche",
+        label: "Éducation et recherche",
+      },
+      { ...base, theme: "CULTURE", slug: "culture", label: "Culture" },
+    ];
+    render(<ThemesIndexList data={index} />);
+    const shortcuts = screen.getAllByRole("link", { name: "Enseignement supérieur et recherche" });
+    expect(shortcuts).toHaveLength(2);
+    for (const link of shortcuts) {
+      expect(link).toHaveAttribute(
+        "href",
+        "/elections/presidentielle-2027/recherche?sous-theme=enseignement-superieur-recherche"
+      );
+      expect(link.closest("li, tr")).toHaveTextContent("Éducation et recherche");
+      expect(link.parentElement?.closest("a")).toBeNull();
+    }
+    for (const link of screen.getAllByRole("link", { name: /^Culture/ })) {
+      expect(link).toHaveAttribute("href", "/elections/presidentielle-2027/themes/culture");
+    }
+  });
+
   it("n'ajoute le compteur des mesures retirées que lorsqu'il est utile", () => {
     const withWithdrawal = data();
     withWithdrawal.themes[0] = {

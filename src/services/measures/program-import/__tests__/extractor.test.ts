@@ -537,7 +537,7 @@ describe("extracteur Mistral", () => {
             sourceText: "Proposition de loi portant mesures d’urgence pour les vacances",
             normalizedText: "Proposition de loi portant mesures d’urgence pour les vacances",
             classification: "MEASURE",
-            theme: "EDUCATION_CULTURE",
+            theme: "CULTURE",
             confidence: 0.9,
             rationale: "Action législative.",
           },

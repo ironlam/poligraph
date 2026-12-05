@@ -22,6 +22,8 @@ export const THEME_SEO_PHRASES: Record<ThemeCategory, string> = {
   SECURITE_JUSTICE: "la sécurité et la justice",
   ENVIRONNEMENT_ENERGIE: "l'environnement et l'énergie",
   SANTE: "la santé",
+  EDUCATION_RECHERCHE: "l'éducation et la recherche",
+  CULTURE: "la culture",
   EDUCATION_CULTURE: "l'éducation et la culture",
   INSTITUTIONS: "les institutions",
   AFFAIRES_ETRANGERES_DEFENSE: "les affaires étrangères et la défense",

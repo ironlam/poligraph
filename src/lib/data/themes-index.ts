@@ -71,7 +71,10 @@ async function queryThemesIndex(
     const rollup = byTheme.get(theme);
     return {
       theme,
-      label: THEME_CATEGORY_LABELS[theme],
+      label:
+        theme === "EDUCATION_CULTURE"
+          ? "Éducation et culture (ancien classement)"
+          : THEME_CATEGORY_LABELS[theme],
       slug: themeToSlug(theme),
       documentedMeasureCount: rollup?.documentedMeasureCount ?? 0,
       currentlyDefendedMeasureCount: rollup?.currentlyDefendedMeasureCount ?? 0,

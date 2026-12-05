@@ -229,7 +229,7 @@ export async function seedMeasuresDemoCorpus(): Promise<DemoCorpus> {
   // 4. Published, with a reviewed correction in flight.
   const avecCorrection = await createDemoMeasure(context, 1, {
     text: "Créer 5 000 postes d'enseignants sur la durée du mandat.",
-    theme: "EDUCATION_CULTURE",
+    theme: "EDUCATION_RECHERCHE",
   });
   await reviewMeasureRevision({ ...avecCorrection, reviewedBy: "relecteur de démonstration" });
   await publishMeasureRevision(avecCorrection);

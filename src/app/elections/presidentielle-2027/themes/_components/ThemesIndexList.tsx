@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { THEME_ACCENT_BAR } from "@/config/labels";
 import type { ThemesIndexData } from "@/lib/data/themes-index";
+import { PresidentialSubtopicLink } from "../../_components/PresidentialSubtopicLink";
 import { formatDate } from "@/lib/utils";
 
 interface ThemesIndexListProps {
@@ -54,6 +55,14 @@ export function ThemesIndexList({ data }: ThemesIndexListProps) {
     (entry) => entry.documentedMeasureCount > entry.currentlyDefendedMeasureCount
   );
 
+  const higherEducationLink = (
+    <PresidentialSubtopicLink
+      slug="enseignement-superieur-recherche"
+      label="Enseignement supérieur et recherche"
+      className="mb-1 ml-4"
+    />
+  );
+
   return (
     <>
       {/* One 52px row per theme: a phone screen then lists nine of them instead of one card. The
@@ -79,6 +88,7 @@ export function ThemesIndexList({ data }: ThemesIndexListProps) {
               </span>
               <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Link>
+            {entry.theme === "EDUCATION_RECHERCHE" && higherEducationLink}
           </li>
         ))}
       </ul>
@@ -114,6 +124,7 @@ export function ThemesIndexList({ data }: ThemesIndexListProps) {
               <tr key={entry.theme} className="border-b border-border last:border-b-0">
                 <th scope="row" className="py-1 pr-3 text-left font-normal">
                   <SubjectLink slug={entry.slug} theme={entry.theme} label={entry.label} />
+                  {entry.theme === "EDUCATION_RECHERCHE" && higherEducationLink}
                 </th>
                 <td className="px-3 py-3 text-right tabular-nums">
                   {entry.documentedCandidacyCount}

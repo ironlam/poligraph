@@ -12,7 +12,7 @@ export const PRESIDENTIELLE_2027_SLUG = "presidentielle-2027";
  */
 export const PRESIDENTIAL_ELECTION_ID_TAG = `election-id:${PRESIDENTIELLE_2027_SLUG}`;
 
-/** Taxonomie propre aux mesures présidentielles 2027. SOCIAL_TRAVAIL reste parlementaire. */
+/** Taxonomie des nouvelles mesures présidentielles 2027. */
 export const THEMES_IN_ORDER = [
   "LOGEMENT_URBANISME",
   "SANTE",
@@ -23,7 +23,8 @@ export const THEMES_IN_ORDER = [
   "ENVIRONNEMENT_ENERGIE",
   "SECURITE_JUSTICE",
   "SOCIETE_DROITS_LIBERTES",
-  "EDUCATION_CULTURE",
+  "EDUCATION_RECHERCHE",
+  "CULTURE",
   "IMMIGRATION",
   "TRANSPORTS",
   "AGRICULTURE_ALIMENTATION",
@@ -33,10 +34,13 @@ export const THEMES_IN_ORDER = [
 ] as const satisfies readonly ThemeCategory[];
 
 export type PresidentialThemeCategory = (typeof THEMES_IN_ORDER)[number];
-export type PresidentialThemeRouteCategory = PresidentialThemeCategory | "SOCIAL_TRAVAIL";
+const HISTORICAL_THEMES = ["SOCIAL_TRAVAIL", "EDUCATION_CULTURE"] as const;
+export type PresidentialThemeRouteCategory =
+  | PresidentialThemeCategory
+  | (typeof HISTORICAL_THEMES)[number];
 
 const PRESIDENTIAL_THEME_SET = new Set<string>(THEMES_IN_ORDER);
-const PRESIDENTIAL_THEME_ROUTE_SET = new Set<string>([...THEMES_IN_ORDER, "SOCIAL_TRAVAIL"]);
+const PRESIDENTIAL_THEME_ROUTE_SET = new Set<string>([...THEMES_IN_ORDER, ...HISTORICAL_THEMES]);
 
 export function isPresidentialTheme(theme: string): theme is PresidentialThemeCategory {
   return PRESIDENTIAL_THEME_SET.has(theme);
@@ -52,8 +56,7 @@ export function isAllowedPresidentialMeasureTheme(
 
 /**
  * Read compatibility while production still contains legacy presidential measures.
- * SOCIAL_TRAVAIL remains forbidden for new writes and disappears from indexes as soon as the
- * reclassification batch has emptied it.
+ * Historical themes remain readable and leave the index when their last measure is reclassified.
  */
 export function isReadablePresidentialMeasureTheme(
   electionSlug: string,
@@ -72,9 +75,7 @@ export function parseThemeSlug(slug: string): PresidentialThemeRouteCategory | n
 export function getPresidentialThemeIndexOrder(
   presentThemes: ReadonlySet<ThemeCategory>
 ): readonly PresidentialThemeRouteCategory[] {
-  return presentThemes.has("SOCIAL_TRAVAIL")
-    ? [...THEMES_IN_ORDER, "SOCIAL_TRAVAIL"]
-    : THEMES_IN_ORDER;
+  return [...THEMES_IN_ORDER, ...HISTORICAL_THEMES.filter((theme) => presentThemes.has(theme))];
 }
 
 export const PRESIDENTIAL_THEME_SEARCH_ALIASES: Record<
@@ -103,7 +104,8 @@ export const PRESIDENTIAL_THEME_SEARCH_ALIASES: Record<
     "discriminations",
     "famille",
   ],
-  EDUCATION_CULTURE: ["éducation", "école", "université", "culture", "sport"],
+  EDUCATION_RECHERCHE: ["éducation", "école", "enseignement supérieur", "université", "recherche"],
+  CULTURE: ["culture", "patrimoine", "arts", "médias", "loisirs", "sport"],
   IMMIGRATION: ["immigration", "asile", "frontières", "nationalité", "intégration"],
   TRANSPORTS: ["transport", "mobilité", "train", "routes", "automobile"],
   AGRICULTURE_ALIMENTATION: ["agriculture", "alimentation", "pêche", "ruralité"],
