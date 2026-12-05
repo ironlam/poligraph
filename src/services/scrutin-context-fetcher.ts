@@ -166,7 +166,11 @@ async function findDossierByTitle(
 
   const dossiers = await db.legislativeDossier.findMany({
     where: {
-      title: { contains: searchKeyword, mode: "insensitive" },
+      // Les années filtrent dès la requête : appliquées après `take`, elles pouvaient écarter les
+      // dix candidats lus alors que le bon dossier existait plus loin.
+      AND: [searchKeyword, ...years].map((word) => ({
+        title: { contains: word, mode: "insensitive" },
+      })),
       summary: { not: null },
     },
     select: { title: true, summary: true, slug: true },

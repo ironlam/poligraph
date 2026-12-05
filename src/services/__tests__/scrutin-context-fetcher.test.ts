@@ -3,8 +3,27 @@ import { fetchScrutinContext } from "../scrutin-context-fetcher";
 
 const TITLE = "sur l'ensemble du projet de loi de finances de fin de gestion pour 2026";
 
-function dbWith(dossiers: Array<{ title: string; summary: string | null; slug: string }>) {
-  return { legislativeDossier: { findMany: vi.fn().mockResolvedValue(dossiers) } };
+type Dossier = { title: string; summary: string | null; slug: string };
+type FindManyArgs = {
+  where: { AND: Array<{ title: { contains: string } }> };
+  take: number;
+};
+
+/** Faux client qui applique les filtres de titre et la limite, comme la base. */
+function dbWith(dossiers: Dossier[]) {
+  return {
+    legislativeDossier: {
+      findMany: vi.fn(async ({ where, take }: FindManyArgs) =>
+        dossiers
+          .filter((dossier) =>
+            where.AND.every(({ title }) =>
+              dossier.title.toLowerCase().includes(title.contains.toLowerCase())
+            )
+          )
+          .slice(0, take)
+      ),
+    },
+  };
 }
 
 describe("fetchScrutinContext, rapprochement par intitulé", () => {
@@ -71,5 +90,23 @@ describe("fetchScrutinContext, rapprochement par intitulé", () => {
       skipScrape: true,
     });
     expect(context.dossierSlug).toBeNull();
+  });
+
+  it("trouve le dossier de la bonne année au-delà des dix premiers candidats", async () => {
+    const others = Array.from({ length: 12 }, (_, index) => ({
+      title: `Projet de loi de finances de fin de gestion pour ${2010 + index}`,
+      summary: "Résumé",
+      slug: `fin-de-gestion-${2010 + index}`,
+    }));
+    const db = dbWith([
+      ...others,
+      {
+        title: "Projet de loi de finances de fin de gestion pour 2026",
+        summary: "Résumé 2026",
+        slug: "fin-de-gestion-2026",
+      },
+    ]);
+    const context = await fetchScrutinContext(TITLE, null, db, { skipScrape: true });
+    expect(context.dossierSlug).toBe("fin-de-gestion-2026");
   });
 });
