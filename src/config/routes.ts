@@ -22,6 +22,7 @@ export const ROUTES = {
   glossaire: "/parlement/glossaire",
   legislatures: "/parlement/assemblee/legislatures",
   legislature: (n: number) => `/parlement/assemblee/legislatures/${n}`,
+  budgetEtDette: "/comprendre/budget-et-dette",
 } as const;
 
 /** Stable URLs keep each statistics section server-rendered and indexable. */
