@@ -574,7 +574,7 @@ export default async function MembresPage({ searchParams }: PageProps) {
             ))}
             <Link
               href={reset}
-              className="inline-flex min-h-11 items-center px-2 text-[13px] font-bold text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center px-2 text-[13px] font-bold link-inline"
             >
               Réinitialiser
             </Link>
@@ -647,10 +647,7 @@ export default async function MembresPage({ searchParams }: PageProps) {
                   Une procédure en cours ou une condamnation non définitive ne vaut pas culpabilité
                   : la personne reste présumée innocente. Une affaire peut aussi porter sur des
                   faits sans lien avec les fonctions gouvernementales.{" "}
-                  <Link
-                    href="/methodologie#affaires-judiciaires"
-                    className="font-bold text-primary underline-offset-4 hover:underline"
-                  >
+                  <Link href="/methodologie#affaires-judiciaires" className="font-bold link-inline">
                     Notre méthode
                   </Link>
                 </p>

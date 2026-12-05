@@ -162,11 +162,7 @@ export default async function ElectionsPage({ searchParams }: PageProps) {
           <div className="text-center py-12 text-muted-foreground">
             <p>Aucune élection trouvée</p>
             {typeFilter && (
-              <Link
-                href="/elections"
-                scroll={false}
-                className="text-primary hover:underline mt-2 inline-block"
-              >
+              <Link href="/elections" scroll={false} className="link-inline mt-2 inline-block">
                 Effacer les filtres
               </Link>
             )}

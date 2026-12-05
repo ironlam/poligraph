@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -412,7 +413,7 @@ export default async function GroupeDetailPage({ params }: PageProps) {
                   </Link>
                   <Link
                     href={ROUTES.governmentProjectsMethodology}
-                    className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
+                    className="inline-flex min-h-11 items-center text-sm link-inline"
                   >
                     Comprendre la méthode
                   </Link>
@@ -541,12 +542,7 @@ export default async function GroupeDetailPage({ params }: PageProps) {
 
       {/* Back link */}
       <div className="mt-8 text-center">
-        <Link
-          href="/parlement/groupes"
-          className="inline-flex min-h-11 items-center text-primary hover:underline"
-        >
-          Tous les groupes
-        </Link>
+        <ActionLink href="/parlement/groupes">Tous les groupes</ActionLink>
       </div>
     </div>
   );

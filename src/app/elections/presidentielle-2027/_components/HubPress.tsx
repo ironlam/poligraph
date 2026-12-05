@@ -50,7 +50,7 @@ export function HubPress({ articles }: { articles: HubPressArticle[] }) {
                     <Link
                       href={`/politiques/${candidate.slug}`}
                       prefetch={false}
-                      className="font-semibold text-primary hover:underline"
+                      className="font-semibold link-inline"
                     >
                       {candidate.name}
                     </Link>
@@ -65,7 +65,7 @@ export function HubPress({ articles }: { articles: HubPressArticle[] }) {
             Articles de médias vérifiés. Les liens avec les candidatures sont établis
             automatiquement, puis contrôlés par l&apos;équipe. Titres repris tels quels.
           </p>
-          <ReportLink className="inline-flex min-h-11 items-center font-bold text-primary hover:underline" />
+          <ReportLink className="inline-flex min-h-11 items-center font-bold link-inline" />
         </div>
       </div>
     </section>

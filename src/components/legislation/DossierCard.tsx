@@ -158,7 +158,7 @@ export function DossierCard({
             </div>
 
             <div className="flex items-center gap-2">
-              <Link href={href} prefetch={false} className="text-sm text-primary hover:underline">
+              <Link href={href} prefetch={false} className="text-sm link-inline">
                 Comprendre ce dossier
               </Link>
               {sourceUrl && (

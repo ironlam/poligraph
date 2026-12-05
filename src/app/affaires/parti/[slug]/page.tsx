@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -343,12 +344,7 @@ export default async function PartyAffairsPage({ params }: PageProps) {
                 >
                   {party.shortName}
                 </Badge>
-                <Link
-                  href={`/partis/${party.slug}`}
-                  className="text-sm text-primary hover:underline"
-                >
-                  Voir la fiche du parti →
-                </Link>
+                <ActionLink href={`/partis/${party.slug}`}>Voir la fiche du parti</ActionLink>
               </div>
             </div>
           </div>
@@ -607,10 +603,7 @@ export default async function PartyAffairsPage({ params }: PageProps) {
             poursuite), et les <strong>procédures closes sans condamnation</strong> (relaxe,
             acquittement, non-lieu, prescription, classement). Les compteurs par élu sont
             dédupliqués : un élu condamné n{"'"}est pas recompté dans les procédures en cours.{" "}
-            <Link
-              href="/methodologie#comment-nous-comptons"
-              className="text-primary hover:underline"
-            >
+            <Link href="/methodologie#comment-nous-comptons" className="link-inline">
               En savoir plus
             </Link>
           </p>
@@ -618,10 +611,10 @@ export default async function PartyAffairsPage({ params }: PageProps) {
 
         {/* Back links */}
         <div className="mt-8 flex flex-wrap gap-4">
-          <Link href={`/partis/${party.slug}`} className="text-sm text-primary hover:underline">
+          <Link href={`/partis/${party.slug}`} className="text-sm link-inline">
             ← Fiche du parti {party.shortName}
           </Link>
-          <Link href="/affaires" className="text-sm text-primary hover:underline">
+          <Link href="/affaires" className="text-sm link-inline">
             ← Toutes les affaires
           </Link>
         </div>

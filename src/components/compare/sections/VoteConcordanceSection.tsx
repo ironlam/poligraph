@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { formatDate } from "@/lib/utils";
 import { VOTE_POSITION_LABELS, VOTE_POSITION_DOT_COLORS } from "@/config/labels";
@@ -130,7 +131,7 @@ export function VoteConcordanceSection({
                     <div className="flex-1 min-w-0">
                       <Link
                         href={`/parlement/votes/${vote.slug || vote.scrutinId}`}
-                        className="font-medium text-sm hover:underline text-primary line-clamp-1"
+                        className="font-medium text-sm link-inline line-clamp-1"
                         prefetch={false}
                       >
                         {vote.title}
@@ -155,13 +156,7 @@ export function VoteConcordanceSection({
 
         {/* Link to full comparison */}
         <div className="text-center">
-          <Link
-            href={compareVotesUrl}
-            className="text-sm text-primary hover:underline"
-            prefetch={false}
-          >
-            Voir tous les votes &rarr;
-          </Link>
+          <ActionLink href={compareVotesUrl}>Voir tous les votes</ActionLink>
         </div>
       </div>
     </section>

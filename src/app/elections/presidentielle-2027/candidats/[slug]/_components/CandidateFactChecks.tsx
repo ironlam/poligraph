@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import { FileCheck } from "lucide-react";
 import Link from "next/link";
@@ -73,23 +74,15 @@ export function CandidateFactChecks({ summary }: { summary: CandidateFactCheckSu
       {/* "Toutes" only when there is more to see: with three or fewer, the list above is the whole
           record and the link would promise nothing new. */}
       <div className="flex flex-wrap gap-x-5">
-        <Link
-          href={href}
-          prefetch={false}
-          className="inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline"
-        >
+        <ActionLink href={href}>
           {total > recent.length
             ? `Voir ses ${total.toLocaleString("fr-FR")} déclarations vérifiées`
             : "Voir le détail par verdict et par rédaction"}
-        </Link>
+        </ActionLink>
         {about && (
-          <Link
-            href={about.href}
-            prefetch={false}
-            className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-          >
+          <ActionLink href={about.href}>
             Vérifications à son sujet ({about.count.toLocaleString("fr-FR")})
-          </Link>
+          </ActionLink>
         )}
       </div>
     </section>

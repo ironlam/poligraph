@@ -56,7 +56,7 @@ export function RelationsClient({ slug, politicianName: _politicianName }: Relat
       <div className="flex items-center justify-center h-[320px] border rounded-lg bg-destructive/5">
         <div className="text-center">
           <p className="text-destructive mb-2">{error}</p>
-          <button onClick={fetchRelations} className="text-sm text-primary hover:underline">
+          <button onClick={fetchRelations} className="text-sm link-inline">
             Réessayer
           </button>
         </div>

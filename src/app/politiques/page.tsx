@@ -636,10 +636,7 @@ export default async function PolitiquesPage({ searchParams }: PageProps) {
         {governmentsEnabled && mandateFilter === "gouvernement" && (
           <p className="mb-6 text-sm text-muted-foreground">
             Ce filtre porte sur les fonctions en cours. Pour l&apos;historique, consultez les{" "}
-            <Link
-              href="/politiques/gouvernements"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
+            <Link href="/politiques/gouvernements" className="font-medium link-inline">
               gouvernements
             </Link>
             .

@@ -46,7 +46,7 @@ export function CriteriaList({ criteria }: CriteriaListProps) {
                     href={criteria.externalQualification.source}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary hover:underline"
+                    className="link-inline"
                   >
                     {criteria.externalQualification.qualifierName ?? "lien"}
                     <span className="sr-only"> (ouvre un nouvel onglet)</span>

@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { territoireCommunePath } from "@/lib/territoires/paths";
 
 /**
@@ -20,14 +19,9 @@ export function CommuneTerritoireLink({ inseeCode, name }: { inseeCode: string; 
         Le maire en fonction, les députés et sénateurs du département et les résultats électoraux,
         chacun avec sa source.
       </p>
-      <Link
-        href={territoireCommunePath(inseeCode, name)}
-        prefetch={false}
-        className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
+      <ActionLink href={territoireCommunePath(inseeCode, name)} className="mt-2">
         Voir {name} dans Territoires
-        <ArrowRight aria-hidden="true" className="h-4 w-4" />
-      </Link>
+      </ActionLink>
     </aside>
   );
 }

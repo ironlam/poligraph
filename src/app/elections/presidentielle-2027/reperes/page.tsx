@@ -1,6 +1,6 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { CollectionPageJsonLd, DefinedTermSetJsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/config/site";
@@ -106,13 +106,12 @@ export default async function PresidentialReaderGuidesPage() {
                       </li>
                     ))}
                   </ul>
-                  <Link
+                  <ActionLink
                     href={presidentialReaderGuidePath(guide.slug)}
-                    className="mt-3 inline-flex min-h-11 items-center gap-2 self-start font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    className="mt-3 self-start"
                   >
                     Voir la définition et les mesures
-                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                  </Link>
+                  </ActionLink>
                 </article>
               </li>
             ))}

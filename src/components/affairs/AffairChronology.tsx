@@ -69,7 +69,7 @@ function SourceLink({ event }: { event: PublicAffairEvent }) {
       href={url.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm text-primary underline-offset-2 hover:underline sm:min-h-0"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm link-inline sm:min-h-0"
     >
       <span>
         <span className="font-medium">{kind}</span> : {name}

@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { SimplePagination } from "@/components/ui/SimplePagination";
 import { VoteCard } from "@/components/votes";
@@ -311,7 +312,7 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
                   search: undefined,
                 })}
                 scroll={false}
-                className="text-primary hover:underline mt-2 inline-block"
+                className="link-inline mt-2 inline-block"
               >
                 Effacer les filtres
               </Link>
@@ -329,13 +330,9 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
         {/* After the list, not in the header: a fourth button there wrapped on three lines on a
             phone and pushed "Statistiques" off screen. */}
         <p className="mt-8 text-center text-sm">
-          <Link
-            href={ROUTES.motionsDeCensure}
-            prefetch={false}
-            className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
-          >
+          <ActionLink href={ROUTES.motionsDeCensure}>
             Toutes les motions de censure votées à l&apos;Assemblée
-          </Link>
+          </ActionLink>
         </p>
 
         {/* Source */}
@@ -346,7 +343,7 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
               href="https://data.assemblee-nationale.fr"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="link-inline"
             >
               data.assemblee-nationale.fr
             </a>{" "}
@@ -355,7 +352,7 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
               href="https://www.senat.fr/scrutin-public/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="link-inline"
             >
               senat.fr
             </a>{" "}

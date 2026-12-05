@@ -13,8 +13,7 @@ const ELECTION_SLUG = "presidentielle-2027";
 const COMPARISON_PATH = `/elections/${ELECTION_SLUG}/comparer`;
 const SEARCH_PATH = `/elections/${ELECTION_SLUG}/recherche`;
 const MAX_CANDIDATES = 3;
-const PAGE_LINK_CLASS =
-  "inline-flex min-h-11 items-center text-sm font-bold text-primary hover:underline";
+const PAGE_LINK_CLASS = "inline-flex min-h-11 items-center text-sm font-bold link-inline";
 
 export const revalidate = 86400;
 

@@ -118,7 +118,7 @@ export default async function ThemesListingPage() {
             href="https://data.assemblee-nationale.fr"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary hover:underline"
+            className="link-inline"
           >
             data.assemblee-nationale.fr
           </a>{" "}
@@ -127,7 +127,7 @@ export default async function ThemesListingPage() {
             href="https://www.senat.fr/scrutin-public/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary hover:underline"
+            className="link-inline"
           >
             senat.fr
           </a>{" "}

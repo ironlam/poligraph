@@ -525,7 +525,7 @@ export default async function AffairDetailPage({ params }: PageProps) {
             <CriteriaList criteria={affair.slappCriteria as unknown as SlappCriteriaPayload} />
             <p className="mt-4 text-xs text-muted-foreground">
               Critères évalués selon la méthodologie publiée sur la page{" "}
-              <Link href="/procedures-baillons" className="text-primary hover:underline">
+              <Link href="/procedures-baillons" className="link-inline">
                 procédures-bâillons
               </Link>
               .
@@ -704,7 +704,7 @@ export default async function AffairDetailPage({ params }: PageProps) {
                       href={source.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-primary hover:underline font-medium"
+                      className="link-inline font-medium"
                     >
                       {source.title || source.url}
                     </a>

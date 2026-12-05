@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -79,13 +80,9 @@ export function VotesSection({
           <CardHeader>
             <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="title-card">Votes parlementaires</h2>
-              <Link
-                href={`/politiques/${slug}/votes`}
-                prefetch={false}
-                className="inline-flex min-h-11 items-center text-sm text-primary hover:underline"
-              >
+              <ActionLink href={`/politiques/${slug}/votes`}>
                 Voir tous les votes parlementaires
-              </Link>
+              </ActionLink>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">

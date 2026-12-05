@@ -235,10 +235,7 @@ export default async function GouvernementsPage({ searchParams }: PageProps) {
           ) : filtered.length === 0 ? (
             <MissingData title="Aucun résultat pour ces filtres">
               Aucun gouvernement ne correspond à ces filtres.{" "}
-              <Link
-                href={PATH}
-                className="font-bold text-primary underline-offset-4 hover:underline"
-              >
+              <Link href={PATH} className="font-bold link-inline">
                 Réinitialiser les filtres
               </Link>
             </MissingData>
@@ -324,7 +321,7 @@ export default async function GouvernementsPage({ searchParams }: PageProps) {
                   {groups.size > 1 && (
                     <a
                       href="#presidences"
-                      className="inline-flex min-h-11 items-center self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+                      className="inline-flex min-h-11 items-center self-start text-sm font-medium link-inline"
                     >
                       Toutes les présidences
                     </a>

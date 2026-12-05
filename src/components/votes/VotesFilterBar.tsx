@@ -425,11 +425,7 @@ export function VotesFilterBar({ current, options }: VotesFilterBarProps) {
                 <VotesSearchInput value={current.search ?? ""} mode="replace" />
 
                 {activeFilters.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={clearAll}
-                    className="text-sm text-primary hover:underline"
-                  >
+                  <button type="button" onClick={clearAll} className="text-sm link-inline">
                     Tout effacer
                   </button>
                 )}

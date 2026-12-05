@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -171,7 +172,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
           </Link>
           <Link
             href={themeUrl}
-            className="mt-2 flex min-h-11 w-fit items-center gap-2 text-sm font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="mt-2 flex min-h-11 w-fit items-center gap-2 text-sm font-bold link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ThemeIcon theme={measure.theme} />
             {themeLabel}
@@ -232,7 +233,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Consulter le programme ${measure.programEdition.label}, lien externe`}
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-bold link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
               >
                 Consulter le programme complet
                 <ExternalLink aria-hidden="true" className="h-4 w-4" />
@@ -332,7 +333,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
                           ? linkLabel + " : source externe, " + kindLabel
                           : "Consulter la source externe : " + kindLabel
                       }
-                      className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                      className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg font-bold link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                     >
                       {linkLabel}
                       <ExternalLink aria-hidden="true" className="h-4 w-4" />
@@ -483,7 +484,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
                     <h3 className="font-display text-lg font-bold">
                       <Link
                         href={presidentialReaderGuidePath(guide.slug)}
-                        className="inline-flex min-h-11 items-center text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="inline-flex min-h-11 items-center link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                       >
                         {guide.label}
                       </Link>
@@ -502,12 +503,9 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
                   </article>
                 ))}
               </div>
-              <Link
-                href={presidentialReaderGuidesPath()}
-                className="mt-4 inline-flex min-h-11 items-center font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
+              <ActionLink href={presidentialReaderGuidesPath()} className="mt-4">
                 Consulter tous les repères de la présidentielle 2027
-              </Link>
+              </ActionLink>
             </section>
           )}
 
@@ -532,7 +530,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
                       {vote.scrutin ? (
                         <Link
                           href={"/parlement/votes/" + (vote.scrutin.slug ?? vote.scrutin.id)}
-                          className="inline-flex min-h-11 items-center font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                          className="inline-flex min-h-11 items-center font-bold link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                         >
                           {vote.scrutin.title}
                         </Link>

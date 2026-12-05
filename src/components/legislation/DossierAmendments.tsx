@@ -139,7 +139,7 @@ export function DossierAmendments({ dossierId, stats, sourceUrl, initial }: Prop
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-primary hover:underline inline-flex items-center gap-1 mt-1 w-fit"
+            className="text-sm link-inline inline-flex items-center gap-1 mt-1 w-fit"
           >
             Liste exhaustive sur AN.fr
             <ExternalLink className="h-3.5 w-3.5" />
@@ -205,7 +205,7 @@ export function DossierAmendments({ dossierId, stats, sourceUrl, initial }: Prop
             <button
               type="button"
               onClick={() => load(filter, current?.page ?? 1)}
-              className="text-primary hover:underline"
+              className="link-inline"
             >
               Réessayer
             </button>
@@ -233,12 +233,7 @@ export function DossierAmendments({ dossierId, stats, sourceUrl, initial }: Prop
             La liste affichée est volontairement limitée pour rester lisible. Pour consulter tous
             les amendements,{" "}
             {sourceUrl ? (
-              <a
-                href={sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
+              <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="link-inline">
                 voir AN.fr
               </a>
             ) : (

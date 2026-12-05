@@ -35,7 +35,7 @@ function renderInlineFormatting(text: string): React.ReactNode {
         <a
           key={segIndex}
           href={fixedUrl}
-          className="text-primary hover:underline break-all"
+          className="link-inline break-all"
           target={isExternal ? "_blank" : undefined}
           rel={isExternal ? "noopener noreferrer" : undefined}
         >
@@ -99,7 +99,7 @@ function renderInlineFormatting(text: string): React.ReactNode {
             <a
               key={`${segIndex}-${index}-${linkIndex}`}
               href={href}
-              className="text-primary hover:underline font-medium break-all"
+              className="link-inline font-medium break-all"
               target={isExternalLink ? "_blank" : undefined}
               rel={isExternalLink ? "noopener noreferrer" : undefined}
             >

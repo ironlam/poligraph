@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/ActionLink";
 import { getExplainedShowcase } from "@/lib/data/scrutins";
 import { VoteCard } from "@/components/votes";
 
@@ -24,12 +24,9 @@ export async function ExplainedVotesTeaser({ excludeScrutinIds }: ExplainedVotes
         <h2 id="votes-expliques-teaser-heading" className="text-lg font-semibold">
           Votes expliqués
         </h2>
-        <Link
-          href="/parlement/votes?filter=expliques"
-          className="text-sm text-primary hover:underline"
-        >
-          Voir tous les votes expliqués →
-        </Link>
+        <ActionLink href="/parlement/votes?filter=expliques">
+          Voir tous les votes expliqués
+        </ActionLink>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {votes.map((s) => (

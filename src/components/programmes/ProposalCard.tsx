@@ -77,7 +77,7 @@ export function ProposalCard({
           href={sourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+          className="inline-flex items-center gap-1 text-xs link-inline"
           aria-label={`Source pour ${THEMATIC_AXIS_LABELS[axis]} (ouvre dans un nouvel onglet)`}
         >
           <ExternalLink className="h-3 w-3" aria-hidden="true" />

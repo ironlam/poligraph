@@ -180,10 +180,7 @@ export function PoliticiansGrid({
       {activeFilterCount > 0 && (
         <div className="mb-6 flex items-center gap-2 text-sm">
           <span className="text-muted-foreground">Filtres actifs :</span>
-          <button
-            onClick={() => navigateTo("/politiques")}
-            className="text-primary hover:underline"
-          >
+          <button onClick={() => navigateTo("/politiques")} className="link-inline">
             Tout effacer
           </button>
         </div>
@@ -289,7 +286,7 @@ export function PoliticiansGrid({
           <p className="text-muted-foreground">Aucun résultat trouvé</p>
           <button
             onClick={() => navigateTo("/politiques")}
-            className="text-primary hover:underline mt-2 inline-block"
+            className="link-inline mt-2 inline-block"
           >
             Voir tous les représentants
           </button>

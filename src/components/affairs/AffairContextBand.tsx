@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { Scale, Landmark, Vote, ArrowRight, Info } from "lucide-react";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
@@ -109,10 +110,7 @@ export function AffairContextBand({
       </Link>
       <div>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <Link
-            href={ficheHref}
-            className="font-display text-lg font-semibold text-primary underline-offset-2 hover:underline"
-          >
+          <Link href={ficheHref} className="font-display text-lg font-semibold link-inline">
             {fullName}
           </Link>
           <Link
@@ -184,14 +182,10 @@ export function AffairContextBand({
               <strong>Son rôle dans cette affaire : {roleCopy.roleLabel}.</strong> {rolePosition}{" "}
               {roleCopy.reminder}
             </p>
-            <Link
-              href="/methodologie"
-              className="mt-1 inline-flex items-center font-medium text-primary hover:underline"
-            >
+            <ActionLink href="/methodologie" className="mt-1">
               Que veulent dire «&nbsp;mis en cause&nbsp;», «&nbsp;mentionné&nbsp;»,
               «&nbsp;victime&nbsp;»&nbsp;?
-              <ArrowRight className="ml-0.5 size-3" aria-hidden="true" />
-            </Link>
+            </ActionLink>
           </div>
         </div>
       )}

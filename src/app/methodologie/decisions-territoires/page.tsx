@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: PAGE_PATH },
 };
 
-const linkClass = "text-primary hover:underline";
+const linkClass = "link-inline";
 
 const PILOT_COMMUNES: ReadonlyArray<{ name: string; department: string; stratum: string }> = [
   { name: "Taugon", department: "17", stratum: "moins de 1 000 habitants" },

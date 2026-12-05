@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -115,10 +116,7 @@ export function RecapView({ weekStart, data }: RecapViewProps) {
         {isEmpty ? (
           <div className="text-center py-16 text-muted-foreground">
             <p className="text-lg">Aucune donnée pour cette semaine.</p>
-            <Link
-              href={`/recap/${prevIso}`}
-              className="text-primary hover:underline mt-2 inline-block"
-            >
+            <Link href={`/recap/${prevIso}`} className="link-inline mt-2 inline-block">
               ← Voir la semaine précédente
             </Link>
           </div>
@@ -222,13 +220,9 @@ export function RecapView({ weekStart, data }: RecapViewProps) {
                     })}
                   </div>
                   {data.votes.total > 8 && (
-                    <Link
-                      href="/parlement/votes"
-                      className="block text-sm text-primary hover:underline mt-4"
-                      prefetch={false}
-                    >
-                      Voir les {data.votes.total} scrutins →
-                    </Link>
+                    <ActionLink href="/parlement/votes" className="mt-4">
+                      Voir les {data.votes.total} scrutins
+                    </ActionLink>
                   )}
                 </RecapSection>
               </FadeIn>
@@ -397,13 +391,9 @@ export function RecapView({ weekStart, data }: RecapViewProps) {
                       </div>
                     </>
                   )}
-                  <Link
-                    href="/factchecks"
-                    className="block text-sm text-primary hover:underline mt-4"
-                    prefetch={false}
-                  >
-                    Tous les fact-checks →
-                  </Link>
+                  <ActionLink href="/factchecks" className="mt-4">
+                    Tous les fact-checks
+                  </ActionLink>
                 </RecapSection>
               </FadeIn>
             )}
@@ -419,13 +409,9 @@ export function RecapView({ weekStart, data }: RecapViewProps) {
                   {/* Press "stories of the week" hidden from the public recap for now
                       (press-publisher neighbouring rights). We link, we don't reproduce. */}
 
-                  <Link
-                    href="/presse"
-                    className="block text-sm text-primary hover:underline mt-6"
-                    prefetch={false}
-                  >
-                    Voir la revue de presse →
-                  </Link>
+                  <ActionLink href="/presse" className="mt-6">
+                    Voir la revue de presse
+                  </ActionLink>
                 </RecapSection>
               </FadeIn>
             )}
@@ -487,9 +473,7 @@ export function RecapView({ weekStart, data }: RecapViewProps) {
                 <p className="text-sm text-muted-foreground mb-3">
                   Le Recap est mis à jour chaque lundi matin.
                 </p>
-                <Link href="/statistiques" className="text-sm text-primary hover:underline">
-                  Voir les statistiques complètes →
-                </Link>
+                <ActionLink href="/statistiques">Voir les statistiques complètes</ActionLink>
               </div>
             </FadeIn>
           </div>

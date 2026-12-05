@@ -85,7 +85,7 @@ export function ElectedByConstituency({
                     {person.politicianSlug ? (
                       <Link
                         href={`/politiques/${person.politicianSlug}`}
-                        className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+                        className="inline-flex min-h-11 items-center font-medium link-inline"
                       >
                         {person.name}
                       </Link>

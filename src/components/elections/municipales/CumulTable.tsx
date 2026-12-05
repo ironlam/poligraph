@@ -349,7 +349,7 @@ export function CumulTable({ candidates }: CumulTableProps) {
               <Link
                 href={`/elections/municipales-2026/communes/${c.communeId}`}
                 prefetch={false}
-                className="text-sm text-primary hover:underline"
+                className="text-sm link-inline"
               >
                 {c.commune.name} ({c.commune.departmentCode})
               </Link>

@@ -417,7 +417,7 @@ export function CommandPalette() {
                       {/* Kept on this device only (localStorage), never sent to the server. */}
                       <button
                         type="button"
-                        className="min-h-11 px-2 text-xs font-medium text-primary hover:underline"
+                        className="min-h-11 px-2 text-xs font-medium link-inline"
                         onClick={() => {
                           clearRecentSearches();
                           setRecentSearches([]);
@@ -535,7 +535,7 @@ export function CommandPalette() {
             {query.length >= MIN_QUERY_LENGTH && (
               <button
                 type="button"
-                className="ml-auto flex min-h-11 items-center gap-1 text-primary hover:underline sm:min-h-0"
+                className="ml-auto flex min-h-11 items-center gap-1 link-inline sm:min-h-0"
                 onClick={() => {
                   saveRecentSearch(query);
                   router.push(`/recherche?q=${encodeURIComponent(query)}`);

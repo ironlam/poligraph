@@ -1,5 +1,5 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import type { HubMeasureContext } from "@/lib/data/hub";
 import {
   presidentialReaderGuidePath,
@@ -35,13 +35,7 @@ export function HubReaderGuides({ guides }: { guides: HubMeasureContext["feature
           </li>
         ))}
       </ul>
-      <Link
-        href={presidentialReaderGuidesPath()}
-        className="inline-flex min-h-11 items-center gap-2 font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-      >
-        Voir tout le glossaire
-        <ArrowRight aria-hidden="true" className="h-4 w-4" />
-      </Link>
+      <ActionLink href={presidentialReaderGuidesPath()}>Voir tout le glossaire</ActionLink>
     </section>
   );
 }

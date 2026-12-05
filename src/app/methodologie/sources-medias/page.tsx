@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: PAGE_PATH },
 };
 
-const linkClass = "text-primary hover:underline";
+const linkClass = "link-inline";
 
 function HostList({ hosts, label }: { hosts: readonly string[]; label: string }) {
   return (

@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { DateNavigation } from "./DateNavigation";
 import { DailyVotesContent } from "./DailyVotesContent";
@@ -11,7 +12,7 @@ import {
   formatArchiveMonth,
   voteArchiveMonthPath,
 } from "@/lib/votes/vote-archive";
-import { Vote, ArrowRight } from "lucide-react";
+import { Vote } from "lucide-react";
 
 interface DailyVotesPageProps {
   date: string;
@@ -93,14 +94,9 @@ function EmptyState({ prevDate }: { prevDate: string | null }) {
       </p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         {prevDate && (
-          <Link
-            href={`/parlement/votes/${prevDate}`}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary hover:underline"
-            prefetch={false}
-          >
+          <ActionLink href={`/parlement/votes/${prevDate}`}>
             Derniers votes ({formatDateFrUTC(prevDate)})
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          </ActionLink>
         )}
         <Link
           href="/parlement/votes"

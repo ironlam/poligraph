@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { ChevronRight, FolderOpen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -85,16 +86,7 @@ export function AffairCaseSection({
         <p className="text-xs text-muted-foreground-strong">
           La situation de chaque personne figure sur sa propre fiche.
         </p>
-        {href && (
-          <Link
-            href={href}
-            prefetch={false}
-            className="inline-flex min-h-11 items-center gap-1.5 font-bold text-primary hover:underline"
-          >
-            Voir le dossier ({members.length} fiches)
-            <ChevronRight aria-hidden="true" className="h-4 w-4" />
-          </Link>
-        )}
+        {href && <ActionLink href={href}>Voir le dossier ({members.length} fiches)</ActionLink>}
       </div>
     </ContextBlock>
   );

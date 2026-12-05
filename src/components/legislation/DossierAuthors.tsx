@@ -185,7 +185,7 @@ function CoAuthorsCollapsible({ coAuthors, label }: { coAuthors: DossierAuthor[]
 
       {needsCollapse ? (
         <details className="mt-4 group/details">
-          <summary className="cursor-pointer text-sm text-primary hover:underline list-none flex items-center gap-1.5 select-none">
+          <summary className="cursor-pointer text-sm link-inline list-none flex items-center gap-1.5 select-none">
             <ChevronRight className="h-4 w-4 transition-transform group-open/details:rotate-90" />
             Voir la liste complète
           </summary>
@@ -203,7 +203,7 @@ function CoAuthorsCollapsible({ coAuthors, label }: { coAuthors: DossierAuthor[]
               <Link
                 href={`/politiques/${a.politician.slug}`}
                 prefetch={false}
-                className="text-primary hover:underline"
+                className="link-inline"
               >
                 {a.politician.fullName}
               </Link>
@@ -261,7 +261,7 @@ function GroupSection({
             <Link
               href={`/politiques/${a.politician.slug}`}
               prefetch={false}
-              className="text-primary hover:underline"
+              className="link-inline"
             >
               {a.politician.fullName}
             </Link>

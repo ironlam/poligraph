@@ -62,7 +62,7 @@ describe("PartyAffairsCard", () => {
     const link = screen.getByRole("link", { name: /condamnations définitives/ });
 
     expect(link.textContent?.replace(/\s+/g, " ").trim()).toBe(
-      "Voir les condamnations définitives →"
+      "Voir les condamnations définitives"
     );
     expect(link.getAttribute("href")).toBe(
       "/affaires/condamnations?parti=parti-a&certainty=etabli"

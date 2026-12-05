@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Image from "next/image";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -586,20 +587,9 @@ export default async function PartyPage({ params }: PageProps) {
                       </a>
                     ))}
                   </div>
-                  <Link
-                    href={`/presse?party=${party.id}`}
-                    className="inline-flex items-center gap-1 text-sm text-primary hover:underline mt-4"
-                  >
+                  <ActionLink href={`/presse?party=${party.id}`} className="mt-4">
                     Voir tous les articles
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 5l7 7-7 7"
-                      />
-                    </svg>
-                  </Link>
+                  </ActionLink>
                 </CardContent>
               </Card>
             )}

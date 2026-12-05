@@ -129,7 +129,7 @@ export default function GovernmentProjectsMethodologyPage() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Données officielles des votes de l’Assemblée nationale, nouvelle fenêtre"
-              className="inline-flex min-h-11 items-center text-primary hover:underline"
+              className="inline-flex min-h-11 items-center link-inline"
             >
               Données officielles des scrutins
             </a>
@@ -139,7 +139,7 @@ export default function GovernmentProjectsMethodologyPage() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Données officielles des dossiers législatifs, nouvelle fenêtre"
-              className="inline-flex min-h-11 items-center text-primary hover:underline"
+              className="inline-flex min-h-11 items-center link-inline"
             >
               Données officielles des dossiers
             </a>
@@ -149,7 +149,7 @@ export default function GovernmentProjectsMethodologyPage() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Archive historique officielle des acteurs, mandats et organes de l’Assemblée nationale (AMO30), nouvelle fenêtre"
-              className="inline-flex min-h-11 items-center text-primary hover:underline"
+              className="inline-flex min-h-11 items-center link-inline"
             >
               Archive historique des acteurs, mandats et organes (AMO30)
             </a>
@@ -170,10 +170,7 @@ export default function GovernmentProjectsMethodologyPage() {
       </section>
 
       <p className="mt-10 text-sm">
-        <Link
-          href={ROUTES.groupes}
-          className="inline-flex min-h-11 items-center text-primary hover:underline"
-        >
+        <Link href={ROUTES.groupes} className="inline-flex min-h-11 items-center link-inline">
           Consulter les groupes parlementaires
         </Link>
       </p>

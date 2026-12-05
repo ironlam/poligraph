@@ -156,17 +156,14 @@ export default async function PoliticianFactChecksPage({ params }: PageProps) {
           même format pour chaque personnalité.
         </p>
         <p className="flex flex-wrap gap-x-4">
-          <Link
-            href="/methodologie"
-            className="inline-flex min-h-11 items-center text-primary hover:underline"
-          >
+          <Link href="/methodologie" className="inline-flex min-h-11 items-center link-inline">
             Notre méthode
           </Link>
           <Link
             href={`/signaler?from=${encodeURIComponent(factCheckPoliticianPath(author.slug))}`}
             rel="nofollow"
             prefetch={false}
-            className="inline-flex min-h-11 items-center text-primary hover:underline"
+            className="inline-flex min-h-11 items-center link-inline"
           >
             Signaler une erreur
           </Link>

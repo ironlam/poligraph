@@ -174,7 +174,7 @@ export function CondamnationsStatsTable({
                   <td className="py-3 px-2">
                     <Link
                       href={`/affaires/condamnations?parti=${r.partySlug}&certainty=etabli${currentMandat ? `&mandat=${currentMandat}` : ""}`}
-                      className="inline-flex min-h-11 items-center text-primary hover:underline"
+                      className="inline-flex min-h-11 items-center link-inline"
                       prefetch={false}
                       aria-label={`Voir les condamnations définitives — ${r.partyName}`}
                     >

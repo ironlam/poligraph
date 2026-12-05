@@ -116,7 +116,7 @@ export default async function CartePage() {
                 <Link
                   href={`/elections/municipales-2026/departements/${dept.code}`}
                   prefetch={false}
-                  className="flex min-h-11 items-center gap-2 hover:text-primary hover:underline"
+                  className="flex min-h-11 items-center gap-2 underline decoration-foreground/30 underline-offset-4 hover:text-link hover:decoration-current"
                 >
                   <span className="tabular-nums text-muted-foreground">{dept.code}</span>
                   {dept.name}

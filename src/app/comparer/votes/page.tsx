@@ -435,7 +435,7 @@ export default async function VotesComparisonPage({ searchParams }: PageProps) {
             {(search || (filter && filter !== "all")) && (
               <Link
                 href={buildUrl({ search: undefined, filter: undefined })}
-                className="text-primary hover:underline mt-2 inline-block"
+                className="link-inline mt-2 inline-block"
               >
                 Effacer les filtres
               </Link>

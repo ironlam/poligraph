@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { HeroSpotlight } from "@/components/votes/HeroSpotlight";
 import { KeyVoteCard } from "@/components/votes/KeyVoteCard";
@@ -276,10 +277,7 @@ export async function ParlementHub() {
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
             Un texte fait la navette entre les deux chambres jusqu{"'"}à une version commune.{" "}
-            <Link
-              href={ROUTES.parcoursLegislatif}
-              className="font-bold text-primary hover:underline"
-            >
+            <Link href={ROUTES.parcoursLegislatif} className="font-bold link-inline">
               Voir le parcours d{"'"}une loi
             </Link>
           </p>
@@ -426,7 +424,7 @@ export async function ParlementHub() {
           ) : (
             <p className="text-sm text-muted-foreground">
               Pas de scrutin recensé aujourd{"'"}hui.{" "}
-              <Link href={ROUTES.votes} className="text-primary hover:underline">
+              <Link href={ROUTES.votes} className="link-inline">
                 Explorer les scrutins récents
               </Link>
             </p>
@@ -441,12 +439,7 @@ export async function ParlementHub() {
           <section className="mb-8">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold">Dossiers législatifs</h2>
-              <Link
-                href="/parlement/dossiers"
-                className="text-sm text-primary hover:underline flex items-center gap-1"
-              >
-                Tous les dossiers <ArrowRight className="h-3 w-3" />
-              </Link>
+              <ActionLink href="/parlement/dossiers">Tous les dossiers</ActionLink>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {latestDossiers.map((d) => (
@@ -496,7 +489,7 @@ export async function ParlementHub() {
               retirés ou rester sans suite.
             </p>
             <p>
-              <Link href={ROUTES.glossaire} className="font-medium text-primary hover:underline">
+              <Link href={ROUTES.glossaire} className="font-medium link-inline">
                 Tous les mots du Parlement
               </Link>
             </p>

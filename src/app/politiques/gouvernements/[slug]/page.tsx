@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import { presidencyOfGovernment } from "@/config/presidencies";
 import Link from "next/link";
@@ -163,12 +164,7 @@ function ChangeSource({ change, acts }: { change: Change; acts: Map<string, ActR
       );
     }
     return (
-      <a
-        href={change.sourceUrl!}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-primary underline-offset-4 hover:underline"
-      >
+      <a href={change.sourceUrl!} target="_blank" rel="noopener noreferrer" className="link-inline">
         Acte officiel
       </a>
     );
@@ -541,7 +537,7 @@ export default async function GovernmentPage({ params, searchParams }: PageProps
                 targetSlug={gov.primeMinister.slug}
                 returnUrl={returnUrl}
                 label={returnLabel}
-                className="-my-3 inline-block py-3 font-bold text-primary underline-offset-4 hover:underline"
+                className="-my-3 inline-block py-3 font-bold link-inline"
               >
                 {gov.primeMinister.fullName}
               </RememberReturn>
@@ -913,13 +909,12 @@ export default async function GovernmentPage({ params, searchParams }: PageProps
                   : `${plural(participants.length, "personne a", "personnes ont")} participé à ce gouvernement, y compris celles parties avant la date choisie.`}
               </p>
               {participants.length > 0 && (
-                <Link
+                <ActionLink
                   href={`${BASE}/membres?gouvernement=${encodeURIComponent(gov.slug)}`}
-                  className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-bold text-primary underline-offset-4 hover:underline"
+                  className="w-fit"
                 >
                   Membres de ce gouvernement
-                  <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                </Link>
+                </ActionLink>
               )}
               {participants.length > 0 && (
                 <div className="rounded-2xl border bg-card">
@@ -976,7 +971,7 @@ export default async function GovernmentPage({ params, searchParams }: PageProps
                         href={safeExternalUrl(gov.compositionVerifiedSourceUrl)!}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+                        className="inline-flex min-h-11 items-center link-inline"
                       >
                         la source officielle
                       </a>
@@ -1130,7 +1125,7 @@ function ParticipantList({
                 targetSlug={person.slug}
                 returnUrl={returnUrl}
                 label={returnLabel}
-                className="-my-3 inline-block py-3 font-bold text-primary underline-offset-4 hover:underline"
+                className="-my-3 inline-block py-3 font-bold link-inline"
               >
                 {person.fullName}
               </RememberReturn>

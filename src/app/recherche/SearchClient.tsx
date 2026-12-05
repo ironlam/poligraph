@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionLink } from "@/components/ui/ActionLink";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -583,14 +584,9 @@ function SectionHeader({
 
 function SectionFooter({ href, label }: { href: string; label: string }) {
   return (
-    <Link
-      href={href}
-      className="inline-flex items-center gap-1.5 mt-3 text-sm text-primary hover:underline"
-      prefetch={false}
-    >
+    <ActionLink href={href} className="mt-3">
       Voir {label}
-      <ArrowRight className="h-3.5 w-3.5" />
-    </Link>
+    </ActionLink>
   );
 }
 

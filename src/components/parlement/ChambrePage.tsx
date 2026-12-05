@@ -1,5 +1,5 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import {
   BandeauFilAriane,
   BandeauSurtitre,
@@ -196,12 +196,7 @@ export function ChambrePage({
             <h2 id="derniers" className="font-display text-2xl font-extrabold text-primary">
               Derniers scrutins {chamber === "AN" ? "à l'Assemblée" : "au Sénat"}
             </h2>
-            <Link
-              href={`${ROUTES.votes}?chamber=${chamber}`}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary hover:underline"
-            >
-              Tous les scrutins <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            <ActionLink href={`${ROUTES.votes}?chamber=${chamber}`}>Tous les scrutins</ActionLink>
           </div>
           {overview.latestScrutins.length > 0 ? (
             <ul className="mt-4 space-y-2">

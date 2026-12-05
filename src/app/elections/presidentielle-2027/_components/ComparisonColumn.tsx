@@ -10,8 +10,7 @@ import type {
 import { formatDate } from "@/lib/utils";
 import { PresidentialSubtopicLink } from "./PresidentialSubtopicLink";
 
-const LINK_CLASS =
-  "inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-primary hover:underline";
+const LINK_CLASS = "inline-flex min-h-11 items-center gap-1.5 text-sm font-bold link-inline";
 
 /** « Programme de candidature, 12 mars 2026 », or the bare word when the kind is unknown. */
 function sourceLabel(measure: PresidentialComparisonMeasure): string {

@@ -149,7 +149,7 @@ export default async function PresidentialAffairsPage({
                           candidat: affair.politician.slug,
                           tri: "recentes",
                         })}
-                        className="text-primary underline-offset-4 hover:underline"
+                        className="link-inline"
                         prefetch={false}
                       >
                         {affair.politician.fullName}
@@ -200,10 +200,7 @@ export default async function PresidentialAffairsPage({
       )}
 
       <p className="text-sm text-muted-foreground">
-        <Link
-          href="/affaires/condamnations"
-          className="text-primary underline-offset-4 hover:underline"
-        >
+        <Link href="/affaires/condamnations" className="link-inline">
           Consulter aussi les condamnations des responsables politiques
         </Link>
       </p>

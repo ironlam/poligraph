@@ -1,6 +1,7 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import type { ReactNode } from "react";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import {
   CHAMBER_SHORT_LABELS,
@@ -211,7 +212,7 @@ function ProposalCell({
       ))}
       {folded.length > 0 && (
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded text-xs font-bold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded text-xs font-bold link-inline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 [&::-webkit-details-marker]:hidden">
             <ChevronRight
               aria-hidden="true"
               className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
@@ -352,14 +353,11 @@ export function SubjectComparison({
             Classées par nom de famille.
           </p>
           {data.publishable && (
-            <Link
+            <ActionLink
               href={`/elections/${data.electionSlug}/comparer?theme=${themeToSlug(data.theme)}`}
-              prefetch={false}
-              className="inline-flex min-h-11 items-center gap-2 font-bold text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Choisir deux candidats à comparer
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
+            </ActionLink>
           )}
         </header>
 

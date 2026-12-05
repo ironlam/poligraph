@@ -45,7 +45,7 @@ export function FinancialContextReferences({
               <span className="text-xs text-muted-foreground">
                 {ref.subjectName} · {FINANCIAL_CONTEXT_LABELS[ref.topic]}
               </span>
-              <span className="text-sm font-bold text-primary group-hover:underline">
+              <span className="text-sm font-bold link-inline">
                 {FINANCIAL_DECLARATION_LABELS[ref.declarationType]}, publiée en{" "}
                 {ref.publicationYear}
               </span>

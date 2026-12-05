@@ -146,10 +146,7 @@ export function AffairListingCard({ affair, retour, resultCount }: AffairListing
       </h2>
 
       <p className="text-sm">
-        <Link
-          href={`/politiques/${affair.politician.slug}`}
-          className="relative z-10 text-primary hover:underline"
-        >
+        <Link href={`/politiques/${affair.politician.slug}`} className="relative z-10 link-inline">
           {affair.politician.fullName}
         </Link>
         {partyDisplay.kind === "at-time" && (

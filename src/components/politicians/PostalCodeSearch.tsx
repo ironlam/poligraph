@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionLink } from "@/components/ui/ActionLink";
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
@@ -450,13 +451,12 @@ export function PostalCodeSearch() {
               </p>
             )}
             {result.inseeCode && (
-              <Link
+              <ActionLink
                 href={territoireCommunePath(result.inseeCode, result.commune)}
-                prefetch={false}
-                className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="mt-1"
               >
-                Voir tout ce qui concerne {result.commune} →
-              </Link>
+                Voir tout ce qui concerne {result.commune}
+              </ActionLink>
             )}
           </div>
 

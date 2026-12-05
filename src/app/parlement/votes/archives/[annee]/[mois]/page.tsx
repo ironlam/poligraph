@@ -95,7 +95,7 @@ export default async function VoteArchiveMonthPage({ params }: PageProps) {
             <Link
               href={`/parlement/votes/${day.date}`}
               prefetch={false}
-              className="inline-flex min-h-11 items-center hover:text-primary hover:underline"
+              className="inline-flex min-h-11 items-center underline decoration-foreground/30 underline-offset-4 hover:text-link hover:decoration-current"
             >
               {formatDateFrUTC(day.date)}
             </Link>

@@ -51,7 +51,7 @@ export default async function MonDeputePage() {
                 href="https://www.insee.fr/fr/information/7671844"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary hover:underline"
+                className="link-inline"
               >
                 INSEE (COG)
               </a>
@@ -60,7 +60,7 @@ export default async function MonDeputePage() {
                 href="https://geo.api.gouv.fr/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary hover:underline"
+                className="link-inline"
               >
                 API Géo
               </a>
@@ -69,7 +69,7 @@ export default async function MonDeputePage() {
                 href="https://www.assemblee-nationale.fr/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary hover:underline"
+                className="link-inline"
               >
                 Assemblée nationale
               </a>
@@ -78,7 +78,7 @@ export default async function MonDeputePage() {
                 href="https://www.senat.fr/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-primary hover:underline"
+                className="link-inline"
               >
                 Sénat
               </a>

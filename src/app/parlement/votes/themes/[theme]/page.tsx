@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { cache } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
@@ -332,9 +333,7 @@ export default async function ThemePage({
 
       {/* Back link */}
       <div className="mt-8 text-center">
-        <Link href="/parlement/votes/themes" className="text-primary hover:underline text-sm">
-          Voir toutes les thématiques
-        </Link>
+        <ActionLink href="/parlement/votes/themes">Voir toutes les thématiques</ActionLink>
       </div>
 
       {/* Source */}
@@ -345,7 +344,7 @@ export default async function ThemePage({
             href="https://data.assemblee-nationale.fr"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary hover:underline"
+            className="link-inline"
           >
             data.assemblee-nationale.fr
           </a>{" "}
@@ -354,7 +353,7 @@ export default async function ThemePage({
             href="https://www.senat.fr/scrutin-public/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary hover:underline"
+            className="link-inline"
           >
             senat.fr
           </a>{" "}

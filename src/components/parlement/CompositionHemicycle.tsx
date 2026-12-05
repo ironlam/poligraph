@@ -1,12 +1,12 @@
 "use client";
 
+import { ActionLink } from "@/components/ui/ActionLink";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { computeHemicycleLayout } from "@/components/stats/hemicycle-layout";
 import type { GroupListingItem } from "@/lib/data/groupes";
 import { ROUTES } from "@/config/routes";
-import { ArrowRight } from "lucide-react";
 
 /**
  * Explicit political seating order per chamber (left → right as viewed from the president's chair).
@@ -101,12 +101,7 @@ export function CompositionHemicycle({ anGroups, senatGroups }: Props) {
     <section className="mb-8">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold">Groupes parlementaires</h2>
-        <Link
-          href={ROUTES.groupes}
-          className="text-sm text-primary hover:underline flex items-center gap-1"
-        >
-          Tous les groupes <ArrowRight className="h-3 w-3" />
-        </Link>
+        <ActionLink href={ROUTES.groupes}>Tous les groupes</ActionLink>
       </div>
 
       {/* Tab switcher */}

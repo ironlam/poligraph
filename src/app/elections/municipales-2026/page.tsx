@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { cache, Suspense } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
@@ -57,13 +58,7 @@ async function PartyMapSection() {
         <PartyMap departments={departmentData} mini />
       </div>
       <div className="mt-3 text-right">
-        <Link
-          href="/elections/municipales-2026/carte"
-          prefetch={false}
-          className="text-sm text-primary hover:underline"
-        >
-          Voir la carte complète →
-        </Link>
+        <ActionLink href="/elections/municipales-2026/carte">Voir la carte complète</ActionLink>
       </div>
     </section>
   );

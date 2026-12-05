@@ -1,4 +1,5 @@
 // src/components/politicians/FactChecksTab.tsx
+import { ActionLink } from "@/components/ui/ActionLink";
 import Link from "next/link";
 import { Quote } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -167,12 +168,7 @@ export function FactChecksTab({ mentions, politicianSlug }: FactChecksTabProps) 
             Verdicts {"é"}mis par les organismes de fact-checking cit{"é"}s.
           </p>
         </div>
-        <Link
-          href={`/factchecks/politique/${politicianSlug}`}
-          className="text-sm text-primary hover:underline"
-        >
-          Voir tout →
-        </Link>
+        <ActionLink href={`/factchecks/politique/${politicianSlug}`}>Voir tout</ActionLink>
       </div>
 
       {/* Direct claims: prominent section */}

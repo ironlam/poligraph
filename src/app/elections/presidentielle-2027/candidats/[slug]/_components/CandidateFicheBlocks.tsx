@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import Link from "next/link";
@@ -509,13 +510,7 @@ export function CandidateRecentVotes({
         amendements n&apos;y figurent pas. Ces votes ne sont pas rattachés aux mesures ci-dessus, ce
         rapprochement reste à construire.
       </p>
-      <Link
-        href={`/politiques/${politicianSlug}`}
-        prefetch={false}
-        className="inline-block text-sm font-bold text-primary hover:underline"
-      >
-        Voir tous ses votes
-      </Link>
+      <ActionLink href={`/politiques/${politicianSlug}`}>Voir tous ses votes</ActionLink>
     </section>
   );
 }
@@ -596,13 +591,7 @@ export function CandidateTransparency({
           .
         </p>
       )}
-      <Link
-        href={`/politiques/${politicianSlug}`}
-        prefetch={false}
-        className="inline-block text-sm font-bold text-primary hover:underline"
-      >
-        Voir le détail sur sa fiche
-      </Link>
+      <ActionLink href={`/politiques/${politicianSlug}`}>Voir le détail sur sa fiche</ActionLink>
     </section>
   );
 }

@@ -98,7 +98,7 @@ export default function GlossairePage() {
                       {t.voirAussi.map((id, i) => (
                         <span key={id}>
                           {i > 0 && ", "}
-                          <a href={`#${id}`} className="font-bold text-primary hover:underline">
+                          <a href={`#${id}`} className="font-bold link-inline">
                             {parId.get(id)?.terme}
                           </a>
                         </span>

@@ -1,3 +1,4 @@
+import { ActionLink } from "@/components/ui/ActionLink";
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -378,12 +379,9 @@ export default async function AffairesPage({ searchParams }: PageProps) {
                 <p className="text-sm text-muted-foreground">
                   Affaires filtrées par {matchedParty.name}
                 </p>
-                <Link
-                  href={`/affaires/parti/${partiFilter}`}
-                  className="text-sm font-medium text-primary hover:underline"
-                >
-                  Voir la page complète {matchedParty.shortName} →
-                </Link>
+                <ActionLink href={`/affaires/parti/${partiFilter}`}>
+                  Voir la page complète {matchedParty.shortName}
+                </ActionLink>
               </div>
             ) : null;
           })()}
@@ -413,13 +411,9 @@ export default async function AffairesPage({ searchParams }: PageProps) {
               Une page dédiée aux condamnations est désormais disponible, avec vue par mandat et
               taux par parti.
             </p>
-            <Link
-              href="/affaires/condamnations?certainty=etabli"
-              className="text-sm font-medium text-primary hover:underline"
-              prefetch={false}
-            >
-              Voir le hub Condamnations →
-            </Link>
+            <ActionLink href="/affaires/condamnations?certainty=etabli">
+              Voir le hub Condamnations
+            </ActionLink>
           </div>
         )}
 
@@ -433,10 +427,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
                 </strong>{" "}
                 {total > 1 ? "correspondent" : "correspond"} à ces critères sur{" "}
                 {totalAffairs.toLocaleString("fr-FR")} documentée{totalAffairs !== 1 ? "s" : ""}.{" "}
-                <Link
-                  href="/affaires"
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
+                <Link href="/affaires" className="font-medium link-inline">
                   Tout réinitialiser
                 </Link>
               </>
@@ -499,7 +490,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
               {hasFilters && (
                 <Link
                   href="/affaires"
-                  className="mt-4 inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                  className="mt-4 inline-flex min-h-11 items-center font-medium link-inline"
                 >
                   Tout réinitialiser
                 </Link>

@@ -165,7 +165,7 @@ export function CompareView({ left, right }: Props) {
 
       <Link
         href={`/admin/candidats/${left.slug}`}
-        className="inline-block text-sm font-semibold text-primary hover:underline"
+        className="inline-block text-sm font-semibold link-inline"
       >
         ← Retour au profil {left.name}
       </Link>

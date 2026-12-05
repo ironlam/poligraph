@@ -65,12 +65,7 @@ export function HelloAssoFormFrame({
           />
           <p className="text-xs text-muted-foreground">
             Le formulaire ne s&apos;affiche pas ?{" "}
-            <a
-              href={fallbackUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline"
-            >
+            <a href={fallbackUrl} target="_blank" rel="noopener noreferrer" className="link-inline">
               Ouvrir le formulaire sécurisé sur HelloAsso
               <span className="sr-only"> (ouvre un nouvel onglet)</span>
             </a>

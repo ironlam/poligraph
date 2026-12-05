@@ -205,7 +205,7 @@ export default function MethodologiePage() {
           consultez la page du{" "}
           <Link
             href="https://www.elections.interieur.gouv.fr/scrutins/lelection-presidentielle/election-presidentielle-je-suis-candidat"
-            className="text-primary hover:underline"
+            className="link-inline"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -214,7 +214,7 @@ export default function MethodologiePage() {
           et le dossier pédagogique de{" "}
           <Link
             href="https://www.vie-publique.fr/questions-reponses/269379-election-presidentielle-2027-lessentiel-en-questions-reponses"
-            className="text-primary hover:underline"
+            className="link-inline"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -288,7 +288,7 @@ export default function MethodologiePage() {
             Les affaires sont regroupées en cinq grandes catégories, inspirées du cadre de la{" "}
             <Link
               href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000033558528"
-              className="text-primary hover:underline"
+              className="link-inline"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -508,11 +508,11 @@ export default function MethodologiePage() {
             officielles (Assemblée nationale, Sénat, gouvernement) prévalent sur les sources
             tierces. Chaque étape de la chronologie d{"'"}une affaire cite une source officielle ou
             l{"'"}un des{" "}
-            <Link href="/methodologie/sources-medias" className="text-primary hover:underline">
+            <Link href="/methodologie/sources-medias" className="link-inline">
               médias admis comme sources
             </Link>
             . Pour plus de détails sur nos sources de données, consultez la page{" "}
-            <Link href="/sources" className="text-primary hover:underline">
+            <Link href="/sources" className="link-inline">
               Sources et principes éditoriaux
             </Link>
             .

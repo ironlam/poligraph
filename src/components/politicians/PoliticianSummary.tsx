@@ -72,10 +72,7 @@ export function PoliticianSummary({
             );
           })}
           <li className="border-t pt-2">
-            <Link
-              href={relationsHref}
-              className="flex items-center gap-1.5 text-sm text-primary hover:underline"
-            >
+            <Link href={relationsHref} className="flex items-center gap-1.5 text-sm link-inline">
               <Users className="size-4" aria-hidden={true} />
               Voir les relations
             </Link>
