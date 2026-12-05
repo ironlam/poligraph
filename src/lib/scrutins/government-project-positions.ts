@@ -10,8 +10,7 @@ export type GovernmentProjectPositionExclusion =
   | "GROUP_SNAPSHOT_AMBIGUOUS"
   | "SOURCE_DIAGNOSTIC"
   | "COUNTS_INCOMPLETE"
-  | "POSITION_TIE"
-  | "MAJORITY_MISMATCH";
+  | "POSITION_TIE";
 
 export type OfficialGroupTotalsExclusion =
   | "OFFICIAL_GROUPS_MISSING"
@@ -23,6 +22,7 @@ export interface OfficialGroupPositionInput {
   forCount: number | null;
   againstCount: number | null;
   abstainCount: number | null;
+  /** Libellé de la source, jamais lu ici : il contredit ses propres voix (#1582). */
   majorityPosition: string | null;
   issues: unknown;
 }
@@ -51,14 +51,6 @@ function hasRelevantDiagnostics(value: unknown): boolean {
         (prefix) => issue.startsWith(prefix)
       )
   );
-}
-
-function normalizedMajorityPosition(value: string | null): GovernmentProjectPosition | null {
-  if (!value) return null;
-  const normalized = value.trim().toUpperCase();
-  return GOVERNMENT_PROJECT_POSITIONS.includes(normalized as GovernmentProjectPosition)
-    ? (normalized as GovernmentProjectPosition)
-    : null;
 }
 
 export function evaluateOfficialGroupPosition(
@@ -98,11 +90,6 @@ export function evaluateOfficialGroupPosition(
     abstainCount: counts.abstainCount!,
   });
   if (!position) return { ...counts, position: null, exclusion: "POSITION_TIE" };
-
-  const sourcePosition = normalizedMajorityPosition(row.majorityPosition);
-  if (sourcePosition && sourcePosition !== position) {
-    return { ...counts, position: null, exclusion: "MAJORITY_MISMATCH" };
-  }
   return { ...counts, position, exclusion: null };
 }
 

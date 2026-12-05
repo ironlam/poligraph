@@ -425,8 +425,7 @@ export function CandidateThemes({
         </div>
         {lastReviewedAt !== null && (
           <span className="text-muted-foreground">
-            {" "}
-            · dernière revue le {formatDate(lastReviewedAt)}
+            Dernière revue le {formatDate(lastReviewedAt)}
           </span>
         )}
       </div>
