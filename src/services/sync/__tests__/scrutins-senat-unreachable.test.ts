@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({
-  db: { externalId: { findMany: vi.fn().mockResolvedValue([]) } },
+  db: {
+    externalId: { findMany: vi.fn().mockResolvedValue([]) },
+    legislativeDossier: { findMany: vi.fn().mockResolvedValue([]) },
+  },
 }));
 
 vi.mock("@/lib/api/http-client", () => ({
