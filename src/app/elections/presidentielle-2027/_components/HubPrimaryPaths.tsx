@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Banknote,
   ClipboardList,
   Columns2,
   LayoutGrid,
@@ -11,6 +12,7 @@ import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { PARRAINAGES_A_VENIR, parrainagesPath } from "@/config/parrainages";
 import type { HubCandidacy } from "@/lib/data/hub";
 import { matchesPublishedProposals } from "@/lib/presidentielle/candidacy-filters";
+import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
 
 const ELECTION_SLUG = "presidentielle-2027";
 const BASE_PATH = `/elections/${ELECTION_SLUG}`;
@@ -66,6 +68,19 @@ const PARRAINAGES_PATH: Path = {
   showsFaces: false,
 };
 
+const DECLARED_AMOUNTS_PATH: Path = {
+  title: "Voir les montants annoncés",
+  description:
+    "Les mesures qui citent un montant en euros, candidat par candidat, avec leur source. Sans addition ni classement.",
+  href: PRESIDENTIAL_DECLARED_AMOUNTS_PATH,
+  icon: Banknote,
+  tile: "bg-brand/10 text-brand-on-surface",
+  showsFaces: false,
+};
+
+/** The entries the hub navigation has no tab for. */
+const SECONDARY_PATHS: Path[] = [DECLARED_AMOUNTS_PATH, PARRAINAGES_PATH];
+
 function PathCard({ path, candidacies }: { path: Path; candidacies: HubCandidacy[] }) {
   const Icon = path.icon;
   return (
@@ -92,14 +107,29 @@ function PathCard({ path, candidacies }: { path: Path; candidacies: HubCandidacy
   );
 }
 
-/**
- * The presentations entry alone, for the widths where the three other paths are carried by the
- * hub navigation and this block is hidden: the navigation has no room for a fifth tab.
- */
+/** The presentations entry alone, under the list of candidates where a reader looks for it. */
 export function HubParrainagesEntry() {
   return (
     <nav aria-label="Parrainages">
       <PathCard path={PARRAINAGES_PATH} candidacies={[]} />
+    </nav>
+  );
+}
+
+/**
+ * The entries without a tab, for the widths where the three other paths are carried by the hub
+ * navigation and the full block is hidden: the navigation has no room for more tabs.
+ */
+export function HubSecondaryPaths() {
+  return (
+    <nav aria-label="Autres entrées de la présidentielle">
+      <ul className="grid gap-3">
+        {SECONDARY_PATHS.map((path) => (
+          <li key={path.href}>
+            <PathCard path={path} candidacies={[]} />
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
@@ -140,7 +170,7 @@ export function HubPrimaryPaths({
       tile: "bg-success text-success-foreground",
       showsFaces: false,
     },
-    PARRAINAGES_PATH,
+    ...SECONDARY_PATHS,
   ];
 
   return (
