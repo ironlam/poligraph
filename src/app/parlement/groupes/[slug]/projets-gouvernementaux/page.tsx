@@ -201,8 +201,8 @@ export default async function GovernmentProjectsPage({ params }: PageProps) {
                   className="inline-flex min-h-11 items-center hover:underline"
                 >
                   {group.name}
-                </Link>{" "}
-                · {plural(group.seatCount, "député")}
+                </Link>
+                <span className="block">{plural(group.seatCount, "député")}</span>
               </p>
               <h1 className="mt-0.5 text-2xl font-display font-extrabold leading-tight tracking-tight sm:text-3xl">
                 Positions sur les projets gouvernementaux

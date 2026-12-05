@@ -69,6 +69,16 @@ function definition(id: string): string {
   return GLOSSAIRE_PARLEMENT.find((t) => t.id === id)?.definition ?? "";
 }
 
+/**
+ * Définition du glossaire précédée du terme qu'elle définit, pour une réponse lisible hors de la
+ * page : « Le déficit public : écart entre… ».
+ */
+function termDefinition(term: string, id: string): string {
+  const text = definition(id);
+  if (!text) return "";
+  return `${term} : ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+}
+
 function decisionSentence(d: BudgetDecision, year: number): string {
   return `${BUDGET_TEXTE_LABELS[d.texte]} ${year} : ${budgetEtapeLabel(d).toLowerCase()}, ${CHAMBER_LABELS[d.chamber]}, ${formatDate(d.votingDate)}, ${VOTING_RESULT_LABELS[d.result].toLowerCase()} (${d.votesFor.toLocaleString("fr-FR")} pour, ${d.votesAgainst.toLocaleString("fr-FR")} contre).`;
 }
@@ -95,7 +105,7 @@ export function budgetFaq(data: BudgetData, candidates: BudgetCandidate[]): FaqE
   faq.push({
     question: "Quelle est la différence entre la dette et le déficit ?",
     answer:
-      `${definition("deficit-public")} ${definition("dette-publique")}` +
+      `${termDefinition("Le déficit public", "deficit-public")} ${termDefinition("La dette publique", "dette-publique")}` +
       (deficit
         ? ` Pour ${data.year}, le Gouvernement prévoit un déficit public de ${deficit.value} : c'est une prévision, pas un résultat.`
         : ""),

@@ -119,3 +119,29 @@ describe("public no-leak: vote title cards", () => {
     });
   }
 });
+
+describe("KeyVoteCard, aperçu du résumé", () => {
+  it("retire les marqueurs markdown, italique compris", () => {
+    render(
+      <KeyVoteCard
+        id="s1"
+        slug="scrutin-1"
+        title={OFFICIAL}
+        votingDate={new Date("2026-01-15T10:00:00Z")}
+        votesFor={100}
+        votesAgainst={50}
+        votesAbstain={10}
+        result="ADOPTED"
+        theme={null}
+        summary={
+          "**De quoi s'agit-il ?** Ce texte, appelé *loi de finances*, ajuste le **budget**."
+        }
+        citizenImpact={null}
+        policy={null}
+      />
+    );
+    expect(
+      screen.getByText("Ce texte, appelé loi de finances, ajuste le budget.")
+    ).toBeInTheDocument();
+  });
+});

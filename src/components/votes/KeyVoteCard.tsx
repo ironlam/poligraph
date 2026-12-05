@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { VotingResultBadge } from "./VoteBadge";
 import { THEME_CATEGORY_LABELS, THEME_CATEGORY_COLORS } from "@/config/labels";
 import { Calendar, Star } from "lucide-react";
-import { formatDate } from "@/lib/utils";
+import { formatDate, stripMarkdown } from "@/lib/utils";
 import type { VotingResult, ThemeCategory } from "@/types";
 import {
   toPublicTitleView,
@@ -56,9 +56,11 @@ export function KeyVoteCard({
   const heading = displayTitleOf(view);
   const isPolicy = view.mode === "policy";
   // Aperçu en texte brut : sans l'intitulé « De quoi s'agit-il ? » ni les marqueurs markdown.
-  const teaser = (citizenImpact || summary)
-    ?.replace(/^\s*\*\*De quoi s['’]agit-il ?\?\*\*\s*/i, "")
-    .replace(/\*\*/g, "");
+  const rawTeaser = (citizenImpact || summary)?.replace(
+    /^\s*\*\*De quoi s['’]agit-il ?\?\*\*\s*/i,
+    ""
+  );
+  const teaser = rawTeaser ? stripMarkdown(rawTeaser) : rawTeaser;
   const total = votesFor + votesAgainst + votesAbstain;
   const forPct = total > 0 ? (votesFor / total) * 100 : 0;
   const againstPct = total > 0 ? (votesAgainst / total) * 100 : 0;

@@ -102,6 +102,15 @@ export function extractLawFragment(title: string): string | null {
   return null;
 }
 
+/** Années à quatre chiffres citées dans un intitulé, triées et sans doublon. */
+function yearsOf(text: string): string[] {
+  return [...new Set(text.match(/\b(?:19|20)\d{2}\b/g) ?? [])].sort();
+}
+
+function sameYears(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((year, index) => year === right[index]);
+}
+
 async function findDossierByTitle(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   db: any,
@@ -162,9 +171,14 @@ async function findDossierByTitle(
   let bestMatch: any = null;
   let bestScore = 0;
   const minScore = Math.max(2, Math.ceil(keywords.length * 0.5));
+  // Un texte annuel (loi de finances, de fin de gestion, de financement de la sécurité sociale)
+  // porte le même intitulé chaque année : sans cette garde, le vote de 2026 recevait le dossier
+  // de 2024, et l'explication du vote parlait de la mauvaise année.
+  const years = yearsOf(fragment);
 
   for (const dossier of dossiers) {
     const titleLower = dossier.title.toLowerCase();
+    if (years.length > 0 && !sameYears(years, yearsOf(dossier.title))) continue;
     const score = keywords.filter((kw: string) => titleLower.includes(kw)).length;
     if (score > bestScore && score >= minScore) {
       bestScore = score;
