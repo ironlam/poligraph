@@ -23,7 +23,7 @@ describe("BudgetCallout", () => {
   it("situe le vote dans le budget et mène à la page, avec une cible de 44 px", () => {
     render(<BudgetCallout kind={{ texte: "PLF", year: 2027, etape: "PARTIE_1" }} />);
     expect(
-      screen.getByText("Budget de l'État 2027 : première partie : les recettes")
+      screen.getByText("Budget de l'État 2027, première partie : les recettes")
     ).toBeInTheDocument();
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/comprendre/budget-et-dette");

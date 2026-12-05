@@ -46,11 +46,14 @@ export function PoliticianBudgetVotes({
                   key={decision.id}
                   decision={decision}
                   aside={
-                    position ? (
-                      <VotePositionBadge position={position} />
-                    ) : (
-                      <Badge variant="outline">Pas de vote enregistré</Badge>
-                    )
+                    <p className="flex items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">Son vote</span>
+                      {position ? (
+                        <VotePositionBadge position={position} />
+                      ) : (
+                        <Badge variant="outline">Pas de vote enregistré</Badge>
+                      )}
+                    </p>
                   }
                 />
               ))}

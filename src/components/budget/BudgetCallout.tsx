@@ -28,7 +28,7 @@ export function BudgetCallout({
       className={cn("rounded-lg border bg-muted/40 p-4 text-sm", className)}
     >
       <p className="font-semibold">
-        {BUDGET_TEXTE_LABELS[kind.texte]} {kind.year} : {budgetEtapeLabel(kind).toLowerCase()}
+        {BUDGET_TEXTE_LABELS[kind.texte]} {kind.year}, {budgetEtapeLabel(kind).toLowerCase()}
       </p>
       <p className="mt-1 text-muted-foreground">{budgetEtapeExplanation(kind)}</p>
       <Link
