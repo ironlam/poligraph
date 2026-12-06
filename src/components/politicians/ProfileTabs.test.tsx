@@ -145,6 +145,10 @@ describe("pré-rendu et hydratation des onglets", () => {
     expect(container.querySelector('a[href="/politiques/temoin/votes"]')).toHaveTextContent(
       "Voir tous les votes parlementaires"
     );
+    // The link is served inside the hidden votes panel, never under the tab bar.
+    expect(
+      container.querySelector('a[href="/politiques/temoin/votes"]')?.closest('[role="tabpanel"]')
+    ).toHaveAttribute("hidden");
     expect(container.querySelectorAll('[role="tabpanel"][hidden]')).toHaveLength(5);
     expect(container.querySelector('[role="tabpanel"]:not([hidden])')).toHaveTextContent(
       "Biographie témoin"
@@ -163,6 +167,20 @@ describe("pré-rendu et hydratation des onglets", () => {
     expect(onRecoverableError).not.toHaveBeenCalled();
     act(() => root.unmount());
     container.remove();
+  });
+
+  it("ne montre le lien de repli des votes sous aucun onglet et le retire sur l'onglet Votes", () => {
+    const { container } = render(content);
+    const fallback = () => container.querySelector('a[href="/politiques/temoin/votes"]');
+    for (const name of [/profil/i, /carrière/i, /affaires/i]) {
+      clickTab(name);
+      expect(fallback()?.closest('[role="tabpanel"]')).toHaveAttribute("hidden");
+    }
+    clickTab(/votes/i);
+    expect(fallback()).toBeNull();
+    expect(container.querySelector('[role="tabpanel"]:not([hidden])')).toHaveTextContent(
+      "Vote témoin"
+    );
   });
 
   it("synchronise les raccourcis et le retour navigateur sans navigation serveur", () => {
