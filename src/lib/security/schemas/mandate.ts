@@ -130,3 +130,41 @@ export const createLocalMandateSchema = z
       issue("endDate", "La fin précède le début");
     }
   });
+
+// A sourced editorial correction to an existing mandate, never a reassignment.
+const correctionEvidence = {
+  politicianId: z.string().min(1),
+  expectedUpdatedAt: z.iso.datetime(),
+  reason: z.string().trim().min(10).max(500),
+  sourceUrl: httpsUrl,
+};
+
+export const correctMandateSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("REMOVE"), ...correctionEvidence }).strict(),
+  z
+    .object({
+      action: z.literal("CORRECT"),
+      ...correctionEvidence,
+      title: z.string().trim().min(1).max(500),
+      institution: z.string().trim().min(1).max(200),
+      startDate: partialDate,
+      endDate: partialDate.nullable(),
+      isCurrent: z.boolean(),
+      officialUrl: httpsUrl.nullable(),
+    })
+    .strict()
+    .superRefine((body, ctx) => {
+      if (body.isCurrent && body.endDate) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endDate"],
+          message: "Un mandat en cours n'a pas de date de fin",
+        });
+      }
+      const start = parsePartialDate(body.startDate);
+      const end = body.endDate ? parsePartialDate(body.endDate) : null;
+      if (start && end && end.date < start.date) {
+        ctx.addIssue({ code: "custom", path: ["endDate"], message: "La fin précède le début" });
+      }
+    }),
+]);
