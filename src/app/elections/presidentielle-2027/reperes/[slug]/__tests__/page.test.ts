@@ -1,3 +1,4 @@
+vi.mock("@/lib/data/motions-de-censure", () => ({ getArticle493Motions: vi.fn() }));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/data/presidential-reader-guides", () => ({

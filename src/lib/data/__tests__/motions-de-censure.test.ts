@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock("@/lib/db", () => ({ db: {} }));
+const mocks = vi.hoisted(() => ({ query: vi.fn() }));
+vi.mock("@/lib/db", () => ({ db: { $queryRaw: mocks.query } }));
 
-import { buildMotionsDeCensure } from "../motions-de-censure";
+import { buildMotionsDeCensure, getArticle493Motions } from "../motions-de-censure";
 
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
@@ -102,5 +103,35 @@ describe("buildMotionsDeCensure", () => {
   it("répartit les députés par législature", () => {
     expect(data.legislatures[0]!.deputies.map((x) => x.slug)).toEqual(["a"]);
     expect(data.legislatures[1]!.deputies.map((x) => x.slug)).toEqual(["b"]);
+  });
+});
+
+it("the 49.3 guide reads only motion rows and separates all motions from 49.3 motions", async () => {
+  const rows = [
+    motion({ slug: "a", votingDate: d("2026-03-01") }),
+    motion({
+      slug: "b",
+      votingDate: d("2026-02-01"),
+      title: "Motion en application de l’article 49, alinéa 2",
+      result: "ADOPTED",
+    }),
+    motion({ slug: "c", votingDate: d("2026-01-01") }),
+  ];
+  mocks.query.mockResolvedValue(rows);
+  expect(await getArticle493Motions()).toMatchObject({
+    total: 3,
+    after493: 2,
+    adopted: 1,
+    firstDate: d("2026-01-01"),
+    lastDate: d("2026-03-01"),
+    latest: rows,
+  });
+  expect(mocks.query).toHaveBeenCalledTimes(1);
+  mocks.query.mockResolvedValue([]);
+  expect(await getArticle493Motions()).toMatchObject({
+    total: 0,
+    firstDate: null,
+    lastDate: null,
+    latest: [],
   });
 });

@@ -181,3 +181,19 @@ export async function getMotionsDeCensure(): Promise<MotionsDeCensureData> {
   const deputies = await queryDeputies();
   return buildMotionsDeCensure(motions, governments, groups, deputies);
 }
+
+/** The guide needs motion rows only, never the per-deputy or per-group aggregates. */
+export async function getArticle493Motions() {
+  "use cache";
+  cacheTag("votes");
+  cacheLife("synced");
+  const motions = await queryMotions();
+  return {
+    total: motions.length,
+    after493: motions.filter((m) => censureArticle(m.title) === "49-3").length,
+    adopted: motions.filter((m) => m.result === "ADOPTED").length,
+    firstDate: motions.at(-1)?.votingDate ?? null,
+    lastDate: motions[0]?.votingDate ?? null,
+    latest: motions.slice(0, 5),
+  };
+}

@@ -1,5 +1,7 @@
 export type MeasureReaderGuideDefinition = {
   slug: string;
+  seoTitle?: string;
+  relatedRoutes?: readonly { href: string; label: string }[];
   label: string;
   definition: string;
   aliases: readonly string[];
@@ -39,6 +41,11 @@ export const MEASURE_READER_GUIDES: readonly MeasureReaderGuideDefinition[] = [
   },
   {
     slug: "article-49-3",
+    seoTitle: "49.3 : définition, motion de censure et mesures pour 2027",
+    relatedRoutes: [
+      { href: "/parlement/motions-de-censure", label: "Les motions de censure et leurs résultats" },
+      { href: "/comprendre/budget-et-dette", label: "Comprendre le budget et la dette publique" },
+    ],
     label: "Article 49.3 de la Constitution",
     definition:
       "L’article 49.3 de la Constitution permet au Premier ministre de faire adopter un texte " +

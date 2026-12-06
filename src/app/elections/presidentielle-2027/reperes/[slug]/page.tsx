@@ -1,3 +1,5 @@
+import { MEASURE_READER_GUIDES } from "@/config/measure-reader-guides";
+import { Article493Motions } from "@/components/parliament/Article493Motions";
 import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -41,13 +43,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!guide) {
     return { title: "Repère indisponible", robots: { index: false, follow: true } };
   }
+  const presentation = MEASURE_READER_GUIDES.find((entry) => entry.slug === guide.slug);
   const canonical = presidentialReaderGuidePath(guide.slug);
   return {
     // This procedural guide also answers readers arriving from parliamentary motions.
-    title:
-      guide.slug === "article-49-3"
-        ? "49.3 : définition, motion de censure et mesures pour 2027"
-        : `${guide.label} : définition et mesures | Présidentielle 2027`,
+    title: presentation?.seoTitle ?? `${guide.label} : définition et mesures | Présidentielle 2027`,
     description: truncateAtWord(
       `${guide.definition} Retrouvez les mesures de la présidentielle 2027 qui emploient ce terme.`,
       155
@@ -62,6 +62,7 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
   const guide = await getPresidentialReaderGuide(PRESIDENTIELLE_2027_SLUG, slug);
   if (!guide) notFound();
 
+  const presentation = MEASURE_READER_GUIDES.find((entry) => entry.slug === guide.slug);
   const canonical = presidentialReaderGuidePath(guide.slug);
   const groupedByCandidate = new Map<string, typeof guide.measures>();
   for (const measure of guide.measures) {
@@ -120,6 +121,17 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
             Définition vérifiée le {formatDate(guide.reviewedAt)}
           </p>
         </header>
+
+        {presentation?.relatedRoutes && (
+          <nav aria-label="Pour comprendre la procédure" className="py-4">
+            {presentation.relatedRoutes.map((route) => (
+              <div key={route.href}>
+                <ActionLink href={route.href}>{route.label}</ActionLink>
+              </div>
+            ))}
+          </nav>
+        )}
+        {guide.slug === "article-49-3" && <Article493Motions />}
 
         <section aria-labelledby="themes-title" className="border-b border-border py-8">
           <ChapterHeading icon={Tags} id="themes-title" title="Thèmes concernés" className="mt-0" />
