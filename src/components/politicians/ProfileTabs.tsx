@@ -129,15 +129,6 @@ export function ProfileTabs({
             )}
           </TabsTrigger>
         </TabsList>
-        {votesContent && votesHref && (
-          <Link
-            href={votesHref}
-            prefetch={false}
-            className="text-sm text-primary underline underline-offset-2"
-          >
-            Voir tous les votes parlementaires
-          </Link>
-        )}
         <TabsContent value="profil">{profileContent}</TabsContent>
         <TabsContent
           value="carriere"
@@ -147,7 +138,24 @@ export function ProfileTabs({
         >
           {careerContent}
         </TabsContent>
-        {votesContent && <TabsContent value="votes">{votesContent}</TabsContent>}
+        {/* The votes panel is too heavy to prerender. While it is inactive, it only
+            carries the link to the votes page, hidden with the panel, so the link
+            stays in the served HTML without showing under the other tabs. */}
+        {votesContent && (
+          <TabsContent
+            value="votes"
+            forceMount
+            hidden={tab !== "votes"}
+            className="data-[state=inactive]:hidden"
+          >
+            {tab === "votes" && votesContent}
+            {tab !== "votes" && votesHref && (
+              <Link href={votesHref} prefetch={false}>
+                Voir tous les votes parlementaires
+              </Link>
+            )}
+          </TabsContent>
+        )}
         {patrimoineContent && (
           <TabsContent
             value="patrimoine"
