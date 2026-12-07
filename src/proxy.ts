@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "crypto";
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
@@ -383,8 +383,11 @@ export function hasEncodedBackslash(pathname: string): boolean {
 function isStagingPassword(password: string | undefined): boolean {
   const expected = process.env.ADMIN_PASSWORD;
   if (!password || !expected) return false;
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(digest(password), digest(expected));
+  // Same comparison as the session signature in auth-token.ts: no digest of the password, and
+  // timingSafeEqual only runs on buffers of equal length (it throws otherwise).
+  const actualBytes = Buffer.from(password);
+  const expectedBytes = Buffer.from(expected);
+  return actualBytes.length === expectedBytes.length && timingSafeEqual(actualBytes, expectedBytes);
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
