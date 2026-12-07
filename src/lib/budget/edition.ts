@@ -1,0 +1,92 @@
+import { connection } from "next/server";
+import { z } from "zod";
+import bundled from "@/data/budget/snapshot.json";
+
+const source = z.url({ protocol: /^https$/ });
+export const editionSchema = z.object({
+  asOf: z.iso.date(),
+  years: z
+    .array(
+      z.object({
+        year: z.number().int(),
+        source,
+        nomenclature: source,
+        programmes: z
+          .array(
+            z.object({
+              code: z.string(),
+              name: z.string(),
+              mission: z.string(),
+              ministries: z.array(z.string()),
+              initial: z.int(),
+              open: z.int(),
+              spent: z.int(),
+            })
+          )
+          .min(1),
+      })
+    )
+    .min(1),
+  expenses: z
+    .array(
+      z.object({
+        code: z.string(),
+        title: z.string(),
+        source,
+        rows: z.array(
+          z.object({
+            date: z.string(),
+            title: z.string(),
+            amount: z.number(),
+            receipt: source.nullable(),
+            official: z.string().nullable(),
+            noteAmount: z.number().nullable(),
+          })
+        ),
+      })
+    )
+    .min(1),
+  debt: z.object({
+    source,
+    quarters: z
+      .array(
+        z.object({
+          period: z.string().regex(/^\d{4}-Q[1-4]$/),
+          amount: z.number(),
+          share: z.number(),
+          state: z.number(),
+          agencies: z.number(),
+          local: z.number(),
+          social: z.number(),
+        })
+      )
+      .min(1),
+  }),
+});
+export type BudgetEdition = z.infer<typeof editionSchema>;
+
+export async function getBudgetEdition(): Promise<BudgetEdition> {
+  // Avoid fetching during next build. The checked-in edition also serves offline installations.
+  await connection();
+  try {
+    const response = await fetch(
+      "https://raw.githubusercontent.com/ironlam/poligraph/budget-data-v1/src/data/budget/snapshot.json",
+      {
+        next: { revalidate: 21600 },
+        signal: AbortSignal.timeout(4000),
+      }
+    );
+    if (response.ok) {
+      const current = editionSchema.safeParse(await response.json());
+      if (current.success && current.data.asOf >= bundled.asOf) return current.data;
+    }
+  } catch {
+    // Serve the dated bundled edition if the distribution host cannot be reached.
+  }
+  return bundled;
+}
+
+export function quarterLabel(period: string) {
+  const [year, q] = period.split("-Q");
+  return `${q === "1" ? "1er" : q + "e"} trimestre ${year}`;
+}

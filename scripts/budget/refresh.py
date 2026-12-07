@@ -3,14 +3,13 @@
 import csv
 import io
 import json
+import re
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal
-from functools import lru_cache
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from time import sleep
-from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -21,7 +20,6 @@ YEARS = {
     2024: ("plrg-2024", "annexe1_etat_cp_2024_csv", "plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature"),
     2025: (PLRG_25, "annexe1_etat_cp_2025csv", "plf25-depenses-2025-selon-destination"),
 }
-MARKETS = "decp-2022-marches-valides"
 REGISTERS = [
     ("37261", "Frais de représentation et de mission du maire", "data.tours-metropole.fr", "frais-representation-maire-tours"),
     ("31555", "Frais de représentation du maire, 2023 et 2024", "data.toulouse-metropole.fr", "frais-de-representation-du-maire"),
@@ -38,6 +36,33 @@ def read(url):
 
 def api(host, dataset):
     return f"{host}/api/explore/v2.1/catalog/datasets/{dataset}"
+
+
+def ministry_catalogue(query):
+    params = urlencode({"q": query, "organization": "534fff8ea3a7292c64a77f02", "page_size": 100})
+    return json.loads(read("https://www.data.gouv.fr/api/1/datasets/?" + params))["data"]
+
+
+def discover_exercise(year):
+    reports = [d for d in ministry_catalogue(f"PLRG {year}")
+               if d["title"].strip().endswith(f"(PLRG) {year}")]
+    if not reports:
+        return None  # The accounts have not yet been published.
+    links = [r["url"] for d in reports for r in d["resources"]
+             if r["title"].casefold() == f"annexe1-etat_cp-{year}.csv"]
+    if len(links) != 1:
+        raise ValueError(f"Ambiguous or missing CP annex for {year}")
+    annex = re.fullmatch(re.escape(NATIONAL) + r"/api/v2/catalog/datasets/([\w-]+)/attachments/([\w-]+)", links[0])
+    candidates = ministry_catalogue(f"PLF {year} destination")
+    for title in [f"PLF {year} - Dépenses {year} selon destination",
+                  f"PLF {year} - Dépenses {year} selon nomenclatures destination et nature"]:
+        sources = [r["url"] for d in candidates if d["title"].strip() == title
+                   for r in d["resources"] if r["format"] == "json"]
+        if annex and len(sources) == 1:
+            plf = re.fullmatch(re.escape(NATIONAL) + r"/api/explore/v2.1/catalog/datasets/([\w-]+)/exports/json(?:\?.*)?", sources[0])
+            if plf:
+                return (*annex.groups(), plf.group(1))
+    raise ValueError(f"Review the official programme nomenclature for {year}")
 
 
 def programmes(year, dataset, attachment, plf):
@@ -65,47 +90,28 @@ def programmes(year, dataset, attachment, plf):
     return dict(year=year, source=url, nomenclature=f"{NATIONAL}/explore/dataset/{plf}/", programmes=sorted(totals.values(), key=lambda p: p["code"]))
 
 
-@lru_cache
-def holder_name(siren):
-    sleep(1.0)  # Respect the rate limit of the official business directory.
-    url = "https://recherche-entreprises.api.gouv.fr/search?" + urlencode({"q": siren, "per_page": 1})
-    try:
-        companies = json.loads(read(url))["results"]
-    except HTTPError as error:
-        if error.code == 429:
-            # The identifier and the directory link remain available in the source.
-            return None
-        raise
-    for company in companies:
-        if company["siren"] == siren and company.get("statut_diffusion") == "O":
-            return company.get("nom_complet")
-    return None
-
-
-def contracts(city):
-    buyer = city["siret"]
-    query = dict(where=f'acheteur_id="{buyer}"', order_by="datenotification desc, id asc", limit=10)
-    data = json.loads(read(api(NATIONAL, MARKETS) + "/records?" + urlencode(query)))
-    rows = []
-    for r in data["results"]:
-        holders = []
-        for i in range(1, 4):
-            identifier = r.get(f"titulaire_id_{i}")
-            # DECP marks empty conditional fields as CDL (including unused co-holders).
-            if identifier and identifier not in {"CDL", "MQ", "INX"}:
-                domestic = r.get(f"titulaire_typeidentifiant_{i}") == "SIRET" and identifier.isdigit() and len(identifier) == 14
-                name = holder_name(identifier[:9]) if domestic else None
-                holders.append(dict(id=identifier, name=name, directory=f"https://annuaire-entreprises.data.gouv.fr/etablissement/{identifier}" if domestic else None))
-        reference = {"where": f'acheteur_id="{buyer}" and id={json.dumps(r["id"])}'}
-        rows.append(dict(ref=r["id"], title=r["objet"], amount=r["montant"], date=r["datenotification"],
-                         months=r["dureemois"], holders=holders, source=api(NATIONAL, MARKETS) + "/records?" + urlencode(reference)))
-    return dict(code=city["code"], source=f"{NATIONAL}/explore/dataset/{MARKETS}/table/?" + urlencode({"refine.acheteur_id": buyer}), rows=rows)
+def debt():
+    source = "https://bdm.insee.fr/series/sdmx/data/DETTE-TRIM-APU-2020?lastNObservations=5"
+    by_id = {s.attrib["IDBANK"]: s for s in ET.fromstring(read(source)).findall(".//{*}Series")}
+    ids = {"amount": "010777616", "share": "010777608", "state": "010777610",
+           "agencies": "010777613", "local": "010777626", "social": "010777625"}
+    observations = {}
+    for key, identifier in ids.items():
+        series = by_id[identifier]
+        observations[key] = {obs.attrib["TIME_PERIOD"]: float(obs.attrib["OBS_VALUE"])
+                             for obs in series.findall("{*}Obs")}
+    # Use one complete vintage. Missing observations must fail the refresh.
+    periods = sorted(observations["amount"])
+    if len(periods) != 5 or any(set(values) != set(periods) for values in observations.values()):
+        raise ValueError("Incomplete Insee quarter")
+    return dict(source=source, quarters=[dict(period=p, **{k: v[p] for k, v in observations.items()}) for p in periods])
 
 
 def expenses(code, title, domain, dataset):
     host = "https://" + domain
     rows = []
     for r in json.loads(read(api(host, dataset) + "/exports/json")):
+        official = None
         if code == "37261":
             date, label, amount = r["date_de_la_commande"], r["libelle"], r["montant_ttc"]
             receipt = (r["recus"] or {}).get("url")
@@ -115,28 +121,42 @@ def expenses(code, title, domain, dataset):
             date, label, amount = r["date_de_la_depense"][:10], r["description"], r["montant_en_euros"]
             receipt = None
         elif code in ("44109", "244400404"):
-            date = f"{r['jours']} {r['mois']} 2024"
-            label = f"{r['nom']} · {r['objet']} ({r['destination']})"
+            parts = [re.sub(r"\b2024\b", "", str(r[k])).strip() for k in ("jours", "mois") if r.get(k)]
+            date = " ".join(dict.fromkeys(part for part in [*parts, "2024"] if part))
+            official = (r["nom"] or "").strip() or None
+            label = " · ".join(filter(None, [official, r["objet"], r["destination"]]))
             amount, receipt = r["total"], None
         else:
             raise ValueError(f"No adapter for {dataset}")
-        rows.append(dict(date=date, title=label, amount=round(amount, 2), receipt=receipt))
+        rows.append(dict(date=date, title=label, amount=round(amount, 2), receipt=receipt, official=official, noteAmount=r.get("etat_de_frais")))
+    # Exports have no guaranteed order. Keep identical inputs byte-stable.
+    rows.sort(key=lambda row: json.dumps(row, ensure_ascii=False, sort_keys=True))
     if code in ("37261", "31555"):
         rows.sort(key=lambda r: r["date"], reverse=True)
     return dict(code=code, title=title, source=f"{host}/explore/dataset/{dataset}/", rows=rows)
 
 
 if __name__ == "__main__":
-    cities = json.loads((OUT / "territoires.json").read_text())
-    snapshot = dict(asOf=datetime.now(timezone.utc).date().isoformat(),
-                    years=[programmes(y, *sources) for y, sources in YEARS.items()],
-                    contracts=[contracts(city) for city in cities],
+    today = datetime.now(timezone.utc).date()
+    exercises = dict(YEARS)
+    for year in range(max(YEARS) + 1, today.year):
+        source = discover_exercise(year)
+        if source:
+            exercises[year] = source
+    snapshot = dict(asOf=today.isoformat(),
+                    years=[programmes(y, *sources) for y, sources in exercises.items()],
+                    debt=debt(),
                     expenses=[expenses(*register) for register in REGISTERS])
-    if not all(y["programmes"] for y in snapshot["years"]):
-        raise ValueError("Empty national accounts")
+    if not all(y["programmes"] for y in snapshot["years"]) or not all(r["rows"] for r in snapshot["expenses"]):
+        raise ValueError("Empty source; retaining previous edition")
     # Replace only after every source has been fetched and parsed successfully.
     target = OUT / "snapshot.json"
-    encoder = json.JSONEncoder(ensure_ascii=False, separators=(",", ":"))
+    previous = json.loads(target.read_text()) if target.exists() else {}
+    if any(y["year"] not in exercises for y in previous.get("years", [])):
+        raise ValueError("A previously published exercise disappeared")
+    if all(previous.get(k) == v for k, v in snapshot.items() if k != "asOf") and previous.keys() == snapshot.keys():
+        raise SystemExit(0)
+    encoder = json.JSONEncoder(ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     with NamedTemporaryFile("w", dir=OUT, encoding="utf-8", delete=False) as temp:
         for index, token in enumerate(encoder.iterencode(snapshot)):
             if index and token == "{":
