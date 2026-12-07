@@ -150,6 +150,11 @@ export interface HATVPSyncResult {
   declarantsNotPublished: number;
   /** Matched declarants per proof of identity (see hatvp-identity.ts). */
   matchedByProof: Record<string, number>;
+  /**
+   * Declarants matched on an identifier whose published birth date is not the page's: the page
+   * mixes two people, nothing is written to it.
+   */
+  birthDateConflicts: number;
   /** Unmatched declarants per `type_mandat`, then per reason. */
   unmatchedByTypeMandat: Record<string, Record<string, number>>;
   /** Share of national declarants left unmatched: the run fails above the threshold. */

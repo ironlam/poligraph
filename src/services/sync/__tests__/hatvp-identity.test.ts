@@ -7,6 +7,8 @@ import {
   hatvpIdentityKeys,
   hatvpNameKey,
   isNationalDeclarant,
+  contradictsBirthDate,
+  isIdentifierProof,
   needsBirthDate,
   parseHatvpBirthDate,
   resolveHatvpIdentity,
@@ -40,7 +42,13 @@ function row(overrides: Partial<HATVPCSV>): HATVPCSV {
 }
 
 function index(overrides: Partial<HatvpIdentityIndex> = {}): HatvpIdentityIndex {
-  return { byHatvpId: new Map(), byParliamentId: new Map(), byName: new Map(), ...overrides };
+  return {
+    byHatvpId: new Map(),
+    byParliamentId: new Map(),
+    byName: new Map(),
+    birthDateById: new Map(),
+    ...overrides,
+  };
 }
 
 function known(id: string, overrides: Partial<KnownPolitician> = {}): KnownPolitician {
@@ -329,5 +337,32 @@ describe("compteur des non rapprochés", () => {
         },
       ])
     ).toEqual({ commune: { NO_NAMESAKE: 2, HOMONYMS: 1 }, epci: { HOMONYMS: 1 } });
+  });
+});
+
+describe("contradictsBirthDate", () => {
+  const published = new Date(Date.UTC(1954, 1, 24));
+
+  it("flags a page that holds another day than the one the declarant publishes", () => {
+    expect(contradictsBirthDate(new Date("1964-03-26T12:00:00Z"), published)).toBe(true);
+  });
+
+  it("accepts the same day whatever the stored hour", () => {
+    expect(contradictsBirthDate(new Date("1954-02-24T12:00:00Z"), published)).toBe(false);
+    expect(contradictsBirthDate(new Date("1954-02-24T00:00:00Z"), published)).toBe(false);
+  });
+
+  it("says nothing when either side is unknown", () => {
+    expect(contradictsBirthDate(null, published)).toBe(false);
+    expect(contradictsBirthDate(new Date("1964-03-26T12:00:00Z"), null)).toBe(false);
+  });
+});
+
+describe("isIdentifierProof", () => {
+  it("is true for the proofs that do not read the birth date", () => {
+    expect(isIdentifierProof("HATVP_ID")).toBe(true);
+    expect(isIdentifierProof("PARLIAMENT_ID")).toBe(true);
+    expect(isIdentifierProof("BIRTH_DATE")).toBe(false);
+    expect(isIdentifierProof("MANDATE")).toBe(false);
   });
 });

@@ -17,6 +17,10 @@ import type { HATVPCSV } from "./types";
  *
  * Anything else is refused and counted, never guessed: two namesakes that both pass a rule are
  * a refusal too.
+ *
+ * A proof is then checked against the page it leads to: when the birth date the declarant
+ * publishes is not the one this site holds, the page mixes two people and nothing is written
+ * to it until someone has looked (see `contradictsBirthDate`).
  */
 
 /** The status the HATVP gives a declaration it has published, online or in the prefecture. */
@@ -162,6 +166,8 @@ export type HatvpIdentityIndex = {
   byParliamentId: ReadonlyMap<string, string>;
   /** `hatvpNameKey` to every politician bearing that name. */
   byName: ReadonlyMap<string, KnownPolitician[]>;
+  /** Politician to the birth date this site holds, for those reachable by an identifier. */
+  birthDateById: ReadonlyMap<string, Date>;
 };
 
 export type HatvpIdentityProof = "HATVP_ID" | "PARLIAMENT_ID" | "BIRTH_DATE" | "MANDATE";
@@ -177,6 +183,21 @@ export type HatvpIdentityVerdict =
 
 const DAY_MS = 86_400_000;
 const sameDay = (a: Date, b: Date) => Math.abs(a.getTime() - b.getTime()) < DAY_MS;
+
+/**
+ * True when both dates are known and name different days. An identifier proves who the declarant
+ * is, not that the page it points to is still that person alone: a page that absorbed a namesake
+ * carries the namesake's birth date, and from then on attracts the namesake's declarations.
+ */
+export function contradictsBirthDate(known: Date | null, published: Date | null): boolean {
+  if (!known || !published) return false;
+  return !sameDay(known, published);
+}
+
+/** True when the match rests on an identifier, so the birth date was not part of the proof. */
+export function isIdentifierProof(proof: HatvpIdentityProof): boolean {
+  return proof === "HATVP_ID" || proof === "PARLIAMENT_ID";
+}
 
 function resolveById(person: HatvpPerson, index: HatvpIdentityIndex): HatvpIdentityVerdict | null {
   for (const row of person.rows) {
