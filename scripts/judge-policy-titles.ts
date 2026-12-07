@@ -197,6 +197,8 @@ ${official}
         label: "judge-policy-titles",
         model: JUDGE_MODEL,
         maxTokens: 600,
+        // Sonnet 5 otherwise thinks at high effort, billed as output and taken from maxTokens.
+        thinking: { type: "disabled" },
         system: SYSTEM,
         tools: [TOOL],
         toolChoice: { type: "tool", name: "submit_verdict" },
