@@ -1,4 +1,5 @@
 import { BUDGET_SECTIONS } from "@/config/budget-navigation";
+import { dossierContentDate } from "@/lib/seo/dossier-content-date";
 import * as Sentry from "@sentry/nextjs";
 import { MetadataRoute } from "next";
 import { cacheTag, cacheLife } from "next/cache";
@@ -1011,18 +1012,36 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
 // The shard used to list the 300 most recently filed dossiers. Every dossier page is indexable
 // and carries its own summary, so the cap only hid pages from discovery: on 2026-12-05 it left
 // out 198 of the 208 dossiers that have a recorded vote and all 116 adopted texts, the pages a
-// reader is most likely to look for. One two-column read of a few thousand rows, cached with
+// reader is most likely to look for. Batched reads of a few thousand rows, cached with
 // the shard, far under the 50,000 URLs a sitemap file may hold.
 async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
   cacheTag(...SITEMAP_SHARD_TAGS[2]);
   cacheLife("synced");
 
-  const dossiers = await db.legislativeDossier.findMany({
-    where: { slug: { not: null } },
-    select: { slug: true, updatedAt: true },
-    orderBy: { filingDate: "desc" },
-  });
+  // One bounded batch for dates, no per-dossier vote reads. updatedAt includes sync rotation.
+  const [dossiers, lastVotes] = await Promise.all([
+    db.legislativeDossier.findMany({
+      where: { slug: { not: null } },
+      select: {
+        id: true,
+        slug: true,
+        filingDate: true,
+        adoptionDate: true,
+        summaryDate: true,
+        timeline: true,
+      },
+      orderBy: { filingDate: "desc" },
+    }),
+    db.scrutin.groupBy({
+      by: ["dossierLegislatifId"],
+      where: { dossierLegislatifId: { not: null } },
+      _max: { votingDate: true },
+    }),
+  ]);
+  const lastVoteByDossier = new Map(
+    lastVotes.map((vote) => [vote.dossierLegislatifId, vote._max.votingDate])
+  );
 
   // Same perimeter as the /parlement/groupes listing (getGroupesListing + seatCount > 0):
   // current-legislature AN groups and Senate groups (legislature null), each with at least one
@@ -1042,7 +1061,7 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((d) => d.slug)
     .map((d) => ({
       url: `${SITE_URL}/parlement/dossiers/${d.slug}`,
-      lastModified: d.updatedAt,
+      lastModified: dossierContentDate(d, lastVoteByDossier.get(d.id) ?? null),
       changeFrequency: "weekly" as const,
       priority: 0.6,
     }));

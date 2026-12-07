@@ -139,14 +139,14 @@ describe("fiche politicien : lecture du document précalculé", () => {
     expect(page).toMatch(/loadPoliticianPage\(/);
     expect(page).toMatch(/getPoliticianProfile\(/);
     expect(pageData).toMatch(/getPoliticianProfile\(/);
-    expect(pageData).toMatch(/getPoliticianPresidentialCandidacy\(/);
+    expect(pageData).toMatch(/getOptionalPoliticianPresidentialCandidacy\(/);
   });
 
   it("loadPoliticianPage ne lit rien d'autre que le document et la candidature en cache", () => {
     const calls = calledFunctions(functionBody(PAGE_DATA, "loadPoliticianPage"));
     expect(
       calls.filter(
-        (c) => !["getPoliticianProfile", "getPoliticianPresidentialCandidacy"].includes(c)
+        (c) => !["getPoliticianProfile", "getOptionalPoliticianPresidentialCandidacy"].includes(c)
       )
     ).toEqual([]);
     expect(functionBody(PAGE_DATA, "loadPoliticianPage")).not.toMatch(/\bdb\./);

@@ -1,3 +1,4 @@
+import { getDossierProgrammes } from "@/lib/data/dossier-programmes";
 import { cache } from "react";
 import { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -226,9 +227,10 @@ export default async function DossierDetailPage({ params }: PageProps) {
 
   // Curated amendments: stats + the first "adopted" page rendered server-side
   // (SEO / no-JS); the client component paginates and switches filters from there.
-  const [amendmentStats, initialAmendments] = await Promise.all([
+  const [amendmentStats, initialAmendments, programmes] = await Promise.all([
     getAmendmentStats(dossier.id),
     getCuratedAmendments(dossier.id, "adopted", 1),
+    getDossierProgrammes(dossier.id),
   ]);
 
   return (
@@ -339,6 +341,41 @@ export default async function DossierDetailPage({ params }: PageProps) {
                   Résumé généré le {formatDate(dossier.summaryDate)}
                 </p>
               )}
+            </CardContent>
+          </Card>
+        )}
+
+        {programmes.length > 0 && (
+          <Card className="mb-8">
+            <CardHeader>
+              <CardTitle>Ce texte dans les programmes 2027</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Ces rapprochements ont été vérifiés sur la version publiée de chaque mesure. Ils ne
+                constituent pas une position de vote sur le texte.
+              </p>
+              <ul className="mt-4 divide-y divide-border">
+                {programmes.map((measure) => (
+                  <li key={measure.slug} className="py-3">
+                    <Link
+                      href={`/elections/presidentielle-2027/candidats/${measure.candidateSlug}`}
+                      className="inline-flex min-h-11 items-center font-semibold underline"
+                    >
+                      {measure.candidateName}
+                    </Link>
+                    <p>
+                      <Link
+                        href={`/elections/presidentielle-2027/mesures/${measure.slug}`}
+                        className="inline-flex min-h-11 items-center underline"
+                      >
+                        {measure.quote}
+                      </Link>
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">{measure.rationale}</p>
+                  </li>
+                ))}
+              </ul>
             </CardContent>
           </Card>
         )}

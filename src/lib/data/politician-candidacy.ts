@@ -1,4 +1,6 @@
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
+import { unstable_rethrow } from "next/navigation";
 import { cacheLife, cacheTag } from "next/cache";
 import type { CandidacyStatus, ThemeCategory, VotePosition } from "@/generated/prisma";
 import { getCategoriesForSuper } from "@/config/labels";
@@ -512,4 +514,18 @@ async function getCandidateFicheDetailCached(
   cacheTag("affairs");
   cacheLife("synced");
   return loadCandidateFicheDetail(candidacyId, politicianId);
+}
+
+/** Only the optional profile block degrades; candidate pages keep their strict read. */
+export async function getOptionalPoliticianPresidentialCandidacy(
+  politicianId: string
+): Promise<PoliticianCandidacy | null> {
+  try {
+    return await getPoliticianPresidentialCandidacy(politicianId);
+  } catch (error) {
+    unstable_rethrow(error);
+    // Outside the cache boundary: a failed read must not become a cached empty programme.
+    Sentry.captureException(error, { tags: { block: "politician-candidacy" } });
+    return null;
+  }
 }

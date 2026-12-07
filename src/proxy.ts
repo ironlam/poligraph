@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
@@ -357,6 +358,15 @@ export function hasValidAdminSession(request: NextRequest): boolean {
   return token !== undefined && verifySessionToken(token);
 }
 
+/** Decodes a base64 value; an unreadable one gives an empty string instead of an exception. */
+function decodeBase64(value: string): string {
+  try {
+    return atob(value);
+  } catch {
+    return "";
+  }
+}
+
 // ─── Proxy (Next 16 convention; the active middleware-like layer) ──
 
 /**
@@ -368,6 +378,16 @@ export function hasValidAdminSession(request: NextRequest): boolean {
  */
 export function hasEncodedBackslash(pathname: string): boolean {
   return /%5c/i.test(pathname);
+}
+
+function isStagingPassword(password: string | undefined): boolean {
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!password || !expected) return false;
+  // Same comparison as the session signature in auth-token.ts: no digest of the password, and
+  // timingSafeEqual only runs on buffers of equal length (it throws otherwise).
+  const actualBytes = Buffer.from(password);
+  const expectedBytes = Buffer.from(expected);
+  return actualBytes.length === expectedBytes.length && timingSafeEqual(actualBytes, expectedBytes);
 }
 
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
@@ -402,21 +422,27 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // Allow API routes (for MCP, webhooks, etc.)
     if (!pathname.startsWith("/api/")) {
       const auth = request.headers.get("authorization");
+      // Denied by default: only a Basic header carrying the right password opens the preview.
+      let authorized = false;
 
-      if (auth) {
+      // No configured password, no access: an unset variable must never match an absent password.
+      if (auth && process.env.ADMIN_PASSWORD) {
         const [scheme, encoded] = auth.split(" ");
-        if (scheme === "Basic" && encoded) {
-          const decoded = atob(encoded);
+        // HTTP authentication schemes are case-insensitive (RFC 9110, section 11.1).
+        if (scheme?.toLowerCase() === "basic" && encoded) {
+          const decoded = decodeBase64(encoded);
           const [, password] = decoded.split(":");
-          if (password !== process.env.ADMIN_PASSWORD) {
+          if (!isStagingPassword(password)) {
             return new NextResponse("Accès restreint — staging", {
               status: 401,
               headers: { "WWW-Authenticate": 'Basic realm="Staging"' },
             });
           }
-          // Auth OK, continue to admin check below
+          authorized = true;
         }
-      } else {
+      }
+
+      if (!authorized) {
         return new NextResponse("Accès restreint — staging", {
           status: 401,
           headers: { "WWW-Authenticate": 'Basic realm="Staging"' },

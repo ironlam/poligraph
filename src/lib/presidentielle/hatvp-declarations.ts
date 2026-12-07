@@ -36,6 +36,8 @@ export type CandidateDeclarationLine = {
   year: number;
   /** The published document, or null when the declaration is not published online. */
   url: string | null;
+  /** Day the HATVP was found to no longer publish the declaration, null while it does. */
+  unpublishedAt: Date | null;
 };
 
 export type CandidateObligation = {
@@ -95,17 +97,19 @@ export function buildCandidateDeclarations(
   const grouped = groupDeclarationLinks([...declarations]);
   const typeById = new Map(declarations.map((declaration) => [declaration.id, declaration.type]));
   return {
-    interests: grouped.interets.map(({ id, year, url }) => ({
+    interests: grouped.interets.map(({ id, year, url, unpublishedAt }) => ({
       id,
       label: "Intérêts et activités",
       year,
       url,
+      unpublishedAt,
     })),
-    assets: grouped.patrimoine.map(({ id, year, url }) => ({
+    assets: grouped.patrimoine.map(({ id, year, url, unpublishedAt }) => ({
       id,
       label: ASSET_LABELS[typeById.get(id) ?? ""] ?? "Patrimoine",
       year,
       url,
+      unpublishedAt,
     })),
     hatvpUrl: declarations[0]?.hatvpUrl ?? null,
     obligations: declarativeObligations(currentMandateTypes),
@@ -124,7 +128,10 @@ export function summarizeCandidateDeclarations(
   let withDeclaration = 0;
   let declarations = 0;
   for (const row of rows) {
-    const count = row.interests.length + row.assets.length;
+    // A declaration the HATVP has withdrawn stays on the page, dated, but is not counted as published.
+    const count = [...row.interests, ...row.assets].filter(
+      (line) => line.unpublishedAt === null
+    ).length;
     declarations += count;
     if (count > 0) withDeclaration++;
   }

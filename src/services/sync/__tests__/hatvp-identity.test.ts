@@ -7,7 +7,10 @@ import {
   hatvpIdentityKeys,
   hatvpNameKey,
   isNationalDeclarant,
+  contradictsBirthDate,
+  isIdentifierProof,
   needsBirthDate,
+  partitionMixedPages,
   parseHatvpBirthDate,
   resolveHatvpIdentity,
   summarizeUnmatched,
@@ -40,7 +43,13 @@ function row(overrides: Partial<HATVPCSV>): HATVPCSV {
 }
 
 function index(overrides: Partial<HatvpIdentityIndex> = {}): HatvpIdentityIndex {
-  return { byHatvpId: new Map(), byParliamentId: new Map(), byName: new Map(), ...overrides };
+  return {
+    byHatvpId: new Map(),
+    byParliamentId: new Map(),
+    byName: new Map(),
+    birthDateById: new Map(),
+    ...overrides,
+  };
 }
 
 function known(id: string, overrides: Partial<KnownPolitician> = {}): KnownPolitician {
@@ -329,5 +338,107 @@ describe("compteur des non rapprochés", () => {
         },
       ])
     ).toEqual({ commune: { NO_NAMESAKE: 2, HOMONYMS: 1 }, epci: { HOMONYMS: 1 } });
+  });
+});
+
+describe("contradictsBirthDate", () => {
+  const published = new Date(Date.UTC(1954, 1, 24));
+
+  it("flags a page that holds another day than the one the declarant publishes", () => {
+    expect(contradictsBirthDate(new Date("1964-03-26T12:00:00Z"), published)).toBe(true);
+  });
+
+  it("accepts the same day whatever the stored hour", () => {
+    expect(contradictsBirthDate(new Date("1954-02-24T12:00:00Z"), published)).toBe(false);
+    expect(contradictsBirthDate(new Date("1954-02-24T00:00:00Z"), published)).toBe(false);
+  });
+
+  it("flags the day before even when the timestamps are less than a day apart", () => {
+    expect(contradictsBirthDate(new Date("1954-02-23T12:00:00Z"), published)).toBe(true);
+  });
+
+  it("accepts a date stored as Paris midnight", () => {
+    expect(contradictsBirthDate(new Date("1954-02-23T23:00:00Z"), published)).toBe(false);
+  });
+
+  it("says nothing when either side is unknown", () => {
+    expect(contradictsBirthDate(null, published)).toBe(false);
+    expect(contradictsBirthDate(new Date("1964-03-26T12:00:00Z"), null)).toBe(false);
+  });
+});
+
+describe("isIdentifierProof", () => {
+  it("is true for the proofs that do not read the birth date", () => {
+    expect(isIdentifierProof("HATVP_ID")).toBe(true);
+    expect(isIdentifierProof("PARLIAMENT_ID")).toBe(true);
+    expect(isIdentifierProof("BIRTH_DATE")).toBe(false);
+    expect(isIdentifierProof("MANDATE")).toBe(false);
+  });
+});
+
+describe("partitionMixedPages", () => {
+  const born1954 = new Date(Date.UTC(1954, 1, 24));
+  const born1964 = new Date(Date.UTC(1964, 2, 26));
+  const mixed = new Set(["p-mixed"]);
+  const senator = {
+    name: "senator",
+    politicianId: "p-mixed",
+    proof: "PARLIAMENT_ID" as const,
+    publishedBirthDate: born1954,
+  };
+  const other = {
+    name: "other",
+    politicianId: "p-clean",
+    proof: "BIRTH_DATE" as const,
+    publishedBirthDate: born1964,
+  };
+  const names = (entries: Array<{ name: string }>) => entries.map((entry) => entry.name).sort();
+
+  it("keeps writing a declarant proved by identifier: the HATVP mistypes dates too", () => {
+    const { writable, held } = partitionMixedPages([senator, other], mixed);
+    expect(names(writable)).toEqual(["other", "senator"]);
+    expect(held).toEqual([]);
+  });
+
+  it("holds a namesake drawn to the page by its birth date, whichever comes first", () => {
+    const namesake = { ...other, name: "namesake", politicianId: "p-mixed" };
+    for (const order of [
+      [senator, namesake, other],
+      [namesake, other, senator],
+    ]) {
+      const { writable, held } = partitionMixedPages(order, mixed);
+      expect(names(writable)).toEqual(["other", "senator"]);
+      expect(names(held)).toEqual(["namesake"]);
+    }
+  });
+
+  it("holds everyone when two identifiers of one page publish different birth dates", () => {
+    const absorbed = {
+      name: "absorbed",
+      politicianId: "p-mixed",
+      proof: "HATVP_ID" as const,
+      publishedBirthDate: born1964,
+    };
+    for (const order of [
+      [senator, absorbed, other],
+      [absorbed, senator, other],
+    ]) {
+      const { writable, held } = partitionMixedPages(order, mixed);
+      expect(names(writable)).toEqual(["other"]);
+      expect(names(held)).toEqual(["absorbed", "senator"]);
+    }
+  });
+
+  it("treats two identifiers of the same person as one", () => {
+    const variant = { ...senator, name: "variant", proof: "HATVP_ID" as const };
+    const { held } = partitionMixedPages([senator, variant], mixed);
+    expect(held).toEqual([]);
+  });
+
+  it("writes everyone when no page is mixed", () => {
+    const namesake = { ...other, name: "namesake", politicianId: "p-mixed" };
+    const { writable, held } = partitionMixedPages([senator, namesake, other], new Set());
+    expect(writable).toHaveLength(3);
+    expect(held).toEqual([]);
   });
 });

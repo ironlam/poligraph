@@ -163,6 +163,11 @@ export function AffairListingCard({ affair, retour, resultCount }: AffairListing
               partyDisplay.party.shortName
             )}
             {!partyDisplay.sameAsCurrent && <span className="text-xs"> à l&apos;époque</span>}
+            {partyDisplay.currentParty && (
+              <span className="text-xs">
+                , aujourd&apos;hui {partyDisplay.currentParty.shortName}
+              </span>
+            )}
             {")"}
           </span>
         )}

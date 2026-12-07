@@ -26,6 +26,9 @@ const SUBJECT_KIND_LABELS: Record<SubjectKind, string> = {
   UNKNOWN: "Sujet non déterminé",
 };
 
+/** The chip is 28 px high: its link is stretched to the 44 px touch target (WCAG 2.5.5). */
+const PARTY_CHIP_TOUCH_TARGET = "min-h-11 items-center";
+
 interface AffairContextBandProps {
   politicianSlug: string;
   fullName: string;
@@ -40,6 +43,13 @@ interface AffairContextBandProps {
     color: string | null;
     slug: string | null;
     atTime: boolean;
+  } | null;
+  /** The party held today, only when it differs from `party` (the one at the time of the facts). */
+  currentParty?: {
+    name: string;
+    shortName: string;
+    color: string | null;
+    slug: string | null;
   } | null;
   /** Drives the role étage: for a non-accused involvement the band states, in a
       sentence, that the person is neither mise en cause nor poursuivie (I3, I5). */
@@ -81,6 +91,7 @@ export function AffairContextBand({
   meta,
   affairCount,
   party,
+  currentParty = null,
   involvement,
   subjectLabel,
   subjectKind,
@@ -126,14 +137,32 @@ export function AffairContextBand({
     </div>
   );
 
+  // The current party links to its own page: its affairs page lists by party at the time of the
+  // facts, where this affair does not appear.
+  let currentPartyHref: string | undefined;
+  if (currentParty?.slug) currentPartyHref = `/partis/${currentParty.slug}`;
+
   const partyChip = party ? (
-    <AffairPartyChip
-      name={party.name}
-      shortName={party.shortName}
-      color={party.color}
-      href={partyAffairsHref ?? undefined}
-      atTime={party.atTime}
-    />
+    <div className="flex flex-wrap items-center gap-2">
+      <AffairPartyChip
+        name={party.name}
+        shortName={party.shortName}
+        color={party.color}
+        href={partyAffairsHref ?? undefined}
+        atTime={party.atTime}
+        className={PARTY_CHIP_TOUCH_TARGET}
+      />
+      {currentParty && (
+        <AffairPartyChip
+          name={currentParty.name}
+          shortName={currentParty.shortName}
+          color={currentParty.color}
+          href={currentPartyHref}
+          today
+          className={PARTY_CHIP_TOUCH_TARGET}
+        />
+      )}
+    </div>
   ) : null;
 
   return (

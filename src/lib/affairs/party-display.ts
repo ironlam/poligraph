@@ -12,6 +12,8 @@ import { isValidPartyAtTime } from "./party-at-time-validation";
  *      marker so the UI can show a neutral "non renseigné" label instead of
  *      lying to the reader.
  *   3. If neither party is available at all, return `unknown`.
+ *   4. When the historical party differs from the current one, the result also
+ *      carries the current party, so the UI can show both.
  *
  * Keeps the affair visible (per the editorial rule: information is important)
  * while refusing to invent a party affiliation that cannot be true.
@@ -27,7 +29,17 @@ export interface PartyDisplayRef {
 }
 
 export type AffairPartyDisplay =
-  | { kind: "at-time"; party: PartyDisplayRef; sameAsCurrent: boolean }
+  | {
+      kind: "at-time";
+      party: PartyDisplayRef;
+      sameAsCurrent: boolean;
+      /**
+       * The politician's party today, only when it differs from the party at the time of the
+       * facts. A conviction follows the person: lists and rates also count it under this party,
+       * so the card names both rather than the historical one alone.
+       */
+      currentParty: PartyDisplayRef | null;
+    }
   | { kind: "current"; party: PartyDisplayRef }
   | {
       kind: "unknown";
@@ -44,11 +56,10 @@ export function getAffairPartyDisplay(args: {
   const { factsDate, partyAtTime, currentParty } = args;
 
   if (partyAtTime) {
-    return {
-      kind: "at-time",
-      party: partyAtTime,
-      sameAsCurrent: currentParty?.id === partyAtTime.id,
-    };
+    const sameAsCurrent = currentParty?.id === partyAtTime.id;
+    let partyToday: PartyDisplayRef | null = null;
+    if (currentParty && !sameAsCurrent) partyToday = currentParty;
+    return { kind: "at-time", party: partyAtTime, sameAsCurrent, currentParty: partyToday };
   }
 
   if (!currentParty) {

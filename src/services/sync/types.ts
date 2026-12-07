@@ -150,6 +150,15 @@ export interface HATVPSyncResult {
   declarantsNotPublished: number;
   /** Matched declarants per proof of identity (see hatvp-identity.ts). */
   matchedByProof: Record<string, number>;
+  /**
+   * Declarants matched on an identifier whose published birth date is not the page's: the page
+   * mixes two people, nothing is written to it.
+   */
+  birthDateConflicts: number;
+  /** Stored declarations the HATVP no longer lists: kept, dated by this run (counted in a dry run). */
+  declarationsUnpublished: number;
+  /** Stored declarations dated as withdrawn that the HATVP lists again: the date is lifted. */
+  declarationsRepublished: number;
   /** Unmatched declarants per `type_mandat`, then per reason. */
   unmatchedByTypeMandat: Record<string, Record<string, number>>;
   /** Share of national declarants left unmatched: the run fails above the threshold. */
