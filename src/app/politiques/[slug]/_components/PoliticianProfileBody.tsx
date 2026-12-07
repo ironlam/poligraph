@@ -298,6 +298,7 @@ export function PoliticianProfileBody({
                     year: d.year,
                     hatvpUrl: d.hatvpUrl,
                     pdfUrl: d.pdfUrl,
+                    unpublishedAt: d.unpublishedAt,
                     details: d.details as DeclarationDetails | null,
                   }))}
                 />

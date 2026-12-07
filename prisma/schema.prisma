@@ -1290,6 +1290,9 @@ model Declaration {
   hatvpUrl String // Link to HATVP page
   pdfUrl   String? // Direct PDF link
   details  Json? // Structured data parsed from HATVP XML (DIA)
+  // Day a sync found the declaration gone from the HATVP's published list. The row is kept: what
+  // was once public stays on record, dated, and the link to a document that may be gone is dropped.
+  unpublishedAt DateTime?
   factCheckContexts FactCheckFinancialContext[]
 
   createdAt DateTime @default(now())

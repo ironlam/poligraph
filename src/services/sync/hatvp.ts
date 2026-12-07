@@ -1,3 +1,9 @@
+import {
+  declarationKey,
+  diffPublication,
+  publishedFileNames,
+  type PublicationEvidence,
+} from "./hatvp-unpublished";
 import { db } from "@/lib/db";
 import { DataSource, DeclarationType, Prisma } from "@/generated/prisma";
 import { parse } from "csv-parse/sync";
@@ -322,6 +328,54 @@ async function writePerson(
   }
 }
 
+/**
+ * Dates the stored declarations the HATVP no longer lists, and lifts the date of those it lists
+ * again. Nothing is deleted. In a dry run, only counts.
+ */
+async function datePublication(
+  evidence: PublicationEvidence,
+  result: HATVPSyncResult
+): Promise<void> {
+  const stored = await db.declaration.findMany({
+    select: {
+      id: true,
+      politicianId: true,
+      type: true,
+      year: true,
+      hatvpUrl: true,
+      pdfUrl: true,
+      unpublishedAt: true,
+    },
+  });
+  const { withdrawn, restored } = diffPublication(stored, evidence);
+  result.declarationsUnpublished = withdrawn.length;
+  result.declarationsRepublished = restored.length;
+  console.log(
+    `\nDéclarations que la HATVP ne publie plus : ${withdrawn.length} à dater (conservées), ${restored.length} de nouveau publiées.`
+  );
+  if (result.dryRun || withdrawn.length + restored.length === 0) return;
+
+  const CHUNK = 1000;
+  const now = new Date();
+  for (let i = 0; i < withdrawn.length; i += CHUNK) {
+    await db.declaration.updateMany({
+      where: { id: { in: withdrawn.slice(i, i + CHUNK) } },
+      data: { unpublishedAt: now },
+    });
+  }
+  for (let i = 0; i < restored.length; i += CHUNK) {
+    await db.declaration.updateMany({
+      where: { id: { in: restored.slice(i, i + CHUNK) } },
+      data: { unpublishedAt: null },
+    });
+  }
+  const changed = new Set([...withdrawn, ...restored]);
+  const politicianIds = [
+    ...new Set(stored.filter((row) => changed.has(row.id)).map((row) => row.politicianId)),
+  ];
+  await requestProfileRefresh({ politicianIds }, "sync:hatvp");
+}
+
 type BirthDateConflict = { name: string; politicianId: string; published: Date; known: Date };
 
 const frenchDay = (date: Date) =>
@@ -376,6 +430,8 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
     declarantsNotPublished: 0,
     matchedByProof: {},
     birthDateConflicts: 0,
+    declarationsUnpublished: 0,
+    declarationsRepublished: 0,
     unmatchedByTypeMandat: {},
     unmatchedNationalRate: 0,
     xmlParsed: 0,
@@ -451,8 +507,11 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       .map(({ person }) => `${person.prenom} ${person.nom}`);
     result.birthDateConflicts = conflicts.length;
 
+    const planned = new Set<string>();
     for (const { person, politicianId } of writable) {
-      result.declarationsPlanned += planDeclarations(person.published).length;
+      const plan = planDeclarations(person.published);
+      for (const { type, year } of plan) planned.add(declarationKey(politicianId, type, year));
+      result.declarationsPlanned += plan.length;
       if (!dryRun) {
         await writePerson(person, politicianId, result);
         written.push(politicianId);
@@ -467,6 +526,24 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
     // The profile page reads a precomputed document: without this, a new declaration stays
     // invisible there until the next reconcile.
     if (written.length > 0) await requestProfileRefresh({ politicianIds: written }, "sync:hatvp");
+
+    // Read after the writes, and only on a list that passed the threshold: a truncated or
+    // reshaped list would otherwise date as withdrawn everything it fails to name.
+    if (result.unmatchedNationalRate <= MAX_UNMATCHED_NATIONAL_RATE) {
+      const judged = new Set([
+        ...index.byHatvpId.values(),
+        ...writable.map((entry) => entry.politicianId),
+      ]);
+      for (const politicianId of mixedPages) judged.delete(politicianId);
+      await datePublication(
+        {
+          planned,
+          publishedFiles: publishedFileNames(declarants.flatMap((person) => person.published)),
+          judged,
+        },
+        result
+      );
+    }
 
     if (result.unmatchedNationalRate > MAX_UNMATCHED_NATIONAL_RATE) {
       result.errors.push(

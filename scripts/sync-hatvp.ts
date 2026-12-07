@@ -45,7 +45,12 @@ Imports: Déclarations de patrimoine et d'intérêts
     // real run would do.
     const result = await syncHATVP({ dryRun });
 
-    if (!dryRun && result.declarationsCreated + result.declarationsUpdated > 0) {
+    const changed =
+      result.declarationsCreated +
+      result.declarationsUpdated +
+      result.declarationsUnpublished +
+      result.declarationsRepublished;
+    if (!dryRun && changed > 0) {
       // Non-fatal: the writes are committed, and a failed purge only means the declarations
       // pages keep their previous version until the cache window ends.
       await revalidateRemoteCache(["declarations"]).catch((error) => {
@@ -63,6 +68,9 @@ Imports: Déclarations de patrimoine et d'intérêts
         politiciansMatched: result.politiciansMatched,
         politiciansNotFound: result.politiciansNotFound,
         declarantsNotPublished: result.declarantsNotPublished,
+        declarationsUnpublished: result.declarationsUnpublished,
+        declarationsRepublished: result.declarationsRepublished,
+        birthDateConflicts: result.birthDateConflicts,
         unmatchedNationalPct: Math.round(result.unmatchedNationalRate * 1000) / 10,
       },
       errors: result.errors,

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { groupDeclarationLinks } from "@/lib/declarations/declaration-links";
+import { groupDeclarationLinks, unpublishedLabel } from "@/lib/declarations/declaration-links";
 import type { DeclarationInput } from "@/lib/declarations/declaration-links";
 
 const d = (id: string, type: string, year: number): DeclarationInput => ({
@@ -64,5 +64,44 @@ describe("groupDeclarationLinks", () => {
       { id: "a", type: "PATRIMOINE_DEBUT_MANDAT", year: 2022, hatvpUrl: "H", pdfUrl: pdf },
     ]);
     expect(g.patrimoine[0]!.url).toBe(pdf);
+  });
+});
+
+describe("déclaration que la HATVP ne publie plus", () => {
+  const withdrawn = new Date("2026-12-07T14:30:00Z");
+
+  it("stays listed, dated and without a link", () => {
+    const g = groupDeclarationLinks([
+      {
+        ...d("a", "INTERETS", 2022),
+        pdfUrl: "https://www.hatvp.fr/livraison/dossiers/a.pdf",
+        unpublishedAt: withdrawn,
+      },
+      { ...d("b", "INTERETS", 2024), pdfUrl: "https://www.hatvp.fr/livraison/dossiers/b.pdf" },
+    ]);
+    expect(g.interets.map((l) => l.url)).toEqual([
+      "https://www.hatvp.fr/livraison/dossiers/b.pdf",
+      null,
+    ]);
+    expect(g.interets[1]!.unpublishedAt).toEqual(withdrawn);
+    expect(g.interets[0]!.unpublishedAt).toBeNull();
+  });
+
+  it("drops the link of a withdrawn presidential asset declaration too", () => {
+    const g = groupDeclarationLinks([
+      {
+        ...d("p", "PATRIMOINE_FIN_MANDAT", 2022),
+        pdfUrl: "https://www.hatvp.fr/livraison/dossiers/x-president.pdf",
+        unpublishedAt: "2026-12-07T14:30:00.000Z",
+      },
+    ]);
+    expect(g.patrimoine[0]!.url).toBeNull();
+    expect(g.patrimoine[0]!.unpublishedAt).toEqual(withdrawn);
+  });
+
+  it("words the withdrawal with the Paris day it was noticed", () => {
+    expect(unpublishedLabel(new Date("2026-12-07T23:30:00Z"))).toBe(
+      "n'est plus publiée par la HATVP (constaté le 8 décembre 2026)"
+    );
   });
 });

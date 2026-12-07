@@ -59,8 +59,14 @@ describe("déclarations d'une candidature", () => {
       [MandateType.DEPUTE]
     );
     expect(row.assets).toEqual([
-      { id: "p24", label: "Patrimoine, modification", year: 2024, url: null },
-      { id: "p22", label: "Patrimoine, début de mandat", year: 2022, url: null },
+      { id: "p24", label: "Patrimoine, modification", year: 2024, url: null, unpublishedAt: null },
+      {
+        id: "p22",
+        label: "Patrimoine, début de mandat",
+        year: 2022,
+        url: null,
+        unpublishedAt: null,
+      },
     ]);
     expect(row.obligations).toEqual([
       {
@@ -79,7 +85,7 @@ describe("déclarations d'une candidature", () => {
     );
     expect(JSON.stringify(row)).not.toMatch(/€|euros?\b(?! de recettes)/);
     for (const line of [...row.interests, ...row.assets]) {
-      expect(Object.keys(line).sort()).toEqual(["id", "label", "url", "year"]);
+      expect(Object.keys(line).sort()).toEqual(["id", "label", "unpublishedAt", "url", "year"]);
     }
   });
 });
@@ -132,6 +138,18 @@ describe("chiffres et liens de la page", () => {
     ];
     const totals = summarizeCandidateDeclarations(rows);
     expect(totals).toEqual({ candidacies: 2, withDeclaration: 1, declarations: 2 });
+
+    // Withdrawn by the HATVP: still on the page, not counted as published.
+    const withdrawn = buildCandidateDeclarations(
+      [{ ...declaration("c", "INTERETS", 2020), unpublishedAt: new Date("2026-12-07T14:00:00Z") }],
+      []
+    );
+    expect(withdrawn.interests).toHaveLength(1);
+    expect(summarizeCandidateDeclarations([...rows, withdrawn])).toEqual({
+      candidacies: 3,
+      withDeclaration: 1,
+      declarations: 2,
+    });
     expect(declarationsPageDescription(totals)).toMatch(
       /^2 candidatures à la présidentielle 2027, 2 déclarations publiées par la HATVP pour 1 d'entre elles\./
     );
