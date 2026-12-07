@@ -1,7 +1,7 @@
 "use client";
 
 import { useFilterParams } from "@/hooks/useFilterParams";
-import { DebouncedSearchInput } from "@/components/filters";
+import { DeclarationsSearchInput } from "./DeclarationsSearchInput";
 
 export type DeclarationSortOption = "portfolio" | "income" | "companies" | "alpha" | "recent";
 
@@ -41,11 +41,12 @@ export function DeclarationsFilterBar({
       role="search"
       aria-label="Filtrer les déclarations"
     >
-      <DebouncedSearchInput
+      <DeclarationsSearchInput
         id="declarations-search"
         value={defaultSearch}
+        partyFilter={partyFilter}
+        sortOption={sortOption}
         onSearch={(v) => updateParams({ search: v })}
-        placeholder="Rechercher un élu..."
         className="flex-1"
       />
 

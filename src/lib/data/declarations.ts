@@ -3,6 +3,9 @@ import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
 import type { DeclarationSortOption } from "@/components/declarations/DeclarationsFilterBar";
 import type { DeclarationDetails } from "@/types/hatvp";
+import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
+import { LISTING_ID_CAP, parseSearchQuery } from "@/lib/search/engine";
+import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
 
 const PAGE_SIZE = 24;
 
@@ -374,4 +377,67 @@ export async function getPartyTransparency() {
     })
     .filter((p) => p.totalParliamentarians >= 3)
     .sort((a, b) => b.rate - a.rate || b.totalParliamentarians - a.totalParliamentarians);
+}
+
+export interface DeclarationSuggestion {
+  slug: string;
+  fullName: string;
+  party: string | null;
+  latestYear: number;
+}
+
+/** A declaration the HATVP still publishes: one it has withdrawn is listed on the profile, not offered. */
+const CONSULTABLE_DECLARATION = { unpublishedAt: null } satisfies Prisma.DeclarationWhereInput;
+
+/**
+ * Suggestions of the declarations listing search: public people with at least one declaration
+ * still published by the HATVP, in the active party filter, ranked by the shared name search.
+ * Free text, never cached.
+ */
+export async function searchDeclarationSuggestions(
+  search: string,
+  partyId?: string
+): Promise<DeclarationSuggestion[]> {
+  if (!parseSearchQuery(search, "name")) return [];
+  const eligible = await db.politician.findMany({
+    where: {
+      ...PUBLIC_POLITICIAN_WHERE,
+      declarations: { some: CONSULTABLE_DECLARATION },
+      ...(partyId ? { currentPartyId: partyId } : {}),
+    },
+    select: { id: true },
+    take: LISTING_ID_CAP,
+  });
+  const { ids } = await searchPoliticianIdsByName(search, {
+    limit: 5,
+    candidateIds: eligible.map((p) => p.id),
+  });
+  if (!ids.length) return [];
+  const rows = await db.politician.findMany({
+    where: { ...PUBLIC_POLITICIAN_WHERE, id: { in: ids } },
+    select: {
+      id: true,
+      slug: true,
+      fullName: true,
+      currentParty: { select: { name: true, shortName: true } },
+      declarations: {
+        where: CONSULTABLE_DECLARATION,
+        orderBy: { year: "desc" },
+        take: 1,
+        select: { year: true },
+      },
+    },
+  });
+  return orderByIds(rows, ids).flatMap((p) =>
+    p.declarations[0]
+      ? [
+          {
+            slug: p.slug,
+            fullName: p.fullName,
+            party: p.currentParty ? p.currentParty.shortName || p.currentParty.name : null,
+            latestYear: p.declarations[0].year,
+          },
+        ]
+      : []
+  );
 }
