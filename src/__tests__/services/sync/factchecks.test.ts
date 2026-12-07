@@ -13,6 +13,8 @@ vi.mock("@/lib/identity/mention-blocklist", () => ({
 import { FACTCHECK_ALLOWED_SOURCES } from "@/config/labels";
 import {
   getPublicationStatusForSource,
+  getPublicationStatusForReview,
+  completionOfPendingDraft,
   rotateWindow,
   FACTCHECK_SEARCH_POOL_SIZE,
 } from "@/services/sync/factchecks";
@@ -40,6 +42,44 @@ describe("getPublicationStatusForSource", () => {
 
   it("keeps AFP's English desk out of the publishable set", () => {
     expect(getPublicationStatusForSource("AFP Fact Check")).toBe("DRAFT");
+  });
+});
+
+describe("getPublicationStatusForReview", () => {
+  it("ne publie jamais une review sans verdict, même d'une rédaction autorisée", () => {
+    expect(getPublicationStatusForReview("TF1 Info", "")).toBe("DRAFT");
+    expect(getPublicationStatusForReview("TF1 Info", "Faux")).toBe("PUBLISHED");
+    expect(getPublicationStatusForReview("Snopes", "False")).toBe("DRAFT");
+  });
+});
+
+describe("completionOfPendingDraft", () => {
+  const claim = { text: "La dette a doublé.", claimant: "Camille Durandal" };
+  const review = { textualRating: "Faux", publisher: { name: "franceinfo" } };
+
+  it("apporte la déclaration et le verdict du balisage à un brouillon lu par flux, et le publie", () => {
+    expect(completionOfPendingDraft({ publicationStatus: "DRAFT" }, claim, review)).toEqual({
+      claimText: "La dette a doublé.",
+      claimant: "Camille Durandal",
+      verdict: "Faux",
+      verdictRating: "FALSE",
+      claimDate: null,
+      publicationStatus: "PUBLISHED",
+    });
+  });
+
+  it("laisse le statut qu'un admin a déjà fixé", () => {
+    const fields = completionOfPendingDraft({ publicationStatus: "REJECTED" }, claim, review);
+    expect(fields).not.toHaveProperty("publicationStatus");
+    expect(fields.verdict).toBe("Faux");
+  });
+
+  it("garde en brouillon une rédaction hors liste", () => {
+    const fields = completionOfPendingDraft({ publicationStatus: "DRAFT" }, claim, {
+      textualRating: "False",
+      publisher: { name: "Snopes" },
+    });
+    expect(fields).toMatchObject({ publicationStatus: "DRAFT", verdictRating: "FALSE" });
   });
 });
 

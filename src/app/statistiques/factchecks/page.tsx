@@ -28,6 +28,7 @@ export default async function FactCheckStatisticsPage() {
         total={data.total}
         groups={data.groups}
         bySource={data.bySource}
+        sourceCoverage={data.sourceCoverage}
         topVraiSharePoliticians={data.topVraiSharePoliticians}
         topFauxSharePoliticians={data.topFauxSharePoliticians}
         topVraiShareParties={data.topVraiShareParties}

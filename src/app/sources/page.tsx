@@ -646,8 +646,16 @@ export default function SourcesPage() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Vérification des déclarations des politiciens par des organismes reconnus (AFP
-                Factuel, Les Décodeurs, etc.) via la Google Fact Check Tools API.
+                Vérification des déclarations des politiciens par des rédactions reconnues (AFP
+                Factuel, TF1 Info, Franceinfo, Les Décodeurs, CheckNews, etc.). Elles arrivent par
+                la Google Fact Check Tools API ou, pour les rédactions qui ne publient pas ce
+                balisage, par leur flux RSS : le verdict de la rédaction est alors recopié à la main
+                avant publication. Poligraph reprend le verdict de la rédaction et n{"'"}en produit
+                aucun.{" "}
+                <Link href="/statistiques/factchecks" className="link-inline">
+                  Rédactions suivies et date de leur dernière vérification
+                </Link>
+                .
                 <Link href="/factchecks" className="link-inline ml-1">
                   Voir les fact-checks
                 </Link>

@@ -45,7 +45,8 @@ Politic Tracker - Fact-Check Sync (Google Fact Check Tools API)
 Searches for fact-checked claims about French politicians using the
 Google Fact Check Tools API (ClaimReview standard).
 
-Sources include: AFP Factuel, Les Décodeurs, Libération CheckNews, etc.
+Only articles carrying ClaimReview markup come back. Newsrooms without it are read from
+their RSS feed instead: npm run sync:factcheck-feeds.
 
 Options:
   --stats              Show current statistics
@@ -163,6 +164,7 @@ Environment:
         skippedKnownUrl: stats.skippedKnownUrl,
         skippedKnownTitle: stats.skippedKnownTitle,
         draftsCreated: stats.draftsCreated,
+        pendingCompleted: stats.pendingCompleted,
         ownSiteSkipped: stats.ownSiteSkipped,
         mentionsCreated: stats.mentionsCreated,
         themesClassified: stats.themesClassified,

@@ -33,6 +33,7 @@ export {
   addFactcheckMentionSchema,
   updateMentionSchema,
   validateFactcheckThemeSchema,
+  enterFactcheckVerdictSchema,
 } from "./factcheck";
 export { createPromiseSchema, updatePromiseSchema } from "./promise";
 export {
