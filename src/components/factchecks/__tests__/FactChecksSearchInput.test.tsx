@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { buildFactchecksPoliticianRedirect } from "@/lib/factchecks-politician-redirect";
 import { FactChecksSearchInput } from "../FactChecksSearchInput";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
@@ -49,20 +50,18 @@ describe("Suggestions des fact-checks", () => {
     });
   });
 
-  it("ouvre la vérification, ou la liste filtrée de la personne en gardant les filtres", async () => {
+  it("ouvre la vérification, ou la page des vérifications de la personne", async () => {
     const { input } = renderSearch();
     await screen.findByRole("group", { name: "Vérifications" });
     expect(screen.getAllByRole("option")).toHaveLength(2);
 
-    const person = screen.getByRole("link", { name: /Jordan Bardella RN, voir ses vérifications/ });
-    const url = new URL(person.getAttribute("href")!, "https://poligraph.fr");
-    expect(url.pathname).toBe("/factchecks");
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      source: "TF1 Info",
-      verdict: "faux",
-      politician: "jordan-bardella",
-      directOnly: "1",
+    const person = screen.getByRole("link", {
+      name: /Jordan Bardella RN, toutes ses vérifications/,
     });
+    const url = new URL(person.getAttribute("href")!, "https://poligraph.fr");
+    expect(url.pathname).toBe("/factchecks/politique/jordan-bardella");
+    // The proxy must not redirect this destination (it would drop the visitor elsewhere).
+    expect(buildFactchecksPoliticianRedirect(url.searchParams)).toBeNull();
 
     const factCheck = screen.getByRole("link", { name: /Seuls 10 %/ });
     expect(factCheck).toHaveAttribute("href", "/factchecks/2026-09-01-verif-immigres");
@@ -73,24 +72,6 @@ describe("Suggestions des fact-checks", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(push).toHaveBeenCalledWith("/factchecks/2026-09-01-verif-immigres");
-  });
-
-  it("remplace la personne déjà filtrée plutôt que de la cumuler", async () => {
-    const onSearch = vi.fn();
-    render(
-      <FactChecksSearchInput
-        id="fc-person"
-        value=""
-        filters={{ ...filters, politician: "marine-le-pen" }}
-        onSearch={onSearch}
-      />
-    );
-    const input = screen.getByRole("combobox");
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: "bardella" } });
-    const person = await screen.findByRole("link", { name: /Jordan Bardella/ });
-    const url = new URL(person.getAttribute("href")!, "https://poligraph.fr");
-    expect(url.searchParams.getAll("politician")).toEqual(["jordan-bardella"]);
   });
 
   it("Échap ferme les suggestions et Entrée soumet la recherche libre avec les filtres", async () => {

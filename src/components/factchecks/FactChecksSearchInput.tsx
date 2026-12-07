@@ -31,9 +31,8 @@ function filterParams(filters: Record<string, string>, extra: Record<string, str
 }
 
 /**
- * Free-text search of /factchecks with suggestions. A fact-check opens its page; a person opens
- * the listing filtered on them, so the outlet, verdict and direct-claims filters stay applied
- * (the person's landing page has none of them). Enter without a choice submits the search.
+ * Free-text search of /factchecks with suggestions, scoped to the active filters. A fact-check
+ * opens its page; a person opens their fact-check page. Enter without a choice submits the search.
  */
 export function FactChecksSearchInput({
   id,
@@ -53,11 +52,11 @@ export function FactChecksSearchInput({
         {
           label: "Personnes",
           options: data.people.map((p) => ({
-            href: `/factchecks?${filterParams(Object.fromEntries(new URLSearchParams(params)), { politician: p.slug })}`,
+            // The person's page, not `/factchecks?politician=`: the proxy redirects that URL
+            // there with a 301 and drops every other filter (factchecks-politician-redirect.ts).
+            href: `/factchecks/politique/${p.slug}`,
             label: p.fullName,
-            detail: p.party
-              ? `${p.party}, voir ses vérifications avec ces filtres`
-              : "Voir ses vérifications avec ces filtres",
+            detail: p.party ? `${p.party}, toutes ses vérifications` : "Toutes ses vérifications",
           })),
         },
         {
@@ -69,7 +68,7 @@ export function FactChecksSearchInput({
           })),
         },
       ].filter((g) => g.options.length > 0),
-    [params]
+    []
   );
 
   return (
@@ -97,7 +96,7 @@ export function FactChecksSearchInput({
           defaultValue={value}
           endpoint={`/api/search/factchecks${params ? `?${params}` : ""}`}
           mapSuggestions={mapSuggestions}
-          placeholder="Sujet, chiffre, citation, nom"
+          placeholder="Sujet, nom"
           inputClassName="h-11 w-full rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
         <button
