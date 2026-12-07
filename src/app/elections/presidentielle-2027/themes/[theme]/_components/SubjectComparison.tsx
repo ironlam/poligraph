@@ -141,19 +141,31 @@ function MeasureVoteRelation({ entry }: { entry: SubjectCandidateEntry["measures
 function QuotedMeasure({
   entry,
   electionSlug,
+  linked,
 }: {
   entry: SubjectCandidateEntry["measures"][number];
   electionSlug: string;
+  /**
+   * Whether the measure has a public page. The measure page reads `PUBLIC_PRESIDENTIAL_MEASURE_WHERE`:
+   * a withdrawn measure, or one of a candidacy without a fiche, answers 404 there, so it is quoted
+   * as plain text and its evidence stays here.
+   */
+  linked: boolean;
 }) {
+  const quote = <>&laquo;&nbsp;{entry.measure.text}&nbsp;&raquo;</>;
   return (
     <div className="max-w-[64ch]">
-      <Link
-        href={`/elections/${electionSlug}/mesures/${entry.measure.slug}`}
-        prefetch={false}
-        className="rounded text-[0.9375rem] leading-[1.55] text-foreground underline decoration-border underline-offset-2 hover:text-primary hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        &laquo;&nbsp;{entry.measure.text}&nbsp;&raquo;
-      </Link>
+      {linked ? (
+        <Link
+          href={`/elections/${electionSlug}/mesures/${entry.measure.slug}`}
+          prefetch={false}
+          className="rounded text-[0.9375rem] leading-[1.55] text-foreground underline decoration-border underline-offset-2 hover:text-primary hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          {quote}
+        </Link>
+      ) : (
+        <p className="text-[0.9375rem] leading-[1.55] text-foreground">{quote}</p>
+      )}
       <div className="mt-2.5 space-y-1">
         <MeasureVoteRelation entry={entry} />
         <MeasureSources sources={entry.measure.sources} />
@@ -166,28 +178,77 @@ function QuotedMeasure({
 }
 
 /**
- * How many measures a row quotes before folding the rest.
+ * How many measures a row quotes on the subject page.
  *
- * One exposed whichever measure happened to be imported first as if it were an editorial choice.
- * Three gives a broader view without turning the comparison into a full programme listing.
+ * The page compares candidacies, it does not list programmes. Quoting every measure made the page
+ * grow with the corpus: 7,5 Mo of HTML for « Économie et budget » (805 measures) on 7 December
+ * 2026, well past the 2 Mo Googlebot reads, so the end of the page was never indexed. Three per
+ * candidacy keeps the page bounded by the number of candidacies, whatever each one publishes.
+ * Every measure keeps its own page, and the full list per candidacy lives on its measures page.
  */
 const QUOTED_MEASURE_LIMIT = 3;
 
+type SubjectMeasureEntry = SubjectCandidateEntry["measures"][number];
+
+const isDefended = (entry: SubjectMeasureEntry) => entry.measure.withdrawal === null;
+
 /**
- * The proposal cell: up to three measures quoted, the rest behind a disclosure.
+ * What a row shows, derived once from the full list of the candidacy on the theme.
  *
- * `<details>` rather than a state hook: the page is a server component, and the browser's own
- * disclosure is keyboard-operable and announced correctly without a line of JavaScript.
+ * Defended measures come first, withdrawn ones after, each group in the authority's editorial order
+ * (`createdAt`, the same rule for every candidacy). A withdrawn measure is still information, but
+ * with three slots it should not hide what the candidacy defends today.
  *
- * The folded measures are rendered exactly like the quoted ones, in the same divided column. They
- * used to sit in an indented block with its own left rule, which read as a quotation inside the
- * quotation: opening the disclosure broke the reading of one candidacy in two, the first three
- * measures at one indent and the rest at another, when the two groups are the same kind of thing
- * and the split between them is an arbitrary display limit. One hairline between every measure,
- * folded or not, and the disclosure becomes one more row of that column instead of a seam.
+ * `measuresPageHref` points at the candidacy's measures page filtered on the theme. That page answers
+ * 404 for a candidacy without any primary-sourced measure, so the link is only built when one of the
+ * measures read here proves the condition: no link to a page that may not exist.
+ */
+function splitCandidateMeasures(
+  entry: SubjectCandidateEntry,
+  theme: ThemeCategory,
+  electionSlug: string
+) {
+  const defended = entry.measures.filter(isDefended);
+  const withdrawn = entry.measures.filter((m) => !isDefended(m));
+  const ordered = [...defended, ...withdrawn];
+  const quoted = ordered.slice(0, QUOTED_MEASURE_LIMIT);
+  const rest = ordered.slice(QUOTED_MEASURE_LIMIT);
+  const slug = entry.candidate.politicianSlug;
+  const hasPrimarySourcedMeasure = defended.some((m) =>
+    m.measure.sources.some((source) => source.tier === "PRIMARY")
+  );
+  const measuresPageHref =
+    slug !== null && hasPrimarySourcedMeasure
+      ? `/elections/${electionSlug}/candidats/${slug}/mesures?theme=${themeToSlug(theme)}`
+      : null;
+  // The measures page lists defended measures only. Withdrawn ones past the quota, and everything
+  // past the quota when there is no measures page, have no other public page (the measure page
+  // answers 404 for them too), so they stay here, folded, with their evidence.
+  const listedHere = measuresPageHref !== null ? rest.filter((m) => !isDefended(m)) : rest;
+  const restDefended = rest.filter(isDefended).length;
+  return { quoted, defendedCount: defended.length, restDefended, measuresPageHref, listedHere };
+}
+
+/** "Lire les 2 mesures retirées" when the list holds withdrawals only, which is the usual case. */
+function foldedLabel(listed: SubjectMeasureEntry[]): string {
+  const onlyWithdrawn = listed.every((m) => !isDefended(m));
+  if (listed.length === 1) {
+    return onlyWithdrawn ? "Lire la mesure retirée" : "Lire la dernière mesure sur ce thème";
+  }
+  return onlyWithdrawn
+    ? `Lire les ${listed.length} mesures retirées`
+    : `Lire les ${listed.length} autres mesures sur ce thème`;
+}
+
+/**
+ * The proposal cell: up to three measures quoted with their evidence, then a way to the rest.
  *
- * The summary states both directions, because a control that keeps saying "voir les 2 autres" once
- * they are already on screen leaves the reader with no visible way back to the short form.
+ * The rest is a link to the candidacy's measures page on this theme, not a disclosure holding every
+ * measure: a closed `<details>` still ships its whole content in the HTML and in the RSC payload,
+ * which is exactly how the page reached several megabytes. Measures that have no other public
+ * page (withdrawn, or a candidacy without a fiche) stay folded here with their evidence: the subject
+ * page is the only place a reader can find them, and they are few. Every measure that has a page
+ * of its own is also listed in the sitemap.
  */
 function ProposalCell({
   entry,
@@ -201,38 +262,47 @@ function ProposalCell({
   if (entry.measures.length === 0) {
     return <QualifiedEmptyCell absence={{ kind: "no_measure_published", theme }} />;
   }
-  const quoted = entry.measures.slice(0, QUOTED_MEASURE_LIMIT);
-  const folded = entry.measures.slice(QUOTED_MEASURE_LIMIT);
+  const { quoted, defendedCount, restDefended, measuresPageHref, listedHere } =
+    splitCandidateMeasures(entry, theme, electionSlug);
+  // Same condition as the measures page: a defended measure of a candidacy that has a fiche.
+  const hasOwnPage = (m: SubjectMeasureEntry) => isDefended(m) && measuresPageHref !== null;
 
   return (
     <div className="divide-y divide-border/70">
       {quoted.map((measure) => (
         <div key={measure.measure.id} className="py-3 first:pt-0 last:pb-0">
-          <QuotedMeasure entry={measure} electionSlug={electionSlug} />
+          <QuotedMeasure entry={measure} electionSlug={electionSlug} linked={hasOwnPage(measure)} />
         </div>
       ))}
-      {folded.length > 0 && (
+      {measuresPageHref !== null && restDefended > 0 && (
+        <div className="pt-1">
+          <ActionLink href={measuresPageHref}>
+            {`Voir les ${defendedCount} mesures de ${entry.candidate.candidateName} sur ce thème`}
+          </ActionLink>
+        </div>
+      )}
+      {listedHere.length > 0 && (
         <details className="group">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded text-xs font-bold link-inline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 [&::-webkit-details-marker]:hidden">
             <ChevronRight
               aria-hidden="true"
               className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
             />
-            <span className="group-open:hidden">
-              {folded.length === 1
-                ? "Lire la dernière mesure sur ce thème"
-                : `Lire les ${folded.length} autres mesures sur ce thème`}
-            </span>
+            <span className="group-open:hidden">{foldedLabel(listedHere)}</span>
             <span className="hidden group-open:inline">
-              {folded.length === 1
+              {listedHere.length === 1
                 ? "Replier cette mesure"
-                : `Replier ces ${folded.length} mesures`}
+                : `Replier ces ${listedHere.length} mesures`}
             </span>
           </summary>
           <div className="divide-y divide-border/70">
-            {folded.map((other) => (
+            {listedHere.map((other) => (
               <div key={other.measure.id} className="py-3 last:pb-0">
-                <QuotedMeasure entry={other} electionSlug={electionSlug} />
+                <QuotedMeasure
+                  entry={other}
+                  electionSlug={electionSlug}
+                  linked={hasOwnPage(other)}
+                />
               </div>
             ))}
           </div>
@@ -544,6 +614,15 @@ function MeasureMentionsGuide() {
   );
 }
 
+/**
+ * The candidacies that defend a measure, rendered once at every width.
+ *
+ * This used to be a `<table>` above lg and a list of cards below it, the same rows twice in the
+ * HTML with one copy hidden by CSS. Both copies also travel in the RSC payload, so the doubling
+ * cost four times the content, not two. One list of rows now: stacked on mobile, two columns from
+ * lg, where a grid gives the same alignment the table gave. The column titles stay as a visual
+ * header on wide screens only, where the columns exist.
+ */
 function ComparisonTable({
   data,
   entries,
@@ -552,78 +631,42 @@ function ComparisonTable({
   entries: SubjectCandidateEntry[];
 }) {
   return (
-    <div data-candidate-group="avec-mesure">
-      {/* lg and up: the full table. `table-fixed` with explicit widths, so a long quote
-          widens its own cell's line count instead of stretching the table past the viewport. */}
-      {/* `min-w-[560px]` is what is left of the fix for a table that crushed itself. With
-          `table-fixed` the identity column keeps its pixel width whatever happens, so on a narrow
-          enough container the flexible column collapsed towards zero and wrapped the quote one word
-          per line. A minimum width makes the wrapper scroll instead. The floor came down with the
-          two side columns it used to have to fit. */}
-      <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-        <table className="w-full min-w-[560px] table-fixed border-collapse text-left">
-          <caption className="sr-only">
-            Ce que chaque candidature propose sur {THEME_CATEGORY_LABELS[data.theme]}, chaque mesure
-            citée avec sa source et sa relation aux votes.
-          </caption>
-          <colgroup>
-            <col className="w-[200px]" />
-            <col />
-          </colgroup>
-          <thead>
-            <tr className="border-b border-border bg-muted/50 align-top">
-              {COLUMNS.map((c) => (
-                <th key={c.title} scope="col" className="px-4 py-3.5">
-                  <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    {c.title}
-                  </span>
-                  <span className="mt-1 block text-[11px] font-normal leading-snug text-muted-foreground">
-                    {c.hint}
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {entries.map((entry) => (
-              <tr
-                key={entry.candidate.id}
-                className="border-b border-border/60 align-top last:border-b-0"
-              >
-                <th scope="row" className="px-4 py-4 text-left font-normal">
-                  <CandidateIdentity entry={entry} />
-                </th>
-                <td className="px-4 py-4">
-                  <ProposalCell entry={entry} theme={data.theme} electionSlug={data.electionSlug} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div data-candidate-group="avec-mesure" className="rounded-xl border border-border bg-card">
+      <div
+        aria-hidden="true"
+        className="hidden grid-cols-[200px_1fr] gap-x-6 border-b border-border bg-muted/50 px-4 py-3 lg:grid"
+      >
+        {COLUMNS.map((c) => (
+          <span key={c.title}>
+            <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              {c.title}
+            </span>
+            <span className="mt-1 block text-[11px] leading-snug text-muted-foreground">
+              {c.hint}
+            </span>
+          </span>
+        ))}
       </div>
-
-      {/* Below lg: one card per candidacy. The two columns cannot be read side by side at 390px, and
-          shrinking the type to fit would make the quote unreadable, so the layout changes rather
-          than the content: the card carries exactly what the row carries, stacked.
-
-          The definition list of vote relations is gone from here too. It used to restate at the
-          bottom of the card what the table said in its side columns; now that the relation travels
-          under the sentence it qualifies, repeating it per card would separate it from the only
-          measure it is true of. */}
-      <ul className="space-y-3 lg:hidden">
+      <ul
+        aria-label={`Ce que chaque candidature propose sur ${THEME_CATEGORY_LABELS[data.theme]}`}
+        className="divide-y divide-border/60"
+      >
         {entries.map((entry) => (
-          <CandidateCard key={entry.candidate.id} entry={entry} data={data} />
+          <CandidateRow key={entry.candidate.id} entry={entry} data={data} />
         ))}
       </ul>
     </div>
   );
 }
 
-function CandidateCard({ entry, data }: { entry: SubjectCandidateEntry; data: SubjectPageData }) {
+function CandidateRow({ entry, data }: { entry: SubjectCandidateEntry; data: SubjectPageData }) {
   return (
-    <li className="rounded-xl border border-border bg-card p-4">
+    <li
+      data-candidate-row={entry.candidate.candidateName}
+      className="grid gap-3 p-4 lg:grid-cols-[200px_1fr] lg:gap-x-6"
+    >
       <CandidateIdentity entry={entry} />
-      <div className="mt-3">
+      <div className="min-w-0">
         <ProposalCell entry={entry} theme={data.theme} electionSlug={data.electionSlug} />
       </div>
     </li>
@@ -634,10 +677,9 @@ function CandidateCard({ entry, data }: { entry: SubjectCandidateEntry; data: Su
  * A folded group of candidacies under the table: those without a defended measure, then the
  * withdrawn ones.
  *
- * Rendered once, as cards, at every width. The table above duplicates each row (table on desktop,
- * cards on mobile), and that doubling is most of the page's DOM; a row that holds one sentence
- * needs no second column, so these groups do not pay it. Closed `<details>` keeps the content in
- * the HTML, readable by search engines and by find-in-page, without a line of JavaScript.
+ * Same rows as the list above, rendered once. Closed `<details>` keeps the content in the HTML,
+ * readable by search engines and by find-in-page, without a line of JavaScript; each row is bounded
+ * by the same quota of quoted measures, so a large folded group stays cheap.
  *
  * A named group (`group/bloc`), because each card inside holds its own `<details>` with plain
  * `group-open:` variants, and `group-open:` matches ANY open `.group` ancestor: an unnamed outer
@@ -668,11 +710,11 @@ function FoldedCandidates({
         />
         {summary}
       </summary>
-      <div className="space-y-3 border-t border-border p-4">
-        {intro !== undefined && <p className="text-sm text-muted-foreground">{intro}</p>}
-        <ul className="space-y-3">
+      <div className="border-t border-border">
+        {intro !== undefined && <p className="px-4 pt-3 text-sm text-muted-foreground">{intro}</p>}
+        <ul className="divide-y divide-border/60">
           {entries.map((entry) => (
-            <CandidateCard key={entry.candidate.id} entry={entry} data={data} />
+            <CandidateRow key={entry.candidate.id} entry={entry} data={data} />
           ))}
         </ul>
       </div>
@@ -686,9 +728,10 @@ function FooterCard({ documented, total }: { documented: number; total: number }
       {documented}{" "}
       {documented === 1 ? "candidature en cours porte" : "candidatures en cours portent"} une mesure
       sur ce thème, pour {total} {total === 1 ? "mesure" : "mesures"} au total. Jusqu&apos;à{" "}
-      {QUOTED_MEASURE_LIMIT} mesures sont citées par candidature&nbsp;; au-delà, les suivantes se
-      déplient. Les candidatures sans mesure en cours et les candidatures retirées restent sur la
-      page, dans les blocs repliés sous le tableau.
+      {QUOTED_MEASURE_LIMIT} mesures sont citées par candidature&nbsp;; la liste complète de chaque
+      candidature est sur sa page de mesures, et chaque mesure a sa propre page. Les candidatures
+      sans mesure en cours et les candidatures retirées restent sur la page, dans les blocs repliés
+      sous la liste.
     </p>
   );
 }

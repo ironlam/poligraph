@@ -12,8 +12,8 @@ import { SubjectComparison } from "./_components/SubjectComparison";
 // ISR: 24h backstop. Real changes propagate on demand: a measure write busts election-measures:<id>.
 export const revalidate = 86400;
 
-// Empty on purpose: the theme slugs are known, but each page is heavy (up to 4.7MB of HTML),
-// so nothing is prerendered at build time. The mere
+// Empty on purpose: the theme slugs are known, but nothing is prerendered at build time, so a
+// build does not pay thirteen database-heavy renders. The mere
 // presence of generateStaticParams is what makes the route ISR-cacheable instead
 // of fully dynamic, so the `revalidate` above finally applies. Each URL is
 // rendered on first request, then served from cache until the next revalidation.

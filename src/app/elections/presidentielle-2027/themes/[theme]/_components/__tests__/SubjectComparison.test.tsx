@@ -176,10 +176,10 @@ describe("SubjectComparison", () => {
         })}
       />
     );
-    // Deux rendus : le tableau au-dessus de lg, les cartes en dessous. Les deux doivent porter
-    // le retrait, sinon un lecteur mobile verrait une mesure abandonnée comme encore défendue.
-    expect(screen.getAllByText(/Mesure retirée le/)).toHaveLength(2);
-    expect(screen.getAllByRole("link", { name: "Communiqué de retrait" })).toHaveLength(2);
+    // Un seul rendu à toutes les largeurs : le retrait y figure, sinon une mesure abandonnée se lirait
+    // comme encore défendue.
+    expect(screen.getAllByText(/Mesure retirée le/)).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "Communiqué de retrait" })).toHaveLength(1);
   });
 
   it("n'affiche pas de lien de source de retrait quand le libellé manque", () => {
@@ -205,7 +205,7 @@ describe("SubjectComparison", () => {
         })}
       />
     );
-    expect(screen.getAllByText(/Mesure retirée le/)).toHaveLength(2);
+    expect(screen.getAllByText(/Mesure retirée le/)).toHaveLength(1);
     // Le lien de retrait n'apparaît pas. Les autres liens de la page (sources, sujets, méthode)
     // ne sont pas concernés, d'où la portée sur le paragraphe de retrait lui-même.
     for (const ligne of screen.getAllByText(/Mesure retirée le/)) {
@@ -240,7 +240,7 @@ describe("SubjectComparison", () => {
       />
     );
     // La fixture n'a pas de slug de politicien, donc le nom est un texte et non un lien.
-    const ligne = screen.getAllByText("Alix")[0]!.closest("tr");
+    const ligne = screen.getAllByText("Alix")[0]!.closest("li[data-candidate-row]");
     expect(
       within(ligne as HTMLElement).getByText(/Vote au Parlement vérifié, aucun scrutin proche/)
     ).toBeInTheDocument();
@@ -258,9 +258,8 @@ describe("SubjectComparison", () => {
         })}
       />
     );
-    // Deux rendus, tableau et cartes : la preuve doit tenir dans les deux.
     const liens = screen.getAllByRole("link", { name: "Programme de parti" });
-    expect(liens).toHaveLength(2);
+    expect(liens).toHaveLength(1);
     for (const lien of liens) {
       expect(lien).toHaveAttribute("href", "https://example.org/programme.pdf");
       const li = lien.closest("li");
@@ -369,14 +368,14 @@ describe("SubjectComparison", () => {
     );
     render(<SubjectComparison data={data({ candidates: [entry("Alix", quatre)] })} />);
 
-    // Trois citées d'emblée, dans les deux rendus.
+    // Trois citées d'emblée, une seule fois chacune.
     for (const n of [1, 2, 3]) {
-      expect(screen.getAllByText(new RegExp(`Mesure ${n}\\.`))).toHaveLength(2);
+      expect(screen.getAllByText(new RegExp(`Mesure ${n}\\.`))).toHaveLength(1);
     }
-    // La quatrième est repliée : présente dans le DOM (le `<details>` reste indexable et
-    // opérable au clavier), annoncée pour ce qu'elle est.
-    expect(screen.getAllByText("Lire la dernière mesure sur ce thème")).toHaveLength(2);
-    expect(screen.getAllByText(/Mesure 4\./)).toHaveLength(2);
+    // Sans page de mesures pour cette candidature (pas de slug dans la fixture), la quatrième reste
+    // atteignable par un simple lien vers sa fiche, sans l'appareil de preuves.
+    expect(screen.getByText("Lire la dernière mesure sur ce thème")).toBeInTheDocument();
+    expect(screen.getAllByText(/Mesure 4\./)).toHaveLength(1);
   });
 
   it("n'appelle aucune graisse que la fonte de texte ne publie pas", () => {
@@ -446,24 +445,32 @@ describe("SubjectComparison", () => {
     }
   });
 
-  it("relie chaque mesure citée à sa fiche Poligraph sur ordinateur et mobile", () => {
+  it("relie chaque mesure citée à sa fiche Poligraph quand cette fiche existe", () => {
     render(
       <SubjectComparison
         data={data({
           candidates: [
-            entry("Alix", [
-              subjectMeasure(
-                measure({ id: "m-linked", text: "Construire des logements." }),
-                "SEARCH_NOT_DONE"
-              ),
-            ]),
+            entry(
+              "Alix",
+              [
+                subjectMeasure(
+                  measure({
+                    id: "m-linked",
+                    text: "Construire des logements.",
+                    sources: [source()],
+                  }),
+                  "SEARCH_NOT_DONE"
+                ),
+              ],
+              { politicianSlug: "alix-martin" }
+            ),
           ],
         })}
       />
     );
 
     const liens = screen.getAllByRole("link", { name: /Construire des logements/ });
-    expect(liens).toHaveLength(2);
+    expect(liens).toHaveLength(1);
     for (const lien of liens) {
       expect(lien).toHaveAttribute(
         "href",
@@ -540,7 +547,7 @@ describe("SubjectComparison", () => {
     }
 
     // Le contenu utile arrive avant la méthode, qui reste disponible à la demande.
-    const tableau = screen.getByRole("table");
+    const tableau = screen.getByRole("list", { name: /Ce que chaque candidature propose/ });
     expect(
       tableau.compareDocumentPosition(legende) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
@@ -561,15 +568,15 @@ describe("SubjectComparison", () => {
     const details = [...container.querySelectorAll("details")].filter((d) =>
       d.textContent?.includes("Replier ces 2 mesures")
     );
-    expect(details).toHaveLength(2);
+    expect(details).toHaveLength(1);
     for (const bloc of details) {
       expect(bloc.querySelector(".border-l-2")).toBeNull();
       expect(bloc.querySelector(".pl-3")).toBeNull();
     }
     // Et le repli propose les deux sens : sans « Replier », les mesures ouvertes n'ont plus de
     // chemin de retour visible vers la forme courte.
-    expect(screen.getAllByText("Lire les 2 autres mesures sur ce thème")).toHaveLength(2);
-    expect(screen.getAllByText("Replier ces 2 mesures")).toHaveLength(2);
+    expect(screen.getAllByText("Lire les 2 autres mesures sur ce thème")).toHaveLength(1);
+    expect(screen.getAllByText("Replier ces 2 mesures")).toHaveLength(1);
   });
 
   it("ne replie rien quand la candidature porte trois mesures ou moins", () => {
@@ -611,14 +618,14 @@ describe("SubjectComparison", () => {
     expect(screen.queryByText("Précision non renseignée")).not.toBeInTheDocument();
     // Deux états de vote différents restent associés aux deux mesures. Portée sur la ligne du tableau : le
     // paragraphe de méthode cite les mêmes libellés en bas de page.
-    const ligne = screen.getAllByText("Alix")[0]!.closest("tr") as HTMLElement;
+    const ligne = screen.getAllByText("Alix")[0]!.closest("li[data-candidate-row]") as HTMLElement;
     expect(within(ligne).getAllByText(/Vote au Parlement à vérifier/)).toHaveLength(1);
     expect(
       within(ligne).getAllByText(/Vote au Parlement vérifié, aucun scrutin proche/)
     ).toHaveLength(1);
   });
 
-  it("porte le code couleur de chaque candidature, dans le tableau comme sur les cartes", () => {
+  it("porte le code couleur de chaque candidature", () => {
     // Régression : la pastille existait mais n'était alimentée que par l'accent éditorial, nul sur
     // toutes les candidatures semées, donc chaque ligne rendait le même gris. La couleur est
     // désormais résolue par l'autorité de lecture (`resolveCandidateAccentColor`).
@@ -635,9 +642,8 @@ describe("SubjectComparison", () => {
       />
     );
 
-    // Deux rendus, tableau et cartes : la pastille doit tenir dans les deux.
     const colorees = container.querySelectorAll('[data-accent="#cc2443"]');
-    expect(colorees).toHaveLength(2);
+    expect(colorees).toHaveLength(1);
     for (const pastille of colorees) {
       expect(pastille).toHaveStyle({ backgroundColor: "#cc2443" });
       // Décorative : le nom du parti est écrit à côté, la couleur ne porte jamais seule un fait.
@@ -646,7 +652,7 @@ describe("SubjectComparison", () => {
 
     // Sans couleur résolue, la pastille reste neutre plutôt que d'emprunter celle d'un autre parti.
     const neutres = container.querySelectorAll('[data-accent="neutre"]');
-    expect(neutres).toHaveLength(2);
+    expect(neutres).toHaveLength(1);
     for (const pastille of neutres) {
       expect((pastille as HTMLElement).style.backgroundColor).toBe("");
     }
@@ -690,16 +696,7 @@ describe("SubjectComparison", () => {
     it("met en tête les candidatures actives qui portent une mesure, dans l'ordre alphabétique", () => {
       const { container } = render(<SubjectComparison data={data({ candidates: champ() })} />);
 
-      const tableau = groupe(container, "avec-mesure");
-      // Tableau et cartes portent les mêmes lignes, dans le même ordre.
-      const lignes = Array.from(tableau.querySelectorAll("tbody tr")).map((tr) =>
-        tr.querySelector("[data-candidate-name]")?.getAttribute("data-candidate-name")
-      );
-      expect(lignes).toEqual(["Chloe", "Emile"]);
-      const cartes = Array.from(tableau.querySelectorAll("ul > li")).map((li) =>
-        li.querySelector("[data-candidate-name]")?.getAttribute("data-candidate-name")
-      );
-      expect(cartes).toEqual(["Chloe", "Emile"]);
+      expect(noms(groupe(container, "avec-mesure"))).toEqual(["Chloe", "Emile"]);
     });
 
     it("replie les candidatures actives sans mesure en cours, y compris celles dont tout est retiré", () => {
@@ -734,12 +731,12 @@ describe("SubjectComparison", () => {
       ).toBeTruthy();
     });
 
-    it("rend les blocs repliés une seule fois, sans doublon tableau et cartes", () => {
+    it("rend chaque candidature une seule fois, à toutes les largeurs", () => {
       const { container } = render(<SubjectComparison data={data({ candidates: champ() })} />);
 
       const occurrences = (nom: string) =>
         container.querySelectorAll(`[data-candidate-name="${nom}"]`).length;
-      expect(occurrences("Chloe")).toBe(2);
+      expect(occurrences("Chloe")).toBe(1);
       expect(occurrences("Alix")).toBe(1);
       expect(occurrences("Dora")).toBe(1);
       expect(occurrences("Bruno")).toBe(1);
@@ -802,6 +799,99 @@ describe("SubjectComparison", () => {
 
       expect(container.querySelector('[data-candidate-group="sans-mesure"]')).toBeNull();
       expect(container.querySelector('[data-candidate-group="retirees"]')).toBeNull();
+    });
+  });
+
+  describe("borne de poids de la page (une page sujet ne grandit pas avec le corpus)", () => {
+    function many(n: number, over: Partial<PublicMeasure> = {}) {
+      return Array.from({ length: n }, (_, i) =>
+        subjectMeasure(
+          measure({
+            id: `m-${i}`,
+            slug: `mesure-${i}`,
+            text: `Mesure numéro ${i}.`,
+            sources: [source({ id: `s-${i}` })],
+            ...over,
+          }),
+          "SEARCH_NOT_DONE"
+        )
+      );
+    }
+
+    it("ne rend que trois mesures et un lien vers la page de mesures de la candidature", () => {
+      render(
+        <SubjectComparison
+          data={data({
+            candidates: [entry("Alix", many(40), { politicianSlug: "alix-martin" })],
+          })}
+        />
+      );
+      const citees = screen.getAllByRole("link", { name: /Mesure numéro/ });
+      expect(citees).toHaveLength(3);
+      const lien = screen.getByRole("link", { name: /Voir les 40 mesures de Alix sur ce thème/ });
+      expect(lien).toHaveAttribute(
+        "href",
+        "/elections/presidentielle-2027/candidats/alix-martin/mesures?theme=logement-urbanisme"
+      );
+      expect(screen.queryByText(/autres mesures sur ce thème/)).not.toBeInTheDocument();
+    });
+
+    it("ne lie pas une page de mesures qui répondrait 404, faute de source primaire", () => {
+      render(
+        <SubjectComparison
+          data={data({
+            candidates: [
+              entry(
+                "Alix",
+                many(5).map((m) => ({
+                  ...m,
+                  measure: { ...m.measure, sources: [source({ tier: "SECONDARY" })] },
+                })),
+                { politicianSlug: "alix-martin" }
+              ),
+            ],
+          })}
+        />
+      );
+      expect(screen.queryByRole("link", { name: /Voir les \d+ mesures/ })).not.toBeInTheDocument();
+      // Sans fiche, la page de chaque mesure répond 404 aussi : aucune n'est liée, et les deux
+      // mesures au-delà du quota restent sur la page, repliées, avec leurs preuves.
+      expect(screen.queryByRole("link", { name: /Mesure numéro/ })).not.toBeInTheDocument();
+      expect(screen.getByText("Lire les 2 autres mesures sur ce thème")).toBeInTheDocument();
+      expect(screen.getByText(/Mesure numéro 4\./)).toBeInTheDocument();
+      expect(screen.getAllByRole("list", { name: "Sources de la mesure" })).toHaveLength(5);
+    });
+
+    it("cite d'abord les mesures défendues, puis les retirées hors quota restent listées", () => {
+      const retrait = {
+        withdrawnAt: new Date("2027-03-01T00:00:00Z"),
+        sourceUrl: null,
+        sourceLabel: null,
+      };
+      const retirees = many(2, { withdrawal: retrait }).map((m, i) => ({
+        ...m,
+        measure: { ...m.measure, id: `w-${i}`, slug: `retiree-${i}`, text: `Retirée ${i}.` },
+      }));
+      render(
+        <SubjectComparison
+          data={data({
+            candidates: [
+              entry("Alix", [...retirees, ...many(4)], { politicianSlug: "alix-martin" }),
+            ],
+          })}
+        />
+      );
+      // Les retirées, importées en premier, ne prennent pas la place des mesures défendues : elles
+      // sont dans le repli, pas parmi les trois citées.
+      for (const ligne of screen.getAllByText(/Mesure retirée le/)) {
+        expect(ligne.closest("details")).not.toBeNull();
+      }
+      expect(screen.getByRole("link", { name: /Voir les 4 mesures de Alix/ })).toBeInTheDocument();
+      expect(screen.getByText("Lire les 2 mesures retirées")).toBeInTheDocument();
+      // Une mesure retirée n'a pas de fiche publique : citée sans lien, avec sa date de retrait.
+      expect(screen.getByText(/Retirée 0\./)).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Retirée 0/ })).not.toBeInTheDocument();
+      expect(screen.getAllByText(/Mesure retirée le/)).toHaveLength(2);
     });
   });
 });
