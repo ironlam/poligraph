@@ -147,7 +147,9 @@ describe("AffairesFilterBar", () => {
 
   it("applies the manual search only on submit, never while typing", () => {
     render(<AffairesFilterBar {...baseProps} />);
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "dupont" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Recherche" }), {
+      target: { value: "dupont" },
+    });
     expect(updateParams).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
     expect(updateParams).toHaveBeenCalledWith({ search: "dupont" }, { mode: "replace" });

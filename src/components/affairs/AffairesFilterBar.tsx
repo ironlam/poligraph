@@ -6,7 +6,6 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useFilterParams } from "@/hooks/useFilterParams";
 import { ToggleGroup, type ToggleGroupOption } from "@/components/ui/ToggleGroup";
 import {
-  DebouncedSearchInput,
   SelectFilter,
   ActiveFilterChips,
   MobileFilterRow,
@@ -14,6 +13,7 @@ import {
   type ActiveFilter,
 } from "@/components/filters";
 import { AffairModeToggle } from "@/components/affairs/AffairModeToggle";
+import { AffairesSearchInput } from "@/components/affairs/AffairesSearchInput";
 import {
   AFFAIR_CATEGORY_LABELS,
   AFFAIR_SUPER_CATEGORY_LABELS,
@@ -42,6 +42,7 @@ interface AffairesFilterBarProps {
     parti: string;
     category: string;
     supercat: string;
+    status?: string;
   };
   parties: Array<{
     slug: string;
@@ -207,13 +208,11 @@ export function AffairesFilterBar({
             options={partyOptions}
             className="min-w-[200px]"
           />
-          <DebouncedSearchInput
+          <AffairesSearchInput
             id="search-affairs"
             value={currentFilters.search}
             onSearch={(v) => set({ search: v })}
-            manual
-            placeholder="Rechercher une affaire..."
-            label="Recherche"
+            filters={{ ...currentFilters, status: currentFilters.status ?? "", mode }}
             className="min-w-[260px] flex-1"
           />
         </div>
@@ -292,6 +291,13 @@ export function AffairesFilterBar({
               </Dialog.Description>
 
               <div className="space-y-5">
+                <AffairesSearchInput
+                  id="search-affairs-sheet"
+                  value={currentFilters.search}
+                  onSearch={(v) => set({ search: v })}
+                  filters={{ ...currentFilters, status: currentFilters.status ?? "", mode }}
+                />
+
                 <AffairModeToggle mode={mode} />
 
                 <div className="overflow-x-auto pb-1">
@@ -336,15 +342,6 @@ export function AffairesFilterBar({
                   value={currentFilters.sort}
                   onChange={(v) => set({ sort: v })}
                   options={sortOptions}
-                />
-
-                <DebouncedSearchInput
-                  id="search-affairs-sheet"
-                  value={currentFilters.search}
-                  onSearch={(v) => set({ search: v })}
-                  manual
-                  placeholder="Rechercher une affaire..."
-                  label="Recherche"
                 />
 
                 {activeFilters.length > 0 && (

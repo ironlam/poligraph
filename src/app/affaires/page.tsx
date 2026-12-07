@@ -29,7 +29,7 @@ import { CERTAINTY_LABELS, type CertaintyLevel } from "@/config/certainty";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/config/site";
 import { BandeauSurtitre, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
-import { BandeauFilterForm } from "@/components/ui/BandeauFilterForm";
+import { AffairesBandeauFilterForm } from "@/components/affairs/AffairesSearchInput";
 import {
   certaintyFilterOptions,
   partyFilterOptions,
@@ -271,7 +271,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
               définitive.
             </p>
             <div className="mt-3 sm:mt-6">
-              <BandeauFilterForm
+              <AffairesBandeauFilterForm
                 action="/affaires"
                 idPrefix="affaires"
                 searchPlaceholder="Nom, mot-clé"
@@ -397,6 +397,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
               parti: partiFilter,
               category: categoryFilter,
               supercat: superCatFilter,
+              status: statusFilter,
             }}
             parties={partyOptions}
             certaintyCounts={certaintyCounts}
