@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   factCheckUpsert: vi.fn(),
   factCheckUpdate: vi.fn(),
   mentionUpdateMany: vi.fn(),
+  mentionCreateMany: vi.fn(),
   transaction: vi.fn(),
   mentionFindMany: vi.fn(),
   mentionFindUnique: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock("@/lib/db", () => ({
       findUnique: h.mentionFindUnique,
       create: h.mentionCreate,
       updateMany: h.mentionUpdateMany,
+      createMany: h.mentionCreateMany,
     },
     $transaction: h.transaction,
   },
@@ -241,6 +243,18 @@ describe("syncFactchecks : brouillon lu par flux RSS, en attente de verdict", ()
   beforeEach(() => {
     vi.resetAllMocks();
     h.factCheckFindFirst.mockResolvedValue(null);
+    h.mentionFindMany.mockResolvedValue([]);
+    // Interactive transaction: the callback receives the same mocked client.
+    h.transaction.mockImplementation(async (run: (tx: unknown) => unknown) =>
+      run({
+        factCheck: { update: h.factCheckUpdate },
+        factCheckMention: {
+          findMany: h.mentionFindMany,
+          createMany: h.mentionCreateMany,
+          updateMany: h.mentionUpdateMany,
+        },
+      })
+    );
   });
 
   const pending = { id: "f-flux", verdict: "", publicationStatus: "DRAFT" };
@@ -268,6 +282,38 @@ describe("syncFactchecks : brouillon lu par flux RSS, en attente de verdict", ()
       }),
     });
     expect(h.transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("lie les élus que le flux ne nommait pas, sans toucher aux mentions déjà posées", async () => {
+    h.searchClaims.mockResolvedValue([claimWith(review("https://example.org/lu-par-flux"))]);
+    h.factCheckFindUnique.mockResolvedValue(pending);
+    // The feed linked another politician; the searched one (p1) is not linked yet.
+    h.mentionFindMany.mockResolvedValue([{ politicianId: "p-du-flux" }]);
+
+    const stats = await syncFactchecks({ politician: "exemple" });
+
+    expect(h.mentionCreateMany).toHaveBeenCalledWith({
+      data: [
+        {
+          factCheckId: "f-flux",
+          politicianId: "p1",
+          matchedName: "Camille Exemple",
+          isClaimant: false,
+        },
+      ],
+      skipDuplicates: true,
+    });
+    expect(stats.mentionsCreated).toBe(1);
+  });
+
+  it("ne recrée pas une mention que le brouillon porte déjà", async () => {
+    h.searchClaims.mockResolvedValue([claimWith(review("https://example.org/lu-par-flux"))]);
+    h.factCheckFindUnique.mockResolvedValue(pending);
+    h.mentionFindMany.mockResolvedValue([{ politicianId: "p1" }]);
+
+    await syncFactchecks({ politician: "exemple" });
+
+    expect(h.mentionCreateMany).not.toHaveBeenCalled();
   });
 
   it("n'écrit rien en simulation", async () => {

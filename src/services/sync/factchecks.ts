@@ -498,33 +498,84 @@ export async function syncFactchecks(
   }
 
   /**
+   * Politicians a review is linked to, and which of them made the statement. Names are searched
+   * in the claim, the title and the claimant; a blocked pair or an undecidable homonym is left
+   * out, and the searched politician is linked when nobody else matched.
+   */
+  function resolveMentions(
+    claim: FactCheckClaim,
+    review: FactCheckClaimReview,
+    target: SearchTarget
+  ): { mentions: MentionMatch[]; claimantIds: Set<string> } {
+    const searchText = `${claim.text} ${review.title} ${claim.claimant || ""}`;
+    const unblocked = findMentions(searchText, allPoliticians).filter((m) => {
+      if (blocklist.isBlocked(m.matchedName, m.politicianId)) {
+        stats.mentionsBlocked++;
+        return false;
+      }
+      return true;
+    });
+    const { kept: mentions, skipped: mentionHomonyms } = keepOneHomonym(unblocked, target.id);
+    stats.homonymsSkipped += mentionHomonyms;
+
+    if (mentions.length === 0) {
+      mentions.push({ politicianId: target.id, matchedName: target.fullName });
+    }
+
+    const claimants = computeClaimantIds(claim.claimant, allPoliticians, blocklist, target.id);
+    stats.homonymsSkipped += claimants.homonymsSkipped;
+    return { mentions, claimantIds: claimants.ids };
+  }
+
+  /**
    * Completes a stored draft that still waits for its verdict (read from a newsroom's feed) with
    * what the API returned for the same article. Returns false when the stored row is not such a
    * draft, or when the review itself carries no verdict: the caller then counts it as known.
+   *
+   * The feed only named the politicians of its title and summary. The claim may name others, the
+   * claimant first: they are linked here, since later runs skip the completed row. Mentions
+   * already stored are kept, an admin may have set them.
    */
   async function completePending(
     stored: { id: string; verdict: string; publicationStatus: string },
     claim: FactCheckClaim,
     review: FactCheckClaimReview,
-    targetId: string
+    target: SearchTarget
   ): Promise<boolean> {
     if (!isPendingVerdict(stored) || isPendingVerdict({ verdict: review.textualRating })) {
       return false;
     }
     stats.pendingCompleted++;
     if (dryRun) return true;
-    const claimants = computeClaimantIds(claim.claimant, allPoliticians, blocklist, targetId);
-    stats.homonymsSkipped += claimants.homonymsSkipped;
-    await db.$transaction([
-      db.factCheck.update({
+    const { mentions, claimantIds } = resolveMentions(claim, review, target);
+    await db.$transaction(async (tx) => {
+      await tx.factCheck.update({
         where: { id: stored.id },
         data: completionOfPendingDraft(stored, claim, review),
-      }),
-      db.factCheckMention.updateMany({
-        where: { factCheckId: stored.id, politicianId: { in: [...claimants.ids] } },
+      });
+      const linked = await tx.factCheckMention.findMany({
+        where: { factCheckId: stored.id },
+        select: { politicianId: true },
+      });
+      const linkedIds = new Set(linked.map((m) => m.politicianId));
+      const missing = mentions.filter((m) => !linkedIds.has(m.politicianId));
+      if (missing.length > 0) {
+        await tx.factCheckMention.createMany({
+          data: missing.map((m) => ({
+            factCheckId: stored.id,
+            politicianId: m.politicianId,
+            matchedName: m.matchedName,
+            isClaimant: claimantIds.has(m.politicianId),
+          })),
+          skipDuplicates: true,
+        });
+        stats.mentionsCreated += missing.length;
+      }
+      await tx.factCheckMention.updateMany({
+        where: { factCheckId: stored.id, politicianId: { in: [...claimantIds] } },
         data: { isClaimant: true },
-      }),
-    ]);
+      });
+    });
     writtenFactCheckIds.add(stored.id);
     return true;
   }
@@ -553,43 +604,14 @@ export async function syncFactchecks(
             where: { sourceUrl: review.url },
             select: { id: true, verdict: true, publicationStatus: true },
           });
-          if (existing && (await completePending(existing, claim, review, target.id))) continue;
+          if (existing && (await completePending(existing, claim, review, target))) continue;
           if (existing && !force) {
             stats.factChecksSkipped++;
             stats.skippedKnownUrl++;
             continue;
           }
 
-          // Find all politician mentions in the claim text + title
-          const searchText = `${claim.text} ${review.title} ${claim.claimant || ""}`;
-          const rawMentions = findMentions(searchText, allPoliticians);
-          const unblocked = rawMentions.filter((m) => {
-            if (blocklist.isBlocked(m.matchedName, m.politicianId)) {
-              stats.mentionsBlocked++;
-              return false;
-            }
-            return true;
-          });
-          const { kept: mentions, skipped: mentionHomonyms } = keepOneHomonym(unblocked, target.id);
-          stats.homonymsSkipped += mentionHomonyms;
-
-          // If no politician matched, at least link to the target
-          if (mentions.length === 0) {
-            mentions.push({
-              politicianId: target.id,
-              matchedName: target.fullName,
-            });
-          }
-
-          // Determine which mentioned politicians are the actual claimant
-          const claimants = computeClaimantIds(
-            claim.claimant,
-            allPoliticians,
-            blocklist,
-            target.id
-          );
-          const claimantIds = claimants.ids;
-          stats.homonymsSkipped += claimants.homonymsSkipped;
+          const { mentions, claimantIds } = resolveMentions(claim, review, target);
 
           const verdictRating = mapTextualRating(review.textualRating);
           const reviewDate = review.reviewDate ? new Date(review.reviewDate) : new Date();
@@ -611,7 +633,7 @@ export async function syncFactchecks(
               where: { title: { equals: title, mode: "insensitive" } },
             });
             if (existingByTitle) {
-              if (await completePending(existingByTitle, claim, review, target.id)) continue;
+              if (await completePending(existingByTitle, claim, review, target)) continue;
               // Merge mentions if needed
               if (!dryRun) {
                 for (const m of mentions) {
