@@ -52,6 +52,7 @@ export async function loadPresidentialHatvpDeclarations(
                 year: true,
                 hatvpUrl: true,
                 pdfUrl: true,
+                unpublishedAt: true,
                 updatedAt: true,
               },
             },

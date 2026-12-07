@@ -1,3 +1,11 @@
+import {
+  MAX_WITHDRAWN_RATE,
+  declarationKey,
+  diffPublication,
+  publishedFileNames,
+  withdrawnRate,
+  type PublicationEvidence,
+} from "./hatvp-unpublished";
 import { db } from "@/lib/db";
 import { DataSource, DeclarationType, Prisma } from "@/generated/prisma";
 import { parse } from "csv-parse/sync";
@@ -17,6 +25,7 @@ import {
   isNationalDeclarant,
   contradictsBirthDate,
   isIdentifierProof,
+  type MatchedDeclarant,
   needsBirthDate,
   partitionMixedPages,
   parseHatvpBirthDate,
@@ -322,6 +331,62 @@ async function writePerson(
   }
 }
 
+/**
+ * Dates the stored declarations the HATVP no longer lists, and lifts the date of those it lists
+ * again. Nothing is deleted. In a dry run, only counts.
+ */
+async function datePublication(
+  evidence: PublicationEvidence,
+  result: HATVPSyncResult
+): Promise<boolean> {
+  const stored = await db.declaration.findMany({
+    select: {
+      id: true,
+      politicianId: true,
+      type: true,
+      year: true,
+      hatvpUrl: true,
+      pdfUrl: true,
+      unpublishedAt: true,
+    },
+  });
+  const { withdrawn, restored, heldAsPublished } = diffPublication(stored, evidence);
+  const rate = withdrawnRate(withdrawn.length, heldAsPublished);
+  if (rate > MAX_WITHDRAWN_RATE) {
+    result.errors.push(
+      `${(rate * 100).toFixed(1)} % des déclarations tenues pour publiées manquent dans la liste (seuil ${MAX_WITHDRAWN_RATE * 100} %) : liste vide, tronquée ou changée. Aucune déclaration n'est datée.`
+    );
+    return false;
+  }
+  result.declarationsUnpublished = withdrawn.length;
+  result.declarationsRepublished = restored.length;
+  console.log(
+    `\nDéclarations que la HATVP ne publie plus : ${withdrawn.length} à dater (conservées), ${restored.length} de nouveau publiées.`
+  );
+  if (result.dryRun || withdrawn.length + restored.length === 0) return true;
+
+  const CHUNK = 1000;
+  const now = new Date();
+  for (let i = 0; i < withdrawn.length; i += CHUNK) {
+    await db.declaration.updateMany({
+      where: { id: { in: withdrawn.slice(i, i + CHUNK) } },
+      data: { unpublishedAt: now },
+    });
+  }
+  for (let i = 0; i < restored.length; i += CHUNK) {
+    await db.declaration.updateMany({
+      where: { id: { in: restored.slice(i, i + CHUNK) } },
+      data: { unpublishedAt: null },
+    });
+  }
+  const changed = new Set([...withdrawn, ...restored]);
+  const politicianIds = [
+    ...new Set(stored.filter((row) => changed.has(row.id)).map((row) => row.politicianId)),
+  ];
+  await requestProfileRefresh({ politicianIds }, "sync:hatvp");
+  return true;
+}
+
 type BirthDateConflict = { name: string; politicianId: string; published: Date; known: Date };
 
 const frenchDay = (date: Date) =>
@@ -329,15 +394,14 @@ const frenchDay = (date: Date) =>
 
 function printConflicts(conflicts: BirthDateConflict[], skipped: string[]): void {
   if (conflicts.length === 0) return;
-  console.log(
-    `\nDates de naissance contradictoires (${conflicts.length}) : fiches à vérifier, rien n'y est écrit.`
-  );
+  console.log(`\nDates de naissance contradictoires (${conflicts.length}) : fiches à vérifier.`);
   for (const conflict of conflicts) {
     console.log(
       `  - ${conflict.name} : né(e) le ${frenchDay(conflict.published)} selon la HATVP, le ${frenchDay(conflict.known)} sur la fiche ${conflict.politicianId}`
     );
   }
-  for (const name of skipped) console.log(`  - ${name} : rattaché à l'une de ces fiches, écarté`);
+  for (const name of skipped)
+    console.log(`  - ${name} : rattaché à l'une de ces fiches, non écrit`);
 }
 
 function printReport(result: HATVPSyncResult, unmatched: HatvpUnmatched[]): void {
@@ -376,6 +440,8 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
     declarantsNotPublished: 0,
     matchedByProof: {},
     birthDateConflicts: 0,
+    declarationsUnpublished: 0,
+    declarationsRepublished: 0,
     unmatchedByTypeMandat: {},
     unmatchedNationalRate: 0,
     xmlParsed: 0,
@@ -396,7 +462,7 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
 
     const index = await loadIdentityIndex(declarants);
     const unmatched: HatvpUnmatched[] = [];
-    const matched: Array<{ person: HatvpPerson; politicianId: string }> = [];
+    const matched: Array<MatchedDeclarant & { person: HatvpPerson }> = [];
     const conflicts: BirthDateConflict[] = [];
     // Two namesakes can reach the same page: the declarant is the key, not the name.
     const conflicting = new Set<HatvpPerson>();
@@ -427,21 +493,26 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       result.politiciansMatched++;
       if (national) nationalMatched++;
       result.matchedByProof[verdict.proof] = (result.matchedByProof[verdict.proof] ?? 0) + 1;
-      matched.push({ person, politicianId: verdict.politicianId });
-
       const known = index.birthDateById.get(verdict.politicianId) ?? null;
+      let publishedBirthDate = birthDate;
       if (known && isIdentifierProof(verdict.proof)) {
-        const published = await fetchBirthDate(person);
-        if (published && contradictsBirthDate(known, published)) {
+        publishedBirthDate = await fetchBirthDate(person);
+        if (contradictsBirthDate(known, publishedBirthDate)) {
           conflicting.add(person);
           conflicts.push({
             name: `${person.prenom} ${person.nom}`,
             politicianId: verdict.politicianId,
-            published,
+            published: publishedBirthDate!,
             known,
           });
         }
       }
+      matched.push({
+        person,
+        politicianId: verdict.politicianId,
+        proof: verdict.proof,
+        publishedBirthDate,
+      });
     }
 
     const mixedPages = new Set(conflicts.map((conflict) => conflict.politicianId));
@@ -451,8 +522,11 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       .map(({ person }) => `${person.prenom} ${person.nom}`);
     result.birthDateConflicts = conflicts.length;
 
+    const planned = new Set<string>();
     for (const { person, politicianId } of writable) {
-      result.declarationsPlanned += planDeclarations(person.published).length;
+      const plan = planDeclarations(person.published);
+      for (const { type, year } of plan) planned.add(declarationKey(politicianId, type, year));
+      result.declarationsPlanned += plan.length;
       if (!dryRun) {
         await writePerson(person, politicianId, result);
         written.push(politicianId);
@@ -468,12 +542,31 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
     // invisible there until the next reconcile.
     if (written.length > 0) await requestProfileRefresh({ politicianIds: written }, "sync:hatvp");
 
+    let publicationJudged = true;
+    // Read after the writes, and only on a list that passed the threshold: a truncated or
+    // reshaped list would otherwise date as withdrawn everything it fails to name.
+    if (result.unmatchedNationalRate <= MAX_UNMATCHED_NATIONAL_RATE) {
+      const judged = new Set([
+        ...index.byHatvpId.values(),
+        ...writable.map((entry) => entry.politicianId),
+      ]);
+      publicationJudged = await datePublication(
+        {
+          planned,
+          publishedFiles: publishedFileNames(declarants.flatMap((person) => person.published)),
+          judged,
+        },
+        result
+      );
+    }
+
     if (result.unmatchedNationalRate > MAX_UNMATCHED_NATIONAL_RATE) {
       result.errors.push(
         `${(result.unmatchedNationalRate * 100).toFixed(1)} % des déclarants nationaux ne sont pas rapprochés (seuil ${MAX_UNMATCHED_NATIONAL_RATE * 100} %) : un identifiant ou un format a changé.`
       );
     } else {
-      result.success = true;
+      // A list too short to date withdrawals from is a failed run too.
+      result.success = publicationJudged;
     }
     console.log("\nSync completed:", { ...result, unmatchedByTypeMandat: undefined });
   } catch (error) {

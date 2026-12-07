@@ -11,7 +11,11 @@ import {
   isEmptyPlaceholder,
   formatEuroExact,
 } from "@/lib/declarations/hatvp-display";
-import { groupDeclarationLinks, type DeclarationLink } from "@/lib/declarations/declaration-links";
+import {
+  groupDeclarationLinks,
+  unpublishedLabel,
+  type DeclarationLink,
+} from "@/lib/declarations/declaration-links";
 
 interface DeclarationCardProps {
   id?: string;
@@ -21,6 +25,7 @@ interface DeclarationCardProps {
     year: number;
     hatvpUrl: string;
     pdfUrl: string | null;
+    unpublishedAt?: Date | string | null;
     details: DeclarationDetails | null;
   }>;
 }
@@ -90,6 +95,7 @@ function DeclarationLinkGroup({
           ) : (
             <Badge key={l.id} variant="outline" className="text-muted-foreground">
               {label}
+              {l.unpublishedAt && ` · ${unpublishedLabel(l.unpublishedAt)}`}
             </Badge>
           );
         })}

@@ -139,6 +139,11 @@
  *           type: string
  *           format: uri
  *           nullable: true
+ *         unpublishedAt:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           description: Date à laquelle la synchronisation a constaté que la HATVP ne publie plus la déclaration. Null tant qu'elle est publiée.
  *
  *     PoliticianDetails:
  *       type: object

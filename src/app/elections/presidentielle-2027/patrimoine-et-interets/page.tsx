@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { unpublishedLabel } from "@/lib/declarations/declaration-links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Info } from "lucide-react";
@@ -55,6 +56,15 @@ function DeclarationLine({
   candidateName: string;
 }) {
   const text = `${line.label} ${line.year}`;
+  if (line.unpublishedAt) {
+    // Kept and dated: it was public, the HATVP has since withdrawn it. No link to a gone document.
+    return (
+      <li className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm">
+        <span className="font-semibold">{text}</span>
+        <span className="text-muted-foreground-strong">{unpublishedLabel(line.unpublishedAt)}</span>
+      </li>
+    );
+  }
   if (line.url === null) {
     // No link, by rule: the document is not published online (see the method block).
     return (

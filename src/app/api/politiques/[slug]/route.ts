@@ -102,6 +102,7 @@ export const GET = withPublicRoute(async (_request, context) => {
         year: d.year,
         url: d.pdfUrl,
         hatvpUrl: d.hatvpUrl,
+        unpublishedAt: d.unpublishedAt,
         details: d.details,
       })),
       // Legacy compatibility total: all published affairs across roles. Consumers
