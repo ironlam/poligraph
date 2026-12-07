@@ -113,20 +113,24 @@ export async function NationalMarkets({ params }: { params: SearchFields }) {
                   Marché {r.id}
                 </summary>
                 {r.dureemois !== null && <p>Durée déclarée · {r.dureemois} mois</p>}
-                {[r.titulaire_id_1, r.titulaire_id_2, r.titulaire_id_3]
-                  .filter((h) => h && !["CDL", "INX", "MQ"].includes(h))
-                  .map((h, i) => (
+                {[
+                  [r.titulaire_id_1, r.titulaire_typeidentifiant_1],
+                  [r.titulaire_id_2, r.titulaire_typeidentifiant_2],
+                  [r.titulaire_id_3, r.titulaire_typeidentifiant_3],
+                ]
+                  .filter(([id]) => id && !["CDL", "INX", "MQ"].includes(id))
+                  .map(([id, type], i) => (
                     <p key={i}>
                       Titulaire ·{" "}
-                      {/^\d{14}$/.test(h!) ? (
+                      {type === "SIRET" && id && /^\d{14}$/.test(id) ? (
                         <a
                           className={link}
-                          href={"https://annuaire-entreprises.data.gouv.fr/etablissement/" + h}
+                          href={"https://annuaire-entreprises.data.gouv.fr/etablissement/" + id}
                         >
-                          {h}
+                          {id}
                         </a>
                       ) : (
-                        h
+                        id
                       )}
                     </p>
                   ))}

@@ -32,8 +32,11 @@ const marketsSchema = z.object({
       montant: z.number().nullable(),
       dureemois: z.number().nullable(),
       titulaire_id_1: z.string().nullish(),
+      titulaire_typeidentifiant_1: z.string().nullish(),
       titulaire_id_2: z.string().nullish(),
+      titulaire_typeidentifiant_2: z.string().nullish(),
       titulaire_id_3: z.string().nullish(),
+      titulaire_typeidentifiant_3: z.string().nullish(),
     })
   ),
 });
@@ -99,7 +102,7 @@ export async function searchMarkets(
   url.search = new URLSearchParams({
     where: filter,
     select:
-      "recordid,id,objet,acheteur_id,datenotification,montant,dureemois,titulaire_id_1,titulaire_id_2,titulaire_id_3",
+      "recordid,id,objet,acheteur_id,datenotification,montant,dureemois,titulaire_id_1,titulaire_typeidentifiant_1,titulaire_id_2,titulaire_typeidentifiant_2,titulaire_id_3,titulaire_typeidentifiant_3",
     order_by: "datenotification desc, recordid asc",
     limit: String(marketPageSize),
     offset: String((page - 1) * marketPageSize),
