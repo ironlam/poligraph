@@ -1,0 +1,62 @@
+[
+  {
+    "url": "https://www.ccomptes.fr/fr/publications/ministere-de-linterieur-projet-scribe",
+    "document": "https://www.ccomptes.fr/sites/default/files/2026-08/20260828-S2026-0975-arret-Projet-Scribe.pdf",
+    "sha256": "eab17207c147a5c5b6502a6f88e1361a7c5646c140e927ff76dfef9b88c9581b",
+    "items": [
+      {
+        "euros": 30210000,
+        "page": 22,
+        "type": "Préjudice estimé",
+        "detail": "Première instance, § 131. Le montant comprend des coûts futurs jusqu’en 2029."
+      }
+    ],
+    "services": ["Direction générale de la police nationale (DGPN)"]
+  },
+  {
+    "url": "https://www.ccomptes.fr/fr/publications/ecole-nationale-superieure-darchitecture-de-paris-la-villette-0",
+    "document": "https://www.ccomptes.fr/sites/default/files/2026-04/20260416-S-2026-0474_Arr--t-Ecole-nationale-superieure-d---archi-PLV.pdf",
+    "sha256": "2f71fc134bb0ee017fff1af761656bb4638ce1a8f24e70a48a3d076425b77900",
+    "items": [
+      {
+        "euros": 100964.13,
+        "page": 6,
+        "type": "Préjudice chiffré",
+        "detail": "Paiement après usurpation d’identité bancaire. Le § 33 inclut le second règlement à l’entreprise et les intérêts moratoires."
+      }
+    ],
+    "services": ["Service facturier de l’établissement"]
+  },
+  {
+    "url": "https://www.ccomptes.fr/fr/publications/societe-damenagement-dagde-et-du-littoral-sodeal",
+    "document": "https://www.ccomptes.fr/sites/default/files/2026-07/20260707-S2026-0858-arret-Sodeal.pdf",
+    "sha256": "e2a4fbc51a902b91ec33936a03224c393cf5f845dd4c9f1c31bbd0406bd89d82",
+    "items": [
+      {
+        "euros": 232587.8,
+        "page": 17,
+        "type": "Préjudice chiffré",
+        "detail": "Rémunérations des deux directeurs, montant retenu pour ce grief."
+      },
+      {
+        "euros": 786720,
+        "page": 29,
+        "type": "Préjudice estimé",
+        "detail": "Revêtement des quais, coût hors taxes supporté par la société."
+      },
+      {
+        "euros": 171518,
+        "page": 34,
+        "type": "Préjudice chiffré",
+        "detail": "Redevance versée en excédent."
+      },
+      {
+        "euros": 885322,
+        "page": 41,
+        "type": "Préjudice estimé",
+        "detail": "Préjudice estimé pour la société au titre de la gestion des campings."
+      }
+    ],
+    "services": []
+  }
+]

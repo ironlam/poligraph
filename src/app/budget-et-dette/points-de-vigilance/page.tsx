@@ -1,3 +1,4 @@
+import { CourtDirectory, type DirectoryParams } from "@/components/budget/CourtDirectory";
 import Link from "next/link";
 import { listingRobotsMetadata } from "@/lib/seo/listing-robots";
 import { getBudgetEdition } from "@/lib/budget/edition";
@@ -9,7 +10,7 @@ const court = "https://www.ccomptes.fr";
 const link = "text-link underline underline-offset-2";
 const heading = "font-display text-2xl font-bold";
 const fmt = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
-type Props = { searchParams: Promise<{ q?: string; annee?: string }> };
+type Props = { searchParams: Promise<DirectoryParams & { q?: string; annee?: string }> };
 
 export async function generateMetadata({ searchParams }: Props) {
   return {
@@ -96,8 +97,8 @@ export default async function Vigilance({ searchParams }: Props) {
       <header className="max-w-3xl">
         <h1 className="font-display text-3xl font-bold sm:text-4xl">Points de vigilance</h1>
         <p className="mt-3 text-lg">
-          Un logiciel payé puis abandonné, une note de frais sans pièce, une facture réglée
-          tardivement. Que permettent d’établir les comptes et les contrôles publics&nbsp;?
+          Quels organismes ont été contrôlés, quels montants ont été établis et quelles décisions
+          concernent directement un élu ? Retrouvez les pièces et le stade de chaque dossier.
         </p>
       </header>
       <nav
@@ -105,7 +106,7 @@ export default async function Vigilance({ searchParams }: Props) {
         className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold"
       >
         {[
-          ["Contrôles publiés", "#controles"],
+          ["Registre des contrôles", "#registre"],
           ["Délais de paiement", "#delais"],
           ["Écarts au budget voté", "#ecarts"],
         ].map(([label, href]) => (
@@ -114,8 +115,11 @@ export default async function Vigilance({ searchParams }: Props) {
           </a>
         ))}
       </nav>
-      <section id="controles" className="scroll-mt-24 space-y-3">
-        <h2 className={heading}>Ce que les contrôles ont établi</h2>
+      <CourtDirectory params={params} />
+      <details id="controles" className="scroll-mt-24 rounded-xl border p-4">
+        <summary className="cursor-pointer font-semibold">
+          Trois contrôles expliqués en détail
+        </summary>
         <div className="grid gap-4 lg:grid-cols-3">
           {cases.map((c) => (
             <article
@@ -145,7 +149,7 @@ export default async function Vigilance({ searchParams }: Props) {
             </article>
           ))}
         </div>
-      </section>
+      </details>
       <section id="delais" className="scroll-mt-24 space-y-3">
         <h2 className={heading}>
           Quelles communes mettent durablement plus de temps à payer&nbsp;?
