@@ -24,7 +24,10 @@ function partyLabel(party: PartyOption): string {
     party.shortName && party.shortName !== party.name
       ? `${party.name} (${party.shortName})`
       : party.name;
-  return party.dissolvedDate ? `${name} · dissous en ${party.dissolvedDate.slice(0, 4)}` : name;
+  const parts = [name];
+  if (party.dissolvedDate) parts.push(`dissous en ${party.dissolvedDate.slice(0, 4)}`);
+  if (!party.isPublic) parts.push("sans rubrique publique");
+  return parts.join(" · ");
 }
 
 function formatDay(isoDay: string): string {
@@ -80,8 +83,8 @@ export function AffairPartyAtTimeField({
           </Select>
           <p id="partyAtTime-help" className="mt-1 text-xs text-muted-foreground">
             Valeur enregistrée : {saved ? partyLabel(saved) : "aucun rattachement"}. Ce choix range
-            l&apos;affaire dans la rubrique du parti ; l&apos;affiliation actuelle et
-            l&apos;historique de la personne ne changent pas.
+            l&apos;affaire dans la rubrique du parti, si le parti en a une ; l&apos;affiliation
+            actuelle et l&apos;historique de la personne ne changent pas.
           </p>
           <p
             id="partyAtTime-warning"

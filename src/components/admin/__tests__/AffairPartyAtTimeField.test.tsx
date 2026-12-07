@@ -21,6 +21,7 @@ const PARTIES = [
     shortName: "RPR",
     foundedDate: "1976-12-05",
     dissolvedDate: "2002-09-21",
+    isPublic: false,
   },
   {
     id: "party-re",
@@ -28,6 +29,7 @@ const PARTIES = [
     shortName: "RE",
     foundedDate: "2016-04-06",
     dissolvedDate: null,
+    isPublic: true,
   },
 ];
 
@@ -70,7 +72,7 @@ describe("AffairForm : parti au moment des faits (#1626)", () => {
     expect(field()).toHaveValue("party-rpr");
     expect(
       screen.getByRole("option", {
-        name: "Rassemblement pour la République (RPR) · dissous en 2002",
+        name: "Rassemblement pour la République (RPR) · dissous en 2002 · sans rubrique publique",
       })
     ).toBeInTheDocument();
     expect(field()).toHaveAccessibleDescription(/Valeur enregistrée : Rassemblement/);
@@ -123,6 +125,21 @@ describe("AffairForm : parti au moment des faits (#1626)", () => {
       partyAtTimeId: null,
       partyAtTimeJustification: "JO du 4 mars 1995.",
     });
+  });
+
+  it("n'envoie pas la valeur chargée quand elle n'a pas changé", async () => {
+    render(
+      <AffairForm
+        initialData={{ ...BASE, partyAtTimeId: "party-rpr" } as never}
+        parties={PARTIES}
+      />
+    );
+    fireEvent.submit(field().closest("form")!);
+    await vi.waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/api/admin/affaires/affair-1", expect.anything())
+    );
+    const call = fetchMock.mock.calls.find((c) => c[0] === "/api/admin/affaires/affair-1")!;
+    expect(JSON.parse(call[1].body)).not.toHaveProperty("partyAtTimeId");
   });
 
   it("n'apparaît pas à la création", () => {

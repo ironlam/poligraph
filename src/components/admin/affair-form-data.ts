@@ -76,4 +76,6 @@ export interface PartyOption {
   shortName: string;
   foundedDate: string | null;
   dissolvedDate: string | null;
+  /** False when the party has no public section, where the affair would then not appear. */
+  isPublic: boolean;
 }

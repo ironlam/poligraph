@@ -5,6 +5,7 @@ import { AffairForm } from "@/components/admin/AffairForm";
 import { AffairEditMatchingPanel } from "@/components/admin/AffairEditMatchingPanel";
 import { loadBlockingDecisionsForAffair } from "@/lib/affairs/affair-blocking";
 import { Button } from "@/components/ui/button";
+import { PUBLIC_PARTY_WHERE } from "@/lib/api/public-contract";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -33,10 +34,15 @@ export default async function EditAffairPage({ params }: PageProps) {
   const blocking = await loadBlockingDecisionsForAffair(affair.id);
 
   // Every party, dissolved ones included: the party at the time of the facts is often historical.
-  const parties = await db.party.findMany({
-    select: { id: true, name: true, shortName: true, foundedDate: true, dissolvedDate: true },
-    orderBy: { name: "asc" },
-  });
+  // A party without public members has no public section: the affair would not show there.
+  const [parties, publicParties] = await Promise.all([
+    db.party.findMany({
+      select: { id: true, name: true, shortName: true, foundedDate: true, dissolvedDate: true },
+      orderBy: { name: "asc" },
+    }),
+    db.party.findMany({ where: PUBLIC_PARTY_WHERE, select: { id: true } }),
+  ]);
+  const publicPartyIds = new Set(publicParties.map((p) => p.id));
 
   // Format data for the form
   const initialData = {
@@ -112,6 +118,7 @@ export default async function EditAffairPage({ params }: PageProps) {
           shortName: p.shortName,
           foundedDate: p.foundedDate?.toISOString().split("T")[0] ?? null,
           dissolvedDate: p.dissolvedDate?.toISOString().split("T")[0] ?? null,
+          isPublic: publicPartyIds.has(p.id),
         }))}
       />
     </div>

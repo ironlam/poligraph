@@ -139,7 +139,13 @@ export function AffairForm({ initialData, initialPoliticianId, parties }: Affair
       const response = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        // The party at the time of the facts is sent only when it changed: an absent field keeps
+        // the stored value, so a stale form cannot revert another editor's correction.
+        body: JSON.stringify(
+          (formData.partyAtTimeId ?? null) === (initialData?.partyAtTimeId ?? null)
+            ? { ...formData, partyAtTimeId: undefined, partyAtTimeJustification: undefined }
+            : formData
+        ),
       });
 
       if (!response.ok) {
