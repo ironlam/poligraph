@@ -148,7 +148,7 @@ describe("textes de l'annuaire, liste officielle publiée", () => {
       "2 candidats figurent sur la liste officielle de la présidentielle 2027, arrêtée par le Conseil constitutionnel. Pour chacun : la source, le parti et, quand il est publié, le programme."
     );
     expect(candidacyFieldLead(summary)).toBe(
-      "2 candidats figurent sur la liste officielle arrêtée par le Conseil constitutionnel. 1 autre candidature annoncée n'y figure pas."
+      "2 candidats figurent sur la liste officielle arrêtée par le Conseil constitutionnel. 2 autres candidatures annoncées n'y figurent pas."
     );
   });
 
@@ -160,7 +160,23 @@ describe("textes de l'annuaire, liste officielle publiée", () => {
       "Qui est candidat à la présidentielle 2027 ?",
     ]);
     expect(faq[1]!.answer).toBe(
-      "Figurent sur la liste officielle, par ordre alphabétique : Alix Dupont, Eli Blanc. Avait annoncé sa candidature sans figurer sur cette liste : Bea Martin."
+      "Figurent sur la liste officielle, par ordre alphabétique : Alix Dupont, Eli Blanc. Avaient annoncé leur candidature sans figurer sur cette liste : Bea Martin, Dana Roux."
+    );
+  });
+
+  it("compte et nomme aussi les candidatures passées en RETIRE, dans l'ordre du champ", () => {
+    const recorded = summarizeCandidacyField([
+      { candidateName: "Alix Dupont", status: "OFFICIAL" },
+      { candidateName: "Bea Martin", status: "RETIRE" },
+      { candidateName: "Cyril Petit", status: "DECLARE" },
+      { candidateName: "Dana Roux", status: "RETIRE" },
+    ]);
+
+    expect(candidacyFieldLead(recorded)).toBe(
+      "1 candidat figure sur la liste officielle arrêtée par le Conseil constitutionnel. 3 autres candidatures annoncées n'y figurent pas."
+    );
+    expect(candidacyFieldFaq(recorded)[1]!.answer).toBe(
+      "Figure sur la liste officielle, par ordre alphabétique : Alix Dupont. Avaient annoncé leur candidature sans figurer sur cette liste : Bea Martin, Cyril Petit, Dana Roux."
     );
   });
 

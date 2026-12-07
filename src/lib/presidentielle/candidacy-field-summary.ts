@@ -20,6 +20,11 @@ export type CandidacyFieldSummary = {
   official: string[];
   /** Persons credible sources expect to run, without an announcement of their own. */
   expected: string[];
+  /**
+   * Runs announced and not on the official list, still DECLARE or set to RETIRE (where the runs the
+   * list did not retain end up once the editors record it), in the field's order.
+   */
+  offList: string[];
   /** Runs announced then withdrawn or ruled out. */
   withdrawnCount: number;
   /** Last change to the field: a candidacy recorded, a status changed or a measure published. */
@@ -32,10 +37,14 @@ export function summarizeCandidacyField(
   const announced: string[] = [];
   const official: string[] = [];
   const expected: string[] = [];
+  const offList: string[] = [];
   let withdrawnCount = 0;
   let lastUpdatedAt: Date | null = null;
 
   for (const candidacy of candidacies) {
+    if (candidacy.status === "DECLARE" || candidacy.status === "RETIRE") {
+      offList.push(candidacy.candidateName);
+    }
     if (candidacy.status === "DECLARE" || candidacy.status === "OFFICIAL") {
       announced.push(candidacy.candidateName);
       if (candidacy.status === "OFFICIAL") official.push(candidacy.candidateName);
@@ -53,7 +62,14 @@ export function summarizeCandidacyField(
     }
   }
 
-  return { announced, official, expected, withdrawnCount, lastUpdatedAt };
+  return {
+    announced,
+    official,
+    expected,
+    offList,
+    withdrawnCount,
+    lastUpdatedAt,
+  };
 }
 
 /** "12 candidats figurent sur la liste officielle", agreed with the count. */
@@ -61,12 +77,6 @@ function officialClause(count: number): string {
   return count > 1
     ? `${count} candidats figurent sur la liste officielle`
     : `${count} candidat figure sur la liste officielle`;
-}
-
-/** Announced runs left off the official list: the ones it did not retain. */
-function notRetained(summary: CandidacyFieldSummary): string[] {
-  const official = new Set(summary.official);
-  return summary.announced.filter((name) => !official.has(name));
 }
 
 /** "32 personnalités ont annoncé leur candidature", agreed with the count. */
@@ -108,7 +118,7 @@ export function candidacyFieldDescription(summary: CandidacyFieldSummary): strin
 /** The sentence under the heading: the answer to "how many", before the list. */
 export function candidacyFieldLead(summary: CandidacyFieldSummary): string | null {
   if (summary.official.length > 0) {
-    const left = notRetained(summary).length;
+    const left = summary.offList.length;
     const sentences = [
       `${officialClause(summary.official.length)} arrêtée par le Conseil constitutionnel.`,
     ];
@@ -178,7 +188,7 @@ export function candidacyFieldFaq(summary: CandidacyFieldSummary): FaqEntry[] {
 
 /** Once the official list is published: the questions are answered from it. */
 function officialFieldFaq(summary: CandidacyFieldSummary): FaqEntry[] {
-  const left = notRetained(summary);
+  const left = summary.offList;
   const howMany = `${officialClause(summary.official.length)} arrêtée par le Conseil constitutionnel, après le contrôle des présentations d'élus (les parrainages). Il faut en réunir au moins 500 pour y figurer.`;
   const who = [
     `${summary.official.length > 1 ? "Figurent" : "Figure"} sur la liste officielle, par ordre alphabétique : ${summary.official.join(", ")}.`,
