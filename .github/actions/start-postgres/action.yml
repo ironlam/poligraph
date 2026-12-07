@@ -1,0 +1,68 @@
+name: Start PostgreSQL
+description: >-
+  Disposable PostgreSQL 17 with pgvector for a test job. Run after actions/checkout. Replaces a
+  `services:` container: its `credentials` block rejects the empty secrets of a pull request from
+  a fork, so the job died before its first step.
+
+inputs:
+  name:
+    description: Used as the role, its password and the database name.
+    required: false
+    default: poligraph_test
+  port:
+    description: Host port mapped to the container's 5432.
+    required: true
+  dockerhub-username:
+    description: Docker Hub account for an authenticated pull. Empty on forks and Dependabot.
+    required: false
+    default: ""
+  dockerhub-token:
+    description: Docker Hub token matching the username.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Log in to Docker Hub
+      # Authenticated pull: anonymous pulls share the runners' IPs and hit Docker Hub's rate
+      # limit. Skipped without secrets (Dependabot, forks): the pull is then anonymous.
+      if: inputs.dockerhub-username != ''
+      uses: docker/login-action@v3
+      with:
+        username: ${{ inputs.dockerhub-username }}
+        password: ${{ inputs.dockerhub-token }}
+
+    - name: Start the container and wait until it accepts connections
+      shell: bash
+      env:
+        PG_NAME: ${{ inputs.name }}
+        PG_PORT: ${{ inputs.port }}
+      # -h localhost forces TCP: the entrypoint runs a temporary server on the Unix socket while
+      # executing its init scripts, and a socket probe reports healthy against that one.
+      run: |
+        docker run --detach --name postgres \
+          --env POSTGRES_USER="$PG_NAME" \
+          --env POSTGRES_PASSWORD="$PG_NAME" \
+          --env POSTGRES_DB="$PG_NAME" \
+          --publish "$PG_PORT:5432" \
+          --health-cmd "pg_isready -h localhost -U $PG_NAME -d $PG_NAME" \
+          --health-interval 5s \
+          --health-timeout 5s \
+          --health-retries 20 \
+          pgvector/pgvector:pg17
+
+        for _ in $(seq 1 60); do
+          status="$(docker inspect --format '{{.State.Health.Status}}' postgres)"
+          if [ "$status" = "healthy" ]; then
+            exit 0
+          fi
+          if [ "$status" = "unhealthy" ]; then
+            break
+          fi
+          sleep 2
+        done
+
+        docker logs postgres
+        echo "PostgreSQL did not become healthy (last status: $status)" >&2
+        exit 1
