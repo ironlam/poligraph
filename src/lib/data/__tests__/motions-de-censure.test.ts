@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-import { buildMotionsDeCensure } from "../motions-de-censure";
+import { buildMotionsDeCensure, summarizeCensure } from "../motions-de-censure";
 
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
@@ -102,5 +102,46 @@ describe("buildMotionsDeCensure", () => {
   it("répartit les députés par législature", () => {
     expect(data.legislatures[0]!.deputies.map((x) => x.slug)).toEqual(["a"]);
     expect(data.legislatures[1]!.deputies.map((x) => x.slug)).toEqual(["b"]);
+  });
+});
+
+describe("summarizeCensure", () => {
+  const data = buildMotionsDeCensure(
+    [
+      motion({ slug: "recente" }),
+      motion({
+        slug: "alinea-2",
+        votingDate: d("2025-06-01"),
+        title: "la motion de censure déposée en application de l'article 49, alinéa 2",
+      }),
+      motion({ slug: "barnier", votingDate: d("2024-12-04"), result: "ADOPTED" }),
+      motion({ slug: "xvie", legislature: 16, votingDate: d("2022-07-11") }),
+    ],
+    governments,
+    [],
+    []
+  );
+
+  it("compte les motions, celles qui suivent un 49.3 et les adoptées", () => {
+    expect(summarizeCensure(data)).toMatchObject({
+      total: 4,
+      adopted: 1,
+      afterArticle493: 3,
+      since: 2022,
+    });
+  });
+
+  it("garde les plus récentes en premier, dans la limite demandée", () => {
+    expect(summarizeCensure(data, 2).recent.map((m) => m.slug)).toEqual(["recente", "alinea-2"]);
+  });
+
+  it("reste vide sans motion", () => {
+    expect(summarizeCensure(buildMotionsDeCensure([], [], [], []))).toEqual({
+      total: 0,
+      adopted: 0,
+      afterArticle493: 0,
+      since: null,
+      recent: [],
+    });
   });
 });
