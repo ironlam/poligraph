@@ -22,10 +22,10 @@ class PartyAtTimeConflictError extends Error {}
 function partyAtTimeConflict() {
   return NextResponse.json(
     {
-      error: "Parti modifié entre-temps",
+      // `error` is the field the form displays: it carries the recovery step.
+      error:
+        "Le parti au moment des faits a été modifié depuis l’ouverture du formulaire. Rechargez la page avant de l’enregistrer.",
       code: "PARTY_AT_TIME_CONFLICT",
-      message:
-        "Le parti au moment des faits a été modifié depuis l’ouverture du formulaire. Rechargez la page.",
     },
     { status: 409 }
   );
@@ -108,9 +108,9 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
   if (partyAtTimeChanged && !data.partyAtTimeJustification) {
     return NextResponse.json(
       {
-        error: "Justification requise",
+        error:
+          "Justification requise : indiquez la source qui établit le parti au moment des faits.",
         code: "PARTY_AT_TIME_JUSTIFICATION_REQUIRED",
-        message: "Indiquez la source qui établit le parti au moment des faits.",
       },
       { status: 400 }
     );

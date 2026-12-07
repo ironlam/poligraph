@@ -171,7 +171,10 @@ describe("PUT admin affair, party at the time of the facts (#1626)", () => {
       partyAtTimeJustification: "Source.",
     });
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ code: "PARTY_AT_TIME_CONFLICT" });
+    expect(await response.json()).toMatchObject({
+      code: "PARTY_AT_TIME_CONFLICT",
+      error: expect.stringContaining("Rechargez la page"),
+    });
     expect(partyAudit()).toEqual([]);
     expect(h.db.source.deleteMany).not.toHaveBeenCalled();
   });
