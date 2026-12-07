@@ -1,8 +1,4 @@
-import {
-  PUBLIC_DEBT,
-  PUBLIC_DEBT_COMPONENTS,
-  PUBLIC_DEBT_RATIO,
-} from "@/config/finances-publiques";
+import { getBudgetEdition, quarterLabel } from "@/lib/budget/edition";
 import { BUDGET_SECTIONS } from "@/config/budget-navigation";
 import { formatBillions } from "@/app/comprendre/budget-et-dette/page-text";
 
@@ -10,17 +6,15 @@ export const metadata = {
   title: "Dette publique",
   alternates: { canonical: BUDGET_SECTIONS[4].path },
 };
-// One release vintage throughout: Insee can revise earlier quarters in subsequent releases.
-const series = [
-  ["2ᵉ trimestre 2025", 3417.2, 115.2],
-  ["3ᵉ trimestre 2025", 3484.1, 117.0],
-  ["4ᵉ trimestre 2025", 3460.1, 115.7],
-  ["1ᵉʳ trimestre 2026", 3535.9, 117.5],
-  ["2ᵉ trimestre 2026", 3595.5, 119.0],
+const sectors = [
+  ["state", "État"],
+  ["local", "Collectivités locales"],
+  ["social", "Sécurité sociale"],
+  ["agencies", "Organismes divers d’administration centrale"],
 ] as const;
-const seriesSource = "https://www.insee.fr/fr/statistiques/9053525";
-
-export default function DebtPage() {
+export default async function DebtPage() {
+  const { debt } = await getBudgetEdition();
+  const latest = debt.quarters.at(-1)!;
   return (
     <>
       <header>
@@ -50,10 +44,10 @@ export default function DebtPage() {
               </tr>
             </thead>
             <tbody>
-              {series.map(([date, amount, share]) => (
-                <tr key={date} className="border-b">
+              {debt.quarters.map(({ period, amount, share }) => (
+                <tr key={period} className="border-b">
                   <th scope="row" className="py-3 text-left font-normal">
-                    {date}
+                    {quarterLabel(period)}
                   </th>
                   <td className="text-right">{amount.toLocaleString("fr-FR")}</td>
                   <td className="text-right">
@@ -63,29 +57,27 @@ export default function DebtPage() {
               ))}
             </tbody>
           </table>
-          <a className="text-link underline" href={seriesSource}>
-            Série de l’Insee de septembre 2026
+          <a className="text-link underline" href={debt.source}>
+            Série trimestrielle de l’Insee
           </a>
         </section>
         <section className="rounded-xl border bg-card p-5">
           <h2 className="font-display text-2xl font-bold">Qui porte cette dette&nbsp;?</h2>
           <p className="my-2">
-            {PUBLIC_DEBT.period}, {PUBLIC_DEBT.value}, soit {PUBLIC_DEBT_RATIO.value} du PIB.
+            {quarterLabel(latest.period)} · {formatBillions(latest.amount)}, soit{" "}
+            {latest.share.toLocaleString("fr-FR")} % du PIB.
           </p>
           <dl>
-            {PUBLIC_DEBT_COMPONENTS.map((c) => (
-              <div key={c.id} className="flex justify-between gap-2 border-b py-3">
-                <dt>{c.label}</dt>
+            {sectors.map(([key, label]) => (
+              <div key={key} className="flex justify-between gap-2 border-b py-3">
+                <dt>{label}</dt>
                 <dd className="whitespace-nowrap font-bold tabular-nums">
-                  {formatBillions(c.amount)}
+                  {formatBillions(latest[key])}
                 </dd>
               </div>
             ))}
           </dl>
-          <a
-            className="inline-flex min-h-11 items-center text-link underline"
-            href={PUBLIC_DEBT.source.url}
-          >
+          <a className="inline-flex min-h-11 items-center text-link underline" href={debt.source}>
             Répartition publiée par l’Insee
           </a>
         </section>

@@ -27,8 +27,15 @@ export default function LocalBudgets() {
       <section>
         <h2 className="font-display text-2xl font-bold">Des comptes aux marchés publics</h2>
         <p className="mt-1 text-muted-foreground">
-          Ces collectivités disposent aussi d’une sélection de marchés dans la rubrique.
+          Recherchez un acheteur dans le registre national ou accédez directement aux comptes
+          ci-dessous.
         </p>
+        <Link
+          className="inline-flex min-h-11 items-center text-link underline"
+          href={BUDGET_SECTIONS[3].path}
+        >
+          Rechercher les marchés d’une commune ou d’un ministère
+        </Link>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {cities.map((c) => (
             <li key={c.code} className="rounded-xl border bg-card px-4 pt-3">

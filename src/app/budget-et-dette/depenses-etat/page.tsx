@@ -1,11 +1,19 @@
-import data from "@/data/budget/snapshot.json";
+import { getBudgetEdition } from "@/lib/budget/edition";
+import { listingRobotsMetadata } from "@/lib/seo/listing-robots";
 import { euros, matchesBudgetQuery } from "@/lib/budget/explorer";
 import { BUDGET_SECTIONS } from "@/config/budget-navigation";
 
-export const metadata = {
-  title: "Dépenses de l’État par programme",
-  alternates: { canonical: BUDGET_SECTIONS[1].path },
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  return {
+    ...listingRobotsMetadata(Object.keys(await searchParams).length > 0),
+    title: "Dépenses de l’État par programme",
+    alternates: { canonical: BUDGET_SECTIONS[1].path },
+  };
+}
 const input = "mt-1 block min-h-11 min-w-0 w-full rounded-md border bg-background px-3 text-base";
 const columns = [
   ["initial", "Budget initial"],
@@ -18,7 +26,7 @@ export default async function StateBudget({
 }: {
   searchParams: Promise<{ annee?: string; ministere?: string; q?: string }>;
 }) {
-  const params = await searchParams;
+  const [params, data] = await Promise.all([searchParams, getBudgetEdition()]);
   const years = [...data.years].sort((a, b) => b.year - a.year);
   const edition = years.find((y) => String(y.year) === params.annee) ?? years[0]!;
   const ministries = [...new Set(edition.programmes.flatMap((p) => p.ministries))].sort((a, b) =>

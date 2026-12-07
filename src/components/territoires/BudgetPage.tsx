@@ -1,4 +1,4 @@
-import { purchasesHref, cities } from "@/lib/budget/explorer";
+import { purchasesHref } from "@/lib/budget/explorer";
 import Link from "next/link";
 import { ComptesSerie } from "@/components/territoires/ComptesSerie";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
@@ -55,12 +55,12 @@ export function BudgetPage({
       <div className="mt-6">
         <ComptesSerie comptes={comptes} territoire={`${retour.label} (${ECHELLE[scale]})`} />
       </div>
-      {buyerCode && cities.some((city) => city.code === buyerCode) && (
+      {buyerCode && (
         <Link
           className="inline-flex min-h-11 items-center font-semibold text-link underline"
           href={purchasesHref(buyerCode)}
         >
-          Consulter les achats et frais de cette collectivité
+          Rechercher les marchés de cette collectivité
         </Link>
       )}
       {rapports.length > 0 && (

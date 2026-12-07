@@ -17,12 +17,6 @@ describe("budget et dette", () => {
   it("rattache les achats à un acheteur unique et les frais à un registre officiel", () => {
     expect(new Set(cities.map((c) => c.siret)).size).toBe(cities.length);
     for (const city of cities) {
-      const contracts = data.contracts.find((c) => c.code === city.code)!;
-      expect(contracts.source).toContain(city.siret);
-      expect(contracts.rows.length).toBeLessThanOrEqual(10);
-      for (const row of contracts.rows) {
-        expect(row.holders.every((h) => !["CDL", "INX", "MQ"].includes(h.id))).toBe(true);
-      }
       expect(purchasesHref(city.code, "frais")).toContain("territoire=" + city.code + "&vue=frais");
     }
     for (const register of data.expenses) {

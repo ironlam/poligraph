@@ -1,6 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import Purchases from "./page";
+
+vi.mock("@/lib/budget/edition", async () => ({
+  getBudgetEdition: async () => (await import("@/data/budget/snapshot.json")).default,
+}));
 
 describe("Achats et frais de mandat", () => {
   it("distingue la ville de Nantes et la métropole et conserve le filtre dans la pagination", async () => {

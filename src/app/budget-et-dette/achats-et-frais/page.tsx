@@ -1,6 +1,6 @@
-import { parsePagination } from "@/lib/api/pagination";
 import Link from "next/link";
-import data from "@/data/budget/snapshot.json";
+import { parsePagination } from "@/lib/api/pagination";
+import { getBudgetEdition } from "@/lib/budget/edition";
 import {
   cities,
   dateLabel,
@@ -9,67 +9,70 @@ import {
   purchasesHref,
   purchasesPath,
 } from "@/lib/budget/explorer";
+import { NationalMarkets, type SearchFields } from "@/components/budget/NationalMarkets";
+import { listingRobotsMetadata } from "@/lib/seo/listing-robots";
 
-export const metadata = {
-  title: "Achats publics et frais de mandat",
-  alternates: { canonical: purchasesPath },
-};
+type Props = { searchParams: Promise<SearchFields> };
+export async function generateMetadata({ searchParams }: Props) {
+  return {
+    title: "Achats publics et frais de mandat",
+    alternates: { canonical: purchasesPath },
+    ...listingRobotsMetadata(Object.keys(await searchParams).length > 0),
+  };
+}
 const control = "mt-1 block min-h-11 w-full rounded-md border bg-background px-3 text-base";
 const link = "inline-flex min-h-11 items-center text-sm font-semibold text-link underline";
 const pageSize = 10;
 
-export default async function Purchases({
-  searchParams,
-}: {
-  searchParams: Promise<{ territoire?: string; vue?: string; q?: string; page?: string }>;
-}) {
-  const params = await searchParams;
+async function Fees({ params }: { params: SearchFields }) {
+  const data = await getBudgetEdition();
   const city = cities.find((c) => c.code === params.territoire);
-  const fees = params.vue === "frais";
-  const view = fees ? "frais" : "marches";
   const query = typeof params.q === "string" ? params.q : "";
-  const contracts = data.contracts.filter((entry) => !city || entry.code === city.code);
-  const registers = data.expenses.filter((entry) => !city || entry.code === city.code);
-  const names = new Map(cities.map((c) => [c.code, c.name]));
-  const feesRows = registers
-    .flatMap((reg) =>
-      reg.rows.map((row) => ({ ...row, register: reg.title, city: names.get(reg.code) }))
-    )
-    .filter((row) => matchesBudgetQuery(query, row.title, row.date, row.register, row.city ?? ""));
-  const marketRows = contracts
-    .flatMap((entry) => entry.rows.map((row) => ({ ...row, city: names.get(entry.code) })))
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .filter((row) =>
-      matchesBudgetQuery(
-        query,
-        row.title,
-        row.ref,
-        row.city ?? "",
-        ...row.holders.flatMap((h) => [h.id, h.name ?? ""])
+  const registers = data.expenses.filter(
+    (r) =>
+      (!params.territoire || r.code === params.territoire) &&
+      (!params.registre || r.source === params.registre)
+  );
+  const rows = registers.flatMap((reg) =>
+    reg.rows
+      .filter(
+        (row) =>
+          (params.notes !== "1" || row.noteAmount !== null) &&
+          (!params.elu ||
+            row.official?.trim().replace(/\s+/g, " ").toLocaleUpperCase("fr") === params.elu) &&
+          matchesBudgetQuery(
+            query,
+            row.title,
+            row.date,
+            reg.title,
+            cities.find((c) => c.code === reg.code)?.name ?? ""
+          )
       )
-    );
-  const count = fees ? feesRows.length : marketRows.length;
-  const pages = Math.max(1, Math.ceil(count / pageSize));
+      .map((row) => ({
+        ...row,
+        register: reg.title,
+        city: cities.find((c) => c.code === reg.code)?.name,
+      }))
+  );
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const page = Math.min(
     pages,
-    parsePagination(
-      new URLSearchParams({ page: typeof params.page === "string" ? params.page : "1" })
-    ).page
+    parsePagination(new URLSearchParams({ page: params.page ?? "1" })).page
   );
-  const start = (page - 1) * pageSize;
   const pageHref = (n: number) =>
-    purchasesHref(city?.code ?? "", view) +
+    purchasesHref(params.territoire ?? "", "frais") +
     "&" +
-    new URLSearchParams({ q: query, page: String(n) });
+    new URLSearchParams({
+      q: query,
+      page: String(n),
+      elu: params.elu ?? "",
+      registre: params.registre ?? "",
+      notes: params.notes ?? "",
+    });
   return (
     <>
-      <header>
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">Achats et frais de mandat</h1>
-        <p className="mt-2 text-muted-foreground">
-          Publications des collectivités consultées le {dateLabel(data.asOf)}.
-        </p>
-      </header>
-      <form className="grid items-end gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
+      <form className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
+        <input type="hidden" name="vue" value="frais" />
         <label>
           Collectivité
           <select className={control} name="territoire" defaultValue={city?.code ?? ""}>
@@ -82,13 +85,6 @@ export default async function Purchases({
           </select>
         </label>
         <label>
-          Publication
-          <select className={control} name="vue" defaultValue={view}>
-            <option value="marches">Marchés publics</option>
-            <option value="frais">Frais de mandat</option>
-          </select>
-        </label>
-        <label>
           Rechercher dans les lignes
           <input name="q" type="search" defaultValue={query} className={control} />
         </label>
@@ -96,101 +92,48 @@ export default async function Purchases({
           Afficher
         </button>
       </form>
-      <section aria-labelledby="publication">
-        <h2 id="publication" className="font-display text-2xl font-bold">
-          {city ? city.name + " · " : ""}
-          {fees ? "Frais de mandat publiés" : "Marchés publics notifiés"}
+      <section>
+        <h2 className="font-display text-2xl font-bold">
+          {city && city.name + " · "}Frais de mandat publiés
         </h2>
-        {fees ? (
-          <p className="my-2 text-sm text-muted-foreground">
-            {registers.length
-              ? "Le périmètre et les dates figurent dans chaque registre. Les justificatifs sont accessibles lorsque la collectivité les publie."
-              : "Aucun registre de frais recensé pour cette collectivité dans cette édition."}
-          </p>
-        ) : (
-          <p className="my-2 text-sm text-muted-foreground">
-            Les dix dernières notifications par acheteur lors du relevé
-            {city ? " (SIRET " + city.siret + ")" : ""}. Le montant déclaré peut couvrir plusieurs
-            années et différer des sommes effectivement payées.
-          </p>
-        )}
+        <p className="my-2 text-sm text-muted-foreground">
+          {registers.length
+            ? "Relevé des publications au " + dateLabel(data.asOf) + "."
+            : "Aucun registre de frais recensé pour cette collectivité dans cette édition."}
+        </p>
         <div className="flex flex-wrap gap-x-4">
-          {fees ? (
-            registers.map((reg) => (
-              <a key={reg.source} className={link} href={reg.source}>
-                {names.get(reg.code)} · {reg.title}
-              </a>
-            ))
-          ) : (
-            <details>
-              <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-link underline">
-                Consulter les marchés au-delà de la sélection
-              </summary>
-              {contracts.map((c) => (
-                <a key={c.code} className={link + " mr-4"} href={c.source}>
-                  {names.get(c.code)} · registre officiel
-                </a>
-              ))}
-            </details>
-          )}
+          {registers.map((reg) => (
+            <a key={reg.source} className={link} href={reg.source}>
+              {cities.find((c) => c.code === reg.code)?.name} · {reg.title}
+            </a>
+          ))}
         </div>
-        {(count > 0 || query) && (
-          <p className="mt-4 text-sm">
-            {count} ligne{count > 1 ? "s" : ""} pour cette sélection
+        {(registers.length > 0 || query) && (
+          <p>
+            {rows.length} ligne{rows.length > 1 ? "s" : ""} pour cette sélection
+            {params.elu && " · " + params.elu}
           </p>
         )}
         <ul className="mt-2 divide-y border-y">
-          {fees
-            ? feesRows.slice(start, start + pageSize).map((row, i) => (
-                <li className="py-3" key={start + i}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <span className="text-sm text-muted-foreground">
-                      {row.city} · {dateLabel(row.date)} · {row.register}
-                    </span>
-                    <strong className="tabular-nums">{euros(row.amount)}</strong>
-                  </div>
-                  <p className="mt-1 break-words">{row.title}</p>
-                  {row.receipt && (
-                    <a className={link} href={row.receipt}>
-                      Justificatif publié (PDF)
-                    </a>
-                  )}
-                </li>
-              ))
-            : marketRows.slice(start, start + pageSize).map((row, i) => (
-                <li className="py-3" key={row.ref + i}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <span className="text-sm text-muted-foreground">
-                      {row.city} · {dateLabel(row.date)} · {row.months} mois
-                    </span>
-                    <strong className="tabular-nums">{euros(row.amount)}</strong>
-                  </div>
-                  <p className="mt-1 break-words">{row.title}</p>
-                  <details className="text-sm">
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center text-link underline">
-                      Consulter le marché {row.ref}
-                    </summary>
-                    <p>Titulaires déclarés</p>
-                    <ul>
-                      {row.holders.map((h) => (
-                        <li key={h.id}>
-                          {h.directory ? (
-                            <a className={link} href={h.directory}>
-                              {h.name ?? h.id}
-                            </a>
-                          ) : (
-                            h.id
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                    {!row.holders.length && <p>Identifiant non renseigné.</p>}
-                    <a className={link} href={row.source}>
-                      Fiche source et modifications déclarées
-                    </a>
-                  </details>
-                </li>
-              ))}
+          {rows.slice((page - 1) * pageSize, page * pageSize).map((row, i) => (
+            <li className="py-3" key={i}>
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="text-sm text-muted-foreground">
+                  {row.city} · {dateLabel(row.date)} · {row.register}
+                </span>
+                <strong>{euros(row.amount)}</strong>
+              </div>
+              <p>{row.title}</p>
+              {row.noteAmount !== null && (
+                <p className="text-sm">Dont note de frais · {euros(row.noteAmount)}</p>
+              )}
+              {row.receipt && (
+                <a className={link} href={row.receipt}>
+                  Justificatif publié (PDF)
+                </a>
+              )}
+            </li>
+          ))}
         </ul>
         {pages > 1 && (
           <nav aria-label="Pages du registre" className="mt-3 flex items-center gap-5">
@@ -210,6 +153,31 @@ export default async function Purchases({
           </nav>
         )}
       </section>
+    </>
+  );
+}
+
+export default async function Purchases({ searchParams }: Props) {
+  const params = await searchParams;
+  const fees = params.vue === "frais";
+  return (
+    <>
+      <header>
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">Achats et frais de mandat</h1>
+      </header>
+      <nav aria-label="Type de publication" className="flex gap-5">
+        <Link className={link} aria-current={!fees ? "page" : undefined} href={purchasesPath}>
+          Marchés publics
+        </Link>
+        <Link
+          className={link}
+          aria-current={fees ? "page" : undefined}
+          href={purchasesHref(params.territoire ?? "", "frais")}
+        >
+          Frais de mandat
+        </Link>
+      </nav>
+      {fees ? await Fees({ params }) : <NationalMarkets params={params} />}
     </>
   );
 }

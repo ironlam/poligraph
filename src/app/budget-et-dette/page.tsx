@@ -1,9 +1,17 @@
 import { BRAND_NAVY } from "@/config/brand";
 import Link from "next/link";
-import { ArrowUpRight, Building2, Landmark, ReceiptText, ChartNoAxesCombined } from "lucide-react";
+import {
+  ArrowUpRight,
+  Building2,
+  Landmark,
+  ReceiptText,
+  ChartNoAxesCombined,
+  ListOrdered,
+} from "lucide-react";
 import { BUDGET_SECTIONS, BUDGET_PATH } from "@/config/budget-navigation";
 import { ROUTES } from "@/config/routes";
-import { PUBLIC_DEBT, PUBLIC_DEBT_RATIO } from "@/config/finances-publiques";
+import { getBudgetEdition, quarterLabel } from "@/lib/budget/edition";
+import { formatBillions } from "@/app/comprendre/budget-et-dette/page-text";
 
 export const metadata = { title: "Budget et dette", alternates: { canonical: BUDGET_PATH } };
 
@@ -23,16 +31,24 @@ const entries = [
     section: BUDGET_SECTIONS[3],
     icon: ReceiptText,
     description:
-      "Les marchés notifiés et les frais publiés par les collectivités, avec leurs sources.",
+      "Rechercher les marchés d’une commune ou d’un ministère et consulter les registres de frais locaux.",
   },
   {
     section: BUDGET_SECTIONS[4],
     icon: ChartNoAxesCombined,
     description: "L’évolution de la dette et sa répartition entre administrations publiques.",
   },
+  {
+    section: BUDGET_SECTIONS[5],
+    icon: ListOrdered,
+    description:
+      "Comparer les dépenses par ministère et les déplacements déclarés dans les registres nominatifs.",
+  },
 ];
 
-export default function BudgetHub() {
+export default async function BudgetHub() {
+  const { debt } = await getBudgetEdition();
+  const latest = debt.quarters.at(-1)!;
   return (
     <>
       <header
@@ -49,15 +65,12 @@ export default function BudgetHub() {
           </p>
         </div>
         <div className="border-white/30 md:border-l md:pl-8">
-          <p className="text-sm">
-            {PUBLIC_DEBT.label} · {PUBLIC_DEBT.period}
+          <p className="text-sm">Dette publique · {quarterLabel(latest.period)}</p>
+          <p className="mt-1 font-display text-4xl font-bold tabular-nums">
+            {formatBillions(latest.amount)}
           </p>
-          <p className="mt-1 font-display text-4xl font-bold tabular-nums">{PUBLIC_DEBT.value}</p>
-          <p className="my-1">{PUBLIC_DEBT_RATIO.value} du PIB</p>
-          <a
-            className="inline-flex min-h-11 items-center text-sm underline"
-            href={PUBLIC_DEBT.source.url}
-          >
+          <p className="my-1">{latest.share.toLocaleString("fr-FR")} % du PIB</p>
+          <a className="inline-flex min-h-11 items-center text-sm underline" href={debt.source}>
             Source Insee
           </a>
         </div>
