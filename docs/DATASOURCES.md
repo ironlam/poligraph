@@ -39,7 +39,7 @@ Ce document décrit les sources de données utilisées par Poligraph, leur forma
 
 | #   | Source                   | Type d'accès     | Auth      | Données principales          | Script                               | Fréquence    |
 | --- | ------------------------ | ---------------- | --------- | ---------------------------- | ------------------------------------ | ------------ |
-| 2   | Assemblée nationale      | CSV (data.gouv)  | Aucune    | Députés, groupes             | `sync:assemblee`                     | Hebdomadaire |
+| 2   | Assemblée nationale      | ZIP JSON (AMO10) | Aucune    | Députés, groupes             | `sync:assemblee`                     | Hebdomadaire |
 | 3   | Sénat                    | API JSON         | Aucune    | Sénateurs, groupes           | `sync:senat`                         | Hebdomadaire |
 | 4   | Gouvernement             | CSV (data.gouv)  | Aucune    | Ministres, fonctions         | `sync:gouvernement`                  | Remaniement  |
 | 5   | Président                | Statique         | Aucune    | Président en exercice        | `sync:president`                     | Manuelle     |
@@ -63,10 +63,10 @@ Ce document décrit les sources de données utilisées par Poligraph, leur forma
 
 ## 2. Assemblée nationale
 
-- **URL de base** : `https://www.data.gouv.fr/api/1/datasets/deputes-actifs-de-lassemblee-nationale-informations-et-statistiques/`
-- **Type d'accès** : API REST (découverte URL) + téléchargement CSV bulk
+- **URL** : `https://data.assemblee-nationale.fr/static/openData/repository/17/amo/deputes_actifs_mandats_actifs_organes/AMO10_deputes_actifs_mandats_actifs_organes.json.zip` (`AN_ACTIVE_DEPUTIES_SOURCE_URL`)
+- **Type d'accès** : archive ZIP de fichiers JSON (un par député en exercice, un par organe), reconstruite chaque jour par l'Assemblée
 - **Authentification** : Aucune (données ouvertes)
-- **Rate limit** : 200 ms (`DATA_GOUV_RATE_LIMIT_MS`), politesse
+- **Rate limit** : `ASSEMBLEE_OPENDATA_RATE_LIMIT_MS`, politesse
 - **Licence** : Licence Ouverte / Open Licence (Etalab)
 
 ### Données importées
@@ -87,7 +87,11 @@ npm run sync:assemblee --dry-run
 
 ### Fonctionnement
 
-Le script interroge l'API data.gouv.fr pour obtenir l'URL du dernier CSV, puis le télécharge et parse les députés actifs. Les groupes parlementaires sont créés/mis à jour dans la table `ParliamentaryGroup` et mappés vers les partis politiques réels via `src/config/parliamentaryGroups.ts` (ASSEMBLY_GROUPS) et `src/config/parties.ts` (ASSEMBLY_GROUP_PARTY_MAPPING).
+Le script télécharge l'archive AMO10 et lit chaque député en exercice (`src/lib/parlement/an-active-deputies.ts`). Le groupe d'un député est celui de son mandat de groupe en cours (organe `GP`), identifié par l'uid officiel de l'organe (`ASSEMBLY_GROUP_ORGANE_REFS`), jamais par un libellé. Un député absent de l'archive voit son mandat clos. Si l'archive compte moins de `MIN_ACTIVE_DEPUTIES` députés ou un fichier illisible, rien n'est écrit : une archive tronquée fermerait des mandats à tort.
+
+L'export Datan publié sur data.gouv.fr n'est plus utilisé : il n'était plus mis à jour depuis le 16/11/2026, et les changements de groupe postérieurs n'arrivaient pas en base.
+
+Les groupes parlementaires sont créés/mis à jour dans la table `ParliamentaryGroup` et mappés vers les partis politiques réels via `src/config/parliamentaryGroups.ts` (ASSEMBLY_GROUPS) et `src/config/parties.ts` (ASSEMBLY_GROUP_PARTY_MAPPING).
 
 ---
 

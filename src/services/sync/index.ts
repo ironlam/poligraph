@@ -1,4 +1,4 @@
-export { syncDeputes, getSyncStats, fetchDeputesCSV } from "./deputes";
+export { syncDeputes, getSyncStats, fetchActiveDeputies } from "./deputes";
 export { syncSenateurs, getSenatStats } from "./senateurs";
 export { syncGouvernement, getGouvernementStats } from "./gouvernement";
 export { syncHATVP, getHATVPStats } from "./hatvp";

@@ -8,6 +8,7 @@
 
 import { RSS_FEEDS } from "../src/lib/api/rss";
 import { USER_AGENT } from "@/config/site";
+import { AN_ACTIVE_DEPUTIES_SOURCE_URL } from "@/lib/parlement/an-active-deputies";
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_PROBE_BYTES = 4096;
 const MIN_RESPONSE_BYTES = 512;
@@ -30,16 +31,6 @@ export interface ProbeResult extends SourceUrl {
 }
 
 const DATA_GOUV_SOURCES: SourceUrl[] = [
-  {
-    url: "https://static.data.gouv.fr/resources/deputes-actifs-de-lassemblee-nationale-informations-et-statistiques/20260118-063755/deputes-active.csv",
-    service: "sync:assemblee (députés)",
-    kind: "csv",
-  },
-  {
-    url: "https://www.data.gouv.fr/api/1/datasets/deputes-actifs-de-lassemblee-nationale-informations-et-statistiques/",
-    service: "sync:assemblee (catalogue data.gouv)",
-    kind: "api",
-  },
   {
     url: "https://static.data.gouv.fr/resources/historique-des-gouvernements-de-la-veme-republique/20250313-105416/liste-membres-gouvernements-5eme-republique.csv",
     service: "sync:gouvernement",
@@ -118,6 +109,11 @@ const DATA_GOUV_SOURCES: SourceUrl[] = [
 ];
 
 const STATIC_SOURCES: SourceUrl[] = [
+  {
+    url: AN_ACTIVE_DEPUTIES_SOURCE_URL,
+    service: "sync:assemblee (députés en exercice, AMO10)",
+    kind: "csv",
+  },
   {
     url: "https://www.senat.fr/api-senat/senateurs.json",
     service: "sync:senat (sénateurs)",
