@@ -98,9 +98,25 @@ describe("CondamnationsStatsTable", () => {
     expect(within(table).getByRole("rowheader", { name: /Les Républicains/ })).toBeInTheDocument();
   });
 
-  it("dit que la condamnation est comptée dans le parti actuel de la personne", () => {
+  it("dit en tête que le tableau compte des personnes, dans leur parti actuel", () => {
     render(<CondamnationsStatsTable rows={rows} />);
-    expect(screen.getByText(/comptée dans le parti actuel de la personne/)).toBeInTheDocument();
+    const rule = screen.getByText(
+      "Ce tableau compte des personnes, rattachées à leur parti actuel."
+    );
+    expect(rule).toBeInTheDocument();
     expect(screen.getByText(/au moment des faits/)).toBeInTheDocument();
+    // The rule is read before the table, not after it.
+    const table = screen.getByRole("table");
+    expect(rule.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("nomme la colonne et le numérateur « membres actuels »", () => {
+    render(<CondamnationsStatsTable rows={rows} />);
+    expect(
+      screen.getByRole("columnheader", { name: "Membres actuels condamnés" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Membres actuels du parti condamnés définitivement")
+    ).toBeInTheDocument();
   });
 });

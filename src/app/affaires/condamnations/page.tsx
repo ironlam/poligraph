@@ -19,6 +19,7 @@ import {
   CONDAMNATION_SORTS,
   DEFAULT_CONDAMNATION_SORT,
 } from "@/lib/affairs/condamnation-list";
+import { buildCondamnationCountSummary } from "@/lib/affairs/condamnation-count-summary";
 import { SITE_URL } from "@/config/site";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
@@ -164,9 +165,9 @@ export default async function CondamnationsPage({ searchParams }: PageProps) {
             {h1}
           </h1>
           <p className="text-muted-foreground mb-4 md:mb-6">
-            Répartition des responsables politiques condamnés définitivement par leur parti d{"'"}
-            appartenance. Sources vérifiables. Les condamnations encore susceptibles de recours ne
-            sont pas comptées dans ce taux.
+            Répartition des responsables politiques condamnés définitivement selon leur parti
+            actuel. Sources vérifiables. Les condamnations encore susceptibles de recours ne sont
+            pas comptées dans ce taux.
           </p>
           <CondamnationsFilters
             current={{
@@ -213,6 +214,10 @@ export default async function CondamnationsPage({ searchParams }: PageProps) {
   const totalDefinitif = listDef?.total ?? 0;
   const totalPrononce = listNonDef?.total ?? 0;
 
+  // With a party filter, the attribution rule follows the totals and carries the bottom margin.
+  let summaryClassName = "text-muted-foreground mb-4 md:mb-6";
+  if (partyName) summaryClassName = "text-muted-foreground mb-2";
+
   const allAffairs = [...(listDef?.affairs ?? []), ...(listNonDef?.affairs ?? [])];
 
   return (
@@ -242,15 +247,24 @@ export default async function CondamnationsPage({ searchParams }: PageProps) {
         <h1 className="text-2xl font-display font-extrabold tracking-tight mb-2 sm:text-3xl">
           {h1}
         </h1>
-        <p className="text-muted-foreground mb-4 md:mb-6">
-          {totalDefinitif > 0 &&
-            `${totalDefinitif} condamnation${totalDefinitif !== 1 ? "s" : ""} définitive${totalDefinitif !== 1 ? "s" : ""}`}
-          {totalDefinitif > 0 && totalPrononce > 0 && " · "}
-          {totalPrononce > 0 && `${totalPrononce} en première instance ou en appel`}
-          {totalDefinitif === 0 &&
-            totalPrononce === 0 &&
-            "Aucune décision ne correspond à ces filtres."}
+        <p className={summaryClassName}>
+          {buildCondamnationCountSummary({
+            totalDefinitif,
+            totalPrononce,
+            otherPartyDefinitif: listDef?.otherPartyAtTimeTotal,
+            otherPartyPrononce: listNonDef?.otherPartyAtTimeTotal,
+          })}
         </p>
+        {partyName && (
+          <p className="text-sm text-muted-foreground mb-4 md:mb-6">
+            Cette liste réunit les condamnations de personnes rattachées à ce parti aujourd{"'"}hui
+            ou au moment des faits. Le parti de l{"'"}époque est indiqué sur chaque affaire. Voir{" "}
+            <a href="/methodologie#rattachement-parti" className="text-primary underline">
+              la règle de rattachement
+            </a>
+            .
+          </p>
+        )}
 
         <CondamnationsFilters
           current={{

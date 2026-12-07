@@ -118,3 +118,26 @@ describe("buildDescription", () => {
     expect(d.toLowerCase()).toContain("taux");
   });
 });
+
+describe("buildDescription avec un parti", () => {
+  const description = buildDescription({
+    certainty: "etabli",
+    view: "list",
+    partyName: "Les Écologistes, Europe Écologie Les Verts (EELV)",
+    totalDefinitif: 120,
+    totalPrononce: 40,
+  });
+
+  it("dit que le parti est celui d'aujourd'hui ou du moment des faits", () => {
+    expect(description).toContain("aujourd'hui ou au moment des faits");
+    expect(description).toContain("Les Écologistes");
+  });
+
+  it("n'affiche pas les totaux du site entier sous le nom d'un parti", () => {
+    expect(description).not.toMatch(/120|40/);
+  });
+
+  it("tient dans un extrait de résultat de recherche", () => {
+    expect(description.length).toBeLessThanOrEqual(160);
+  });
+});
