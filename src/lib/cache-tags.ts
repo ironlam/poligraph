@@ -58,7 +58,11 @@ export const FROZEN_TAGS = ["elections-municipales-2026", "parrainages"] as cons
 // "press" is the press listing, its counters and the press block of the presidential hub. The
 // daily sync purges it after the RSS import, so those readers no longer depend on "politicians"
 // being purged on every run.
+// "declarations" is the HATVP declarations readers (src/lib/data/declarations.ts and the
+// presidential « Patrimoine et intérêts » page). The HATVP sync purges it by name after a run
+// that wrote something; no other sync changes what they read.
 export const NARROW_TAGS = [
+  "declarations",
   "votes-key",
   "homepage",
   "gouvernements",

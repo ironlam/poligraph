@@ -17,6 +17,9 @@ import {
   getPoliticianFactCheckLanding,
 } from "@/lib/data/factcheck-politician";
 import { heading, landingDescription } from "./landing-text";
+import { getPresidentialHatvpDeclarations } from "@/lib/data/presidential-hatvp-declarations";
+import { candidatesDeclarationsHref } from "@/lib/presidentielle/hatvp-declarations";
+import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { factCheckRobotsMetadata } from "@/lib/seo/factcheck-robots";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
@@ -68,6 +71,14 @@ export default async function PoliticianFactChecksPage({ params }: PageProps) {
   const { author, hasCandidacy, claimed, about, bySource } = landing;
   const title = heading(landing);
   const url = `${SITE_URL}${factCheckPoliticianPath(author.slug)}`;
+  // Only when a verification concerns this person's finances, and only if they are listed there.
+  const declarations = landing.hasFinancialContext
+    ? await getPresidentialHatvpDeclarations(PRESIDENTIELLE_2027_SLUG)
+    : null;
+  const declarationsHref = candidatesDeclarationsHref(
+    [author.slug],
+    declarations?.candidates ?? []
+  );
   const role =
     author.mandateTitle ??
     (author.mandateType
@@ -130,6 +141,11 @@ export default async function PoliticianFactChecksPage({ params }: PageProps) {
               className={buttonClass}
             >
               Sa fiche de candidat 2027
+            </Link>
+          )}
+          {declarationsHref && (
+            <Link href={declarationsHref} prefetch={false} className={buttonClass}>
+              Ses déclarations à la HATVP
             </Link>
           )}
         </div>

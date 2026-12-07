@@ -36,6 +36,8 @@ import { loadPresidentialReaderGuideIndex } from "@/lib/data/presidential-reader
 import { getPresidentialAffairs } from "@/lib/data/presidentielle-affaires";
 import { loadPresidentialDeclaredAmounts } from "@/lib/data/presidential-declared-amounts";
 import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
+import { loadPresidentialHatvpDeclarations } from "@/lib/data/presidential-hatvp-declarations";
+import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 import { indexableLegislatureNumbers } from "@/lib/seo/legislature-robots";
 import { isIndexableAffairCase } from "@/lib/seo/affair-case-robots";
 import {
@@ -906,6 +908,26 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
         ]
       : [];
 
+  // Dated by the declarations themselves: the page changes when the HATVP publishes, not on
+  // every build. Held out while no candidacy is published, like the page's own robots rule.
+  const presidentialHatvpDeclarations =
+    presidentielle2027 === undefined
+      ? null
+      : await loadPresidentialHatvpDeclarations(PRESIDENTIELLE_2027_SLUG);
+  const presidentialHatvpDeclarationsPage: MetadataRoute.Sitemap =
+    presidentialHatvpDeclarations !== null && presidentialHatvpDeclarations.totals.candidacies > 0
+      ? [
+          {
+            url: `${SITE_URL}${PRESIDENTIAL_HATVP_DECLARATIONS_PATH}`,
+            ...(presidentialHatvpDeclarations.lastUpdatedAt
+              ? { lastModified: presidentialHatvpDeclarations.lastUpdatedAt }
+              : {}),
+            changeFrequency: "weekly" as const,
+            priority: 0.6,
+          },
+        ]
+      : [];
+
   const presidentialAffairs = await getPresidentialAffairs(PRESIDENTIELLE_2027_SLUG);
   const presidentialAffairsPage: MetadataRoute.Sitemap =
     presidentialAffairs.total > 0
@@ -974,6 +996,7 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
     ...presidentialReaderGuidePages,
     ...presidentialAffairsPage,
     ...presidentialDeclaredAmountsPage,
+    ...presidentialHatvpDeclarationsPage,
     ...candidateFichePages,
     ...presidentialMeasurePages,
     ...departmentPages,

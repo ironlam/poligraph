@@ -592,16 +592,24 @@ export function DatasetJsonLd({
   name,
   description,
   url,
+  dateModified,
+  source,
 }: {
   name: string;
   description: string;
   url: string;
+  dateModified?: string;
+  /** The public dataset this one is built from, when there is a single one. */
+  source?: { name: string; url: string };
 }) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Dataset",
     name,
     description,
+    url,
+    ...(dateModified ? { dateModified } : {}),
+    ...(source ? { isBasedOn: { "@type": "Dataset", name: source.name, url: source.url } } : {}),
     creator: { "@type": "Organization", name: "Poligraph", url: "https://poligraph.fr" },
     license: "https://creativecommons.org/licenses/by-sa/4.0/",
     distribution: [{ "@type": "DataDownload", encodingFormat: "text/html", contentUrl: url }],
