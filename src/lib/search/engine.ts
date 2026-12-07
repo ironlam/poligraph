@@ -54,6 +54,8 @@ export const SEARCH_FIELDS = {
    * Suppose la jointure `JOIN "Politician" pol ON pol."id" = a."politicianId"`.
    */
   affairTitle: Prisma.sql`(public.search_name_normalize(a."title") || ' ' || COALESCE(pol."searchName", ''))`,
+  /** Dossiers communs: small table, matched on the neutral procedure title. */
+  affairCaseTitle: Prisma.sql`public.search_name_normalize(c."title")`,
 } as const;
 
 export type SearchField = keyof typeof SEARCH_FIELDS;

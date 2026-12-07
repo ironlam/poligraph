@@ -26,3 +26,14 @@ export function affairIdsMatching(search: string): Promise<string[] | null> {
         AND ${where}`
   );
 }
+
+/** Candidate ids only; callers must enforce the public dossier's minimum member count. */
+export function affairCaseIdsMatching(search: string): Promise<string[] | null> {
+  return listingIdsMatching(
+    SEARCH_FIELDS.affairCaseTitle,
+    search,
+    "text",
+    (where) => Prisma.sql`
+    SELECT c."id" FROM "AffairCase" c WHERE ${where}`
+  );
+}

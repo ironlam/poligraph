@@ -3,10 +3,12 @@ import { db } from "@/lib/db";
 import {
   getCategoriesForSuper,
   CATEGORY_TO_SUPER,
+  AFFAIR_SUPER_CATEGORY_LABELS,
   type AffairSuperCategory,
 } from "@/config/labels";
 import {
   getCertaintyLevel,
+  CERTAINTY_LABELS,
   getStatusesForCertainty,
   type CertaintyLevel,
 } from "@/config/certainty";
@@ -19,11 +21,16 @@ import { pickEnumValue } from "@/lib/data/enum-guards";
 import { PUBLIC_PARTY_WHERE, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import {
   VICTIM_LISTING_INVOLVEMENTS,
+  DEFAULT_LISTING_INVOLVEMENTS,
   getAdverseAffairWhere,
   getDocumentaryAffairWhere,
   getPublishedAffairWhere,
 } from "@/lib/affairs/public-filters";
-import { affairIdsMatching } from "@/lib/search/scopes/affairs";
+import { affairIdsMatching, affairCaseIdsMatching } from "@/lib/search/scopes/affairs";
+import { lexicalNameWhere } from "@/lib/search/politician-name";
+import { parseSearchQuery } from "@/lib/search/engine";
+import { getPublicAffairCases } from "@/lib/data/affair-case";
+import { getCaseMemberSituation } from "@/lib/affairs/case-member-situation";
 
 export async function getPartiesWithAffairs() {
   "use cache";
@@ -130,6 +137,78 @@ function buildAffairWhere(opts: AffairFilterOpts) {
       ],
     }),
     politician: PUBLIC_POLITICIAN_WHERE,
+  };
+}
+
+/** Bounded autocomplete, with exactly the listing's filters and publication boundary. */
+export async function searchAffairSuggestions(search: string, filters: Record<string, string>) {
+  if (!parseSearchQuery(search, "text")) return { people: [], affairs: [], dossiers: [] };
+  const [ids, caseIds, publicCases] = await Promise.all([
+    affairIdsMatching(search),
+    affairCaseIdsMatching(search),
+    getPublicAffairCases(),
+  ]);
+  const where = buildAffairWhere({
+    involvements: [
+      ...(filters.mode === "victime" ? VICTIM_LISTING_INVOLVEMENTS : DEFAULT_LISTING_INVOLVEMENTS),
+    ],
+    status: filters.status,
+    category: filters.category,
+    partySlug: filters.parti,
+    superCategory: Object.hasOwn(AFFAIR_SUPER_CATEGORY_LABELS, filters.supercat ?? "")
+      ? (filters.supercat as AffairSuperCategory)
+      : undefined,
+    certainty: Object.hasOwn(CERTAINTY_LABELS, filters.certainty ?? "")
+      ? (filters.certainty as CertaintyLevel)
+      : undefined,
+  });
+  const matching = { ...where, id: { in: ids ?? [] } };
+  const nameWhere = lexicalNameWhere(search);
+  const [people, affairs, dossiers] = await Promise.all([
+    db.politician.findMany({
+      where: {
+        ...PUBLIC_POLITICIAN_WHERE,
+        ...nameWhere,
+        affairs: { some: matching },
+      },
+      select: { fullName: true, slug: true },
+      orderBy: [{ prominenceScore: "desc" }, { fullName: "asc" }, { id: "asc" }],
+      take: 3,
+    }),
+    db.affair.findMany({
+      where: matching,
+      select: {
+        slug: true,
+        title: true,
+        status: true,
+        involvement: true,
+        jurisdictionOrder: true,
+        politician: { select: { fullName: true, civility: true, deathDate: true } },
+      },
+      orderBy: [{ verdictDate: { sort: "desc", nulls: "last" } }, { id: "asc" }],
+      take: 4,
+    }),
+    db.affairCase.findMany({
+      where: {
+        // The cached directory admits only dossiers with at least two public fiches.
+        slug: { in: publicCases.map((c) => c.slug) },
+        affairs: { some: where },
+        OR: [{ id: { in: caseIds ?? [] } }, { affairs: { some: matching } }],
+      },
+      select: { slug: true, title: true },
+      orderBy: [{ title: "asc" }, { id: "asc" }],
+      take: 3,
+    }),
+  ]);
+  return {
+    people,
+    affairs: affairs.map((a) => ({
+      slug: a.slug,
+      title: a.title,
+      fullName: a.politician.fullName,
+      situation: getCaseMemberSituation(a),
+    })),
+    dossiers,
   };
 }
 
