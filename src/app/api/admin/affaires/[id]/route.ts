@@ -17,6 +17,8 @@ import {
   PUBLISHED_STATUS,
 } from "@/lib/affairs/publish-guard";
 
+class PartyAtTimeConflictError extends Error {}
+
 export const GET = withAdminAuth(async (_request: NextRequest, context) => {
   const { id } = await context.params;
 
@@ -141,74 +143,98 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
   const severity = computeSeverity(data.category, mandateRelated);
 
   // Update affair, and its monitoring in the same transaction
-  const affair = await db.$transaction(async (tx) => {
-    const updated = await tx.affair.update({
-      where: { id },
-      data: {
-        politicianId: data.politicianId,
-        title: data.title,
-        ...(newSlug && { slug: newSlug }),
-        ...(oldSlugToSave && { oldSlugs: { push: oldSlugToSave } }),
-        description: data.description,
-        status: data.status,
-        category: data.category,
-        // Le PUT remplace la fiche : omettre le champ le laisserait à sa valeur
-        // précédente sans que le formulaire ait pu le changer. Défaut explicite.
-        jurisdictionOrder: data.jurisdictionOrder ?? "PENAL",
-        severity,
-        isRelatedToMandate: mandateRelated,
-        involvement: data.involvement || "DIRECT",
-        subjectLabel: data.subjectLabel?.trim() || null,
-        subjectKind: data.subjectKind || null,
-        subjectNote: data.subjectNote?.trim() || null,
-        involvementNote: data.involvementNote?.trim() || null,
-        // RGPD art. 10 : la transition vers PUBLISHED passe exclusivement par
-        // le guard (après application des champs et des sources). Les autres
-        // statuts (dépublication) restent des écritures directes.
-        ...(data.publicationStatus &&
-          data.publicationStatus !== PUBLISHED_STATUS && {
-            publicationStatus: data.publicationStatus,
-          }),
-        factsDate: data.factsDate ? new Date(data.factsDate) : null,
-        startDate: data.startDate ? new Date(data.startDate) : null,
-        verdictDate: data.verdictDate ? new Date(data.verdictDate) : null,
-        sentence: data.sentence || null,
-        appeal: data.appeal || false,
-        // Detailed sentence
-        prisonMonths: data.prisonMonths ?? null,
-        prisonFirmMonths: data.prisonFirmMonths ?? null,
-        fineAmount: data.fineAmount ?? null,
-        ineligibilityMonths: data.ineligibilityMonths ?? null,
-        ineligibilityFirmMonths: data.ineligibilityFirmMonths ?? null,
-        communityService: data.communityService ?? null,
-        otherSentence: data.otherSentence || null,
-        // Jurisdiction
-        court: data.court || null,
-        caseNumber: data.caseNumber || null,
-        ...(partyAtTimeChanged && { partyAtTimeId: data.partyAtTimeId ?? null }),
-      },
-    });
-    if (partyAtTimeChanged) {
-      const meta = getRequestMeta(request);
-      await tx.auditLog.create({
+  let affair;
+  try {
+    affair = await db.$transaction(async (tx) => {
+      if (partyAtTimeChanged) {
+        // Written only if the stored value is still the one read above, so the audit's "from"
+        // cannot be stale: a concurrent correction makes this update match no row.
+        const guarded = await tx.affair.updateMany({
+          where: { id, partyAtTimeId: existing.partyAtTimeId },
+          data: { partyAtTimeId: data.partyAtTimeId ?? null },
+        });
+        if (guarded.count === 0) throw new PartyAtTimeConflictError();
+      }
+      const updated = await tx.affair.update({
+        where: { id },
         data: {
-          action: "UPDATE",
-          entityType: "Affair",
-          entityId: id!,
-          changes: {
-            field: "partyAtTimeId",
-            from: previousParty,
-            to: nextParty,
-            justification: data.partyAtTimeJustification!,
-          },
-          ipAddress: meta.ip,
-          userAgent: meta.userAgent,
+          politicianId: data.politicianId,
+          title: data.title,
+          ...(newSlug && { slug: newSlug }),
+          ...(oldSlugToSave && { oldSlugs: { push: oldSlugToSave } }),
+          description: data.description,
+          status: data.status,
+          category: data.category,
+          // Le PUT remplace la fiche : omettre le champ le laisserait à sa valeur
+          // précédente sans que le formulaire ait pu le changer. Défaut explicite.
+          jurisdictionOrder: data.jurisdictionOrder ?? "PENAL",
+          severity,
+          isRelatedToMandate: mandateRelated,
+          involvement: data.involvement || "DIRECT",
+          subjectLabel: data.subjectLabel?.trim() || null,
+          subjectKind: data.subjectKind || null,
+          subjectNote: data.subjectNote?.trim() || null,
+          involvementNote: data.involvementNote?.trim() || null,
+          // RGPD art. 10 : la transition vers PUBLISHED passe exclusivement par
+          // le guard (après application des champs et des sources). Les autres
+          // statuts (dépublication) restent des écritures directes.
+          ...(data.publicationStatus &&
+            data.publicationStatus !== PUBLISHED_STATUS && {
+              publicationStatus: data.publicationStatus,
+            }),
+          factsDate: data.factsDate ? new Date(data.factsDate) : null,
+          startDate: data.startDate ? new Date(data.startDate) : null,
+          verdictDate: data.verdictDate ? new Date(data.verdictDate) : null,
+          sentence: data.sentence || null,
+          appeal: data.appeal || false,
+          // Detailed sentence
+          prisonMonths: data.prisonMonths ?? null,
+          prisonFirmMonths: data.prisonFirmMonths ?? null,
+          fineAmount: data.fineAmount ?? null,
+          ineligibilityMonths: data.ineligibilityMonths ?? null,
+          ineligibilityFirmMonths: data.ineligibilityFirmMonths ?? null,
+          communityService: data.communityService ?? null,
+          otherSentence: data.otherSentence || null,
+          // Jurisdiction
+          court: data.court || null,
+          caseNumber: data.caseNumber || null,
         },
       });
+      if (partyAtTimeChanged) {
+        const meta = getRequestMeta(request);
+        await tx.auditLog.create({
+          data: {
+            action: "UPDATE",
+            entityType: "Affair",
+            entityId: id!,
+            changes: {
+              field: "partyAtTimeId",
+              from: previousParty,
+              to: nextParty,
+              justification: data.partyAtTimeJustification!,
+            },
+            ipAddress: meta.ip,
+            userAgent: meta.userAgent,
+          },
+        });
+      }
+      await reconcileAffairMonitoring(tx, id!);
+      return updated;
+    });
+  } catch (err) {
+    if (err instanceof PartyAtTimeConflictError) {
+      return NextResponse.json(
+        {
+          error: "Parti modifié entre-temps",
+          code: "PARTY_AT_TIME_CONFLICT",
+          message:
+            "Le parti au moment des faits a été modifié depuis l’ouverture du formulaire. Rechargez la page.",
+        },
+        { status: 409 }
+      );
     }
-    await reconcileAffairMonitoring(tx, id!);
-    return updated;
-  });
+    throw err;
+  }
 
   // Handle sources: delete old ones and create new ones
   // (simpler than diffing for MVP)

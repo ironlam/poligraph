@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 const h = vi.hoisted(() => {
   const tx = {
-    affair: { update: vi.fn() },
+    affair: { update: vi.fn(), updateMany: vi.fn() },
     auditLog: { create: vi.fn() },
   };
   return {
@@ -73,6 +73,12 @@ function updateData() {
   return h.tx.affair.update.mock.calls[0]![0].data as Record<string, unknown>;
 }
 
+function partyWrite() {
+  return h.tx.affair.updateMany.mock.calls[0]?.[0] as
+    | { where: Record<string, unknown>; data: { partyAtTimeId: string | null } }
+    | undefined;
+}
+
 function partyAudit() {
   return h.tx.auditLog.create.mock.calls.map((c) => c[0].data.changes);
 }
@@ -94,6 +100,7 @@ beforeEach(() => {
     async ({ where }: { where: { id: string } }) => [PS, RPR].find((p) => p.id === where.id) ?? null
   );
   h.tx.affair.update.mockResolvedValue({ id: "affair-1", title: "Affaire test" });
+  h.tx.affair.updateMany.mockResolvedValue({ count: 1 });
 });
 
 describe("PUT admin affair, party at the time of the facts (#1626)", () => {
@@ -101,6 +108,7 @@ describe("PUT admin affair, party at the time of the facts (#1626)", () => {
     const response = await put(baseBody);
     expect(response.status).toBe(200);
     expect(updateData()).not.toHaveProperty("partyAtTimeId");
+    expect(partyWrite()).toBeUndefined();
     expect(partyAudit()).toEqual([]);
   });
 
@@ -128,7 +136,10 @@ describe("PUT admin affair, party at the time of the facts (#1626)", () => {
       partyAtTimeJustification: "Le Monde, 3 mars 1995 : élu RPR à la date des faits.",
     });
     expect(response.status).toBe(200);
-    expect(updateData().partyAtTimeId).toBe(RPR.id);
+    expect(partyWrite()).toEqual({
+      where: { id: "affair-1", partyAtTimeId: PS.id },
+      data: { partyAtTimeId: RPR.id },
+    });
     // The person's own affiliation is never part of this write.
     expect(updateData()).not.toHaveProperty("currentPartyId");
     expect(partyAudit()).toEqual([
@@ -148,8 +159,21 @@ describe("PUT admin affair, party at the time of the facts (#1626)", () => {
       partyAtTimeJustification: "Aucune source ne rattache les faits à un parti.",
     });
     expect(response.status).toBe(200);
-    expect(updateData().partyAtTimeId).toBeNull();
+    expect(partyWrite()?.data.partyAtTimeId).toBeNull();
     expect(partyAudit()[0]).toMatchObject({ from: PS, to: null });
+  });
+
+  it("refuses with 409 and no audit when another edit changed the party meanwhile", async () => {
+    h.tx.affair.updateMany.mockResolvedValue({ count: 0 });
+    const response = await put({
+      ...baseBody,
+      partyAtTimeId: RPR.id,
+      partyAtTimeJustification: "Source.",
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "PARTY_AT_TIME_CONFLICT" });
+    expect(partyAudit()).toEqual([]);
+    expect(h.db.source.deleteMany).not.toHaveBeenCalled();
   });
 
   it("rejects an unknown party id", async () => {
@@ -166,6 +190,7 @@ describe("PUT admin affair, party at the time of the facts (#1626)", () => {
     const response = await put({ ...baseBody, partyAtTimeId: PS.id });
     expect(response.status).toBe(200);
     expect(updateData()).not.toHaveProperty("partyAtTimeId");
+    expect(partyWrite()).toBeUndefined();
     expect(partyAudit()).toEqual([]);
   });
 });
