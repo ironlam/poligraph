@@ -1,6 +1,7 @@
 """Rebuild the reviewable budget snapshot using only the Python standard library."""
 
 import csv
+import public_funding
 import io
 import json
 import re
@@ -186,7 +187,8 @@ if __name__ == "__main__":
             exercises[year] = source
     target = OUT / "snapshot.json"
     previous = json.loads(target.read_text()) if target.exists() else {}
-    snapshot = dict(municipalFees=municipal_fees(today.year, previous.get("municipalFees", {}).get("year", 2025)),
+    snapshot = dict(funding=public_funding.collect(read),
+                    municipalFees=municipal_fees(today.year, previous.get("municipalFees", {}).get("year", 2025)),
                     asOf=today.isoformat(),
                     years=[programmes(y, *sources) for y, sources in exercises.items()],
                     debt=debt(),

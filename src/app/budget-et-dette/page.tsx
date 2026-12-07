@@ -7,6 +7,8 @@ import {
   ReceiptText,
   ChartNoAxesCombined,
   ListOrdered,
+  HandCoins,
+  Files,
 } from "lucide-react";
 import { BUDGET_SECTIONS, BUDGET_PATH } from "@/config/budget-navigation";
 import { ROUTES } from "@/config/routes";
@@ -43,6 +45,18 @@ const entries = [
     icon: ListOrdered,
     description:
       "Comparer les dépenses des ministères, les frais des villes et les bilans publiés par les élus.",
+  },
+  {
+    section: BUDGET_SECTIONS[6],
+    icon: HandCoins,
+    description:
+      "Quelles associations et entreprises bénéficient des subventions de l’État ? Retrouvez les montants et les décisions qui les documentent.",
+  },
+  {
+    section: BUDGET_SECTIONS[7],
+    icon: Files,
+    description:
+      "Consulter les budgets des opérateurs, les frais des conseils départementaux et régionaux et le suivi des collectes.",
   },
 ];
 

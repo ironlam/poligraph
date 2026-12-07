@@ -3,8 +3,55 @@ import { z } from "zod";
 import bundled from "@/data/budget/snapshot.json";
 
 const source = z.url({ protocol: /^https$/ });
+const siren = z.string().regex(/^\d{9}$/);
+const register = z.object({
+  year: z.int(),
+  source,
+  records: z.int().positive(),
+  unlinked: z.int().nonnegative(),
+  rows: z
+    .array(
+      z.object({
+        siren,
+        name: z.string(),
+        amount: z.int(),
+        entries: z.int().positive(),
+        lines: z.array(z.int().positive()).optional(),
+        source,
+      })
+    )
+    .min(1),
+});
+const councils = z.object({
+  year: z.int(),
+  source,
+  rows: z.array(z.object({ siren, name: z.string(), amount: z.int(), source })).min(1),
+});
 export const editionSchema = z.object({
   asOf: z.iso.date(),
+  funding: z.object({
+    associations: register,
+    companies: z.array(register).min(1),
+    press: register,
+    intermunicipal: councils,
+    departments: councils,
+    regions: councils,
+    operators: z.object({
+      year: z.int(),
+      source,
+      rows: z
+        .array(
+          z.object({
+            name: z.string(),
+            count: z.int().positive(),
+            charges: z.int(),
+            state: z.int(),
+            source,
+          })
+        )
+        .min(1),
+    }),
+  }),
   years: z
     .array(
       z.object({

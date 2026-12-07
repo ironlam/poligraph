@@ -6,4 +6,6 @@ export const BUDGET_SECTIONS = [
   { path: BUDGET_PATH + "/achats-et-frais", label: "Achats et frais de mandat" },
   { path: BUDGET_PATH + "/dette-publique", label: "Dette publique" },
   { path: BUDGET_PATH + "/classements", label: "Classements" },
+  { path: BUDGET_PATH + "/subventions", label: "Subventions" },
+  { path: BUDGET_PATH + "/organismes-et-rapports", label: "Organismes et rapports" },
 ] as const;

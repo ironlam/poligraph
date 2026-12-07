@@ -44,6 +44,14 @@ export default async function Rankings({ searchParams }: Props) {
           Classements des dépenses publiques
         </h1>
         <p className="mt-2">Relevé des sources au {dateLabel(data.asOf)}.</p>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm">
+          <Link className={link} href={BUDGET_PATH + "/subventions"}>
+            Classements des bénéficiaires de subventions
+          </Link>
+          <Link className={link} href={BUDGET_PATH + "/organismes-et-rapports#conseils"}>
+            Frais des conseils départementaux et régionaux
+          </Link>
+        </div>
       </header>
       <section className="space-y-3">
         <h2 className="font-display text-2xl font-bold">Dépenses constatées par ministère</h2>
