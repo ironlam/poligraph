@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_WITHDRAWN_RATE,
   declarationKey,
   diffPublication,
   publishedFileNames,
+  withdrawnRate,
   type StoredDeclaration,
 } from "@/services/sync/hatvp-unpublished";
 
@@ -38,7 +40,11 @@ describe("publishedFileNames", () => {
 
 describe("diffPublication", () => {
   it("dates a declaration the list no longer carries", () => {
-    expect(diffPublication([stored()], evidence())).toEqual({ withdrawn: ["d1"], restored: [] });
+    expect(diffPublication([stored()], evidence())).toEqual({
+      withdrawn: ["d1"],
+      restored: [],
+      heldAsPublished: 1,
+    });
   });
 
   it("keeps a declaration planned by this run", () => {
@@ -62,12 +68,16 @@ describe("diffPublication", () => {
 
   it("says nothing about a politician the run cannot speak for", () => {
     const result = diffPublication([stored()], evidence({ judged: new Set<string>() }));
-    expect(result).toEqual({ withdrawn: [], restored: [] });
+    expect(result).toEqual({ withdrawn: [], restored: [], heldAsPublished: 0 });
   });
 
   it("does not date twice: the first day noticed stands", () => {
     const row = stored({ unpublishedAt: new Date("2026-12-07T15:00:00Z") });
-    expect(diffPublication([row], evidence())).toEqual({ withdrawn: [], restored: [] });
+    expect(diffPublication([row], evidence())).toEqual({
+      withdrawn: [],
+      restored: [],
+      heldAsPublished: 0,
+    });
   });
 
   it("lifts the date when the HATVP lists the declaration again", () => {
@@ -76,6 +86,21 @@ describe("diffPublication", () => {
     expect(diffPublication([row], evidence({ planned }))).toEqual({
       withdrawn: [],
       restored: ["d1"],
+      heldAsPublished: 0,
     });
+  });
+});
+
+describe("withdrawnRate", () => {
+  it("sees an empty list as a mass withdrawal, above the threshold", () => {
+    const rows = [stored(), stored({ id: "d2", year: 2024 }), stored({ id: "d3", year: 2020 })];
+    const { withdrawn, heldAsPublished } = diffPublication(rows, evidence());
+    expect(withdrawnRate(withdrawn.length, heldAsPublished)).toBe(1);
+    expect(withdrawnRate(withdrawn.length, heldAsPublished)).toBeGreaterThan(MAX_WITHDRAWN_RATE);
+  });
+
+  it("stays under the threshold for an ordinary run, and is zero with nothing to judge", () => {
+    expect(withdrawnRate(30, 5000)).toBeLessThan(MAX_WITHDRAWN_RATE);
+    expect(withdrawnRate(0, 0)).toBe(0);
   });
 });

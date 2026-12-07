@@ -64,18 +64,36 @@ function isStillPublished(declaration: StoredDeclaration, evidence: PublicationE
   return false;
 }
 
-/** Ids to date as withdrawn, and ids whose date must be lifted because the HATVP lists them again. */
+/**
+ * Above this share of the declarations still held as published, a run dates nothing and fails.
+ * The HATVP withdraws declarations a few at a time; a list that drops this many at once is empty,
+ * truncated or reshaped, which the identity threshold cannot see (no declarant, no miss).
+ */
+export const MAX_WITHDRAWN_RATE = 0.4;
+
+/** Share of the declarations held as published that a run is about to date as withdrawn. */
+export function withdrawnRate(withdrawn: number, heldAsPublished: number): number {
+  if (heldAsPublished === 0) return 0;
+  return withdrawn / heldAsPublished;
+}
+
+/**
+ * Ids to date as withdrawn, ids whose date must be lifted because the HATVP lists them again, and
+ * how many declarations the run could judge that were held as published.
+ */
 export function diffPublication(
   declarations: readonly StoredDeclaration[],
   evidence: PublicationEvidence
-): { withdrawn: string[]; restored: string[] } {
+): { withdrawn: string[]; restored: string[]; heldAsPublished: number } {
   const withdrawn: string[] = [];
   const restored: string[] = [];
+  let heldAsPublished = 0;
   for (const declaration of declarations) {
     if (!evidence.judged.has(declaration.politicianId)) continue;
+    if (declaration.unpublishedAt === null) heldAsPublished++;
     const published = isStillPublished(declaration, evidence);
     if (!published && declaration.unpublishedAt === null) withdrawn.push(declaration.id);
     else if (published && declaration.unpublishedAt !== null) restored.push(declaration.id);
   }
-  return { withdrawn, restored };
+  return { withdrawn, restored, heldAsPublished };
 }

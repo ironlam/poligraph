@@ -238,7 +238,7 @@ npm run sync:mep-parties       # Sync partis nationaux des eurodéputés
 - PDF officiels : `https://www.hatvp.fr/livraison/dossiers/{nom_fichier}`
 - Photos : `https://www.hatvp.fr/livraison/photos_gouvernement/{nom}-{prenom}.jpg`
 - Matching : sur preuve (identifiant HATVP, identifiant AN ou Sénat, date de naissance publiée, mandat déclaré), jamais sur le seul nom. Voir `docs/DATA-MATCHING.md`
-- Retraits : une déclaration que la HATVP ne liste plus n'est jamais supprimée. La synchronisation la date (`Declaration.unpublishedAt`, jour du constat) et lève la date si elle reparaît. Elle ne se prononce que pour une personne identifiée pendant le passage ou connue par un identifiant HATVP. Les pages l'affichent « n'est plus publiée par la HATVP (constaté le …) », sans lien
+- Retraits : une déclaration que la HATVP ne liste plus n'est jamais supprimée. La synchronisation la date (`Declaration.unpublishedAt`, jour du constat) et lève la date si elle reparaît. Elle ne se prononce que pour une personne identifiée pendant le passage ou connue par un identifiant HATVP. Les pages l'affichent « n'est plus publiée par la HATVP (constaté le …) », sans lien. Garde-fou : si un passage devait dater plus de 40 % des déclarations tenues pour publiées, il ne date rien et échoue (liste vide, tronquée ou changée)
 - Seules les déclarations publiées (statut `Livrée`) sont importées
 - Pas de lien vers le document d'une déclaration de patrimoine hors Gouvernement et candidats à la présidentielle (art. LO 135-2 du code électoral)
 
