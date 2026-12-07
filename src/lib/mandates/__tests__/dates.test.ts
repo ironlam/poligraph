@@ -3,6 +3,7 @@ import {
   formatMandateDate,
   formatMandatePeriod,
   hasUnknownEnd,
+  latestPossibleDate,
   mandateAxisEnd,
   mandateDuration,
   parsePartialDate,
@@ -101,6 +102,16 @@ describe("affichage d'une période de mandat", () => {
     expect(mandateAxisEnd(yearOnly, NOW).toISOString()).toBe("2014-03-01T00:00:00.000Z");
   });
 
+  it("ne dessine jamais la fin avant le début quand la fin n'est connue qu'à l'année", () => {
+    const endYearOnly = {
+      startDate: "2024-06-09T00:00:00.000Z",
+      endDate: "2024-01-01T00:00:00.000Z",
+      endDatePrecision: "YEAR" as const,
+      isCurrent: false,
+    };
+    expect(mandateAxisEnd(endYearOnly, NOW).toISOString()).toBe("2024-06-09T00:00:00.000Z");
+  });
+
   it("ne calcule aucune durée quand la fin est inconnue", () => {
     expect(mandateDuration(closedUnknownEnd, months, NOW)).toBeNull();
   });
@@ -128,5 +139,14 @@ describe("affichage d'une période de mandat", () => {
       )
     ).toBe("6 mois");
     expect(mandateDuration(current, months, NOW)).toBe("77 mois");
+  });
+});
+
+describe("latestPossibleDate", () => {
+  it("donne le dernier jour de la période écrite", () => {
+    const last = (input: string) => latestPossibleDate(parsePartialDate(input)!).toISOString();
+    expect(last("2024")).toBe("2024-12-31T00:00:00.000Z");
+    expect(last("2024-02")).toBe("2024-02-29T00:00:00.000Z");
+    expect(last("2024-06-09")).toBe("2024-06-09T00:00:00.000Z");
   });
 });

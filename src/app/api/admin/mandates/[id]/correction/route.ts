@@ -29,6 +29,12 @@ export const POST = withAdminAuth(
     );
     invalidateEntity("mandate");
     invalidateEntity("politician", result.slug);
+    // Mayor listings, municipal pages, party seats and parliamentary groups read mandates under
+    // their own tags, which the two calls above leave alone.
+    invalidateEntity("election");
+    invalidateEntity("election-2026");
+    invalidateEntity("party");
+    invalidateEntity("vote");
     return NextResponse.json({ success: true });
   })
 );

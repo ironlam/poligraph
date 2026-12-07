@@ -73,6 +73,20 @@ describe("mandate correction validation", () => {
   ])("rejects invalid or out-of-scope correction %j", (input) => {
     expect(correctMandateSchema.safeParse(input).success).toBe(false);
   });
+  it.each(["2024", "2024-06"])(
+    "accepts an end known as %s for a term begun on 9 June 2024",
+    (endDate) => {
+      expect(
+        correctMandateSchema.safeParse({ ...correction, startDate: "2024-06-09", endDate }).success
+      ).toBe(true);
+    }
+  );
+  it("rejects an end period entirely before the start", () => {
+    expect(
+      correctMandateSchema.safeParse({ ...correction, startDate: "2024-06-09", endDate: "2024-05" })
+        .success
+    ).toBe(false);
+  });
   it("allows a closed term with unknown end, without making it current", () => {
     expect(correctMandateSchema.safeParse({ ...correction, endDate: null }).success).toBe(true);
   });

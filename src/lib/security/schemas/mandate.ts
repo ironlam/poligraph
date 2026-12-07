@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import { DEPARTMENTS } from "@/config/departments";
 import { getRegionByCode } from "@/config/regions";
-import { parsePartialDate } from "@/lib/mandates/dates";
+import { latestPossibleDate, parsePartialDate } from "@/lib/mandates/dates";
 
 export const createMandateSchema = z.object({
   politicianId: z.string().min(1),
@@ -163,7 +163,9 @@ export const correctMandateSchema = z.discriminatedUnion("action", [
       }
       const start = parsePartialDate(body.startDate);
       const end = body.endDate ? parsePartialDate(body.endDate) : null;
-      if (start && end && end.date < start.date) {
+      // Rejected only when the whole end period precedes the start: "2024" can close a mandate
+      // begun on 9 June 2024.
+      if (start && end && latestPossibleDate(end) < start.date) {
         ctx.addIssue({ code: "custom", path: ["endDate"], message: "La fin précède le début" });
       }
     }),

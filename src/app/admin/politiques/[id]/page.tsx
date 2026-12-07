@@ -246,7 +246,10 @@ export default async function AdminPoliticianPage({ params }: PageProps) {
                     </div>
                     <p className="text-sm font-medium">{mandate.title}</p>
                     <p className="text-xs text-muted-foreground">{mandate.institution}</p>
+                    {/* Remounted when a correction changes the mandate, or it would keep the old
+                        URLs as unsaved edits and write them back. */}
                     <MandateUrlEditor
+                      key={mandate.updatedAt.toISOString()}
                       mandateId={mandate.id}
                       officialUrl={mandate.officialUrl}
                       sourceUrl={mandate.sourceUrl}

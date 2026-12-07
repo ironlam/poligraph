@@ -46,7 +46,14 @@ describe("POST mandate correction", () => {
   it("refreshes the profile and invalidates caches after the committed correction", async () => {
     expect((await call()).status).toBe(200);
     expect(h.refresh).toHaveBeenCalledWith({ politicianIds: ["p1"] }, "admin:mandat-corrigé");
-    expect(h.invalidate.mock.calls).toEqual([["mandate"], ["politician", "brice-hortefeux"]]);
+    expect(h.invalidate.mock.calls).toEqual([
+      ["mandate"],
+      ["politician", "brice-hortefeux"],
+      ["election"],
+      ["election-2026"],
+      ["party"],
+      ["vote"],
+    ]);
   });
   it.each([
     ["not-found", 404],
