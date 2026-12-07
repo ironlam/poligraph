@@ -1,5 +1,5 @@
 import { MandateType } from "@/generated/prisma";
-import { sameCalendarDay } from "./rne-parse";
+import { parisCalendarDay, sameCalendarDay } from "./rne-parse";
 import type { HATVPCSV } from "./types";
 
 /**
@@ -20,8 +20,8 @@ import type { HATVPCSV } from "./types";
  * a refusal too.
  *
  * A proof is then checked against the page it leads to: when the birth date the declarant
- * publishes is not the one this site holds, the page mixes two people and nothing is written
- * to it until someone has looked (see `contradictsBirthDate`).
+ * publishes is not the one this site holds, the page is reported, and what leaned on that date
+ * is held back until someone has looked (see `contradictsBirthDate`, `partitionMixedPages`).
  */
 
 /** The status the HATVP gives a declaration it has published, online or in the prefecture. */
@@ -201,19 +201,44 @@ export function isIdentifierProof(proof: HatvpIdentityProof): boolean {
   return proof === "HATVP_ID" || proof === "PARLIAMENT_ID";
 }
 
+export type MatchedDeclarant = {
+  politicianId: string;
+  proof: HatvpIdentityProof;
+  /** The birth date the declarant publishes, when the run read it. */
+  publishedBirthDate: Date | null;
+};
+
 /**
- * Splits the matched declarants between those a run may write and those it must hold back. One
- * contradiction closes the whole page: every declarant resolved to it is held, wherever the list
- * names them, since nothing says which of them the page really is.
+ * Splits the matched declarants between those a run may write and those it must hold back, on
+ * the pages where a published birth date contradicts the page's.
+ *
+ * A contradiction alone does not close the page: the HATVP mistypes dates too (a day and a month
+ * swapped), and an identifier remains a proof. What a wrong date on a page does is attract a
+ * namesake, so on such a page:
+ * - a declarant matched on the birth date or on a mandate is held: that proof leaned on the very
+ *   data now in doubt;
+ * - when two declarants matched on an identifier publish different birth dates, they are two
+ *   people on one page and all are held, since nothing says which of them the page is.
  */
-export function partitionMixedPages<T extends { politicianId: string }>(
+export function partitionMixedPages<T extends MatchedDeclarant>(
   matched: readonly T[],
   mixedPages: ReadonlySet<string>
 ): { writable: T[]; held: T[] } {
+  const identifiedDays = new Map<string, Set<string>>();
+  for (const entry of matched) {
+    if (!mixedPages.has(entry.politicianId) || !isIdentifierProof(entry.proof)) continue;
+    if (!entry.publishedBirthDate) continue;
+    const days = identifiedDays.get(entry.politicianId) ?? new Set<string>();
+    days.add(parisCalendarDay(entry.publishedBirthDate));
+    identifiedDays.set(entry.politicianId, days);
+  }
+
   const writable: T[] = [];
   const held: T[] = [];
   for (const entry of matched) {
-    if (mixedPages.has(entry.politicianId)) held.push(entry);
+    const twoPeople = (identifiedDays.get(entry.politicianId)?.size ?? 0) > 1;
+    const mixed = mixedPages.has(entry.politicianId);
+    if (mixed && (twoPeople || !isIdentifierProof(entry.proof))) held.push(entry);
     else writable.push(entry);
   }
   return { writable, held };

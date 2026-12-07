@@ -25,6 +25,7 @@ import {
   isNationalDeclarant,
   contradictsBirthDate,
   isIdentifierProof,
+  type MatchedDeclarant,
   needsBirthDate,
   partitionMixedPages,
   parseHatvpBirthDate,
@@ -393,15 +394,14 @@ const frenchDay = (date: Date) =>
 
 function printConflicts(conflicts: BirthDateConflict[], skipped: string[]): void {
   if (conflicts.length === 0) return;
-  console.log(
-    `\nDates de naissance contradictoires (${conflicts.length}) : fiches à vérifier, rien n'y est écrit.`
-  );
+  console.log(`\nDates de naissance contradictoires (${conflicts.length}) : fiches à vérifier.`);
   for (const conflict of conflicts) {
     console.log(
       `  - ${conflict.name} : né(e) le ${frenchDay(conflict.published)} selon la HATVP, le ${frenchDay(conflict.known)} sur la fiche ${conflict.politicianId}`
     );
   }
-  for (const name of skipped) console.log(`  - ${name} : rattaché à l'une de ces fiches, écarté`);
+  for (const name of skipped)
+    console.log(`  - ${name} : rattaché à l'une de ces fiches, non écrit`);
 }
 
 function printReport(result: HATVPSyncResult, unmatched: HatvpUnmatched[]): void {
@@ -462,7 +462,7 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
 
     const index = await loadIdentityIndex(declarants);
     const unmatched: HatvpUnmatched[] = [];
-    const matched: Array<{ person: HatvpPerson; politicianId: string }> = [];
+    const matched: Array<MatchedDeclarant & { person: HatvpPerson }> = [];
     const conflicts: BirthDateConflict[] = [];
     // Two namesakes can reach the same page: the declarant is the key, not the name.
     const conflicting = new Set<HatvpPerson>();
@@ -493,21 +493,26 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       result.politiciansMatched++;
       if (national) nationalMatched++;
       result.matchedByProof[verdict.proof] = (result.matchedByProof[verdict.proof] ?? 0) + 1;
-      matched.push({ person, politicianId: verdict.politicianId });
-
       const known = index.birthDateById.get(verdict.politicianId) ?? null;
+      let publishedBirthDate = birthDate;
       if (known && isIdentifierProof(verdict.proof)) {
-        const published = await fetchBirthDate(person);
-        if (published && contradictsBirthDate(known, published)) {
+        publishedBirthDate = await fetchBirthDate(person);
+        if (contradictsBirthDate(known, publishedBirthDate)) {
           conflicting.add(person);
           conflicts.push({
             name: `${person.prenom} ${person.nom}`,
             politicianId: verdict.politicianId,
-            published,
+            published: publishedBirthDate!,
             known,
           });
         }
       }
+      matched.push({
+        person,
+        politicianId: verdict.politicianId,
+        proof: verdict.proof,
+        publishedBirthDate,
+      });
     }
 
     const mixedPages = new Set(conflicts.map((conflict) => conflict.politicianId));
@@ -545,7 +550,6 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
         ...index.byHatvpId.values(),
         ...writable.map((entry) => entry.politicianId),
       ]);
-      for (const politicianId of mixedPages) judged.delete(politicianId);
       publicationJudged = await datePublication(
         {
           planned,

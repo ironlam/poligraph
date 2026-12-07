@@ -377,23 +377,66 @@ describe("isIdentifierProof", () => {
 });
 
 describe("partitionMixedPages", () => {
-  const senator = { name: "senator", politicianId: "p-mixed" };
-  const namesake = { name: "namesake", politicianId: "p-mixed" };
-  const other = { name: "other", politicianId: "p-clean" };
+  const born1954 = new Date(Date.UTC(1954, 1, 24));
+  const born1964 = new Date(Date.UTC(1964, 2, 26));
   const mixed = new Set(["p-mixed"]);
+  const senator = {
+    name: "senator",
+    politicianId: "p-mixed",
+    proof: "PARLIAMENT_ID" as const,
+    publishedBirthDate: born1954,
+  };
+  const other = {
+    name: "other",
+    politicianId: "p-clean",
+    proof: "BIRTH_DATE" as const,
+    publishedBirthDate: born1964,
+  };
+  const names = (entries: Array<{ name: string }>) => entries.map((entry) => entry.name).sort();
 
-  it("holds every declarant of a mixed page, whichever comes first", () => {
+  it("keeps writing a declarant proved by identifier: the HATVP mistypes dates too", () => {
+    const { writable, held } = partitionMixedPages([senator, other], mixed);
+    expect(names(writable)).toEqual(["other", "senator"]);
+    expect(held).toEqual([]);
+  });
+
+  it("holds a namesake drawn to the page by its birth date, whichever comes first", () => {
+    const namesake = { ...other, name: "namesake", politicianId: "p-mixed" };
     for (const order of [
       [senator, namesake, other],
       [namesake, other, senator],
     ]) {
       const { writable, held } = partitionMixedPages(order, mixed);
-      expect(writable).toEqual([other]);
-      expect(held.map((entry) => entry.name).sort()).toEqual(["namesake", "senator"]);
+      expect(names(writable)).toEqual(["other", "senator"]);
+      expect(names(held)).toEqual(["namesake"]);
     }
   });
 
+  it("holds everyone when two identifiers of one page publish different birth dates", () => {
+    const absorbed = {
+      name: "absorbed",
+      politicianId: "p-mixed",
+      proof: "HATVP_ID" as const,
+      publishedBirthDate: born1964,
+    };
+    for (const order of [
+      [senator, absorbed, other],
+      [absorbed, senator, other],
+    ]) {
+      const { writable, held } = partitionMixedPages(order, mixed);
+      expect(names(writable)).toEqual(["other"]);
+      expect(names(held)).toEqual(["absorbed", "senator"]);
+    }
+  });
+
+  it("treats two identifiers of the same person as one", () => {
+    const variant = { ...senator, name: "variant", proof: "HATVP_ID" as const };
+    const { held } = partitionMixedPages([senator, variant], mixed);
+    expect(held).toEqual([]);
+  });
+
   it("writes everyone when no page is mixed", () => {
+    const namesake = { ...other, name: "namesake", politicianId: "p-mixed" };
     const { writable, held } = partitionMixedPages([senator, namesake, other], new Set());
     expect(writable).toHaveLength(3);
     expect(held).toEqual([]);
