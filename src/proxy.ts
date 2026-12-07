@@ -357,6 +357,15 @@ export function hasValidAdminSession(request: NextRequest): boolean {
   return token !== undefined && verifySessionToken(token);
 }
 
+/** Decodes a base64 value; an unreadable one gives an empty string instead of an exception. */
+function decodeBase64(value: string): string {
+  try {
+    return atob(value);
+  } catch {
+    return "";
+  }
+}
+
 // ─── Proxy (Next 16 convention; the active middleware-like layer) ──
 
 /**
@@ -402,11 +411,13 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     // Allow API routes (for MCP, webhooks, etc.)
     if (!pathname.startsWith("/api/")) {
       const auth = request.headers.get("authorization");
+      // Denied by default: only a Basic header carrying the right password opens the preview.
+      let authorized = false;
 
       if (auth) {
         const [scheme, encoded] = auth.split(" ");
         if (scheme === "Basic" && encoded) {
-          const decoded = atob(encoded);
+          const decoded = decodeBase64(encoded);
           const [, password] = decoded.split(":");
           if (password !== process.env.ADMIN_PASSWORD) {
             return new NextResponse("Accès restreint — staging", {
@@ -414,9 +425,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
               headers: { "WWW-Authenticate": 'Basic realm="Staging"' },
             });
           }
-          // Auth OK, continue to admin check below
+          authorized = true;
         }
-      } else {
+      }
+
+      if (!authorized) {
         return new NextResponse("Accès restreint — staging", {
           status: 401,
           headers: { "WWW-Authenticate": 'Basic realm="Staging"' },
