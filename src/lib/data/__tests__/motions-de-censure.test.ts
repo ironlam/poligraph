@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-const mocks = vi.hoisted(() => ({ query: vi.fn() }));
-vi.mock("@/lib/db", () => ({ db: { $queryRaw: mocks.query } }));
+vi.mock("@/lib/db", () => ({ db: {} }));
 
-import { buildMotionsDeCensure, getArticle493Motions } from "../motions-de-censure";
+import { buildMotionsDeCensure, summarizeCensure } from "../motions-de-censure";
 
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
@@ -106,32 +105,43 @@ describe("buildMotionsDeCensure", () => {
   });
 });
 
-it("the 49.3 guide reads only motion rows and separates all motions from 49.3 motions", async () => {
-  const rows = [
-    motion({ slug: "a", votingDate: d("2026-03-01") }),
-    motion({
-      slug: "b",
-      votingDate: d("2026-02-01"),
-      title: "Motion en application de l’article 49, alinéa 2",
-      result: "ADOPTED",
-    }),
-    motion({ slug: "c", votingDate: d("2026-01-01") }),
-  ];
-  mocks.query.mockResolvedValue(rows);
-  expect(await getArticle493Motions()).toMatchObject({
-    total: 3,
-    after493: 2,
-    adopted: 1,
-    firstDate: d("2026-01-01"),
-    lastDate: d("2026-03-01"),
-    latest: rows,
+describe("summarizeCensure", () => {
+  const data = buildMotionsDeCensure(
+    [
+      motion({ slug: "recente" }),
+      motion({
+        slug: "alinea-2",
+        votingDate: d("2025-06-01"),
+        title: "la motion de censure déposée en application de l'article 49, alinéa 2",
+      }),
+      motion({ slug: "barnier", votingDate: d("2024-12-04"), result: "ADOPTED" }),
+      motion({ slug: "xvie", legislature: 16, votingDate: d("2022-07-11") }),
+    ],
+    governments,
+    [],
+    []
+  );
+
+  it("compte les motions, celles qui suivent un 49.3 et les adoptées", () => {
+    expect(summarizeCensure(data)).toMatchObject({
+      total: 4,
+      adopted: 1,
+      afterArticle493: 3,
+      since: 2022,
+    });
   });
-  expect(mocks.query).toHaveBeenCalledTimes(1);
-  mocks.query.mockResolvedValue([]);
-  expect(await getArticle493Motions()).toMatchObject({
-    total: 0,
-    firstDate: null,
-    lastDate: null,
-    latest: [],
+
+  it("garde les plus récentes en premier, dans la limite demandée", () => {
+    expect(summarizeCensure(data, 2).recent.map((m) => m.slug)).toEqual(["recente", "alinea-2"]);
+  });
+
+  it("reste vide sans motion", () => {
+    expect(summarizeCensure(buildMotionsDeCensure([], [], [], []))).toEqual({
+      total: 0,
+      adopted: 0,
+      afterArticle493: 0,
+      since: null,
+      recent: [],
+    });
   });
 });

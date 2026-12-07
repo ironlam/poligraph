@@ -121,6 +121,14 @@ Le sélecteur ne propose que des titulaires d'un mandat en cours du type de la c
 - Un échec d'écriture répond 204 comme un succès : rien dans l'interface n'attend cet appel.
 - Purge quotidienne (Inngest, `purge-search-log`) des entrées de plus de 90 jours (`SEARCH_LOG_RETENTION_DAYS`).
 
+## Suggestions du listing Affaires
+
+`/api/search/affaires` alimente le bandeau de `/affaires` et la recherche des filtres, sur mobile comme sur ordinateur. Le champ partage `SearchSuggestionsInput` avec le Parlement : délai de 250 ms, annulation des réponses dépassées, navigation au clavier et liens sans préchargement. Sans choix, Entrée soumet la recherche libre.
+
+Trois familles restent dans le périmètre judiciaire : les personnes (vers leurs affaires avec le filtre exact `personne=<slug>` et les autres filtres conservés), les affaires (vers leur fiche) et les dossiers communs (vers leur procédure). La réponse est limitée à 3 personnes, 4 affaires et 3 dossiers. Elle ne contient ni description, ni peine, ni fiche non publiée. Les situations individuelles passent par `getCaseMemberSituation`, y compris pour les victimes et les témoins.
+
+`searchAffairSuggestions` réutilise le constructeur des filtres du listing et les scopes du moteur commun. La recherche de noms s’applique aux personnes ayant une affaire dans ce périmètre, avant classement et limite : passe lexicale, puis approchante seulement si aucun nom ne correspond. Le filtre `personne` suit la pagination, le retour et les fiches voisines ; cette variante reste `noindex,follow`. Un dossier doit appartenir au répertoire public (au moins deux fiches publiées de personnes publiques), et comporter une fiche dans le périmètre filtré. Il reste une page de procédure complète lorsqu'on l'ouvre. Les saisies libres ne sont jamais mises en cache.
+
 ## Ajouter une recherche à une page
 
 1. **Le champ existe dans `SEARCH_FIELDS` ?** Utilise-le. Sinon, ajoute-le. Sur une table de plus de quelques milliers de lignes, crée l'index GIN trigramme dans une migration, avec la même expression caractère pour caractère :

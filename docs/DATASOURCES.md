@@ -44,7 +44,7 @@ Ce document décrit les sources de données utilisées par Poligraph, leur forma
 | 4   | Gouvernement             | CSV (data.gouv)  | Aucune    | Ministres, fonctions         | `sync:gouvernement`                  | Remaniement  |
 | 5   | Président                | Statique         | Aucune    | Président en exercice        | `sync:president`                     | Manuelle     |
 | 6   | Parlement européen       | API JSON-LD      | Aucune    | Eurodéputés français         | `sync:europarl`                      | Hebdomadaire |
-| 7   | HATVP                    | CSV opendata     | Aucune    | Déclarations patrimoine      | `sync:hatvp`                         | Mensuelle    |
+| 7   | HATVP                    | CSV opendata     | Aucune    | Déclarations patrimoine      | `sync:hatvp`                         | Manuelle     |
 | 8   | Wikidata                 | REST + SPARQL    | Aucune    | IDs, condamnations, décès    | `sync:wikidata-ids`                  | Hebdomadaire |
 | 9   | Votes AN                 | ZIP JSON         | Aucune    | Scrutins, votes individuels  | `sync:scrutins-an`                   | Quotidienne  |
 | 10  | Votes Sénat              | HTML + JSON      | Aucune    | Scrutins, votes individuels  | `sync:scrutins-senat`                | Quotidienne  |
@@ -237,7 +237,9 @@ npm run sync:mep-parties       # Sync partis nationaux des eurodéputés
 - Déclarations : intérêts, patrimoine début/fin/modification de mandat
 - PDF officiels : `https://www.hatvp.fr/livraison/dossiers/{nom_fichier}`
 - Photos : `https://www.hatvp.fr/livraison/photos_gouvernement/{nom}-{prenom}.jpg`
-- Matching : par ID externe (AN `PA*` ou Sénat matricule), puis par nom
+- Matching : sur preuve (identifiant HATVP, identifiant AN ou Sénat, date de naissance publiée, mandat déclaré), jamais sur le seul nom. Voir `docs/DATA-MATCHING.md`
+- Seules les déclarations publiées (statut `Livrée`) sont importées
+- Pas de lien vers le document d'une déclaration de patrimoine hors Gouvernement et candidats à la présidentielle (art. LO 135-2 du code électoral)
 
 ### Types de déclarations
 
@@ -252,8 +254,11 @@ npm run sync:mep-parties       # Sync partis nationaux des eurodéputés
 ### Script
 
 ```bash
-npm run sync:hatvp
+npm run sync:hatvp               # Synchronisation
+npm run sync:hatvp -- --dry-run  # Rapport de rapprochement, aucune écriture
 ```
+
+Le sync n'est pas planifié : il se lance à la main (ou via `sync:full`).
 
 ---
 
@@ -517,6 +522,34 @@ npm run sync:factchecks              # Politiciens avec mandats actifs
 npm run sync:factchecks -- --all     # Tous les politiciens
 npm run sync:factchecks -- --limit=50
 ```
+
+### Seconde voie d'entrée : flux RSS des rédactions
+
+L'API ne renvoie que les articles balisés ClaimReview. Une rédaction qui ne l'émet pas, ou plus,
+sort du flux sans bruit. Les cellules de vérification listées dans `src/config/factcheck-feeds.ts`
+(registre fermé, limité à `FACTCHECK_ALLOWED_SOURCES`) sont donc aussi lues par leur flux RSS
+public.
+
+- Un flux donne un titre, un lien et une date. Chaque article qui nomme un élu publié devient un
+  brouillon (`DRAFT`) sans déclaration ni verdict (`verdict` vide,
+  `src/lib/factchecks/pending-verdict.ts`).
+- La déclaration vérifiée et le verdict de la rédaction sont recopiés depuis l'article dans
+  `/admin/factchecks/verdicts`. Sans verdict, la publication est refusée. Poligraph reprend le
+  verdict de la rédaction et n'en produit aucun.
+- Un article qui n'est pas une vérification est passé en « Rejeté » : il reste en base et le flux
+  ne le ramène pas.
+- Si l'API renvoie plus tard le même article, le brouillon est complété avec la déclaration et
+  le verdict du balisage.
+
+```bash
+npm run sync:factcheck-feeds              # Lit les flux, crée les brouillons
+npm run sync:factcheck-feeds -- --dry-run # Compte sans écrire
+npm run sync:factcheck-feeds -- --stats   # Dernier élément reçu par rédaction
+```
+
+Le script se termine par la date du dernier élément reçu pour chaque rédaction autorisée, les
+deux voies confondues, et signale celles qui n'ont rien envoyé depuis plus de 30 jours
+(`FACTCHECK_SOURCE_SILENCE_DAYS`). La même liste est publique sur `/statistiques/factchecks`.
 
 ---
 

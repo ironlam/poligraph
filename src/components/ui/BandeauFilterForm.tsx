@@ -20,11 +20,13 @@ export function BandeauFilterForm({
   idPrefix,
   searchPlaceholder,
   selects,
+  searchInput,
 }: {
   action: string;
   idPrefix: string;
   searchPlaceholder: string;
   selects: { name: string; label: string; options: BandeauFilterOption[] }[];
+  searchInput?: React.ReactNode;
 }) {
   return (
     <Form action={action} role="search" className="w-full space-y-4">
@@ -36,16 +38,18 @@ export function BandeauFilterForm({
           Recherche
         </label>
         <div className="flex items-stretch gap-2 rounded-xl bg-white p-1.5">
-          <input
-            id={`${idPrefix}-search`}
-            name="search"
-            type="search"
-            aria-label="Recherche"
-            maxLength={100}
-            autoComplete="off"
-            placeholder={searchPlaceholder}
-            className="min-h-11 min-w-0 flex-1 rounded-lg bg-transparent px-3 text-base text-neutral-900 placeholder:text-neutral-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          />
+          {searchInput ?? (
+            <input
+              id={`${idPrefix}-search`}
+              name="search"
+              type="search"
+              aria-label="Recherche"
+              maxLength={100}
+              autoComplete="off"
+              placeholder={searchPlaceholder}
+              className="min-h-11 min-w-0 flex-1 rounded-lg bg-transparent px-3 text-base text-neutral-900 placeholder:text-neutral-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            />
+          )}
         </div>
       </div>
       {/* The submit button comes after the filters it applies, so the tab order and the eye both end

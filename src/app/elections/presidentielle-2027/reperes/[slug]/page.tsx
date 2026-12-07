@@ -1,5 +1,3 @@
-import { MEASURE_READER_GUIDES } from "@/config/measure-reader-guides";
-import { Article493Motions } from "@/components/parliament/Article493Motions";
 import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,7 +7,9 @@ import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { DefinedTermJsonLd } from "@/components/seo/JsonLd";
+import { readerGuidePage } from "@/config/measure-reader-guides";
 import { SITE_URL } from "@/config/site";
+import { getCensureSummary } from "@/lib/data/motions-de-censure";
 import { getPresidentialReaderGuide } from "@/lib/data/presidential-reader-guides";
 import {
   presidentialReaderGuidePath,
@@ -18,6 +18,8 @@ import {
 import { truncateAtWord } from "@/lib/presidentielle/measure-seo";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { formatDate } from "@/lib/utils";
+import { CensureFigures, GuideRelatedLinks } from "./CensureFigures";
+import { censureFiguresSentence } from "./censure-text";
 
 export const revalidate = 86400;
 
@@ -43,15 +45,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!guide) {
     return { title: "Repère indisponible", robots: { index: false, follow: true } };
   }
-  const presentation = MEASURE_READER_GUIDES.find((entry) => entry.slug === guide.slug);
   const canonical = presidentialReaderGuidePath(guide.slug);
+  const page = readerGuidePage(guide.slug);
+  const lead = page.seoLead ?? guide.definition;
+  const tail =
+    page.dataBlock === "censure"
+      ? censureFiguresSentence(await getCensureSummary())
+      : "Retrouvez les mesures de la présidentielle 2027 qui emploient ce terme.";
   return {
-    // This procedural guide also answers readers arriving from parliamentary motions.
-    title: presentation?.seoTitle ?? `${guide.label} : définition et mesures | Présidentielle 2027`,
-    description: truncateAtWord(
-      `${guide.definition} Retrouvez les mesures de la présidentielle 2027 qui emploient ce terme.`,
-      155
-    ),
+    title: page.seoTitle ?? `${guide.label} : définition et mesures | Présidentielle 2027`,
+    description: truncateAtWord(`${lead} ${tail}`, 155),
     robots: guide.indexable ? undefined : { index: false, follow: true },
     alternates: { canonical },
   };
@@ -62,8 +65,9 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
   const guide = await getPresidentialReaderGuide(PRESIDENTIELLE_2027_SLUG, slug);
   if (!guide) notFound();
 
-  const presentation = MEASURE_READER_GUIDES.find((entry) => entry.slug === guide.slug);
   const canonical = presidentialReaderGuidePath(guide.slug);
+  const page = readerGuidePage(guide.slug);
+  const censure = page.dataBlock === "censure" ? await getCensureSummary() : null;
   const groupedByCandidate = new Map<string, typeof guide.measures>();
   for (const measure of guide.measures) {
     const current = groupedByCandidate.get(measure.candidateSlug) ?? [];
@@ -122,16 +126,8 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
           </p>
         </header>
 
-        {presentation?.relatedRoutes && (
-          <nav aria-label="Pour comprendre la procédure" className="py-4">
-            {presentation.relatedRoutes.map((route) => (
-              <div key={route.href}>
-                <ActionLink href={route.href}>{route.label}</ActionLink>
-              </div>
-            ))}
-          </nav>
-        )}
-        {guide.slug === "article-49-3" && <Article493Motions />}
+        {censure && <CensureFigures summary={censure} />}
+        <GuideRelatedLinks links={page.relatedLinks ?? []} />
 
         <section aria-labelledby="themes-title" className="border-b border-border py-8">
           <ChapterHeading icon={Tags} id="themes-title" title="Thèmes concernés" className="mt-0" />

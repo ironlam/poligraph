@@ -24,6 +24,7 @@ function renderSection() {
       total={200}
       groups={{ vrai: 100, trompeur: 40, faux: 50, inverifiable: 10 }}
       bySource={[{ source: "Média d'exemple", count: 200 }]}
+      sourceCoverage={[]}
       topVraiSharePoliticians={[]}
       topFauxSharePoliticians={[]}
       topVraiShareParties={parties.slice(0, 5)}

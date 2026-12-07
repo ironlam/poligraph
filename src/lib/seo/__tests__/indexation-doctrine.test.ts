@@ -273,6 +273,11 @@ describe("doctrine — strong surfaces stay indexable", () => {
   it("Territoires canton page with results and a councillor in the register", () => {
     expect(territoireCantonRobotsMetadata({ conseillers: 2, resultats: true })).toEqual(INDEXABLE);
   });
+  it("une liste d’affaires filtrée par identité reste noindex,follow", () => {
+    expect(listingRobots({ personne: "manuel-bompard" }, AFFAIRES_LISTING_FILTER_KEYS)).toEqual(
+      NOINDEX_FOLLOW
+    );
+  });
   it("bare /affaires listing", () => {
     expect(listingRobots({}, AFFAIRES_LISTING_FILTER_KEYS)).toEqual(INDEXABLE);
   });

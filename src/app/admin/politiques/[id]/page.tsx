@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { DATA_SOURCE_LABELS, MANDATE_TYPE_LABELS } from "@/config/labels";
 import { MandateUrlEditor } from "@/components/admin/MandateUrlEditor";
+import { MandateCorrectionEditor } from "@/components/admin/MandateCorrectionEditor";
 import { LocalMandateForm } from "@/components/admin/LocalMandateForm";
 import { formatMandateDate } from "@/lib/mandates/dates";
 import { ProfilePublicationCard } from "@/components/admin/ProfilePublicationCard";
@@ -39,6 +40,9 @@ async function getPolitician(id: string) {
           type: true,
           title: true,
           institution: true,
+          politicianId: true,
+          source: true,
+          updatedAt: true,
           isCurrent: true,
           startDate: true,
           endDate: true,
@@ -242,10 +246,21 @@ export default async function AdminPoliticianPage({ params }: PageProps) {
                     </div>
                     <p className="text-sm font-medium">{mandate.title}</p>
                     <p className="text-xs text-muted-foreground">{mandate.institution}</p>
+                    {/* Remounted when a correction changes the mandate, or it would keep the old
+                        URLs as unsaved edits and write them back. */}
                     <MandateUrlEditor
+                      key={mandate.updatedAt.toISOString()}
                       mandateId={mandate.id}
                       officialUrl={mandate.officialUrl}
                       sourceUrl={mandate.sourceUrl}
+                    />
+                    <MandateCorrectionEditor
+                      mandate={{
+                        ...mandate,
+                        startDate: mandate.startDate.toISOString(),
+                        endDate: mandate.endDate?.toISOString() ?? null,
+                        updatedAt: mandate.updatedAt.toISOString(),
+                      }}
                     />
                   </div>
                 );

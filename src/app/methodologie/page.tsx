@@ -408,6 +408,19 @@ export default function MethodologiePage() {
                 sont exclus de ces compteurs au même titre.
               </p>
             </div>
+            <div id="rattachement-parti" className="scroll-mt-24 rounded-lg border p-4">
+              <h4 className="font-medium text-foreground mb-1">Rattachement à un parti</h4>
+              <p>
+                Le tableau des taux par parti compte des personnes : chaque personne condamnée
+                définitivement est comptée dans le parti dont elle est membre aujourd{"'"}hui, même
+                si elle appartenait à un autre parti au moment des faits. Le taux rapporte ainsi
+                deux nombres portant sur les mêmes personnes, les membres actuels du parti. La liste
+                des condamnations filtrée par parti réunit les personnes rattachées à ce parti
+                aujourd{"'"}hui ou au moment des faits, et précise combien de condamnations relèvent
+                d{"'"}un autre parti à l{"'"}époque. La fiche de chaque affaire indique le parti au
+                moment des faits lorsqu{"'"}il est connu.
+              </p>
+            </div>
             <div className="rounded-lg border p-4">
               <h4 className="font-medium text-foreground mb-1">Décompte par politicien</h4>
               <p>

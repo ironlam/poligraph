@@ -4,8 +4,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateShort } from "@/lib/utils";
 import { AdminDeleteButton } from "@/components/admin/AdminDeleteButton";
-import { FACTCHECK_RATING_LABELS, FACTCHECK_ALLOWED_SOURCES } from "@/config/labels";
-import { Prisma, type PublicationStatus } from "@/generated/prisma";
+import { FACTCHECK_RATING_LABELS } from "@/config/labels";
+import { FACTCHECK_SOURCE_SILENCE_DAYS } from "@/config/factcheck-feeds";
+import type { Prisma, PublicationStatus } from "@/generated/prisma";
 import type { FactCheckRating } from "@/generated/prisma";
 import { PublicationStatusSelect } from "@/components/admin/PublicationStatusSelect";
 import {
@@ -15,6 +16,11 @@ import {
   MentionReviewButton,
 } from "@/components/admin/FactcheckActions";
 import { MENTION_TO_REVIEW_WHERE, needsMentionReview } from "@/lib/factchecks/mention-review";
+import { isPendingVerdict, PENDING_VERDICT_WHERE } from "@/lib/factchecks/pending-verdict";
+import {
+  getPipelineSourceFreshness,
+  type PipelineSourceFreshness,
+} from "@/lib/factchecks/source-freshness";
 import { updateFactcheckStatus } from "./actions";
 import { parsePageParam } from "@/lib/data/query-params";
 
@@ -72,6 +78,7 @@ async function getFactChecks(params: {
         title: true,
         sourceUrl: true,
         source: true,
+        verdict: true,
         verdictRating: true,
         publicationStatus: true,
         publishedAt: true,
@@ -94,10 +101,11 @@ async function getFactChecks(params: {
 }
 
 async function getStats() {
-  const [total, totalMentions, mentionsToReview, byRating] = await Promise.all([
+  const [total, totalMentions, mentionsToReview, pendingVerdicts, byRating] = await Promise.all([
     db.factCheck.count(),
     db.factCheckMention.count(),
     db.factCheckMention.count({ where: MENTION_TO_REVIEW_WHERE }),
+    db.factCheck.count({ where: { ...PENDING_VERDICT_WHERE, publicationStatus: "DRAFT" } }),
     db.factCheck.groupBy({
       by: ["verdictRating"],
       _count: true,
@@ -109,6 +117,7 @@ async function getStats() {
     total,
     totalMentions,
     mentionsToReview,
+    pendingVerdicts,
     byRating: Object.fromEntries(byRating.map((r) => [r.verdictRating, r._count])) as Record<
       string,
       number
@@ -137,23 +146,26 @@ async function getPipelineHealth() {
         createdAt: { gte: new Date(now - 7 * 24 * 60 * 60 * 1000) },
       },
     }),
-    db.$queryRaw<{ source: string; latest: Date }[]>(
-      Prisma.sql`
-        SELECT source, MAX("createdAt") as latest
-        FROM "FactCheck"
-        WHERE source IN (${Prisma.join(FACTCHECK_ALLOWED_SOURCES)})
-        GROUP BY source
-        ORDER BY latest DESC
-      `
-    ),
+    getPipelineSourceFreshness(new Date(now)),
   ]);
 
-  const sources = sourceFreshness.map((s) => {
-    const daysAgo = Math.floor((now - new Date(s.latest).getTime()) / (1000 * 60 * 60 * 24));
-    return { source: s.source, latest: s.latest, daysAgo, isStale: daysAgo > 3 };
-  });
+  return { lastSync: lastSync?.createdAt, last7Days, sourceFreshness };
+}
 
-  return { lastSync: lastSync?.createdAt, last7Days, sourceFreshness: sources };
+/** "TF1 Info : 2 j", "Le Monde : jamais", for one chip of the freshness block. */
+function freshnessLabel(line: PipelineSourceFreshness): string {
+  if (line.daysSilent === null) return `${line.source} : jamais`;
+  if (line.daysSilent === 0) return `${line.source} : aujourd'hui`;
+  return `${line.source} : ${line.daysSilent} j`;
+}
+
+function freshnessTitle(line: PipelineSourceFreshness): string {
+  const parts: string[] = [];
+  if (line.lastItemAt === null) parts.push("Aucune vérification reçue");
+  else parts.push(`Dernière vérification reçue : ${formatDateShort(line.lastItemAt)}`);
+  if (line.hasFeed) parts.push("flux RSS suivi");
+  if (line.pendingVerdicts > 0) parts.push(`${line.pendingVerdicts} verdict(s) à saisir`);
+  return parts.join(", ");
 }
 
 const RATING_OPTIONS: FactCheckRating[] = [
@@ -215,6 +227,15 @@ export default async function AdminFactchecksPage({ searchParams }: PageProps) {
         >
           Valider les thèmes proposés
         </Link>
+        {stats.pendingVerdicts > 0 && (
+          <Link
+            href="/admin/factchecks/verdicts"
+            prefetch={false}
+            className="ml-4 mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+          >
+            Saisir les verdicts des articles lus par flux RSS ({stats.pendingVerdicts})
+          </Link>
+        )}
         {stats.mentionsToReview > 0 && (
           <Link
             href={{
@@ -284,19 +305,22 @@ export default async function AdminFactchecksPage({ searchParams }: PageProps) {
               <p className="text-sm font-semibold">{health.last7Days} fact-checks</p>
             </div>
             <div className="flex-1 min-w-[200px]">
-              <p className="text-xs font-medium text-muted-foreground mb-1">Fraîcheur par source</p>
+              <p className="text-xs font-medium text-muted-foreground mb-1">
+                Dernière vérification reçue, par rédaction (en rouge : rien depuis plus de{" "}
+                {FACTCHECK_SOURCE_SILENCE_DAYS} jours)
+              </p>
               <div className="flex flex-wrap gap-1.5">
                 {health.sourceFreshness.map((s) => (
                   <span
                     key={s.source}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded-full ${
-                      s.isStale
+                      s.silent
                         ? "bg-red-50 text-red-600 border border-red-200"
                         : "bg-green-50 text-green-600 border border-green-200"
                     }`}
-                    title={`Dernier: ${formatDateShort(s.latest)}`}
+                    title={freshnessTitle(s)}
                   >
-                    {s.source}: {s.daysAgo === 0 ? "aujourd'hui" : `${s.daysAgo}j`}
+                    {freshnessLabel(s)}
                   </span>
                 ))}
               </div>
@@ -474,7 +498,17 @@ export default async function AdminFactchecksPage({ searchParams }: PageProps) {
                         <Badge variant="outline">{fc.source}</Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <VerdictSelect factcheckId={fc.id} currentRating={fc.verdictRating} />
+                        {isPendingVerdict(fc) ? (
+                          <Link
+                            href="/admin/factchecks/verdicts"
+                            prefetch={false}
+                            className="inline-flex min-h-11 items-center text-xs font-medium text-primary underline underline-offset-2"
+                          >
+                            Verdict à saisir
+                          </Link>
+                        ) : (
+                          <VerdictSelect factcheckId={fc.id} currentRating={fc.verdictRating} />
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <PublicationStatusSelect

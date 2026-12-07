@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FileText } from "lucide-react";
 import {
   FINANCIAL_CONTEXT_LABELS,
@@ -7,8 +8,14 @@ import type { PublicFinancialReference } from "@/lib/data/factcheck-financial-co
 
 export function FinancialContextReferences({
   references,
+  candidatesHref,
 }: {
   references: PublicFinancialReference[];
+  /**
+   * The presidential « Patrimoine et intérêts » page, set by the caller when a person concerned
+   * has a row on it. Null or absent: no link.
+   */
+  candidatesHref?: string | null;
 }) {
   if (references.length === 0) return null;
   return (
@@ -58,6 +65,15 @@ export function FinancialContextReferences({
           </li>
         ))}
       </ul>
+      {candidatesHref && (
+        <Link
+          href={candidatesHref}
+          prefetch={false}
+          className="link-inline inline-flex min-h-11 items-center text-sm font-bold"
+        >
+          Patrimoine et intérêts des candidats à la présidentielle 2027
+        </Link>
+      )}
     </section>
   );
 }

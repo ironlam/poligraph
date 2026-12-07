@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma";
 import { VERDICT_GROUPS } from "@/config/labels";
 import { bayesianScore } from "@/lib/bayesianScore";
 import { getPublicFactCheckSqlWhere, getPublicFactCheckWhere } from "@/lib/api/public-contract";
+import { buildSourceFreshness, type SourceFreshness } from "@/lib/factchecks/source-freshness";
 
 // ============================================
 // Types
@@ -96,6 +97,11 @@ export interface FactCheckStatisticsData {
   total: number;
   groups: VerdictBreakdown;
   bySource: Array<{ source: string; count: number }>;
+  /**
+   * Every newsroom of the allow-list, with the date of its latest published verification and
+   * whether it has gone silent: the list must not suggest a coverage that no longer arrives.
+   */
+  sourceCoverage: SourceFreshness[];
   topVraiSharePoliticians: RankedPolitician[];
   topFauxSharePoliticians: RankedPolitician[];
   topVraiShareParties: RankedParty[];
@@ -235,6 +241,7 @@ async function getStatisticsData(): Promise<FactCheckStatisticsData> {
       by: ["source"],
       where: publicWhere,
       _count: true,
+      _max: { publishedAt: true },
       orderBy: { _count: { source: "desc" } },
     }),
     db.$queryRaw<
@@ -434,6 +441,14 @@ async function getStatisticsData(): Promise<FactCheckStatisticsData> {
     total,
     groups,
     bySource: bySourceRaw.map((s) => ({ source: s.source, count: s._count })),
+    sourceCoverage: buildSourceFreshness(
+      bySourceRaw.map((s) => ({
+        source: s.source,
+        count: s._count,
+        lastItemAt: s._max?.publishedAt ?? null,
+      })),
+      new Date()
+    ),
     topVraiSharePoliticians,
     topFauxSharePoliticians,
     topVraiShareParties,

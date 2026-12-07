@@ -7,6 +7,7 @@ import { resolveProfileTargets } from "@/lib/politicians/profile-snapshot/reques
 import { getRequestMeta } from "@/lib/security/audit";
 import { withValidation } from "@/lib/security/validate";
 import { updateFactcheckSchema } from "@/lib/security/schemas";
+import { canPublishFactCheck, isPendingVerdict } from "@/lib/factchecks/pending-verdict";
 
 export const DELETE = withAdminAuth(async (request, context) => {
   const { id } = await context.params;
@@ -53,11 +54,32 @@ export const PATCH = withAdminAuth(
 
     const factCheck = await db.factCheck.findUnique({
       where: { id },
-      select: { id: true, title: true, verdictRating: true, publicationStatus: true },
+      select: {
+        id: true,
+        title: true,
+        verdict: true,
+        verdictRating: true,
+        publicationStatus: true,
+      },
     });
 
     if (!factCheck) {
       return NextResponse.json({ error: "Fact-check non trouve" }, { status: 404 });
+    }
+
+    // Read from a feed, it has no verdict yet: a rating alone would publish a conclusion the
+    // newsroom's words do not back. Both are entered together on /admin/factchecks/verdicts.
+    const publishesWithoutVerdict =
+      body.publicationStatus !== undefined &&
+      !canPublishFactCheck(factCheck, body.publicationStatus);
+    if (
+      publishesWithoutVerdict ||
+      (body.verdictRating !== undefined && isPendingVerdict(factCheck))
+    ) {
+      return NextResponse.json(
+        { error: "Verdict de la rédaction à saisir d'abord (Fact-checks, verdicts à saisir)." },
+        { status: 409 }
+      );
     }
 
     const updateData: Record<string, string> = {};

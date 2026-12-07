@@ -185,6 +185,16 @@ const allSteps: SyncStep[] = [
     command: `npx tsx scripts/sync-factchecks.ts --limit=50${dryRunFlag}`,
   },
   {
+    // Drafts only: an admin copies the newsroom's verdict on /admin/factchecks/verdicts before
+    // anything is published. Runs after the API step, so its report of the last item received
+    // per newsroom covers both ways in. Here on GitHub Actions only, like the two steps below.
+    // Non-blocking: the feeds are third-party sites.
+    name: "Fact-checks (flux RSS des rédactions)",
+    group: "factchecks",
+    command: `npx tsx scripts/sync-factcheck-feeds.ts${dryRunFlag}`,
+    allowFailure: true,
+  },
+  {
     name: "Classification thématique (limit 30)",
     group: "factchecks",
     command: `npx tsx scripts/classify-themes.ts --limit=30${dryRunFlag}`,

@@ -1,13 +1,28 @@
+import { ROUTES } from "@/config/routes";
+
 export type MeasureReaderGuideDefinition = {
   slug: string;
-  seoTitle?: string;
-  relatedRoutes?: readonly { href: string; label: string }[];
   label: string;
   definition: string;
   aliases: readonly string[];
   sourceUrl: string;
   sourceLabel: string;
   sourcePublisher: string;
+  /** Page-only presentation, read from this catalogue by slug: it is not synchronised to the base. */
+  page?: MeasureReaderGuidePage;
+};
+
+export type MeasureReaderGuideDataBlock = "censure";
+
+export type MeasureReaderGuidePage = {
+  /** Replaces the default `<title>` when readers reach the guide from another subject. */
+  seoTitle?: string;
+  /** Short lead of the meta description; the figures of `dataBlock` are appended to it. */
+  seoLead?: string;
+  /** Block of figures read from the base and shown under the definition. */
+  dataBlock?: MeasureReaderGuideDataBlock;
+  /** Visible links to the pages that hold the facts behind the term. */
+  relatedLinks?: readonly { href: string; label: string }[];
 };
 
 /**
@@ -41,11 +56,6 @@ export const MEASURE_READER_GUIDES: readonly MeasureReaderGuideDefinition[] = [
   },
   {
     slug: "article-49-3",
-    seoTitle: "49.3 : définition, motion de censure et mesures pour 2027",
-    relatedRoutes: [
-      { href: "/parlement/motions-de-censure", label: "Les motions de censure et leurs résultats" },
-      { href: "/comprendre/budget-et-dette", label: "Comprendre le budget et la dette publique" },
-    ],
     label: "Article 49.3 de la Constitution",
     definition:
       "L’article 49.3 de la Constitution permet au Premier ministre de faire adopter un texte " +
@@ -57,6 +67,22 @@ export const MEASURE_READER_GUIDES: readonly MeasureReaderGuideDefinition[] = [
       "https://www.vie-publique.fr/fiches/19494-le-recours-larticle-493-de-la-constitution",
     sourceLabel: "Le recours à l’article 49.3 de la Constitution",
     sourcePublisher: "Vie publique",
+    page: {
+      // This procedural guide also answers readers arriving from parliamentary motions.
+      seoTitle: "49.3 : définition, motion de censure et mesures pour 2027",
+      seoLead: "Le 49.3 fait adopter un texte sans vote, sauf motion de censure adoptée.",
+      dataBlock: "censure",
+      relatedLinks: [
+        {
+          href: ROUTES.motionsDeCensure,
+          label: "Toutes les motions de censure, vote par vote et groupe par groupe",
+        },
+        {
+          href: ROUTES.budgetEtDette,
+          label: "Budget et dette : les textes budgétaires et les votes des députés",
+        },
+      ],
+    },
   },
   {
     slug: "autorite-administrative-independante",
@@ -569,3 +595,10 @@ export const MEASURE_READER_GUIDES: readonly MeasureReaderGuideDefinition[] = [
     sourcePublisher: "Ministère de la Transition écologique",
   },
 ];
+
+const PAGE_BY_SLUG = new Map(MEASURE_READER_GUIDES.map((guide) => [guide.slug, guide.page]));
+
+/** Page presentation of a guide, empty for the guides that only have a definition. */
+export function readerGuidePage(slug: string): MeasureReaderGuidePage {
+  return PAGE_BY_SLUG.get(slug) ?? {};
+}

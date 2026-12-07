@@ -69,9 +69,11 @@ export async function syncReaderGuideCatalog(actor = "system"): Promise<{
         select: { id: true, publicationStatus: true },
       });
       if (!existing) {
+        // `page` is presentation read from the catalogue by slug: the base has no column for it.
+        const { page: _page, ...fields } = definition;
         const guide = await tx.measureReaderGuide.create({
           data: {
-            ...definition,
+            ...fields,
             aliases: [...definition.aliases],
             sourceKind: "OFFICIAL_INSTITUTION",
             publicationStatus: "DRAFT",

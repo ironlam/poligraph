@@ -26,6 +26,19 @@ export function parsePartialDate(input: string): PartialDate | null {
   return { date, precision: match[3] ? "DAY" : match[2] ? "MONTH" : "YEAR" };
 }
 
+/**
+ * The last day a partial date can mean: 31 December for a year, the month's last day for a month.
+ * A year or a month is stored on its first day, so comparing that placeholder to a later start in
+ * the same period would read as an end before the start.
+ */
+export function latestPossibleDate({ date, precision }: PartialDate): Date {
+  if (precision === "DAY") return date;
+  const year = date.getUTCFullYear();
+  return precision === "YEAR"
+    ? new Date(Date.UTC(year, 11, 31))
+    : new Date(Date.UTC(year, date.getUTCMonth() + 1, 0));
+}
+
 /** "2001", "mars 2001" or "25 mars 2001": a mandate date, as precisely as it is known. */
 export function formatMandateDate(date: Date | string, precision: DatePrecision): string {
   const d = typeof date === "string" ? new Date(date) : date;
@@ -78,8 +91,12 @@ export function hasUnknownEnd(mandate: MandatePeriod): boolean {
  * start when the end is unknown, so it is drawn as a point rather than stretched to today.
  */
 export function mandateAxisEnd(mandate: MandatePeriod, openEnd: Date): Date {
-  if (mandate.endDate) return new Date(mandate.endDate);
-  return mandate.isCurrent ? openEnd : new Date(mandate.startDate);
+  const start = new Date(mandate.startDate);
+  // An end known to the year or the month sits on the period's first day, which can precede a
+  // start in that same period (start 9 June 2024, end "2024"). Never draw it before the start.
+  if (mandate.endDate)
+    return new Date(Math.max(new Date(mandate.endDate).getTime(), start.getTime()));
+  return mandate.isCurrent ? openEnd : start;
 }
 
 /** "2001", "mars 2001" or "25 mars 2001", then the end the same way. */

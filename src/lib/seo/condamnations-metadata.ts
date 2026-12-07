@@ -41,6 +41,12 @@ export function buildDescription(input: DescriptionInput): string {
     return `Taux de condamnation par parti politique en France. Agrégation des responsables politiques condamnés définitivement, méthodologie transparente et sources vérifiables.`;
   }
 
+  // A party filter keeps a conviction for the party held today or at the time of the facts.
+  // The snippet says so, and carries no total: the totals passed here are site-wide.
+  if (input.partyName) {
+    return `Condamnations de responsables liés à ${input.partyName}, aujourd'hui ou au moment des faits. Parti de l'époque précisé.`;
+  }
+
   if (input.mandat) {
     const label = (MANDAT_LABEL[input.mandat as MandatBucket] as string).toLowerCase();
     return `Liste sourcée des ${label} condamnés définitivement ou en cours de procédure. ${input.totalDefinitif} condamnations définitives documentées, présomption d'innocence respectée.`;
