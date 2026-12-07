@@ -62,6 +62,9 @@ export function CandidacyFieldBrowser({ candidacies }: { candidacies: HubCandida
     ),
     sort
   );
+  // Once the official list is published, the unfiltered view shows it first, apart from everyone
+  // else the list did not retain. A status filter already narrows to one group: no split then.
+  const splitByOfficialList = counts.officielles > 0 && status === "toutes";
   const hasActiveFilters = status !== "toutes" || publishedOnly || query.trim() !== "";
   const foldedFilterCount = Number(status !== "toutes") + Number(publishedOnly);
   const foldedClass = filtersOpen ? "" : "max-sm:hidden";
@@ -270,15 +273,69 @@ export function CandidacyFieldBrowser({ candidacies }: { candidacies: HubCandida
             Réinitialiser
           </button>
         </div>
+      ) : splitByOfficialList ? (
+        <>
+          <CandidacyGroup
+            id="liste-officielle"
+            title="Liste officielle du Conseil constitutionnel"
+            candidacies={visible.filter((candidacy) => candidacy.status === "OFFICIAL")}
+            onNavigate={cancelPendingQuerySync}
+          />
+          <CandidacyGroup
+            id="hors-liste-officielle"
+            title="Hors de la liste officielle"
+            note="Candidatures annoncées puis non retenues, retirées, ou personnalités qui n'ont pas été candidates."
+            candidacies={visible.filter((candidacy) => candidacy.status !== "OFFICIAL")}
+            onNavigate={cancelPendingQuerySync}
+          />
+        </>
       ) : (
-        <ul className="grid min-w-0 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
-          {visible.map((candidacy) => (
-            <li key={candidacy.id}>
-              <CandidacyCard candidacy={candidacy} onNavigate={cancelPendingQuerySync} />
-            </li>
-          ))}
-        </ul>
+        <CandidacyList candidacies={visible} onNavigate={cancelPendingQuerySync} />
       )}
     </div>
+  );
+}
+
+function CandidacyList({
+  candidacies,
+  onNavigate,
+}: {
+  candidacies: HubCandidacy[];
+  onNavigate: () => void;
+}) {
+  return (
+    <ul className="grid min-w-0 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-3">
+      {candidacies.map((candidacy) => (
+        <li key={candidacy.id}>
+          <CandidacyCard candidacy={candidacy} onNavigate={onNavigate} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A titled part of the field. Empty under the current search: nothing is shown for it. */
+function CandidacyGroup({
+  id,
+  title,
+  note,
+  candidacies,
+  onNavigate,
+}: {
+  id: string;
+  title: string;
+  note?: string;
+  candidacies: HubCandidacy[];
+  onNavigate: () => void;
+}) {
+  if (candidacies.length === 0) return null;
+  return (
+    <section aria-labelledby={id} className="space-y-2 sm:space-y-3">
+      <h2 id={id} className="font-display text-lg font-bold sm:text-xl">
+        {title} ({candidacies.length})
+      </h2>
+      {note && <p className="text-sm text-muted-foreground-strong">{note}</p>}
+      <CandidacyList candidacies={candidacies} onNavigate={onNavigate} />
+    </section>
   );
 }

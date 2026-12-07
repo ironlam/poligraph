@@ -11,10 +11,11 @@ vi.mock("@/lib/data/hub", () => ({
 vi.mock("@/lib/data/hub-press", () => ({ getHubPress: vi.fn() }));
 vi.mock("@/lib/feature-flags", () => ({ isFeatureEnabled: vi.fn() }));
 
-import { getHubMeasureContext } from "@/lib/data/hub";
+import { getHubCandidacyField, getHubMeasureContext } from "@/lib/data/hub";
 import { generateMetadata } from "../page";
 
 const mockGetContext = vi.mocked(getHubMeasureContext);
+const mockGetField = vi.mocked(getHubCandidacyField);
 
 function context(over: Partial<HubMeasureContext> = {}): HubMeasureContext {
   return {
@@ -36,6 +37,8 @@ function context(over: Partial<HubMeasureContext> = {}): HubMeasureContext {
 
 beforeEach(() => {
   mockGetContext.mockReset();
+  mockGetField.mockReset();
+  mockGetField.mockResolvedValue([]);
 });
 
 describe("generateMetadata du hub présidentielle", () => {
@@ -44,6 +47,17 @@ describe("generateMetadata du hub présidentielle", () => {
     const meta = await generateMetadata();
     expect(String(meta.title)).toBe("Programmes présidentielle 2027 : comparer les mesures");
     expect(String(meta.description)).toContain("programmes des candidats");
+  });
+
+  it("parle des candidats officiels dès qu'une candidature est OFFICIAL", async () => {
+    mockGetContext.mockResolvedValue(context({ hubPublishable: true }));
+    mockGetField.mockResolvedValue([
+      { status: "OFFICIAL" },
+      { status: "OFFICIAL" },
+      { status: "DECLARE" },
+    ] as Awaited<ReturnType<typeof getHubCandidacyField>>);
+    const meta = await generateMetadata();
+    expect(String(meta.title)).toBe("Présidentielle 2027 : programmes des 2 candidats officiels");
   });
 
   it("noindex quand le hub n'est pas encore publiable", async () => {

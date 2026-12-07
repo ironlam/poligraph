@@ -30,10 +30,14 @@ type Path = {
 
 /**
  * Every running candidacy, never a selection: the field arrives sorted by name, and showing only
- * the first faces would promote them. Withdrawn candidacies stay out, they no longer run.
+ * the first faces would promote them. Withdrawn candidacies stay out, they no longer run. Once the
+ * official list is published, only the candidates on it run.
  */
 function RunningFaces({ candidacies }: { candidacies: HubCandidacy[] }) {
-  const running = candidacies.filter((candidacy) => candidacy.status !== "RETIRE");
+  const officialListPublished = candidacies.some((candidacy) => candidacy.status === "OFFICIAL");
+  const running = candidacies.filter((candidacy) =>
+    officialListPublished ? candidacy.status === "OFFICIAL" : candidacy.status !== "RETIRE"
+  );
   if (running.length === 0) return null;
   return (
     <span className="mt-3 block">
@@ -51,7 +55,9 @@ function RunningFaces({ candidacies }: { candidacies: HubCandidacy[] }) {
         ))}
       </span>
       <span className="mt-1.5 block text-[11.5px] text-muted-foreground">
-        Candidatures en cours, par ordre alphabétique
+        {officialListPublished
+          ? "Candidats officiels, par ordre alphabétique"
+          : "Candidatures en cours, par ordre alphabétique"}
       </span>
     </span>
   );
@@ -156,11 +162,20 @@ export function HubPrimaryPaths({
   const publishedTotal = candidacies.filter((candidacy) =>
     matchesPublishedProposals(candidacy, true)
   ).length;
+  const official = candidacies.filter((candidacy) => candidacy.status === "OFFICIAL");
+  const officialPublished = official.filter((candidacy) =>
+    matchesPublishedProposals(candidacy, true)
+  ).length;
+  // Once the official list is published, the card counts the candidates on it.
+  const candidatesDescription =
+    official.length > 0
+      ? `${official.length} ${official.length === 1 ? "candidat officiel" : "candidats officiels"}, dont ${officialPublished} avec des propositions publiées.`
+      : `${publishedTotal} ${publishedTotal === 1 ? "a déjà" : "ont déjà"} des propositions publiées, sur ${candidacies.length} ${candidacies.length === 1 ? "candidature suivie" : "candidatures suivies"}.`;
 
   const paths: Path[] = [
     {
       title: "Voir les candidats",
-      description: `${publishedTotal} ${publishedTotal === 1 ? "a déjà" : "ont déjà"} des propositions publiées, sur ${candidacies.length} ${candidacies.length === 1 ? "candidature suivie" : "candidatures suivies"}.`,
+      description: candidatesDescription,
       href: `${BASE_PATH}/candidats`,
       icon: Users,
       tile: "bg-primary/10 text-primary",

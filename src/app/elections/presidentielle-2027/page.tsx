@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Mail } from "lucide-react";
@@ -13,6 +14,7 @@ import { CollectionPageJsonLd, EventJsonLd } from "@/components/seo/JsonLd";
 import { getHubCandidacyField, getHubLatestUpdates, getHubMeasureContext } from "@/lib/data/hub";
 import { getHubPress, type HubPressArticle } from "@/lib/data/hub-press";
 import { PRESIDENTIELLE_2027_SLUG, THEMES_IN_ORDER } from "@/lib/presidentielle/themes";
+import { presidentialHubCopy } from "@/lib/presidentielle/candidacy-field-summary";
 import { daysUntil } from "@/lib/elections/countdown";
 import { formatDate } from "@/lib/utils";
 import { SITE_URL } from "@/config/site";
@@ -33,18 +35,26 @@ import { PresidentialCorpusSearch } from "./_components/PresidentialCorpusSearch
 // ISR: 24h backstop. Real changes propagate on demand: a measure write busts election-measures:<id>.
 export const revalidate = 86400;
 
+// Read by the metadata and by the page: one query per render.
+const getField = cache(() => getHubCandidacyField(PRESIDENTIELLE_2027_SLUG));
+
+function countOfficial(field: { status: string | null }[]): number {
+  return field.filter((candidacy) => candidacy.status === "OFFICIAL").length;
+}
+
 export async function generateMetadata(): Promise<Metadata> {
-  const context = await getHubMeasureContext(PRESIDENTIELLE_2027_SLUG);
+  const [context, field] = await Promise.all([
+    getHubMeasureContext(PRESIDENTIELLE_2027_SLUG),
+    getField(),
+  ]);
+  const copy = presidentialHubCopy(countOfficial(field));
   // The hub stays out of search results until the themes index clears its own publication
   // gate (spec §4): below the gate there is nothing to send readers to yet.
   const publishable = context !== null && context.hubPublishable;
 
   return {
-    // "Programmes" leads: the hub is where they are compared. /programmes covers party
-    // platforms and /candidats the list of candidacies, so neither word competes here.
-    title: "Programmes présidentielle 2027 : comparer les mesures",
-    description:
-      "Comparez les programmes des candidats à la présidentielle 2027, thème par thème : mesures sourcées, votes parlementaires liés et dates des deux tours.",
+    title: copy.title,
+    description: copy.description,
     robots: publishable ? undefined : { index: false, follow: true },
     alternates: { canonical: "/elections/presidentielle-2027" },
   };
@@ -52,7 +62,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PresidentialHubPage() {
   const [field, context, latestUpdates, programmesEnabled, pressEnabled] = await Promise.all([
-    getHubCandidacyField(PRESIDENTIELLE_2027_SLUG),
+    getField(),
     getHubMeasureContext(PRESIDENTIELLE_2027_SLUG),
     getHubLatestUpdates(PRESIDENTIELLE_2027_SLUG),
     isFeatureEnabled("PROGRAMMES_ENABLED"),
@@ -70,6 +80,7 @@ export default async function PresidentialHubPage() {
   }
 
   const themeCount = THEMES_IN_ORDER.length;
+  const copy = presidentialHubCopy(countOfficial(field));
 
   const calendarLink = context.round1Date && (
     <AddToCalendar
@@ -114,11 +125,10 @@ export default async function PresidentialHubPage() {
               id="hub-title"
               className="font-display text-xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-5xl"
             >
-              Présidentielle 2027 : programmes et mesures
+              {copy.heading}
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-white/85 max-sm:sr-only md:text-lg">
-              Explorez les mesures publiées par candidat et par thème, avec leurs sources et les
-              votes parlementaires disponibles.
+              {copy.lead}
             </p>
             {context.round1Date && (
               <p className="flex flex-wrap items-center gap-2 text-sm text-white/85">

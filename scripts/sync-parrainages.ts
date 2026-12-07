@@ -8,6 +8,7 @@
 import "dotenv/config";
 import { db } from "@/lib/db";
 import { PARRAINAGES_SOURCES, syncParrainages } from "@/services/sync/parrainages";
+import { revalidateRemoteCache } from "./lib/revalidate-cache";
 
 async function main() {
   const write = process.argv.includes("--write");
@@ -43,8 +44,21 @@ async function main() {
     console.log(`\n  BLOCAGES :\n  - ${plan.blockers.join("\n  - ")}`);
   }
   console.log(`\n  écrit : ${r.written}, codes de commune complétés : ${r.backfilled}`);
+  if (r.written > 0 || r.backfilled > 0) await purgeParrainages();
   await db.$disconnect();
   if (plan.blockers.length) process.exit(1);
+}
+
+// The "parrainages" tag is held out of the general purge (FROZEN_TAGS): without this call the pages
+// and the sitemap keep the previous list for up to 24 hours. A failure does not undo the import.
+async function purgeParrainages() {
+  try {
+    await revalidateRemoteCache(["parrainages"]);
+    console.log("  cache « parrainages » purgé");
+  } catch (error) {
+    console.error(`  purge du cache échouée : ${error instanceof Error ? error.message : error}`);
+    console.error("  à relancer : npm run cache:revalidate -- parrainages");
+  }
 }
 
 main().catch((e) => {
