@@ -7,7 +7,10 @@ import {
   hatvpIdentityKeys,
   hatvpNameKey,
   isNationalDeclarant,
+  contradictsBirthDate,
+  isIdentifierProof,
   needsBirthDate,
+  partitionMixedPages,
   parseHatvpBirthDate,
   resolveHatvpIdentity,
   summarizeUnmatched,
@@ -40,7 +43,13 @@ function row(overrides: Partial<HATVPCSV>): HATVPCSV {
 }
 
 function index(overrides: Partial<HatvpIdentityIndex> = {}): HatvpIdentityIndex {
-  return { byHatvpId: new Map(), byParliamentId: new Map(), byName: new Map(), ...overrides };
+  return {
+    byHatvpId: new Map(),
+    byParliamentId: new Map(),
+    byName: new Map(),
+    birthDateById: new Map(),
+    ...overrides,
+  };
 }
 
 function known(id: string, overrides: Partial<KnownPolitician> = {}): KnownPolitician {
@@ -329,5 +338,64 @@ describe("compteur des non rapprochés", () => {
         },
       ])
     ).toEqual({ commune: { NO_NAMESAKE: 2, HOMONYMS: 1 }, epci: { HOMONYMS: 1 } });
+  });
+});
+
+describe("contradictsBirthDate", () => {
+  const published = new Date(Date.UTC(1954, 1, 24));
+
+  it("flags a page that holds another day than the one the declarant publishes", () => {
+    expect(contradictsBirthDate(new Date("1964-03-26T12:00:00Z"), published)).toBe(true);
+  });
+
+  it("accepts the same day whatever the stored hour", () => {
+    expect(contradictsBirthDate(new Date("1954-02-24T12:00:00Z"), published)).toBe(false);
+    expect(contradictsBirthDate(new Date("1954-02-24T00:00:00Z"), published)).toBe(false);
+  });
+
+  it("flags the day before even when the timestamps are less than a day apart", () => {
+    expect(contradictsBirthDate(new Date("1954-02-23T12:00:00Z"), published)).toBe(true);
+  });
+
+  it("accepts a date stored as Paris midnight", () => {
+    expect(contradictsBirthDate(new Date("1954-02-23T23:00:00Z"), published)).toBe(false);
+  });
+
+  it("says nothing when either side is unknown", () => {
+    expect(contradictsBirthDate(null, published)).toBe(false);
+    expect(contradictsBirthDate(new Date("1964-03-26T12:00:00Z"), null)).toBe(false);
+  });
+});
+
+describe("isIdentifierProof", () => {
+  it("is true for the proofs that do not read the birth date", () => {
+    expect(isIdentifierProof("HATVP_ID")).toBe(true);
+    expect(isIdentifierProof("PARLIAMENT_ID")).toBe(true);
+    expect(isIdentifierProof("BIRTH_DATE")).toBe(false);
+    expect(isIdentifierProof("MANDATE")).toBe(false);
+  });
+});
+
+describe("partitionMixedPages", () => {
+  const senator = { name: "senator", politicianId: "p-mixed" };
+  const namesake = { name: "namesake", politicianId: "p-mixed" };
+  const other = { name: "other", politicianId: "p-clean" };
+  const mixed = new Set(["p-mixed"]);
+
+  it("holds every declarant of a mixed page, whichever comes first", () => {
+    for (const order of [
+      [senator, namesake, other],
+      [namesake, other, senator],
+    ]) {
+      const { writable, held } = partitionMixedPages(order, mixed);
+      expect(writable).toEqual([other]);
+      expect(held.map((entry) => entry.name).sort()).toEqual(["namesake", "senator"]);
+    }
+  });
+
+  it("writes everyone when no page is mixed", () => {
+    const { writable, held } = partitionMixedPages([senator, namesake, other], new Set());
+    expect(writable).toHaveLength(3);
+    expect(held).toEqual([]);
   });
 });

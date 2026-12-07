@@ -15,7 +15,10 @@ import {
   groupHatvpPersons,
   hatvpNameKey,
   isNationalDeclarant,
+  contradictsBirthDate,
+  isIdentifierProof,
   needsBirthDate,
+  partitionMixedPages,
   parseHatvpBirthDate,
   resolveHatvpIdentity,
   summarizeUnmatched,
@@ -155,9 +158,14 @@ async function loadIdentityIndex(persons: HatvpPerson[]): Promise<HatvpIdentityI
     } else byParliamentId.set(`SENAT:${row.externalId}`, row.politicianId);
   }
 
+  const identified = new Set([...byHatvpId.values(), ...byParliamentId.values()]);
+  const birthDateById = new Map<string, Date>();
   const byName = new Map<string, KnownPolitician[]>();
   const namesakes = new Map<string, KnownPolitician>();
   for (const politician of politicians) {
+    if (politician.birthDate && identified.has(politician.id)) {
+      birthDateById.set(politician.id, politician.birthDate);
+    }
     const key = hatvpNameKey(politician.firstName, politician.lastName);
     if (!wantedNames.has(key)) continue;
     const known: KnownPolitician = {
@@ -185,7 +193,7 @@ async function loadIdentityIndex(persons: HatvpPerson[]): Promise<HatvpIdentityI
     }
   }
 
-  return { byHatvpId, byParliamentId, byName };
+  return { byHatvpId, byParliamentId, byName, birthDateById };
 }
 
 type PlannedDeclaration = { row: HATVPCSV; type: DeclarationType; year: number };
@@ -314,6 +322,24 @@ async function writePerson(
   }
 }
 
+type BirthDateConflict = { name: string; politicianId: string; published: Date; known: Date };
+
+const frenchDay = (date: Date) =>
+  date.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short" });
+
+function printConflicts(conflicts: BirthDateConflict[], skipped: string[]): void {
+  if (conflicts.length === 0) return;
+  console.log(
+    `\nDates de naissance contradictoires (${conflicts.length}) : fiches à vérifier, rien n'y est écrit.`
+  );
+  for (const conflict of conflicts) {
+    console.log(
+      `  - ${conflict.name} : né(e) le ${frenchDay(conflict.published)} selon la HATVP, le ${frenchDay(conflict.known)} sur la fiche ${conflict.politicianId}`
+    );
+  }
+  for (const name of skipped) console.log(`  - ${name} : rattaché à l'une de ces fiches, écarté`);
+}
+
 function printReport(result: HATVPSyncResult, unmatched: HatvpUnmatched[]): void {
   console.log("\nDéclarants non rapprochés, par type de mandat et par motif :");
   console.table(result.unmatchedByTypeMandat);
@@ -349,6 +375,7 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
     politiciansNotFound: 0,
     declarantsNotPublished: 0,
     matchedByProof: {},
+    birthDateConflicts: 0,
     unmatchedByTypeMandat: {},
     unmatchedNationalRate: 0,
     xmlParsed: 0,
@@ -369,10 +396,16 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
 
     const index = await loadIdentityIndex(declarants);
     const unmatched: HatvpUnmatched[] = [];
+    const matched: Array<{ person: HatvpPerson; politicianId: string }> = [];
+    const conflicts: BirthDateConflict[] = [];
+    // Two namesakes can reach the same page: the declarant is the key, not the name.
+    const conflicting = new Set<HatvpPerson>();
     const written: string[] = [];
     let nationalMatched = 0;
     let nationalUnmatched = 0;
 
+    // Every declarant is resolved before anything is written: a page found to mix two people
+    // must receive nothing, whichever of its declarants the list names first.
     for (const person of declarants) {
       const birthDate = needsBirthDate(person, index) ? await fetchBirthDate(person) : null;
       const verdict = resolveHatvpIdentity(person, index, birthDate);
@@ -394,17 +427,42 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       result.politiciansMatched++;
       if (national) nationalMatched++;
       result.matchedByProof[verdict.proof] = (result.matchedByProof[verdict.proof] ?? 0) + 1;
-      result.declarationsPlanned += planDeclarations(person.published).length;
+      matched.push({ person, politicianId: verdict.politicianId });
 
+      const known = index.birthDateById.get(verdict.politicianId) ?? null;
+      if (known && isIdentifierProof(verdict.proof)) {
+        const published = await fetchBirthDate(person);
+        if (published && contradictsBirthDate(known, published)) {
+          conflicting.add(person);
+          conflicts.push({
+            name: `${person.prenom} ${person.nom}`,
+            politicianId: verdict.politicianId,
+            published,
+            known,
+          });
+        }
+      }
+    }
+
+    const mixedPages = new Set(conflicts.map((conflict) => conflict.politicianId));
+    const { writable, held } = partitionMixedPages(matched, mixedPages);
+    const skipped = held
+      .filter(({ person }) => !conflicting.has(person))
+      .map(({ person }) => `${person.prenom} ${person.nom}`);
+    result.birthDateConflicts = conflicts.length;
+
+    for (const { person, politicianId } of writable) {
+      result.declarationsPlanned += planDeclarations(person.published).length;
       if (!dryRun) {
-        await writePerson(person, verdict.politicianId, result);
-        written.push(verdict.politicianId);
+        await writePerson(person, politicianId, result);
+        written.push(politicianId);
       }
     }
 
     result.unmatchedByTypeMandat = summarizeUnmatched(unmatched);
     result.unmatchedNationalRate = unmatchedNationalRate(nationalMatched, nationalUnmatched);
     printReport(result, unmatched);
+    printConflicts(conflicts, skipped);
 
     // The profile page reads a precomputed document: without this, a new declaration stays
     // invisible there until the next reconcile.
