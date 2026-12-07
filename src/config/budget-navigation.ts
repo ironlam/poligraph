@@ -8,4 +8,5 @@ export const BUDGET_SECTIONS = [
   { path: BUDGET_PATH + "/classements", label: "Classements" },
   { path: BUDGET_PATH + "/subventions", label: "Subventions" },
   { path: BUDGET_PATH + "/organismes-et-rapports", label: "Organismes et rapports" },
+  { path: BUDGET_PATH + "/points-de-vigilance", label: "Points de vigilance" },
 ] as const;

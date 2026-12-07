@@ -7,6 +7,7 @@ import {
   ReceiptText,
   ChartNoAxesCombined,
   ListOrdered,
+  SearchCheck,
   HandCoins,
   Files,
 } from "lucide-react";
@@ -57,6 +58,12 @@ const entries = [
     icon: Files,
     description:
       "Consulter les budgets des opérateurs, les frais des conseils départementaux et régionaux et le suivi des collectes.",
+  },
+  {
+    section: BUDGET_SECTIONS[8],
+    icon: SearchCheck,
+    description:
+      "Examiner les dépenses critiquées par les juridictions financières, les délais de paiement persistants et les écarts au budget voté.",
   },
 ];
 

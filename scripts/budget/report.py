@@ -25,6 +25,11 @@ def coverage(snapshot):
         "budgets avec frais de mission", cities["rows"][0]["source"].split("/records?")[0])
     for r in snapshot["expenses"]:
         add(r["code"] + " · " + r["title"], "registre", len(r["rows"]), "lignes", r["source"])
+    delays = snapshot.get("paymentDelays")
+    if delays:
+        period = f"{delays['year'] - 1}–{delays['year']}"
+        add("Délais de paiement communaux", period, delays["matched"], "budgets appariés par SIRET", delays["source"])
+        add("Délais de paiement communaux", period, len(delays["rows"]), "moyennes au-dessus de 60 jours les deux années", delays["source"])
     funding = snapshot.get("funding")
     if funding:
         for label, registers in [("Associations", [funding["associations"]]),

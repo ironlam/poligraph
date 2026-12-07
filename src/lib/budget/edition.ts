@@ -29,6 +29,23 @@ const councils = z.object({
 });
 export const editionSchema = z.object({
   asOf: z.iso.date(),
+  paymentDelays: z.object({
+    year: z.int(),
+    source,
+    previousSource: source,
+    beforeCount: z.int().positive(),
+    afterCount: z.int().positive(),
+    matched: z.int().positive(),
+    rows: z.array(
+      z.object({
+        siret: z.string().regex(/^\d{14}$/),
+        name: z.string(),
+        department: z.string(),
+        before: z.number().gt(60),
+        after: z.number().gt(60),
+      })
+    ),
+  }),
   funding: z.object({
     associations: register,
     companies: z.array(register).min(1),
