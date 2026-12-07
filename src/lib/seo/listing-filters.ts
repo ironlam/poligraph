@@ -10,6 +10,7 @@
  */
 
 export const AFFAIRES_LISTING_FILTER_KEYS = [
+  "personne",
   "search",
   "sort",
   "status",

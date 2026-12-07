@@ -99,3 +99,33 @@ describe("searchPoliticianIdsByName", () => {
     expect(approximate.sql).toContain(`p."publicationStatus" = 'PUBLISHED'`);
   });
 });
+
+describe("périmètre des suggestions de personnes", () => {
+  it("applique les candidats autorisés dans les deux passes, avant LIMIT", async () => {
+    queryRaw
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "eligible" }]);
+    expect(
+      await searchPoliticianIdsByName("melanchon", { limit: 3, candidateIds: ["eligible"] })
+    ).toEqual({ ids: ["eligible"], matchKind: "approximate" });
+    for (const [statement] of queryRaw.mock.calls) {
+      expect(statement.sql.trim()).toMatch(/AND p.id IN \(\?\)[\s\S]*LIMIT \?$/);
+      expect(statement.values).toContain("eligible");
+      expect(statement.values.at(-1)).toBe(3);
+    }
+  });
+  it("ne lance pas la passe approchante lorsqu'un nom correspond exactement", async () => {
+    queryRaw.mockReset().mockResolvedValueOnce([{ id: "eligible" }]);
+    await searchPoliticianIdsByName("melenchon", { limit: 3, candidateIds: ["eligible"] });
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+  it("ne requête rien quand le périmètre est vide", async () => {
+    queryRaw.mockReset();
+    expect(await searchPoliticianIdsByName("melanchon", { limit: 3, candidateIds: [] })).toEqual({
+      ids: [],
+      matchKind: "exact",
+    });
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+});

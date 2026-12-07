@@ -3,10 +3,12 @@ import { db } from "@/lib/db";
 import {
   getCategoriesForSuper,
   CATEGORY_TO_SUPER,
+  AFFAIR_SUPER_CATEGORY_LABELS,
   type AffairSuperCategory,
 } from "@/config/labels";
 import {
   getCertaintyLevel,
+  CERTAINTY_LABELS,
   getStatusesForCertainty,
   type CertaintyLevel,
 } from "@/config/certainty";
@@ -19,11 +21,16 @@ import { pickEnumValue } from "@/lib/data/enum-guards";
 import { PUBLIC_PARTY_WHERE, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import {
   VICTIM_LISTING_INVOLVEMENTS,
+  DEFAULT_LISTING_INVOLVEMENTS,
   getAdverseAffairWhere,
   getDocumentaryAffairWhere,
   getPublishedAffairWhere,
 } from "@/lib/affairs/public-filters";
-import { affairIdsMatching } from "@/lib/search/scopes/affairs";
+import { affairIdsMatching, affairCaseIdsMatching } from "@/lib/search/scopes/affairs";
+import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
+import { LISTING_ID_CAP, parseSearchQuery } from "@/lib/search/engine";
+import { getPublicAffairCases } from "@/lib/data/affair-case";
+import { getCaseMemberSituation } from "@/lib/affairs/case-member-situation";
 
 export async function getPartiesWithAffairs() {
   "use cache";
@@ -64,6 +71,13 @@ export async function getPublicPartyMetadataBySlug(slug: string) {
   });
 }
 
+export async function getPublicAffairPersonMetadata(slug: string) {
+  return db.politician.findFirst({
+    where: { slug, ...PUBLIC_POLITICIAN_WHERE },
+    select: { fullName: true },
+  });
+}
+
 interface AffairFilterOpts {
   search?: string;
   /** Ids matched by the shared search engine, resolved by `withSearchIds` before building. */
@@ -75,6 +89,7 @@ interface AffairFilterOpts {
   involvements: Involvement[];
   partySlug?: string;
   certainty?: CertaintyLevel;
+  politicianSlug?: string;
 }
 
 /** Resolves the free-text part through the shared search engine (lib/search/scopes). */
@@ -129,7 +144,96 @@ function buildAffairWhere(opts: AffairFilterOpts) {
         { description: { contains: search, mode: "insensitive" as const } },
       ],
     }),
-    politician: PUBLIC_POLITICIAN_WHERE,
+    politician: {
+      ...PUBLIC_POLITICIAN_WHERE,
+      ...(opts.politicianSlug && { slug: opts.politicianSlug }),
+    },
+  };
+}
+
+/** Bounded autocomplete, with exactly the listing's filters and publication boundary. */
+export async function searchAffairSuggestions(search: string, filters: Record<string, string>) {
+  if (!parseSearchQuery(search, "text")) return { people: [], affairs: [], dossiers: [] };
+  const [ids, caseIds, publicCases] = await Promise.all([
+    affairIdsMatching(search),
+    affairCaseIdsMatching(search),
+    getPublicAffairCases(),
+  ]);
+  const involvements: Involvement[] = [
+    ...(filters.mode === "victime" ? VICTIM_LISTING_INVOLVEMENTS : DEFAULT_LISTING_INVOLVEMENTS),
+  ];
+  const where = {
+    ...buildAffairWhere({
+      involvements,
+      status: filters.status,
+      category: filters.category,
+      partySlug: filters.parti,
+      politicianSlug: filters.personne,
+      superCategory: Object.hasOwn(AFFAIR_SUPER_CATEGORY_LABELS, filters.supercat ?? "")
+        ? (filters.supercat as AffairSuperCategory)
+        : undefined,
+      certainty: Object.hasOwn(CERTAINTY_LABELS, filters.certainty ?? "")
+        ? (filters.certainty as CertaintyLevel)
+        : undefined,
+    }),
+    // Keep the publication and role boundary explicit alongside the listing facets.
+    ...getDocumentaryAffairWhere(involvements),
+  };
+  const matching = { ...where, id: { in: ids ?? [] } };
+  const [people, affairs, dossiers] = await Promise.all([
+    db.affair
+      .findMany({
+        where,
+        select: { politicianId: true },
+        distinct: ["politicianId"],
+        take: LISTING_ID_CAP,
+      })
+      .then(async (eligible) => {
+        const { ids: peopleIds } = await searchPoliticianIdsByName(search, {
+          limit: 3,
+          candidateIds: eligible.map((a) => a.politicianId),
+        });
+        if (!peopleIds.length) return [];
+        const rows = await db.politician.findMany({
+          where: { ...PUBLIC_POLITICIAN_WHERE, id: { in: peopleIds } },
+          select: { id: true, fullName: true, slug: true },
+        });
+        return orderByIds(rows, peopleIds).map(({ fullName, slug }) => ({ fullName, slug }));
+      }),
+    db.affair.findMany({
+      where: matching,
+      select: {
+        slug: true,
+        title: true,
+        status: true,
+        involvement: true,
+        jurisdictionOrder: true,
+        politician: { select: { fullName: true, civility: true, deathDate: true } },
+      },
+      orderBy: [{ verdictDate: { sort: "desc", nulls: "last" } }, { id: "asc" }],
+      take: 4,
+    }),
+    db.affairCase.findMany({
+      where: {
+        // The cached directory admits only dossiers with at least two public fiches.
+        slug: { in: publicCases.map((c) => c.slug) },
+        affairs: { some: where },
+        OR: [{ id: { in: caseIds ?? [] } }, { affairs: { some: matching } }],
+      },
+      select: { slug: true, title: true },
+      orderBy: [{ title: "asc" }, { id: "asc" }],
+      take: 3,
+    }),
+  ]);
+  return {
+    people,
+    affairs: affairs.map((a) => ({
+      slug: a.slug,
+      title: a.title,
+      fullName: a.politician.fullName,
+      situation: getCaseMemberSituation(a),
+    })),
+    dossiers,
   };
 }
 
@@ -144,7 +248,8 @@ async function queryAffairs(
   involvements: Involvement[] = ["DIRECT"],
   partySlug?: string,
   sort?: string,
-  certainty?: CertaintyLevel
+  certainty?: CertaintyLevel,
+  politicianSlug?: string
 ) {
   const limit = 20;
   const skip = (page - 1) * limit;
@@ -159,6 +264,7 @@ async function queryAffairs(
       involvements,
       partySlug,
       certainty,
+      politicianSlug,
     })
   );
 
@@ -262,7 +368,8 @@ export async function getAffairsFiltered(
   involvements: Involvement[] = ["DIRECT"],
   partySlug?: string,
   sort?: string,
-  certainty?: CertaintyLevel
+  certainty?: CertaintyLevel,
+  politicianSlug?: string
 ) {
   "use cache";
   cacheTag("affairs");
@@ -277,7 +384,8 @@ export async function getAffairsFiltered(
     involvements,
     partySlug,
     sort,
-    certainty
+    certainty,
+    politicianSlug
   );
 }
 
@@ -292,7 +400,8 @@ export async function searchAffairs(
   involvements: Involvement[] = ["DIRECT"],
   partySlug?: string,
   sort?: string,
-  certainty?: CertaintyLevel
+  certainty?: CertaintyLevel,
+  politicianSlug?: string
 ) {
   return queryAffairs(
     search,
@@ -304,7 +413,8 @@ export async function searchAffairs(
     involvements,
     partySlug,
     sort,
-    certainty
+    certainty,
+    politicianSlug
   );
 }
 
@@ -319,7 +429,8 @@ export async function getAffairs(
   involvements: Involvement[] = ["DIRECT"],
   partySlug?: string,
   sort?: string,
-  certainty?: CertaintyLevel
+  certainty?: CertaintyLevel,
+  politicianSlug?: string
 ) {
   if (search) {
     return searchAffairs(
@@ -332,7 +443,8 @@ export async function getAffairs(
       involvements,
       partySlug,
       sort,
-      certainty
+      certainty,
+      politicianSlug
     );
   }
   return getAffairsFiltered(
@@ -344,7 +456,8 @@ export async function getAffairs(
     involvements,
     partySlug,
     sort,
-    certainty
+    certainty,
+    politicianSlug
   );
 }
 

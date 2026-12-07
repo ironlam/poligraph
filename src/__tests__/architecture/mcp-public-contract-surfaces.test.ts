@@ -51,6 +51,8 @@ function executionBlock(source: string, marker: string): string {
 }
 
 const PARTY_SURFACES = [
+  // Scoped autocomplete uses the same canonical listing and dossier predicates.
+  "src/app/api/search/affaires/route.ts",
   "src/app/affaires/[slug]/page.tsx",
   "src/app/affaires/condamnations/page.tsx",
   "src/app/affaires/page.tsx",
@@ -259,6 +261,8 @@ const FACTCHECK_SURFACES = [
 ] as const;
 
 const AFFAIR_SURFACES = [
+  // Scoped autocomplete uses the same canonical listing and dossier predicates.
+  "src/app/api/search/affaires/route.ts",
   "src/app/affaires/[slug]/opengraph-image.tsx",
   "src/app/affaires/[slug]/page.tsx",
   "src/app/affaires/condamnations/opengraph-image.tsx",
