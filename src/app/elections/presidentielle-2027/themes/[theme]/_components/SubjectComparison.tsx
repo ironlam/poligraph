@@ -30,8 +30,9 @@ import { SubjectSidebar } from "./SubjectSidebar";
  * Up to three measures per candidacy are quoted, the rest fold into a disclosure. The comparison
  * this page exists for happens between candidacies, not inside one.
  *
- * Candidates come in the alphabetical order the authority returns. Below the publication gate the
- * page renders an explicit closed state.
+ * Candidates come in the alphabetical order the authority returns, split into three groups without
+ * re-sorting (see `groupCandidates`). Below the publication gate the page renders an explicit closed
+ * state.
  */
 
 function composeVoteBasis(reference: PublicVoteReference): string {
@@ -258,7 +259,7 @@ function CandidateIdentity({ entry }: { entry: SubjectCandidateEntry }) {
         className="mt-0.5 h-7 w-2 shrink-0 rounded-sm bg-border"
         style={candidate.accentColor !== null ? { backgroundColor: candidate.accentColor } : {}}
       />
-      <span className="min-w-0">
+      <span className="min-w-0" data-candidate-name={candidate.candidateName}>
         {candidate.politicianSlug !== null ? (
           <Link
             href={`/politiques/${candidate.politicianSlug}`}
@@ -311,6 +312,30 @@ const COLUMNS = [
   },
 ];
 
+/**
+ * The three groups of the page, each in the authority's alphabetical order (#1570).
+ *
+ * Sorting by surname alone put three empty cards on the first mobile screen of "Retraites". Moving
+ * candidacies with a measure first answers the reader's question without ranking anyone: the
+ * criterion is a fact shown on each row, and alphabetical order still applies inside each group.
+ *
+ * "Has a measure" means a measure still defended, the same predicate as
+ * `candidaciesWithVerifiedMeasure`: a candidacy whose every measure was withdrawn goes with the
+ * candidacies without one, its withdrawn measures still shown. A RETIRE candidacy goes to its own
+ * group whatever it published, because it is no longer in the race. A null status is not a
+ * withdrawal and stays with the active ones.
+ */
+function groupCandidates(candidates: SubjectCandidateEntry[]) {
+  const defends = (entry: SubjectCandidateEntry) =>
+    entry.measures.some((m) => m.measure.withdrawal === null);
+  const active = candidates.filter((entry) => entry.candidate.status !== "RETIRE");
+  return {
+    withMeasure: active.filter(defends),
+    withoutMeasure: active.filter((entry) => !defends(entry)),
+    retired: candidates.filter((entry) => entry.candidate.status === "RETIRE"),
+  };
+}
+
 export function SubjectComparison({
   data,
   parliamentBridge = null,
@@ -320,12 +345,14 @@ export function SubjectComparison({
   parliamentBridge?: ReactNode;
 }) {
   const themeLabel = THEME_CATEGORY_LABELS[data.theme];
-  // From the authority, not recomputed here. `entry.measures` carries withdrawn measures on purpose
-  // (`includeWithdrawn: true`), so counting rows with `measures.length > 0` would say a candidacy
-  // "porte une mesure" when every one of them has been withdrawn. The data layer already made that
-  // distinction on `withdrawal === null`, and it is the same distinction `totalMeasuresOnTheme` uses.
-  const documented = data.candidaciesWithVerifiedMeasure;
-  const withoutMeasure = data.candidates.length - documented;
+  const groups = groupCandidates(data.candidates);
+  // The rows of the table, not `candidaciesWithVerifiedMeasure`: the authority's count also holds a
+  // withdrawn candidacy that kept a defended measure, and the gate needs it that way, but a reader
+  // compares this number with the table right below it. Same predicate otherwise (a candidacy whose
+  // every measure was withdrawn does not count). `totalMeasuresOnTheme` stays the theme-wide count
+  // the sidebar shows, so the header states the two numbers in separate sentences instead of
+  // claiming the measures are "réparties entre" the active candidacies.
+  const documented = groups.withMeasure.length;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[248px_1fr] lg:gap-8">
@@ -349,8 +376,12 @@ export function SubjectComparison({
           <p className="max-w-3xl text-sm text-muted-foreground md:text-base">
             {data.totalMeasuresOnTheme}{" "}
             {data.totalMeasuresOnTheme === 1 ? "mesure documentée" : "mesures documentées"} sur ce
-            thème, réparties entre {documented} {documented === 1 ? "candidature" : "candidatures"}.
-            Classées par nom de famille.
+            thème. {documented}{" "}
+            {documented === 1
+              ? "candidature en cours en porte au moins une."
+              : "candidatures en cours en portent au moins une."}{" "}
+            Candidatures avec au moins une mesure d&apos;abord, par nom de famille, puis les autres.
+            Les candidatures retirées sont regroupées en bas de page.
           </p>
           {data.publishable && (
             <ActionLink
@@ -365,15 +396,34 @@ export function SubjectComparison({
           <SubjectGate data={data} />
         ) : (
           <>
-            <ComparisonTable data={data} />
+            {groups.withMeasure.length > 0 && (
+              <ComparisonTable data={data} entries={groups.withMeasure} />
+            )}
+            {groups.withoutMeasure.length > 0 && (
+              <FoldedCandidates
+                group="sans-mesure"
+                summary={`${groups.withoutMeasure.length} ${
+                  groups.withoutMeasure.length === 1 ? "candidature" : "candidatures"
+                } sans mesure en cours sur ce thème`}
+                entries={groups.withoutMeasure}
+                data={data}
+              />
+            )}
+            {groups.retired.length > 0 && (
+              <FoldedCandidates
+                group="retirees"
+                summary={`${groups.retired.length} ${
+                  groups.retired.length === 1 ? "candidature retirée" : "candidatures retirées"
+                }`}
+                intro="Annoncées puis retirées. Leurs mesures sur ce thème restent consultables."
+                entries={groups.retired}
+                data={data}
+              />
+            )}
             <ReaderGuideLinks guides={data.readerGuides} />
             {parliamentBridge}
             <MeasureMentionsGuide />
-            <FooterCard
-              documented={documented}
-              withoutMeasure={withoutMeasure}
-              total={data.totalMeasuresOnTheme}
-            />
+            <FooterCard documented={documented} total={data.totalMeasuresOnTheme} />
             <MethodCard />
             <PlannedSections />
           </>
@@ -494,9 +544,15 @@ function MeasureMentionsGuide() {
   );
 }
 
-function ComparisonTable({ data }: { data: SubjectPageData }) {
+function ComparisonTable({
+  data,
+  entries,
+}: {
+  data: SubjectPageData;
+  entries: SubjectCandidateEntry[];
+}) {
   return (
-    <>
+    <div data-candidate-group="avec-mesure">
       {/* lg and up: the full table. `table-fixed` with explicit widths, so a long quote
           widens its own cell's line count instead of stretching the table past the viewport. */}
       {/* `min-w-[560px]` is what is left of the fix for a table that crushed itself. With
@@ -529,7 +585,7 @@ function ComparisonTable({ data }: { data: SubjectPageData }) {
             </tr>
           </thead>
           <tbody>
-            {data.candidates.map((entry) => (
+            {entries.map((entry) => (
               <tr
                 key={entry.candidate.id}
                 className="border-b border-border/60 align-top last:border-b-0"
@@ -555,42 +611,77 @@ function ComparisonTable({ data }: { data: SubjectPageData }) {
           under the sentence it qualifies, repeating it per card would separate it from the only
           measure it is true of. */}
       <ul className="space-y-3 lg:hidden">
-        {data.candidates.map((entry) => (
-          <li key={entry.candidate.id} className="rounded-xl border border-border bg-card p-4">
-            <CandidateIdentity entry={entry} />
-            <div className="mt-3">
-              <ProposalCell entry={entry} theme={data.theme} electionSlug={data.electionSlug} />
-            </div>
-          </li>
+        {entries.map((entry) => (
+          <CandidateCard key={entry.candidate.id} entry={entry} data={data} />
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 
-function FooterCard({
-  documented,
-  withoutMeasure,
-  total,
+function CandidateCard({ entry, data }: { entry: SubjectCandidateEntry; data: SubjectPageData }) {
+  return (
+    <li className="rounded-xl border border-border bg-card p-4">
+      <CandidateIdentity entry={entry} />
+      <div className="mt-3">
+        <ProposalCell entry={entry} theme={data.theme} electionSlug={data.electionSlug} />
+      </div>
+    </li>
+  );
+}
+
+/**
+ * A folded group of candidacies under the table: those without a defended measure, then the
+ * withdrawn ones.
+ *
+ * Rendered once, as cards, at every width. The table above duplicates each row (table on desktop,
+ * cards on mobile), and that doubling is most of the page's DOM; a row that holds one sentence
+ * needs no second column, so these groups do not pay it. Closed `<details>` keeps the content in
+ * the HTML, readable by search engines and by find-in-page, without a line of JavaScript.
+ */
+function FoldedCandidates({
+  group,
+  summary,
+  intro,
+  entries,
+  data,
 }: {
-  documented: number;
-  withoutMeasure: number;
-  total: number;
+  group: "sans-mesure" | "retirees";
+  summary: string;
+  intro?: string;
+  entries: SubjectCandidateEntry[];
+  data: SubjectPageData;
 }) {
   return (
+    <details data-candidate-group={group} className="group rounded-xl border border-border bg-card">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-primary hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
+        {summary}
+      </summary>
+      <div className="space-y-3 border-t border-border p-4">
+        {intro !== undefined && <p className="text-sm text-muted-foreground">{intro}</p>}
+        <ul className="space-y-3">
+          {entries.map((entry) => (
+            <CandidateCard key={entry.candidate.id} entry={entry} data={data} />
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
+function FooterCard({ documented, total }: { documented: number; total: number }) {
+  return (
     <p className="rounded-xl border border-border bg-card px-5 py-3.5 text-sm text-muted-foreground">
-      {documented} {documented === 1 ? "candidature porte" : "candidatures portent"} une mesure sur
-      ce thème, pour {total} au total. Jusqu&apos;à {QUOTED_MEASURE_LIMIT} mesures sont citées par
-      candidature&nbsp;; au-delà, les suivantes se déplient.
-      {withoutMeasure > 0 && (
-        <>
-          {" "}
-          {withoutMeasure} {withoutMeasure === 1 ? "candidature" : "candidatures"} n&apos;en{" "}
-          {withoutMeasure === 1 ? "porte" : "portent"} aucune, et{" "}
-          {withoutMeasure === 1 ? "elle" : "elles"} {withoutMeasure === 1 ? "figure" : "figurent"}{" "}
-          quand même dans le tableau.
-        </>
-      )}
+      {documented}{" "}
+      {documented === 1 ? "candidature en cours porte" : "candidatures en cours portent"} une mesure
+      sur ce thème, pour {total} {total === 1 ? "mesure" : "mesures"} au total. Jusqu&apos;à{" "}
+      {QUOTED_MEASURE_LIMIT} mesures sont citées par candidature&nbsp;; au-delà, les suivantes se
+      déplient. Les candidatures sans mesure en cours et les candidatures retirées restent sur la
+      page, dans les blocs repliés sous le tableau.
     </p>
   );
 }

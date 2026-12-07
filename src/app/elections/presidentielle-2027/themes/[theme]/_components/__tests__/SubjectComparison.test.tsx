@@ -129,7 +129,12 @@ describe("SubjectComparison", () => {
 
   it("annonce le critère de tri réellement appliqué", () => {
     render(<SubjectComparison data={data()} />);
-    expect(screen.getByText(/Classées par nom de famille/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Candidatures avec au moins une mesure d'abord, par nom de famille, puis les autres\. Les candidatures retirées sont regroupées en bas de page\./
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Classées par nom de famille/)).not.toBeInTheDocument();
   });
 
   it("rend une absence qualifiée, jamais une cellule vide, pour un candidat sans mesure", () => {
@@ -153,6 +158,7 @@ describe("SubjectComparison", () => {
         data={data({
           candidates: [
             entry("Alix", [
+              subjectMeasure(measure({ id: "m-in" }), "SEARCH_NOT_DONE"),
               subjectMeasure(
                 measure({
                   id: "m-w",
@@ -182,6 +188,7 @@ describe("SubjectComparison", () => {
         data={data({
           candidates: [
             entry("Alix", [
+              subjectMeasure(measure({ id: "m-in" }), "SEARCH_NOT_DONE"),
               subjectMeasure(
                 measure({
                   id: "m-w2",
@@ -295,11 +302,12 @@ describe("SubjectComparison", () => {
 
     expect(container.querySelector('[data-absence-kind="never_sat"]')).toBeNull();
     expect(screen.queryByText(/jamais siégé/i)).not.toBeInTheDocument();
-    // Ce que la ligne dit à la place, tableau et carte : l'absence porte sur ce sujet, rien d'autre.
+    // Ce que la ligne dit à la place : l'absence porte sur ce sujet, rien d'autre. Un seul rendu,
+    // dans le bloc replié des candidatures sans mesure.
     expect(container.querySelectorAll('[data-absence-kind="no_measure_published"]')).toHaveLength(
-      2
+      1
     );
-    expect(screen.getAllByText(/Aucune mesure publiée sur Logement/).length).toBe(2);
+    expect(screen.getAllByText(/Aucune mesure publiée sur Logement/).length).toBe(1);
   });
 
   it("ne rend aucun état de précision sur une mesure publiée", () => {
@@ -344,10 +352,12 @@ describe("SubjectComparison", () => {
     );
 
     // Une seule candidature porte encore une mesure, pas deux.
-    expect(screen.getByText(/1 candidature porte une mesure sur ce thème/)).toBeInTheDocument();
-    expect(screen.getByText(/réparties entre 1 candidature/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 candidature en cours porte une mesure sur ce thème/)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/1 candidature en cours en porte au moins une\./)).toBeInTheDocument();
     // Et sous le nom de celle dont la mesure est retirée, le compte tombe à zéro.
-    expect(screen.getAllByText(/aucune mesure sur ce thème/).length).toBe(2);
+    expect(screen.getAllByText(/aucune mesure sur ce thème/).length).toBe(1);
   });
 
   it("cite jusqu'à trois mesures et ne replie que les suivantes", () => {
@@ -478,7 +488,7 @@ describe("SubjectComparison", () => {
 
     expect(screen.queryByText(/aucune mesure sur ce thème/)).not.toBeInTheDocument();
     // La phrase qui reste est celle qui nomme le thème, donc la plus informative des deux.
-    expect(screen.getAllByText(/Aucune mesure publiée sur Logement/)).toHaveLength(2);
+    expect(screen.getAllByText(/Aucune mesure publiée sur Logement/)).toHaveLength(1);
   });
 
   it("garde la distinction entre une mesure retirée et aucune mesure", () => {
@@ -501,7 +511,7 @@ describe("SubjectComparison", () => {
       />
     );
 
-    expect(screen.getAllByText(/aucune mesure sur ce thème/)).toHaveLength(2);
+    expect(screen.getAllByText(/aucune mesure sur ce thème/)).toHaveLength(1);
   });
 
   it("explique les mentions après les résultats, avec les libellés réels", () => {
@@ -640,5 +650,133 @@ describe("SubjectComparison", () => {
     for (const pastille of neutres) {
       expect((pastille as HTMLElement).style.backgroundColor).toBe("");
     }
+  });
+
+  describe("regroupement des candidatures (#1570)", () => {
+    const retrait = {
+      withdrawnAt: new Date("2027-03-01T00:00:00Z"),
+      sourceUrl: null,
+      sourceLabel: null,
+    };
+
+    // Ordre alphabétique de l'autorité : Alix, Bruno, Chloe, Dora, Emile. Le composant ne retrie
+    // jamais, il répartit.
+    function champ(): SubjectCandidateEntry[] {
+      return [
+        entry("Alix", []),
+        entry("Bruno", [subjectMeasure(measure({ id: "m-b" }), "SEARCH_NOT_DONE")], {
+          status: "RETIRE",
+        }),
+        entry("Chloe", [subjectMeasure(measure({ id: "m-c" }), "SEARCH_NOT_DONE")]),
+        entry("Dora", [
+          subjectMeasure(measure({ id: "m-d", withdrawal: retrait }), "SEARCH_NOT_DONE"),
+        ]),
+        entry("Emile", [subjectMeasure(measure({ id: "m-e" }), "SEARCH_NOT_DONE")]),
+      ];
+    }
+
+    function groupe(container: HTMLElement, nom: string): HTMLElement {
+      const el = container.querySelector(`[data-candidate-group="${nom}"]`);
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    }
+
+    function noms(el: HTMLElement): string[] {
+      return Array.from(el.querySelectorAll("[data-candidate-name]")).map(
+        (n) => n.getAttribute("data-candidate-name") ?? ""
+      );
+    }
+
+    it("met en tête les candidatures actives qui portent une mesure, dans l'ordre alphabétique", () => {
+      const { container } = render(<SubjectComparison data={data({ candidates: champ() })} />);
+
+      const tableau = groupe(container, "avec-mesure");
+      // Tableau et cartes portent les mêmes lignes, dans le même ordre.
+      const lignes = Array.from(tableau.querySelectorAll("tbody tr")).map((tr) =>
+        tr.querySelector("[data-candidate-name]")?.getAttribute("data-candidate-name")
+      );
+      expect(lignes).toEqual(["Chloe", "Emile"]);
+      const cartes = Array.from(tableau.querySelectorAll("ul > li")).map((li) =>
+        li.querySelector("[data-candidate-name]")?.getAttribute("data-candidate-name")
+      );
+      expect(cartes).toEqual(["Chloe", "Emile"]);
+    });
+
+    it("replie les candidatures actives sans mesure en cours, y compris celles dont tout est retiré", () => {
+      const { container } = render(<SubjectComparison data={data({ candidates: champ() })} />);
+
+      const sans = groupe(container, "sans-mesure");
+      expect(sans.tagName).toBe("DETAILS");
+      expect(sans).not.toHaveAttribute("open");
+      expect(noms(sans)).toEqual(["Alix", "Dora"]);
+      expect(
+        within(sans).getByText(/2 candidatures sans mesure en cours sur ce thème/)
+      ).toBeInTheDocument();
+      // La mesure retirée de Dora reste lisible dans le bloc, avec sa ligne de retrait.
+      expect(within(sans).getByText(/Mesure retirée le/)).toBeInTheDocument();
+    });
+
+    it("regroupe les candidatures retirées en bas, même quand elles portent une mesure", () => {
+      const { container } = render(<SubjectComparison data={data({ candidates: champ() })} />);
+
+      const retirees = groupe(container, "retirees");
+      expect(retirees.tagName).toBe("DETAILS");
+      expect(retirees).not.toHaveAttribute("open");
+      expect(noms(retirees)).toEqual(["Bruno"]);
+      expect(within(retirees).getByText(/1 candidature retirée/)).toBeInTheDocument();
+      // Bruno n'apparaît nulle part ailleurs.
+      expect(noms(groupe(container, "avec-mesure"))).not.toContain("Bruno");
+      expect(noms(groupe(container, "sans-mesure"))).not.toContain("Bruno");
+      // Le bloc des retirées vient après celui des candidatures sans mesure.
+      const sans = groupe(container, "sans-mesure");
+      expect(
+        sans.compareDocumentPosition(retirees) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it("rend les blocs repliés une seule fois, sans doublon tableau et cartes", () => {
+      const { container } = render(<SubjectComparison data={data({ candidates: champ() })} />);
+
+      const occurrences = (nom: string) =>
+        container.querySelectorAll(`[data-candidate-name="${nom}"]`).length;
+      expect(occurrences("Chloe")).toBe(2);
+      expect(occurrences("Alix")).toBe(1);
+      expect(occurrences("Dora")).toBe(1);
+      expect(occurrences("Bruno")).toBe(1);
+    });
+
+    it("ne compte dans le chapeau que les candidatures en cours qui portent une mesure", () => {
+      // L'autorité compte 3 candidatures avec une mesure défendue, dont Bruno, retiré. Le chapeau
+      // et le pied de page doivent dire 2, le nombre de lignes du tableau.
+      render(
+        <SubjectComparison
+          data={data({ candidates: champ(), candidaciesWithVerifiedMeasure: 3 })}
+        />
+      );
+
+      expect(
+        screen.getByText(/2 candidatures en cours en portent au moins une\./)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/2 candidatures en cours portent une mesure sur ce thème/)
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/réparties entre/)).not.toBeInTheDocument();
+    });
+
+    it("n'affiche aucun bloc replié vide", () => {
+      const { container } = render(
+        <SubjectComparison
+          data={data({
+            candidates: [
+              entry("Chloe", [subjectMeasure(measure({ id: "m-c" }), "SEARCH_NOT_DONE")]),
+              entry("Emile", [subjectMeasure(measure({ id: "m-e" }), "SEARCH_NOT_DONE")]),
+            ],
+          })}
+        />
+      );
+
+      expect(container.querySelector('[data-candidate-group="sans-mesure"]')).toBeNull();
+      expect(container.querySelector('[data-candidate-group="retirees"]')).toBeNull();
+    });
   });
 });
