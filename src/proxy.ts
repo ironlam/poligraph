@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
@@ -379,6 +380,13 @@ export function hasEncodedBackslash(pathname: string): boolean {
   return /%5c/i.test(pathname);
 }
 
+function isStagingPassword(password: string | undefined): boolean {
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!password || !expected) return false;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(password), digest(expected));
+}
+
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const pathname = request.nextUrl.pathname;
 
@@ -421,7 +429,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
         if (scheme?.toLowerCase() === "basic" && encoded) {
           const decoded = decodeBase64(encoded);
           const [, password] = decoded.split(":");
-          if (password !== process.env.ADMIN_PASSWORD) {
+          if (!isStagingPassword(password)) {
             return new NextResponse("Accès restreint — staging", {
               status: 401,
               headers: { "WWW-Authenticate": 'Basic realm="Staging"' },
