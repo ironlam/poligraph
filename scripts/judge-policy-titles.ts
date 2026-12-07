@@ -45,8 +45,8 @@ import type { EvidenceQuote, SubstanceTextBlock } from "@/services/scrutin-polic
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 import type { Prisma } from "@/generated/prisma";
 
-const JUDGE_MODEL = "claude-sonnet-4-5-20250929";
-const ACTOR = "llm-judge:claude-sonnet-4-5";
+const JUDGE_MODEL = "claude-sonnet-5";
+const ACTOR = "llm-judge:claude-sonnet-5";
 /** Titles written in session for the outage fallback rows (#1356). */
 const FALLBACK_ACTOR = "session:fallback-recovery";
 const REPORT_PATH = "scripts/.local/judge-report.json";
@@ -340,8 +340,12 @@ async function runAll(): Promise<void> {
   const limit = arg("limit") ? Number(arg("limit")) : undefined;
   const anchored = pickBatch(await loadAnchored(), limit);
   log(`Jugement de ${anchored.length} titres (coverage>0), concurrence ${CONCURRENCY}, DRY-RUN…\n`);
+  let firstError: string | null = null;
   const verdicts = await mapPool(anchored, CONCURRENCY, async (c) => {
-    const v = await judgeOne(c).catch(() => null);
+    const v = await judgeOne(c).catch((e) => {
+      firstError ??= String(e).slice(0, 500);
+      return null;
+    });
     return v ? ({ ...c, ...v } as ReportRow) : null;
   });
   const rows = verdicts.filter(Boolean) as ReportRow[];
@@ -360,6 +364,7 @@ async function runAll(): Promise<void> {
     `\n=== Rapport écrit: ${REPORT_PATH} (${rows.length} jugés, ${anchored.length - rows.length} non-jugeables) ===`
   );
   log(JSON.stringify(counts));
+  if (firstError) log(`Première erreur d'appel au modèle : ${firstError}`);
 }
 
 // ── LOAD (dump candidates + substance, NO LLM — for in-session judging) ─────
