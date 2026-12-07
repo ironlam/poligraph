@@ -111,25 +111,43 @@ const createAffairFields = z.object({
  * perpetuity sentinel (9999) can be entered, and therefore the only one where the
  * "a life term carries no firm part" invariant can actually fire (#576).
  */
-export const createAffairSchema = createAffairFields
-  .refine(
-    (data) => isValidSentenceSplit(data.prisonMonths ?? null, data.prisonFirmMonths ?? null),
-    {
-      message: "La part ferme est incompatible avec le total de la peine",
-      path: ["prisonFirmMonths"],
-    }
-  )
-  .refine(
-    (data) =>
-      isValidSentenceSplit(data.ineligibilityMonths ?? null, data.ineligibilityFirmMonths ?? null),
-    {
-      message: "La part ferme est incompatible avec le total de l'inéligibilité",
-      path: ["ineligibilityFirmMonths"],
-    }
-  );
-// ─── Affair update (same shape as create) ──────────────────────────────
+function withSentenceRefines<T extends typeof createAffairFields>(fields: T) {
+  return fields
+    .refine(
+      (data) => isValidSentenceSplit(data.prisonMonths ?? null, data.prisonFirmMonths ?? null),
+      {
+        message: "La part ferme est incompatible avec le total de la peine",
+        path: ["prisonFirmMonths"],
+      }
+    )
+    .refine(
+      (data) =>
+        isValidSentenceSplit(
+          data.ineligibilityMonths ?? null,
+          data.ineligibilityFirmMonths ?? null
+        ),
+      {
+        message: "La part ferme est incompatible avec le total de l'inéligibilité",
+        path: ["ineligibilityFirmMonths"],
+      }
+    );
+}
 
-export const updateAffairSchema = createAffairSchema;
+export const createAffairSchema = withSentenceRefines(createAffairFields);
+
+// ─── Affair update (create shape + party at the time of the facts) ──────
+
+/**
+ * `partyAtTimeId`: absent keeps the stored value, `null` removes it, an id sets it.
+ * Any change needs a sourced justification, which the route enforces against the
+ * stored value and writes to the audit log (#1626).
+ */
+export const updateAffairSchema = withSentenceRefines(
+  createAffairFields.extend({
+    partyAtTimeId: z.string().min(1).nullable().optional(),
+    partyAtTimeJustification: z.string().trim().max(500).optional(),
+  })
+);
 
 // ─── Enrich affair via web search ────────────────────────────────
 

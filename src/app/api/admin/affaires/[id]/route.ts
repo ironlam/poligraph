@@ -7,6 +7,7 @@ import { reconcileAffairMonitoring } from "@/lib/affairs/monitoring/reconcile";
 import { refreshProfilesForModeration } from "@/lib/politicians/profile-snapshot/moderation";
 import { resolveProfileTargets } from "@/lib/politicians/profile-snapshot/request";
 import { generateAffairSlug } from "@/lib/utils";
+import { getRequestMeta } from "@/lib/security/audit";
 import { updateAffairSchema } from "@/lib/validations/affairs";
 import { computeSeverity, isInherentlyMandateCategory } from "@/config/labels";
 import {
@@ -73,6 +74,38 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
   if (!selectedPolitician) {
     return NextResponse.json(
       { error: "Personnalité politique introuvable", code: "POLITICIAN_NOT_FOUND" },
+      { status: 404 }
+    );
+  }
+
+  // Party at the time of the facts (#1626): absent keeps the stored value. A change,
+  // removal included, must carry the sourced justification written to the audit log.
+  const partyAtTimeChanged =
+    data.partyAtTimeId !== undefined && data.partyAtTimeId !== existing.partyAtTimeId;
+  if (partyAtTimeChanged && !data.partyAtTimeJustification) {
+    return NextResponse.json(
+      {
+        error: "Justification requise",
+        code: "PARTY_AT_TIME_JUSTIFICATION_REQUIRED",
+        message: "Indiquez la source qui établit le parti au moment des faits.",
+      },
+      { status: 400 }
+    );
+  }
+  const partyRef = { select: { id: true, name: true, shortName: true } } as const;
+  const [previousParty, nextParty] = partyAtTimeChanged
+    ? await Promise.all([
+        existing.partyAtTimeId
+          ? db.party.findUnique({ where: { id: existing.partyAtTimeId }, ...partyRef })
+          : null,
+        data.partyAtTimeId
+          ? db.party.findUnique({ where: { id: data.partyAtTimeId }, ...partyRef })
+          : null,
+      ])
+    : [null, null];
+  if (partyAtTimeChanged && data.partyAtTimeId && !nextParty) {
+    return NextResponse.json(
+      { error: "Parti introuvable", code: "PARTY_NOT_FOUND" },
       { status: 404 }
     );
   }
@@ -152,8 +185,27 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
         // Jurisdiction
         court: data.court || null,
         caseNumber: data.caseNumber || null,
+        ...(partyAtTimeChanged && { partyAtTimeId: data.partyAtTimeId ?? null }),
       },
     });
+    if (partyAtTimeChanged) {
+      const meta = getRequestMeta(request);
+      await tx.auditLog.create({
+        data: {
+          action: "UPDATE",
+          entityType: "Affair",
+          entityId: id!,
+          changes: {
+            field: "partyAtTimeId",
+            from: previousParty,
+            to: nextParty,
+            justification: data.partyAtTimeJustification!,
+          },
+          ipAddress: meta.ip,
+          userAgent: meta.userAgent,
+        },
+      });
+    }
     await reconcileAffairMonitoring(tx, id!);
     return updated;
   });

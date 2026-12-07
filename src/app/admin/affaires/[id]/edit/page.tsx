@@ -32,6 +32,12 @@ export default async function EditAffairPage({ params }: PageProps) {
   // and until now that was only resolvable from the read-only detail page.
   const blocking = await loadBlockingDecisionsForAffair(affair.id);
 
+  // Every party, dissolved ones included: the party at the time of the facts is often historical.
+  const parties = await db.party.findMany({
+    select: { id: true, name: true, shortName: true, foundedDate: true, dissolvedDate: true },
+    orderBy: { name: "asc" },
+  });
+
   // Format data for the form
   const initialData = {
     id: affair.id,
@@ -42,6 +48,7 @@ export default async function EditAffairPage({ params }: PageProps) {
     category: affair.category,
     jurisdictionOrder: affair.jurisdictionOrder,
     involvement: affair.involvement,
+    partyAtTimeId: affair.partyAtTimeId,
     subjectLabel: affair.subjectLabel ?? undefined,
     subjectKind: affair.subjectKind ?? undefined,
     subjectNote: affair.subjectNote ?? undefined,
@@ -97,7 +104,16 @@ export default async function EditAffairPage({ params }: PageProps) {
           />
         </div>
       )}
-      <AffairForm initialData={initialData} />
+      <AffairForm
+        initialData={initialData}
+        parties={parties.map((p) => ({
+          id: p.id,
+          name: p.name,
+          shortName: p.shortName,
+          foundedDate: p.foundedDate?.toISOString().split("T")[0] ?? null,
+          dissolvedDate: p.dissolvedDate?.toISOString().split("T")[0] ?? null,
+        }))}
+      />
     </div>
   );
 }

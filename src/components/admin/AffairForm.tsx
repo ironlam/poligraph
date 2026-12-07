@@ -18,17 +18,20 @@ import {
 import { PoliticianPicker } from "@/components/admin/PoliticianPicker";
 import { AffairSentenceFields } from "@/components/admin/AffairSentenceFields";
 import { AffairSourceFields } from "@/components/admin/AffairSourceFields";
+import { AffairPartyAtTimeField } from "@/components/admin/AffairPartyAtTimeField";
 import { involvementRequiresNote } from "@/lib/affairs/involvement-note";
 import { isAccusedInvolvement } from "@/config/certainty";
 import { formatAffairFormError } from "@/lib/admin/moderation-payload";
 import type { AffairStatus, AffairCategory, Involvement, SourceType } from "@/types";
 import type { JurisdictionOrder } from "@/generated/prisma";
 import type { PublicationStatus } from "@/generated/prisma";
-import type { AffairFormData, Source } from "@/components/admin/affair-form-data";
+import type { AffairFormData, PartyOption, Source } from "@/components/admin/affair-form-data";
 
 interface AffairFormProps {
   initialData?: AffairFormData;
   initialPoliticianId?: string;
+  /** Parties offered for the party at the time of the facts (edit mode only). */
+  parties?: PartyOption[];
 }
 
 const emptySource: Source = {
@@ -40,7 +43,7 @@ const emptySource: Source = {
   sourceType: "MANUAL" as SourceType,
 };
 
-export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps) {
+export function AffairForm({ initialData, initialPoliticianId, parties }: AffairFormProps) {
   const router = useRouter();
   const isEditing = !!initialData?.id;
   const isPublished = initialData?.publicationStatus === "PUBLISHED";
@@ -106,6 +109,16 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
     }
     if (formData.sources.length === 0) {
       setError("Au moins une source est requise");
+      return;
+    }
+
+    const savedPartyAtTimeId = initialData?.partyAtTimeId ?? null;
+    if (
+      isEditing &&
+      (formData.partyAtTimeId ?? null) !== savedPartyAtTimeId &&
+      !formData.partyAtTimeJustification?.trim()
+    ) {
+      setError("Justifiez le changement de parti au moment des faits par une source");
       return;
     }
 
@@ -404,6 +417,15 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
           </div>
         </CardContent>
       </Card>
+
+      {isEditing && parties && (
+        <AffairPartyAtTimeField
+          formData={formData}
+          updateField={updateField}
+          parties={parties}
+          savedPartyAtTimeId={initialData?.partyAtTimeId ?? null}
+        />
+      )}
 
       <Card>
         <CardHeader>
