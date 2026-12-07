@@ -445,17 +445,25 @@ describe("SubjectComparison", () => {
     }
   });
 
-  it("relie chaque mesure citée à sa fiche Poligraph sur ordinateur et mobile", () => {
+  it("relie chaque mesure citée à sa fiche Poligraph quand cette fiche existe", () => {
     render(
       <SubjectComparison
         data={data({
           candidates: [
-            entry("Alix", [
-              subjectMeasure(
-                measure({ id: "m-linked", text: "Construire des logements." }),
-                "SEARCH_NOT_DONE"
-              ),
-            ]),
+            entry(
+              "Alix",
+              [
+                subjectMeasure(
+                  measure({
+                    id: "m-linked",
+                    text: "Construire des logements.",
+                    sources: [source()],
+                  }),
+                  "SEARCH_NOT_DONE"
+                ),
+              ],
+              { politicianSlug: "alix-martin" }
+            ),
           ],
         })}
       />
@@ -846,12 +854,12 @@ describe("SubjectComparison", () => {
         />
       );
       expect(screen.queryByRole("link", { name: /Voir les \d+ mesures/ })).not.toBeInTheDocument();
-      // Les deux mesures au-delà du quota restent atteignables, par un lien simple vers leur fiche.
+      // Sans fiche, la page de chaque mesure répond 404 aussi : aucune n'est liée, et les deux
+      // mesures au-delà du quota restent sur la page, repliées, avec leurs preuves.
+      expect(screen.queryByRole("link", { name: /Mesure numéro/ })).not.toBeInTheDocument();
       expect(screen.getByText("Lire les 2 autres mesures sur ce thème")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Mesure numéro 4." })).toHaveAttribute(
-        "href",
-        "/elections/presidentielle-2027/mesures/mesure-4"
-      );
+      expect(screen.getByText(/Mesure numéro 4\./)).toBeInTheDocument();
+      expect(screen.getAllByRole("list", { name: "Sources de la mesure" })).toHaveLength(5);
     });
 
     it("cite d'abord les mesures défendues, puis les retirées hors quota restent listées", () => {
@@ -873,11 +881,17 @@ describe("SubjectComparison", () => {
           })}
         />
       );
-      // Les retirées, importées en premier, ne prennent pas la place des mesures défendues.
-      expect(screen.queryByText(/Mesure retirée le/)).not.toBeInTheDocument();
+      // Les retirées, importées en premier, ne prennent pas la place des mesures défendues : elles
+      // sont dans le repli, pas parmi les trois citées.
+      for (const ligne of screen.getAllByText(/Mesure retirée le/)) {
+        expect(ligne.closest("details")).not.toBeNull();
+      }
       expect(screen.getByRole("link", { name: /Voir les 4 mesures de Alix/ })).toBeInTheDocument();
       expect(screen.getByText("Lire les 2 mesures retirées")).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Retirée 0." })).toBeInTheDocument();
+      // Une mesure retirée n'a pas de fiche publique : citée sans lien, avec sa date de retrait.
+      expect(screen.getByText(/Retirée 0\./)).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Retirée 0/ })).not.toBeInTheDocument();
+      expect(screen.getAllByText(/Mesure retirée le/)).toHaveLength(2);
     });
   });
 });

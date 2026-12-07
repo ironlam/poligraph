@@ -141,19 +141,31 @@ function MeasureVoteRelation({ entry }: { entry: SubjectCandidateEntry["measures
 function QuotedMeasure({
   entry,
   electionSlug,
+  linked,
 }: {
   entry: SubjectCandidateEntry["measures"][number];
   electionSlug: string;
+  /**
+   * Whether the measure has a public page. The measure page reads `PUBLIC_PRESIDENTIAL_MEASURE_WHERE`:
+   * a withdrawn measure, or one of a candidacy without a fiche, answers 404 there, so it is quoted
+   * as plain text and its evidence stays here.
+   */
+  linked: boolean;
 }) {
+  const quote = <>&laquo;&nbsp;{entry.measure.text}&nbsp;&raquo;</>;
   return (
     <div className="max-w-[64ch]">
-      <Link
-        href={`/elections/${electionSlug}/mesures/${entry.measure.slug}`}
-        prefetch={false}
-        className="rounded text-[0.9375rem] leading-[1.55] text-foreground underline decoration-border underline-offset-2 hover:text-primary hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        &laquo;&nbsp;{entry.measure.text}&nbsp;&raquo;
-      </Link>
+      {linked ? (
+        <Link
+          href={`/elections/${electionSlug}/mesures/${entry.measure.slug}`}
+          prefetch={false}
+          className="rounded text-[0.9375rem] leading-[1.55] text-foreground underline decoration-border underline-offset-2 hover:text-primary hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          {quote}
+        </Link>
+      ) : (
+        <p className="text-[0.9375rem] leading-[1.55] text-foreground">{quote}</p>
+      )}
       <div className="mt-2.5 space-y-1">
         <MeasureVoteRelation entry={entry} />
         <MeasureSources sources={entry.measure.sources} />
@@ -209,8 +221,9 @@ function splitCandidateMeasures(
     slug !== null && hasPrimarySourcedMeasure
       ? `/elections/${electionSlug}/candidats/${slug}/mesures?theme=${themeToSlug(theme)}`
       : null;
-  // The measures page lists defended measures only: withdrawn ones past the quota, and everything
-  // past the quota when there is no measures page, stay reachable as plain links to their own page.
+  // The measures page lists defended measures only. Withdrawn ones past the quota, and everything
+  // past the quota when there is no measures page, have no other public page (the measure page
+  // answers 404 for them too), so they stay here, folded, with their evidence.
   const listedHere = measuresPageHref !== null ? rest.filter((m) => !isDefended(m)) : rest;
   const restDefended = rest.filter(isDefended).length;
   return { quoted, defendedCount: defended.length, restDefended, measuresPageHref, listedHere };
@@ -232,9 +245,10 @@ function foldedLabel(listed: SubjectMeasureEntry[]): string {
  *
  * The rest is a link to the candidacy's measures page on this theme, not a disclosure holding every
  * measure: a closed `<details>` still ships its whole content in the HTML and in the RSC payload,
- * which is exactly how the page reached several megabytes. When a few measures cannot go there
- * (withdrawn, or no measures page for this candidacy), they are listed as plain links to their own
- * page, without the evidence apparatus, which their page carries.
+ * which is exactly how the page reached several megabytes. Measures that have no other public
+ * page (withdrawn, or a candidacy without a fiche) stay folded here with their evidence: the subject
+ * page is the only place a reader can find them, and they are few. Every measure that has a page
+ * of its own is also listed in the sitemap.
  */
 function ProposalCell({
   entry,
@@ -250,12 +264,14 @@ function ProposalCell({
   }
   const { quoted, defendedCount, restDefended, measuresPageHref, listedHere } =
     splitCandidateMeasures(entry, theme, electionSlug);
+  // Same condition as the measures page: a defended measure of a candidacy that has a fiche.
+  const hasOwnPage = (m: SubjectMeasureEntry) => isDefended(m) && measuresPageHref !== null;
 
   return (
     <div className="divide-y divide-border/70">
       {quoted.map((measure) => (
         <div key={measure.measure.id} className="py-3 first:pt-0 last:pb-0">
-          <QuotedMeasure entry={measure} electionSlug={electionSlug} />
+          <QuotedMeasure entry={measure} electionSlug={electionSlug} linked={hasOwnPage(measure)} />
         </div>
       ))}
       {measuresPageHref !== null && restDefended > 0 && (
@@ -279,25 +295,17 @@ function ProposalCell({
                 : `Replier ces ${listedHere.length} mesures`}
             </span>
           </summary>
-          <ul className="space-y-1.5 pb-1 text-sm">
+          <div className="divide-y divide-border/70">
             {listedHere.map((other) => (
-              <li key={other.measure.id} className="max-w-[64ch]">
-                <Link
-                  href={`/elections/${electionSlug}/mesures/${other.measure.slug}`}
-                  prefetch={false}
-                  className="underline decoration-border underline-offset-2 hover:decoration-current"
-                >
-                  {other.measure.text}
-                </Link>
-                {other.measure.withdrawal !== null && (
-                  <span className="text-xs text-muted-foreground-strong">
-                    {" "}
-                    · retirée le {formatDate(other.measure.withdrawal.withdrawnAt)}
-                  </span>
-                )}
-              </li>
+              <div key={other.measure.id} className="py-3 last:pb-0">
+                <QuotedMeasure
+                  entry={other}
+                  electionSlug={electionSlug}
+                  linked={hasOwnPage(other)}
+                />
+              </div>
             ))}
-          </ul>
+          </div>
         </details>
       )}
     </div>
