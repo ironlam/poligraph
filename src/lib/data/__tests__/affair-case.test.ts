@@ -34,13 +34,13 @@ describe("getPublicAffairCase cache tags", () => {
 describe("public affair case directory", () => {
   it("excludes single-fiche cases, sorts alphabetically and exposes no judicial status", async () => {
     affairCaseFindMany.mockResolvedValue([
-      { slug: "z", title: "Zèbre", _count: { affairs: 2 } },
-      { slug: "hidden", title: "Brouillon", _count: { affairs: 1 } },
-      { slug: "a", title: "Affaire", _count: { affairs: 3 } },
+      { slug: "z", title: "Zèbre", summary: null, _count: { affairs: 2 } },
+      { slug: "hidden", title: "Brouillon", summary: null, _count: { affairs: 1 } },
+      { slug: "a", title: "Affaire", summary: "x".repeat(200), _count: { affairs: 3 } },
     ]);
     expect(await getPublicAffairCases()).toEqual([
-      { slug: "a", title: "Affaire", publicFicheCount: 3 },
-      { slug: "z", title: "Zèbre", publicFicheCount: 2 },
+      { slug: "a", title: "Affaire", publicFicheCount: 3, indexable: true },
+      { slug: "z", title: "Zèbre", publicFicheCount: 2, indexable: false },
     ]);
     expect(await getPublicAffairCaseSlugs()).toEqual(["a", "z"]);
     const query = affairCaseFindMany.mock.calls[0]![0];

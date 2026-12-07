@@ -75,7 +75,11 @@ export default async function AffairCasePage({ params }: PageProps) {
         contentClassName={`flex max-w-3xl flex-col gap-2 pt-3 sm:pt-5 ${dossier.summary ? "pb-20 sm:pb-24" : "pb-6 sm:pb-10"}`}
       >
         <BandeauFilAriane
-          items={[{ label: "Affaires", href: "/affaires" }, { label: dossier.title }]}
+          items={[
+            { label: "Affaires", href: "/affaires" },
+            { label: "Dossiers communs", href: "/affaires/dossiers" },
+            { label: dossier.title },
+          ]}
         />
         <p className="flex items-center gap-2 text-sm font-bold text-white/85">
           <FolderOpen aria-hidden="true" className="h-[18px] w-[18px] text-white" />

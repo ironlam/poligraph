@@ -254,6 +254,16 @@ Two distinct resolver systems:
 - **`/politiques/[slug]` reads a precomputed document** (`PoliticianProfileSnapshot`, tag `politician:<slug>` only). A write that changes data shown on the profile must call `requestProfileRefresh` (async, Inngest) or `refreshProfilesForModeration` (publication changes, synchronous); enforced by `src/__tests__/architecture/profile-refresh-write-points.test.ts`.
 - **Never combine `generateStaticParams` with `searchParams`** on a page with `useCache: true` — it crashes with `DYNAMIC_SERVER_USAGE`. Use `revalidate = N` alone.
 
+### Plan for content growth
+
+Every list on a public page grows: affairs, dossiers communs, measures, fact-checks, press, amendments. A design that reads well with today's ten items must still read well, load fast and stay crawlable with a hundred times more. Before shipping a page, a section or a data function:
+
+- **Measure, then project.** Count the rows on production today and the rows added in the last 30 days, and write in the PR what the page looks like at ten and a hundred times that volume.
+- **A section above the main content is bounded.** A landing shows a fixed handful (most recent, or a count anyone can check) and links to a dedicated page with the rest, so the main list never moves down as content arrives. Example: the dossiers communs on `/affaires` (`FEATURED_AFFAIR_CASES`, full list on `/affaires/dossiers`).
+- **Every query that feeds a page has a bound**: `take`, a page, a filter whose cardinality is known, or a comment naming the volume at which it stops being acceptable. An unbounded `findMany` without such a comment is a bug.
+- **Watch the document weight.** Google reads the first 2 MB of an HTML document, and everything rendered by a server component is sent twice (HTML and RSC payload). A list that renders every item, even folded in `<details>`, must state its ceiling and its plan past it (split by letter, by period, by theme, never by `?page=` alone since `?page=` is crawl-blocked).
+- **Name the threshold in code.** Put the limits in named constants next to the rule that uses them, with the date and the volume measured, so the next change knows when to revisit.
+
 ### Indexation / SEO doctrine
 
 Index the pages that carry real content; keep thin, duplicate, or utility surfaces out of the index without blocking discovery (`noindex,follow`). Crawl blocking is a separate and stronger tool with its own preconditions, see below. The rules are pure and centralised so they stay testable and the sitemap cannot drift from them.
