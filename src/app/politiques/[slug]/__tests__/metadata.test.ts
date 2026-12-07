@@ -15,7 +15,7 @@ vi.mock("@/lib/data/politician-profile", () => ({
   readProfileSnapshot: vi.fn(),
 }));
 vi.mock("@/lib/data/politician-candidacy", () => ({
-  getPoliticianPresidentialCandidacy: (id: string) => readCandidacy(id),
+  getOptionalPoliticianPresidentialCandidacy: (id: string) => readCandidacy(id),
 }));
 
 import { generateMetadata } from "@/app/politiques/[slug]/page";

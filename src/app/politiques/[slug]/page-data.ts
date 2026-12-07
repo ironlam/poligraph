@@ -12,7 +12,7 @@ import {
   type StoredPoliticianProfile,
 } from "@/lib/data/politician-profile";
 import {
-  getPoliticianPresidentialCandidacy,
+  getOptionalPoliticianPresidentialCandidacy,
   loadPoliticianPresidentialCandidacy,
   loadPresidentialElectionId,
   type PoliticianCandidacy,
@@ -58,7 +58,9 @@ export async function loadPoliticianPageUncached(slug: string): Promise<Politici
 export async function loadPoliticianPage(slug: string): Promise<PoliticianPageData | null> {
   const profile = await getPoliticianProfile(slug);
   if (!profile) return null;
-  const presidentialCandidacy = await getPoliticianPresidentialCandidacy(profile.identity.id);
+  const presidentialCandidacy = await getOptionalPoliticianPresidentialCandidacy(
+    profile.identity.id
+  );
   return { profile, presidentialCandidacy };
 }
 

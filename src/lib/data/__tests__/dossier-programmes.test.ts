@@ -1,0 +1,41 @@
+import { expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ links: vi.fn(), election: vi.fn() }));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock("@/lib/db", () => ({
+  db: { measureDossierLink: { findMany: mocks.links }, election: { findUnique: mocks.election } },
+}));
+import { getDossierProgrammes } from "../dossier-programmes";
+import { PUBLIC_PRESIDENTIAL_MEASURE_WHERE } from "@/lib/presidentielle/publication";
+it("keeps only reviewed links to the current public revision and uses the public corpus gate", async () => {
+  mocks.election.mockResolvedValue({ id: "e" });
+  const link = {
+    applicableRevisionId: "r",
+    measureQuote: "Citation",
+    rationale: "Motif",
+    measure: {
+      slug: "m",
+      publishedRevisionId: "r",
+      candidacy: { politician: { slug: "p", fullName: "Personne" } },
+    },
+  };
+  mocks.links.mockResolvedValue([
+    link,
+    { ...link, applicableRevisionId: "old" },
+    { ...link, measure: { ...link.measure, candidacy: null } },
+  ]);
+  expect(await getDossierProgrammes("d")).toEqual([
+    {
+      slug: "m",
+      quote: "Citation",
+      rationale: "Motif",
+      candidateSlug: "p",
+      candidateName: "Personne",
+    },
+  ]);
+  expect(mocks.links.mock.calls[0]![0].where).toEqual({
+    dossierId: "d",
+    measure: { is: { ...PUBLIC_PRESIDENTIAL_MEASURE_WHERE, electionId: "e" } },
+  });
+  mocks.election.mockResolvedValue(null);
+  expect(await getDossierProgrammes("d")).toEqual([]);
+});
