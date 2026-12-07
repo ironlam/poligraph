@@ -3,6 +3,7 @@ import { parsePagination } from "@/lib/api/pagination";
 import { getBudgetEdition } from "@/lib/budget/edition";
 import {
   cities,
+  cityLabel,
   dateLabel,
   euros,
   matchesBudgetQuery,
@@ -27,6 +28,7 @@ const pageSize = 10;
 async function Fees({ params }: { params: SearchFields }) {
   const data = await getBudgetEdition();
   const city = cities.find((c) => c.code === params.territoire);
+  const annualFees = data.municipalFees.rows.find((row) => row.code === city?.code);
   const query = typeof params.q === "string" ? params.q : "";
   const registers = data.expenses.filter(
     (r) =>
@@ -79,7 +81,7 @@ async function Fees({ params }: { params: SearchFields }) {
             <option value="">Toutes les collectivités</option>
             {cities.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.name}
+                {cityLabel(c)}
               </option>
             ))}
           </select>
@@ -92,9 +94,38 @@ async function Fees({ params }: { params: SearchFields }) {
           Afficher
         </button>
       </form>
+      {annualFees && city && (
+        <section className="space-y-2">
+          <h2 className="font-display text-2xl font-bold">
+            {cityLabel(city)} · Frais inscrits au budget principal en {data.municipalFees.year}
+          </h2>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["Frais de mission et de déplacement des élus", annualFees.mission],
+                ["Frais de représentation du maire", annualFees.representation],
+              ] as const
+            ).map(([label, amount]) => (
+              <div key={label} className="rounded-xl border bg-card p-4">
+                <dt>{label}</dt>
+                <dd className="text-xl font-bold">
+                  {amount === null ? "Ligne absente de la balance" : euros(amount / 100)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            La DGFiP publie un montant annuel par compte. Le détail par personne et le nombre de
+            justificatifs nécessitent un registre distinct.
+          </p>
+          <a className={link} href={annualFees.source}>
+            Vérifier les lignes comptables · DGFiP
+          </a>
+        </section>
+      )}
       <section>
         <h2 className="font-display text-2xl font-bold">
-          {city && city.name + " · "}Frais de mandat publiés
+          {city && cityLabel(city) + " · "}Frais de mandat publiés
         </h2>
         <p className="my-2 text-sm text-muted-foreground">
           {registers.length
@@ -166,7 +197,11 @@ export default async function Purchases({ searchParams }: Props) {
         <h1 className="font-display text-3xl font-bold sm:text-4xl">Achats et frais de mandat</h1>
       </header>
       <nav aria-label="Type de publication" className="flex gap-5">
-        <Link className={link} aria-current={!fees ? "page" : undefined} href={purchasesPath}>
+        <Link
+          className={link}
+          aria-current={!fees ? "page" : undefined}
+          href={params.territoire ? purchasesHref(params.territoire) : purchasesPath}
+        >
           Marchés publics
         </Link>
         <Link

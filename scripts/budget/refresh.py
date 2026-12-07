@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -107,6 +108,46 @@ def debt():
     return dict(source=source, quarters=[dict(period=p, **{k: v[p] for k, v in observations.items()}) for p in periods])
 
 
+def municipal_fees(current_year, previous_year=2025):
+    year = max(2025, previous_year)
+    def dataset(y):
+        return api(NATIONAL, f"balances-comptables-des-communes-en-{y}")
+    for candidate in range(year + 1, current_year):
+        try:
+            read(dataset(candidate))
+        except HTTPError as err:
+            if err.code == 404:
+                continue
+            raise
+        year = candidate
+
+    cities = [c for c in json.loads((OUT / "territoires.json").read_text()) if c.get("largeCity")]
+    by_siren = {c["siret"][:9]: c["code"] for c in cities}
+    fields = {"65312": "mission", "65316": "representation"}
+    restriction = 'cbudg="1" and bal="DEF" and nomen="M57" and compte in ("65312","65316")'
+    records = dataset(year) + "/records?"
+    def query(where):
+        return records + urlencode(dict(select="exer,lbudg,siren,compte,obnetdeb", where=restriction + " and " + where, limit=100))
+    rows = {}
+    for siren, code in by_siren.items():
+        rows[code] = dict(code=code, mission=None, representation=None, source=query(f'siren="{siren}"'))
+    # Two accounts per buyer. Batch below the public API limit of 100 rows.
+    identifiers = sorted(by_siren)
+    for start in range(0, len(identifiers), 40):
+        ids = ",".join(f'"{s}"' for s in identifiers[start:start + 40])
+        response = json.loads(read(query(f"siren in ({ids})")), parse_float=Decimal)
+        if response["total_count"] != len(response["results"]) or not response["results"]:
+            raise ValueError(f"Incomplete municipal balances for {year}")
+        for record in response["results"]:
+            row = rows[by_siren[record["siren"]]]
+            field = fields[record["compte"]]
+            cents = Decimal(record["obnetdeb"]) * 100
+            if row[field] is not None or cents != cents.to_integral_value() or str(year) != record["exer"]:
+                raise ValueError(f"Unexpected municipal balance for {row['code']}, {field}")
+            row[field] = int(cents)
+    return dict(year=year, rows=sorted(rows.values(), key=lambda r: r["code"]))
+
+
 def expenses(code, title, domain, dataset):
     host = "https://" + domain
     rows = []
@@ -143,15 +184,16 @@ if __name__ == "__main__":
         source = discover_exercise(year)
         if source:
             exercises[year] = source
-    snapshot = dict(asOf=today.isoformat(),
+    target = OUT / "snapshot.json"
+    previous = json.loads(target.read_text()) if target.exists() else {}
+    snapshot = dict(municipalFees=municipal_fees(today.year, previous.get("municipalFees", {}).get("year", 2025)),
+                    asOf=today.isoformat(),
                     years=[programmes(y, *sources) for y, sources in exercises.items()],
                     debt=debt(),
                     expenses=[expenses(*register) for register in REGISTERS])
     if not all(y["programmes"] for y in snapshot["years"]) or not all(r["rows"] for r in snapshot["expenses"]):
         raise ValueError("Empty source; retaining previous edition")
     # Replace only after every source has been fetched and parsed successfully.
-    target = OUT / "snapshot.json"
-    previous = json.loads(target.read_text()) if target.exists() else {}
     if any(y["year"] not in exercises for y in previous.get("years", [])):
         raise ValueError("A previously published exercise disappeared")
     if all(previous.get(k) == v for k, v in snapshot.items() if k != "asOf") and previous.keys() == snapshot.keys():

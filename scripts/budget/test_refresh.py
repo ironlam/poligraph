@@ -23,6 +23,24 @@ class ExpenseImportTest(unittest.TestCase):
         self.assertEqual(by_name["Nom B"]["date"], "Répartie sur l’année 2024")
         self.assertEqual(by_name["Nom B"]["noteAmount"], 0)
 
+    def test_municipal_accounts_preserve_missing_rows_and_explicit_zero(self):
+        def ledger(url):
+            from urllib.parse import unquote_plus
+            sirens = [s for s in ("211300553", "217500016", "929939411")
+                      if s in unquote_plus(url)]
+            rows = [dict(siren=s, compte="65312", obnetdeb=0, exer="2025") for s in sirens]
+            return json.dumps(dict(total_count=len(rows), results=rows)).encode()
+        with patch.object(refresh, "read", side_effect=ledger):
+            edition = refresh.municipal_fees(2026)
+        paris = next(row for row in edition["rows"] if row["code"] == "75056")
+        self.assertEqual(paris["mission"], 0)
+        self.assertIsNone(paris["representation"])
+
+    def test_rejects_truncated_municipal_balances(self):
+        with patch.object(refresh, "read", return_value=b'{"total_count": 1, "results": []}'):
+            with self.assertRaises(ValueError):
+                refresh.municipal_fees(2026)
+
     def test_requires_matching_annex_for_discovered_exercise(self):
         catalogue = [{"title": "Résultats (PLRG) 2027", "resources": []}]
         with patch.object(refresh, "ministry_catalogue", return_value=catalogue):

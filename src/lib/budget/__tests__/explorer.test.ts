@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
 import data from "@/data/budget/snapshot.json";
-import { cities, dateLabel, euros, matchesBudgetQuery, purchasesHref } from "../explorer";
+import {
+  cities,
+  cityLabel,
+  largeCities,
+  dateLabel,
+  euros,
+  matchesBudgetQuery,
+  purchasesHref,
+} from "../explorer";
 
 describe("budget et dette", () => {
   it("retrouve un programme ou un élu en ignorant les accents et l'ordre des mots", () => {
@@ -25,6 +33,18 @@ describe("budget et dette", () => {
         expect(Number.isFinite(row.amount)).toBe(true);
         if (row.receipt) expect(new URL(row.receipt).origin).toBe(new URL(register.source).origin);
       }
+    }
+  });
+  it("fait correspondre les grandes communes à la balance et distingue les homonymes", () => {
+    expect(new Set(largeCities.map((c) => c.code))).toEqual(
+      new Set(data.municipalFees.rows.map((r) => r.code))
+    );
+    expect(largeCities.filter((c) => c.name === "Saint-Denis").map(cityLabel)).toEqual([
+      "Saint-Denis (Seine-Saint-Denis)",
+      "Saint-Denis (La Réunion)",
+    ]);
+    for (const name of ["Paris", "Marseille", "Lyon"]) {
+      expect(largeCities.some((c) => c.name === name)).toBe(true);
     }
   });
   it("additionne les titres en centimes et garde le périmètre annuel du programme 150", () => {

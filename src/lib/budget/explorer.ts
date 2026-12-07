@@ -2,6 +2,12 @@ import cities from "@/data/budget/territoires.json";
 import { BUDGET_PATH } from "@/config/budget-navigation";
 
 export { cities };
+export const largeCities = cities.filter((city) => city.largeCity);
+export function cityLabel(city: (typeof cities)[number]) {
+  if (city.code === "97411") return city.name + " (La Réunion)";
+  if (city.code === "93066") return city.name + " (Seine-Saint-Denis)";
+  return city.name;
+}
 export const purchasesPath = BUDGET_PATH + "/achats-et-frais";
 export function purchasesHref(code: string, view = "marches") {
   return purchasesPath + "?" + new URLSearchParams({ territoire: code, vue: view });

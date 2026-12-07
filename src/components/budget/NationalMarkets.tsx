@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { purchasesPath, dateLabel, euros, cities } from "@/lib/budget/explorer";
+import {
+  purchasesPath,
+  dateLabel,
+  euros,
+  cities,
+  cityLabel,
+  largeCities,
+} from "@/lib/budget/explorer";
 import {
   buyerLegalName,
   isBuyerId,
@@ -244,6 +251,24 @@ export async function NationalMarkets({ params }: { params: SearchFields }) {
         le standard de 2022, en vigueur depuis 2024. Un montant notifié peut être un plafond sur
         plusieurs années.
       </p>
+      {!id && !lookup && (
+        <form className="flex flex-wrap items-end gap-3">
+          <label>
+            Marchés des villes de 100 000 habitants ou plus
+            <select className={input} name="territoire" required defaultValue="">
+              <option value="" disabled>
+                Choisir une ville
+              </option>
+              {largeCities.map((city) => (
+                <option key={city.code} value={city.code}>
+                  {cityLabel(city)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className={link}>Voir les marchés</button>
+        </form>
+      )}
       {content}
     </>
   );

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getBudgetEdition } from "@/lib/budget/edition";
-import { dateLabel, euros, purchasesHref, cities } from "@/lib/budget/explorer";
+import { dateLabel, euros, purchasesHref, cities, cityLabel } from "@/lib/budget/explorer";
 import { ministryRanking, officialRanking } from "@/lib/budget/rankings";
 import { BUDGET_PATH } from "@/config/budget-navigation";
 import { listingRobotsMetadata } from "@/lib/seo/listing-robots";
@@ -24,6 +24,15 @@ export default async function Rankings({ searchParams }: Props) {
   const reg = registers.find((r) => r.source === params.registre) ?? registers[0];
   const order = params.tri === "notes" ? "notes" : params.tri === "nombre" ? "count" : "amount";
   const leaders = reg ? officialRanking(reg.rows, order) : [];
+  const cityRows = data.municipalFees.rows
+    .flatMap((row) => {
+      const city = cities.find((c) => c.code === row.code);
+      return city ? [{ ...row, name: cityLabel(city) }] : [];
+    })
+    .sort(
+      (a, b) =>
+        (b.mission ?? -Infinity) - (a.mission ?? -Infinity) || a.name.localeCompare(b.name, "fr")
+    );
   return (
     <>
       <header>
@@ -80,6 +89,43 @@ export default async function Rankings({ searchParams }: Props) {
         <a className={link} href={year.source}>
           Comptes de l’État · fichier officiel
         </a>
+      </section>
+      <section id="villes" className="scroll-mt-24 space-y-3">
+        <h2 className="font-display text-2xl font-bold">
+          Frais de mission et de déplacement par grande ville
+        </h2>
+        <p>
+          Budgets principaux des communes de 100 000 habitants ou plus, classés selon le montant
+          inscrit au compte 65312 en {data.municipalFees.year}. Paris exerce aussi des compétences
+          départementales.
+        </p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 text-link underline">
+            Consulter les {cityRows.length} villes
+          </summary>
+          <table className="w-full text-sm">
+            <thead>
+              <tr>
+                <th className="text-left">Ville</th>
+                <th className="text-right">Frais de mission et de déplacement des élus</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cityRows.map((r) => (
+                <tr key={r.code} className="border-b">
+                  <th scope="row" className="py-2 text-left font-normal">
+                    <Link className={link} href={purchasesHref(r.code, "frais")}>
+                      {r.name}
+                    </Link>
+                  </th>
+                  <td className="text-right tabular-nums">
+                    {r.mission === null ? "Ligne absente" : euros(r.mission / 100)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       </section>
       <section id="elus" className="scroll-mt-24 space-y-3">
         <h2 className="font-display text-2xl font-bold">Frais publiés par élu</h2>

@@ -27,6 +27,19 @@ export const editionSchema = z.object({
       })
     )
     .min(1),
+  municipalFees: z.object({
+    year: z.number().int(),
+    rows: z
+      .array(
+        z.object({
+          code: z.string().regex(/^\d{5}$/),
+          mission: z.int().nullable(),
+          representation: z.int().nullable(),
+          source,
+        })
+      )
+      .min(1),
+  }),
   expenses: z
     .array(
       z.object({
