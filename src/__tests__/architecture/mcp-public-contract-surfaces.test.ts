@@ -270,6 +270,8 @@ const AFFAIR_SURFACES = [
   // Dossier commun (#1479): published fiches of public politicians only, via
   // src/lib/data/affair-case.ts (getPublishedAffairWhere + PUBLIC_POLITICIAN_WHERE).
   "src/app/affaires/dossiers/[slug]/page.tsx",
+  // Directory of the dossiers communs: same getPublicAffairCases, counts only, no member.
+  "src/app/affaires/dossiers/page.tsx",
   "src/app/affaires/page.tsx",
   "src/app/affaires/parti/[slug]/page.tsx",
   "src/app/api/activity/batch/route.ts",

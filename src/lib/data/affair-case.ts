@@ -105,7 +105,21 @@ export async function getPublicAffairCase(slug: string): Promise<PublicAffairCas
 }
 
 /** Shared directory for the listing and the static paths, without members' judicial statuses. */
-export async function getPublicAffairCases() {
+export interface PublicAffairCaseSummary {
+  slug: string;
+  title: string;
+  publicFicheCount: number;
+  /** Same verdict as the case page and the sitemap (isIndexableAffairCase). */
+  indexable: boolean;
+}
+
+/**
+ * Every public case, alphabetical. One row per case (title, slug, count, verdict), never the
+ * members: the directory page renders all of them as links, so the payload must stay a line per
+ * case. Read by the /affaires landing (a few featured cases), the /affaires/dossiers directory,
+ * the search suggestions and generateStaticParams.
+ */
+export async function getPublicAffairCases(): Promise<PublicAffairCaseSummary[]> {
   "use cache";
   cacheTag("affairs", "politicians");
   cacheLife("synced");
@@ -114,6 +128,7 @@ export async function getPublicAffairCases() {
     select: {
       slug: true,
       title: true,
+      summary: true,
       _count: {
         select: {
           affairs: { where: { ...getPublishedAffairWhere(), politician: PUBLIC_POLITICIAN_WHERE } },
@@ -124,7 +139,12 @@ export async function getPublicAffairCases() {
   return cases
     .filter((c) => isPublicAffairCase(c._count.affairs))
     .sort((a, b) => collator.compare(a.title, b.title) || collator.compare(a.slug, b.slug))
-    .map((c) => ({ slug: c.slug, title: c.title, publicFicheCount: c._count.affairs }));
+    .map((c) => ({
+      slug: c.slug,
+      title: c.title,
+      publicFicheCount: c._count.affairs,
+      indexable: isIndexableAffairCase({ publicFicheCount: c._count.affairs, summary: c.summary }),
+    }));
 }
 
 /** Slugs of the cases that have a public page, for generateStaticParams. */

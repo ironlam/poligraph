@@ -747,6 +747,21 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
       changeFrequency: "monthly" as const,
       priority: 0.6,
     }));
+  // The directory of cases (/affaires/dossiers): indexable once one case page is
+  // (isIndexableAffairCaseDirectory), and affairCasePages holds exactly the indexable cases.
+  const affairCaseDirectoryPages: MetadataRoute.Sitemap =
+    affairCasePages.length > 0
+      ? [
+          {
+            url: `${SITE_URL}/affaires/dossiers`,
+            lastModified: new Date(
+              Math.max(...affairCasePages.map((p) => new Date(p.lastModified ?? 0).getTime()))
+            ),
+            changeFrequency: "weekly" as const,
+            priority: 0.6,
+          },
+        ]
+      : [];
 
   const affairPages: MetadataRoute.Sitemap = affairs.map((a) => ({
     url: `${SITE_URL}/affaires/${a.slug}`,
@@ -986,6 +1001,7 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
   return [
     ...condamnationsEntries,
     ...affairPages,
+    ...affairCaseDirectoryPages,
     ...affairCasePages,
     ...partyPages,
     ...partyProgrammePages,

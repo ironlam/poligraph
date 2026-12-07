@@ -38,6 +38,7 @@ import {
   affairCaseRobotsMetadata,
   isIndexableAffairCase,
 } from "../affair-case-robots";
+import { isIndexableAffairCaseDirectory } from "@/lib/affairs/affair-case-directory";
 import { OG_IMAGE_ROBOTS_SOURCE } from "../og-image-robots";
 import { API_NOINDEX_HEADERS, API_ROBOTS_SOURCE } from "../api-robots";
 import { NEXT_STATIC_NOINDEX_HEADERS, NEXT_STATIC_ROBOTS_SOURCE } from "../next-static-robots";
@@ -1482,6 +1483,14 @@ describe("doctrine: dossier commun pages (#1479)", () => {
     expect(code).toMatch(
       /affairCase\.findMany[\s\S]{0,300}getPublishedAffairWhere\(\), politician: PUBLIC_POLITICIAN_WHERE/
     );
+  });
+  it("indexes the directory of cases only once one case page is indexable, like the sitemap", () => {
+    expect(isIndexableAffairCaseDirectory([{ indexable: false }])).toBe(false);
+    expect(isIndexableAffairCaseDirectory([{ indexable: false }, { indexable: true }])).toBe(true);
+    const code = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+    expect(code).toMatch(/affairCasePages\.length > 0[\s\S]{0,200}\/affaires\/dossiers`/);
   });
 });
 
