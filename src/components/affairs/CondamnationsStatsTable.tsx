@@ -56,10 +56,22 @@ export function CondamnationsStatsTable({
     <div>
       <div className="mb-4 space-y-3 rounded-lg border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
         <p className="font-semibold text-foreground">Comment lire ce tableau.</p>
+        {/* Stated first: it is what the table counts. Both sides of the division count the same
+            people, the party's members today. Counting convictions under the party held at the
+            time of the facts would divide two different populations, so the limit of the choice
+            is stated rather than hidden. */}
+        <p>
+          <strong className="text-foreground">
+            Ce tableau compte des personnes, rattachées à leur parti actuel.
+          </strong>{" "}
+          Une personne condamnée définitivement est comptée dans le parti dont elle est membre
+          aujourd{"'"}hui, même si elle appartenait à un autre parti au moment des faits. Le parti
+          de l{"'"}époque est indiqué sur la fiche de chaque affaire.
+        </p>
         {/* The division is shown, not described: the denominator is what readers get wrong. */}
         <p className="flex flex-wrap items-center gap-2 text-foreground">
           <span className="rounded-md border border-border bg-background px-3 py-2">
-            Condamnés définitifs du parti
+            Membres actuels du parti condamnés définitivement
           </span>
           <span aria-hidden="true" className="font-display text-2xl font-extrabold">
             ÷
@@ -76,13 +88,6 @@ export function CondamnationsStatsTable({
           condamnés en valeur absolue&nbsp;; le taux ramène ce nombre à l{"'"}effectif. Ni l{"'"}un
           ni l{"'"}autre ne suffit seul, et un taux calculé sur moins de {SEUIL_SUIVIS_TAUX}{" "}
           responsables suivis n{"'"}est pas jugé significatif («&nbsp;n.s.&nbsp;»).
-        </p>
-        {/* Both sides of the division count the same people, the party's members today. Counting
-            convictions under the party held at the time of the facts would divide two different
-            populations, so the limit of the choice is stated rather than hidden. */}
-        <p>
-          Une condamnation est comptée dans le parti actuel de la personne. Il peut différer du
-          parti auquel elle appartenait au moment des faits, indiqué sur la fiche de chaque affaire.
         </p>
       </div>
       {rows.length > 0 && (
@@ -101,7 +106,7 @@ export function CondamnationsStatsTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm" aria-describedby="stats-caption">
           <caption id="stats-caption" className="sr-only">
-            Nombre et taux de responsables politiques condamnés définitivement par parti
+            Nombre et taux de membres actuels de chaque parti condamnés définitivement
             {currentMandat ? `, filtré sur le mandat ${currentMandat}` : ""}.
           </caption>
           <thead>
@@ -119,7 +124,7 @@ export function CondamnationsStatsTable({
                 scope="col"
                 className="hidden text-right py-3 px-2 font-semibold tabular-nums md:table-cell"
               >
-                Condamnés définitifs
+                Membres actuels condamnés
               </th>
               <th scope="col" className="text-right py-3 px-2 font-semibold tabular-nums">
                 Taux

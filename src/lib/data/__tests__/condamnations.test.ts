@@ -124,6 +124,29 @@ describe("getCondamnations", () => {
     expect(args.where.status).toBeUndefined();
   });
 
+  it("compte à part les condamnations rattachées à un autre parti au moment des faits", async () => {
+    mockCount.mockResolvedValueOnce(7).mockResolvedValueOnce(1);
+
+    const result = await getCondamnations({ partiSlug: "rn" });
+
+    expect(result.total).toBe(7);
+    expect(result.otherPartyAtTimeTotal).toBe(1);
+    expect(mockCount).toHaveBeenCalledTimes(2);
+    const listWhere = mockCount.mock.calls[0]![0].where;
+    const shareWhere = mockCount.mock.calls[1]![0].where;
+    // Same population as the list, narrowed to a public party at the time that is not the filter.
+    expect(shareWhere.AND[0]).toEqual(listWhere);
+    expect(shareWhere.AND[1]).toEqual({
+      partyAtTime: { slug: { not: "rn" }, ...PUBLIC_PARTY_WHERE },
+    });
+  });
+
+  it("ne lance pas ce second comptage sans filtre de parti", async () => {
+    const result = await getCondamnations({});
+    expect(mockCount).toHaveBeenCalledOnce();
+    expect(result.otherPartyAtTimeTotal).toBe(0);
+  });
+
   it("applies partiSlug behind the public Party boundary", async () => {
     await getCondamnations({ partiSlug: "rn" });
     const args = mockFindMany.mock.calls[0]![0];

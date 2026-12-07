@@ -98,6 +98,16 @@ export async function getCondamnations(filters: CondamnationsFilters) {
 
   // Only identifiers cross this first query; the card query stays bounded to PAGE_SIZE.
   const totalPromise = db.affair.count({ where });
+  // A party filter also keeps the convictions of people who joined the party after the facts.
+  // Their share is counted so the page can say it next to the total (no query without a filter).
+  let otherPartyAtTimePromise: Promise<number> = Promise.resolve(0);
+  if (partiSlug) {
+    otherPartyAtTimePromise = db.affair.count({
+      where: {
+        AND: [where, { partyAtTime: { slug: { not: partiSlug }, ...PUBLIC_PARTY_WHERE } }],
+      },
+    });
+  }
   const rankedIds =
     sort === "recent"
       ? await db.$queryRaw<Array<{ id: string }>>(Prisma.sql`
@@ -133,7 +143,7 @@ export async function getCondamnations(filters: CondamnationsFilters) {
   `)
       : null;
 
-  const [rows, total] = await Promise.all([
+  const [rows, total, otherPartyAtTimeTotal] = await Promise.all([
     db.affair.findMany({
       // Keep the ORM public boundary as well, including during concurrent moderation.
       where: rankedIds ? { ...where, id: { in: rankedIds.map((row) => row.id) } } : where,
@@ -170,6 +180,7 @@ export async function getCondamnations(filters: CondamnationsFilters) {
       take: PAGE_SIZE,
     }),
     totalPromise,
+    otherPartyAtTimePromise,
   ]);
   const ranks = new Map(rankedIds?.map((row, index) => [row.id, index]));
   const affairs = rankedIds ? rows.sort((a, b) => ranks.get(a.id)! - ranks.get(b.id)!) : rows;
@@ -194,6 +205,8 @@ export async function getCondamnations(filters: CondamnationsFilters) {
       };
     }),
     total,
+    /** Among `total`, convictions recorded under another party at the time of the facts. */
+    otherPartyAtTimeTotal,
     totalPages: Math.ceil(total / PAGE_SIZE) || 1,
     page,
   };
