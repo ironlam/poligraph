@@ -148,20 +148,25 @@ export async function searchAffairSuggestions(search: string, filters: Record<st
     affairCaseIdsMatching(search),
     getPublicAffairCases(),
   ]);
-  const where = buildAffairWhere({
-    involvements: [
-      ...(filters.mode === "victime" ? VICTIM_LISTING_INVOLVEMENTS : DEFAULT_LISTING_INVOLVEMENTS),
-    ],
-    status: filters.status,
-    category: filters.category,
-    partySlug: filters.parti,
-    superCategory: Object.hasOwn(AFFAIR_SUPER_CATEGORY_LABELS, filters.supercat ?? "")
-      ? (filters.supercat as AffairSuperCategory)
-      : undefined,
-    certainty: Object.hasOwn(CERTAINTY_LABELS, filters.certainty ?? "")
-      ? (filters.certainty as CertaintyLevel)
-      : undefined,
-  });
+  const involvements: Involvement[] = [
+    ...(filters.mode === "victime" ? VICTIM_LISTING_INVOLVEMENTS : DEFAULT_LISTING_INVOLVEMENTS),
+  ];
+  const where = {
+    ...buildAffairWhere({
+      involvements,
+      status: filters.status,
+      category: filters.category,
+      partySlug: filters.parti,
+      superCategory: Object.hasOwn(AFFAIR_SUPER_CATEGORY_LABELS, filters.supercat ?? "")
+        ? (filters.supercat as AffairSuperCategory)
+        : undefined,
+      certainty: Object.hasOwn(CERTAINTY_LABELS, filters.certainty ?? "")
+        ? (filters.certainty as CertaintyLevel)
+        : undefined,
+    }),
+    // Keep the publication and role boundary explicit alongside the listing facets.
+    ...getDocumentaryAffairWhere(involvements),
+  };
   const matching = { ...where, id: { in: ids ?? [] } };
   const nameWhere = lexicalNameWhere(search);
   const [people, affairs, dossiers] = await Promise.all([
