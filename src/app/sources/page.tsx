@@ -18,7 +18,14 @@ const DATA_SOURCES = [
     description: "Liste officielle des 577 députés, mandats, groupes parlementaires",
     url: "https://data.assemblee-nationale.fr/",
     frequency: "Quotidienne",
-    fields: ["Identité", "Parti", "Circonscription", "Date de mandat", "Photo"],
+    fields: [
+      "Identité",
+      "Groupe parlementaire",
+      "Circonscription",
+      "Date de mandat",
+      "Contact",
+      "Photo",
+    ],
     color: "#0066CC",
   },
   {
@@ -104,16 +111,6 @@ const DATA_SOURCES = [
     frequency: "Hebdomadaire",
     fields: ["Statut PEP", "Identifiants croisés", "Jeux de données"],
     color: "#1a1a2e",
-  },
-  {
-    name: "Datan",
-    shortName: "Datan",
-    description:
-      "Statistiques parlementaires et informations de contact des députés, publiées en open data sur data.gouv.fr",
-    url: "https://www.data.gouv.fr/fr/datasets/deputes-actifs-de-lassemblee-nationale-informations-et-statistiques/",
-    frequency: "Hebdomadaire",
-    fields: ["Contact", "Réseaux sociaux", "Statistiques"],
-    color: "#5770BE",
   },
 ];
 
@@ -540,10 +537,10 @@ export default function SourcesPage() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground mb-2">
-                Notre base de données est enrichie en croisant <strong>10 sources</strong>{" "}
-                différentes (Assemblée nationale, Sénat, Gouvernement, Parlement européen, HATVP,
-                Wikidata, NosDéputés, presse, fact-checks, Datan). Chaque source apporte des
-                informations complémentaires.
+                Notre base de données est enrichie en croisant{" "}
+                <strong>{DATA_SOURCES.length} sources</strong> différentes (Assemblée nationale,
+                Sénat, Gouvernement, Parlement européen, HATVP, Wikidata, NosDéputés, presse,
+                fact-checks, OpenSanctions). Chaque source apporte des informations complémentaires.
               </p>
               <p className="text-sm text-muted-foreground">
                 Ce projet est <strong>open source</strong> et contributif. Si vous constatez une

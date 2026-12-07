@@ -7,9 +7,10 @@
  * (organe PO..., Sénat group code).
  */
 
+import { AN_ACTIVE_DEPUTIES_SOURCE_URL } from "./an-active-deputies";
+
 /** Deputies in office, their active mandates and organs. Published by the Assemblée nationale. */
-export const AN_GROUP_PRESIDENCIES_SOURCE_URL =
-  "https://data.assemblee-nationale.fr/static/openData/repository/17/amo/deputes_actifs_mandats_actifs_organes/AMO10_deputes_actifs_mandats_actifs_organes.json.zip";
+export const AN_GROUP_PRESIDENCIES_SOURCE_URL = AN_ACTIVE_DEPUTIES_SOURCE_URL;
 
 /** History of group memberships and functions. Published by the Sénat. */
 export const SENATE_GROUP_PRESIDENCIES_SOURCE_URL =

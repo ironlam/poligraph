@@ -1,5 +1,5 @@
 /**
- * CLI script to sync deputies from data.gouv.fr
+ * CLI script to sync deputies from the Assemblée nationale open data (AMO10)
  *
  * Usage:
  *   npm run sync:assemblee              # Full sync
@@ -12,13 +12,13 @@ import { syncDeputes, getSyncStats } from "../src/services/sync";
 
 const handler: SyncHandler = {
   name: "Politic Tracker - Deputies Sync",
-  description: "Import deputies from data.gouv.fr",
+  description: "Import deputies from the Assemblée nationale open data",
 
   showHelp() {
     console.log(`
 Politic Tracker - Deputies Sync
 
-Data source: data.gouv.fr (Datan dataset, updated daily)
+Data source: data.assemblee-nationale.fr (AMO10, sitting deputies, rebuilt daily)
     `);
   },
 
@@ -36,7 +36,7 @@ Data source: data.gouv.fr (Datan dataset, updated daily)
     const { dryRun = false } = options;
 
     if (dryRun) {
-      console.log("[DRY-RUN] Would sync deputies from data.gouv.fr");
+      console.log("[DRY-RUN] Would sync deputies from the Assemblée nationale open data");
       return { success: true, duration: 0, stats: {}, errors: [] };
     }
 

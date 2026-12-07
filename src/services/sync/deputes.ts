@@ -1,65 +1,79 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import path from "path";
 import { db } from "@/lib/db";
 import { confirmedNow } from "@/lib/mandates/confirmation";
 import { generateSlug } from "@/lib/utils";
 import { MandateType, DataSource, Chamber } from "@/generated/prisma";
 import { DeputeCSV, SyncResult } from "./types";
-import { parse } from "csv-parse/sync";
 import { politicianService } from "@/services/politician";
 import { ASSEMBLY_GROUPS, type ParliamentaryGroupConfig } from "@/config/parliamentaryGroups";
 import { HTTPClient } from "@/lib/api/http-client";
-import { DATA_GOUV_RATE_LIMIT_MS } from "@/config/rate-limits";
+import { ASSEMBLEE_OPENDATA_RATE_LIMIT_MS } from "@/config/rate-limits";
+import { extractZip } from "@/lib/parsing/unzip";
+import { safeJsonParseOrThrow } from "@/lib/api/safe-json";
+import {
+  AN_ACTIVE_DEPUTIES_SOURCE_URL,
+  MIN_ACTIVE_DEPUTIES,
+  parseAnActiveDeputies,
+  parseAnOrgan,
+  type AnOrgan,
+} from "@/lib/parlement/an-active-deputies";
 import { upsertPoliticianExternalId } from "@/lib/prisma-helpers";
 import { syncAnGroupPresidencies } from "./group-presidencies";
-
-const client = new HTTPClient({ rateLimitMs: DATA_GOUV_RATE_LIMIT_MS });
-
-const DATA_GOUV_URL =
-  "https://static.data.gouv.fr/resources/deputes-actifs-de-lassemblee-nationale-informations-et-statistiques/20260118-063755/deputes-active.csv";
-
-// Fallback URL pattern (latest resource)
-const DATA_GOUV_DATASET_API =
-  "https://www.data.gouv.fr/api/1/datasets/deputes-actifs-de-lassemblee-nationale-informations-et-statistiques/";
+import { BIRTHDATE_TOLERANCE_MS } from "@/lib/identity/types";
 
 /**
- * Fetch the latest CSV URL from data.gouv.fr API
+ * Fetch the sitting deputies from the Assemblée nationale's own open data (AMO10).
+ *
+ * The official source, rebuilt by the Assemblée every day: a third-party export can stop being
+ * refreshed without saying so, and the sync would then keep writing stale groups.
+ *
+ * Throws when the archive holds too few deputies to be complete: the caller then writes nothing,
+ * since an empty or truncated source would close the mandate of every deputy left out.
  */
-async function getLatestCsvUrl(): Promise<string> {
+export async function fetchActiveDeputies(): Promise<DeputeCSV[]> {
+  console.log(`Fetching deputies from: ${AN_ACTIVE_DEPUTIES_SOURCE_URL}`);
+  const tempDir = mkdtempSync(path.join(tmpdir(), "an-deputes-"));
   try {
-    const { data } = await client.get<{ resources?: Array<{ format: string; url: string }> }>(
-      DATA_GOUV_DATASET_API
-    );
-    const csvResource = data.resources?.find((r) => r.format?.toLowerCase() === "csv");
+    const client = new HTTPClient({ rateLimitMs: ASSEMBLEE_OPENDATA_RATE_LIMIT_MS });
+    const { data: zip } = await client.getBuffer(AN_ACTIVE_DEPUTIES_SOURCE_URL);
+    const zipPath = path.join(tempDir, "amo10.zip");
+    writeFileSync(zipPath, zip);
+    extractZip(zipPath, tempDir);
 
-    if (csvResource?.url) {
-      return csvResource.url;
+    const organs = new Map<string, AnOrgan>();
+    for (const raw of readJsonDir(path.join(tempDir, "json", "organe"))) {
+      const organ = parseAnOrgan(raw);
+      if (organ) organs.set(organ.uid, organ);
     }
-  } catch (error) {
-    console.warn("Could not fetch latest URL, using default:", error);
+    const { deputies, invalid } = parseAnActiveDeputies(
+      readJsonDir(path.join(tempDir, "json", "acteur")),
+      organs
+    );
+    for (const reason of invalid) console.warn(`  ⚠ Député illisible : ${reason}`);
+
+    if (invalid.length > 0 || deputies.length < MIN_ACTIVE_DEPUTIES) {
+      throw new Error(
+        `AMO10 incomplet : ${deputies.length} députés lus, ${invalid.length} illisibles ` +
+          `(minimum ${MIN_ACTIVE_DEPUTIES}, aucun illisible). Rien n'est écrit.`
+      );
+    }
+
+    console.log(`Parsed ${deputies.length} deputies from AMO10`);
+    return deputies.map(normalizeDeputeRecord);
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
   }
-
-  return DATA_GOUV_URL;
 }
 
-/**
- * Fetch and parse deputies CSV from data.gouv.fr
- * Exported for reuse in cleanup scripts.
- */
-export async function fetchDeputesCSV(): Promise<DeputeCSV[]> {
-  const url = await getLatestCsvUrl();
-  console.log(`Fetching deputies from: ${url}`);
-
-  const { data: csvText } = await client.getText(url);
-  const records = parse(csvText, {
-    columns: true,
-    skip_empty_lines: true,
-    trim: true,
-  }) as DeputeCSV[];
-
-  console.log(`Parsed ${records.length} deputies from CSV`);
-  return records.map(normalizeDeputeRecord);
+function readJsonDir(dir: string): unknown[] {
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => safeJsonParseOrThrow<unknown>(readFileSync(path.join(dir, name), "utf8")));
 }
 
-/** The CSV writes Corsica as "2a"/"2b"; every reader matches the INSEE upper case "2A"/"2B". */
+/** Corsica must read "2A"/"2B", the INSEE upper case every reader matches. */
 export function normalizeDeputeRecord(record: DeputeCSV): DeputeCSV {
   if (!record.departementCode) return record;
   return { ...record, departementCode: record.departementCode.toUpperCase() };
@@ -183,13 +197,7 @@ async function syncDeputy(
     const birthDate = dep.naissance ? new Date(dep.naissance) : null;
     const mandateStart = dep.datePriseFonction ? new Date(dep.datePriseFonction) : new Date();
 
-    // Check if politician exists
-    const existing = await db.politician.findFirst({
-      where: {
-        OR: [{ officialId: dep.id }, { slug }],
-      },
-      include: { mandates: true },
-    });
+    const existing = await findExistingDeputy(dep, slug, birthDate);
 
     // Photo URL from Assemblée nationale (official, higher quality)
     const anNumericId = dep.id.replace("PA", "");
@@ -312,6 +320,62 @@ async function syncDeputy(
     console.error(`Error syncing deputy ${dep.prenom} ${dep.nom}:`, error);
     return "error";
   }
+}
+
+/**
+ * The base row of a deputy: by AN identifier first, then by slug, then by identity.
+ *
+ * The identity step exists for a person another source created first (a substitute that Wikidata
+ * knew before the Assemblée published them): without it the sync would create a second row. It
+ * only takes a row with no AN identifier, the same first name and birth date, and the same last
+ * name or one that the other extends with a hyphen ("Duizidou" and "Duizidou-Agest"), and only
+ * when exactly one row qualifies.
+ */
+async function findExistingDeputy(dep: DeputeCSV, slug: string, birthDate: Date | null) {
+  // In this order: an official identifier wins over a slug another person may hold.
+  const keys = [
+    { officialId: dep.id },
+    { externalIds: { some: { source: DataSource.ASSEMBLEE_NATIONALE, externalId: dep.id } } },
+    { slug },
+  ];
+  for (const where of keys) {
+    const found = await db.politician.findFirst({ where, include: { mandates: true } });
+    if (found) return found;
+  }
+  if (!birthDate) return null;
+
+  const candidates = await db.politician.findMany({
+    where: {
+      officialId: null,
+      firstName: { equals: dep.prenom, mode: "insensitive" },
+      birthDate: {
+        gte: new Date(birthDate.getTime() - BIRTHDATE_TOLERANCE_MS),
+        lte: new Date(birthDate.getTime() + BIRTHDATE_TOLERANCE_MS),
+      },
+      externalIds: { none: { source: DataSource.ASSEMBLEE_NATIONALE } },
+    },
+    include: { mandates: true },
+  });
+  const matches = candidates.filter((candidate) => isSameLastName(candidate.lastName, dep.nom));
+  if (matches.length !== 1) return null;
+  console.log(`  ≈ Matched by identity: ${matches[0]!.fullName} → ${dep.prenom} ${dep.nom}`);
+  return matches[0]!;
+}
+
+function foldName(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();
+}
+
+/** Same last name, or one extended by a hyphenated part ("Duizidou" and "Duizidou-Agest"). */
+export function isSameLastName(a: string, b: string): boolean {
+  const x = foldName(a);
+  const y = foldName(b);
+  if (!x || !y) return false;
+  return x === y || x.startsWith(`${y}-`) || y.startsWith(`${x}-`);
 }
 
 /**
@@ -444,7 +508,7 @@ export async function syncDeputes(): Promise<SyncResult> {
     console.log("Starting deputies sync...");
 
     // 1. Fetch data
-    const deputies = await fetchDeputesCSV();
+    const deputies = await fetchActiveDeputies();
 
     // 2. Sync parliamentary groups and resolve real parties
     console.log("Syncing parliamentary groups...");

@@ -1,6 +1,7 @@
 // Types for external data sources
 
-// data.gouv.fr CSV structure (Datan dataset)
+// One sitting deputy, as read from the Assemblée nationale open data (AMO10).
+// Fields the AMO10 archive does not carry (age, scores, …) are left empty.
 export interface DeputeCSV {
   id: string; // PA1008
   legislature: string;
