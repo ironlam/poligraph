@@ -352,6 +352,14 @@ describe("contradictsBirthDate", () => {
     expect(contradictsBirthDate(new Date("1954-02-24T00:00:00Z"), published)).toBe(false);
   });
 
+  it("flags the day before even when the timestamps are less than a day apart", () => {
+    expect(contradictsBirthDate(new Date("1954-02-23T12:00:00Z"), published)).toBe(true);
+  });
+
+  it("accepts a date stored as Paris midnight", () => {
+    expect(contradictsBirthDate(new Date("1954-02-23T23:00:00Z"), published)).toBe(false);
+  });
+
   it("says nothing when either side is unknown", () => {
     expect(contradictsBirthDate(null, published)).toBe(false);
     expect(contradictsBirthDate(new Date("1964-03-26T12:00:00Z"), null)).toBe(false);

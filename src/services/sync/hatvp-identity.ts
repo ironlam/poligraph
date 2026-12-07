@@ -1,4 +1,5 @@
 import { MandateType } from "@/generated/prisma";
+import { sameCalendarDay } from "./rne-parse";
 import type { HATVPCSV } from "./types";
 
 /**
@@ -181,8 +182,9 @@ export type HatvpIdentityVerdict =
   | { politicianId: string; proof: HatvpIdentityProof }
   | { politicianId: null; refusal: HatvpIdentityRefusal };
 
-const DAY_MS = 86_400_000;
-const sameDay = (a: Date, b: Date) => Math.abs(a.getTime() - b.getTime()) < DAY_MS;
+// Compared on the Paris calendar day: a birth date is stored at noon UTC or at Paris midnight
+// depending on its source, so two timestamps less than a day apart can name different days.
+const sameDay = (a: Date, b: Date) => sameCalendarDay(a, b);
 
 /**
  * True when both dates are known and name different days. An identifier proves who the declarant
