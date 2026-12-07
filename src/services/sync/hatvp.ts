@@ -18,6 +18,7 @@ import {
   contradictsBirthDate,
   isIdentifierProof,
   needsBirthDate,
+  partitionMixedPages,
   parseHatvpBirthDate,
   resolveHatvpIdentity,
   summarizeUnmatched,
@@ -444,14 +445,13 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
     }
 
     const mixedPages = new Set(conflicts.map((conflict) => conflict.politicianId));
-    const skipped: string[] = [];
+    const { writable, held } = partitionMixedPages(matched, mixedPages);
+    const skipped = held
+      .filter(({ person }) => !conflicting.has(person))
+      .map(({ person }) => `${person.prenom} ${person.nom}`);
     result.birthDateConflicts = conflicts.length;
 
-    for (const { person, politicianId } of matched) {
-      if (mixedPages.has(politicianId)) {
-        if (!conflicting.has(person)) skipped.push(`${person.prenom} ${person.nom}`);
-        continue;
-      }
+    for (const { person, politicianId } of writable) {
       result.declarationsPlanned += planDeclarations(person.published).length;
       if (!dryRun) {
         await writePerson(person, politicianId, result);

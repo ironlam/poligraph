@@ -201,6 +201,24 @@ export function isIdentifierProof(proof: HatvpIdentityProof): boolean {
   return proof === "HATVP_ID" || proof === "PARLIAMENT_ID";
 }
 
+/**
+ * Splits the matched declarants between those a run may write and those it must hold back. One
+ * contradiction closes the whole page: every declarant resolved to it is held, wherever the list
+ * names them, since nothing says which of them the page really is.
+ */
+export function partitionMixedPages<T extends { politicianId: string }>(
+  matched: readonly T[],
+  mixedPages: ReadonlySet<string>
+): { writable: T[]; held: T[] } {
+  const writable: T[] = [];
+  const held: T[] = [];
+  for (const entry of matched) {
+    if (mixedPages.has(entry.politicianId)) held.push(entry);
+    else writable.push(entry);
+  }
+  return { writable, held };
+}
+
 function resolveById(person: HatvpPerson, index: HatvpIdentityIndex): HatvpIdentityVerdict | null {
   for (const row of person.rows) {
     for (const key of hatvpIdentityKeys(row)) {

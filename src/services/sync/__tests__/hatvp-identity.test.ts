@@ -10,6 +10,7 @@ import {
   contradictsBirthDate,
   isIdentifierProof,
   needsBirthDate,
+  partitionMixedPages,
   parseHatvpBirthDate,
   resolveHatvpIdentity,
   summarizeUnmatched,
@@ -372,5 +373,29 @@ describe("isIdentifierProof", () => {
     expect(isIdentifierProof("PARLIAMENT_ID")).toBe(true);
     expect(isIdentifierProof("BIRTH_DATE")).toBe(false);
     expect(isIdentifierProof("MANDATE")).toBe(false);
+  });
+});
+
+describe("partitionMixedPages", () => {
+  const senator = { name: "senator", politicianId: "p-mixed" };
+  const namesake = { name: "namesake", politicianId: "p-mixed" };
+  const other = { name: "other", politicianId: "p-clean" };
+  const mixed = new Set(["p-mixed"]);
+
+  it("holds every declarant of a mixed page, whichever comes first", () => {
+    for (const order of [
+      [senator, namesake, other],
+      [namesake, other, senator],
+    ]) {
+      const { writable, held } = partitionMixedPages(order, mixed);
+      expect(writable).toEqual([other]);
+      expect(held.map((entry) => entry.name).sort()).toEqual(["namesake", "senator"]);
+    }
+  });
+
+  it("writes everyone when no page is mixed", () => {
+    const { writable, held } = partitionMixedPages([senator, namesake, other], new Set());
+    expect(writable).toHaveLength(3);
+    expect(held).toEqual([]);
   });
 });
