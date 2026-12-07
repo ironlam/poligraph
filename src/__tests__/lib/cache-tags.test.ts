@@ -9,7 +9,7 @@ vi.mock("next/cache", () => ({
 }));
 
 import { invalidateEntity, revalidateAll, revalidateTags, ALL_TAGS } from "@/lib/cache";
-import { SELECTABLE_TAGS, scrutinAnalysisTag } from "@/lib/cache-tags";
+import { OPERATOR_STANDALONE_TAGS, SELECTABLE_TAGS, scrutinAnalysisTag } from "@/lib/cache-tags";
 import { SITEMAP_SHARD_TAGS, AFFAIR_BEARING_SHARDS } from "@/lib/seo/sitemap-tags";
 import { revalidateCacheSchema } from "@/lib/security/schemas/admin";
 
@@ -215,5 +215,18 @@ describe("profils des purges en masse (ISR writes)", () => {
   it("le tag d'analyse est par scrutin et sélectionnable globalement", () => {
     expect(scrutinAnalysisTag("abc")).toBe("scrutin-analysis:abc");
     expect(SELECTABLE_TAGS).toContain("scrutin-analysis");
+  });
+});
+
+describe("tags sans tag large", () => {
+  it("restent nommables par un opérateur et hors de la purge d'après synchro", () => {
+    expect(OPERATOR_STANDALONE_TAGS).toContain("declarations");
+    for (const tag of OPERATOR_STANDALONE_TAGS) {
+      expect(SELECTABLE_TAGS).toContain(tag);
+      expect(revalidateCacheSchema.safeParse({ tags: [tag] }).success).toBe(true);
+    }
+    revalidateAll();
+    const purged = revalidateTagSpy.mock.calls.map((call) => call[0]);
+    for (const tag of OPERATOR_STANDALONE_TAGS) expect(purged).not.toContain(tag);
   });
 });
