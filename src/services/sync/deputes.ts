@@ -3,7 +3,7 @@ import { tmpdir } from "os";
 import path from "path";
 import { db } from "@/lib/db";
 import { confirmedNow } from "@/lib/mandates/confirmation";
-import { generateSlug } from "@/lib/utils";
+import { generateSlug, generateUniqueSlug } from "@/lib/utils";
 import { MandateType, DataSource, Chamber } from "@/generated/prisma";
 import { DeputeCSV, SyncResult } from "./types";
 import { politicianService } from "@/services/politician";
@@ -197,7 +197,7 @@ async function syncDeputy(
     const birthDate = dep.naissance ? new Date(dep.naissance) : null;
     const mandateStart = dep.datePriseFonction ? new Date(dep.datePriseFonction) : new Date();
 
-    const existing = await findExistingDeputy(dep, slug, birthDate);
+    const existing = await findExistingDeputy(dep, birthDate);
 
     // Photo URL from Assemblée nationale (official, higher quality)
     const anNumericId = dep.id.replace("PA", "");
@@ -210,8 +210,8 @@ async function syncDeputy(
       contactWebsite: dep.website || null,
     };
 
+    // No slug here: an existing profile keeps its URL, and a new one gets a free slug below.
     const politicianData = {
-      slug,
       civility: dep.civ || null,
       firstName: dep.prenom,
       lastName: dep.nom,
@@ -296,6 +296,7 @@ async function syncDeputy(
       const newPolitician = await db.politician.create({
         data: {
           ...politicianData,
+          slug: await generateUniqueSlug(slug, slugTaken),
           ...contactData,
           mandates: {
             create: {
@@ -322,8 +323,15 @@ async function syncDeputy(
   }
 }
 
+async function slugTaken(slug: string): Promise<boolean> {
+  return (await db.politician.count({ where: { slug } })) > 0;
+}
+
 /**
- * The base row of a deputy: by AN identifier first, then by slug, then by identity.
+ * The base row of a deputy: by AN identifier first, then by identity.
+ *
+ * Never by slug: a slug names a person by name only, and the base holds homonyms (mayors,
+ * candidates). Matching on it would write a deputy's identity onto someone else's profile.
  *
  * The identity step exists for a person another source created first (a substitute that Wikidata
  * knew before the Assemblée published them): without it the sync would create a second row. It
@@ -331,12 +339,10 @@ async function syncDeputy(
  * name or one that the other extends with a hyphen ("Duizidou" and "Duizidou-Agest"), and only
  * when exactly one row qualifies.
  */
-export async function findExistingDeputy(dep: DeputeCSV, slug: string, birthDate: Date | null) {
-  // In this order: an official identifier wins over a slug another person may hold.
+export async function findExistingDeputy(dep: DeputeCSV, birthDate: Date | null) {
   const keys = [
     { officialId: dep.id },
     { externalIds: { some: { source: DataSource.ASSEMBLEE_NATIONALE, externalId: dep.id } } },
-    { slug },
   ];
   for (const where of keys) {
     const found = await db.politician.findFirst({ where, include: { mandates: true } });
