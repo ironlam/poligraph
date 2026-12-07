@@ -763,6 +763,31 @@ describe("SubjectComparison", () => {
       expect(screen.queryByText(/réparties entre/)).not.toBeInTheDocument();
     });
 
+    it("n'ouvre pas visuellement le repli interne d'une candidature quand on ouvre son bloc", () => {
+      // Régression (revue #1625) : `group-open:` s'active pour tout ancêtre `.group` ouvert. Le bloc
+      // replié contient le `<details>` « Lire les N autres mesures » d'une candidature ; si les deux
+      // s'appelaient `group`, ouvrir le bloc affichait « Replier » et un chevron tourné sur un repli
+      // interne resté fermé. Le bloc porte donc un groupe nommé, et seul ce nom pilote son chevron.
+      const quatre = [1, 2, 3, 4].map((n) =>
+        subjectMeasure(measure({ id: `m-r${n}`, text: `Mesure ${n}.` }), "SEARCH_NOT_DONE")
+      );
+      const { container } = render(
+        <SubjectComparison
+          data={data({ candidates: [entry("Bruno", quatre, { status: "RETIRE" })] })}
+        />
+      );
+
+      const bloc = groupe(container, "retirees");
+      expect(bloc.classList.contains("group")).toBe(false);
+      expect(bloc.classList.contains("group/bloc")).toBe(true);
+      const chevronDuBloc = bloc.querySelector(":scope > summary > svg") as SVGElement;
+      expect(chevronDuBloc.getAttribute("class")).toContain("group-open/bloc:rotate-90");
+      // Le repli interne garde son propre groupe, sans nom, et rien d'autre ne le pilote.
+      const interne = bloc.querySelector("details details");
+      expect(interne).not.toBeNull();
+      expect(interne!.classList.contains("group")).toBe(true);
+    });
+
     it("n'affiche aucun bloc replié vide", () => {
       const { container } = render(
         <SubjectComparison

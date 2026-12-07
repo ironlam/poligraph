@@ -638,6 +638,10 @@ function CandidateCard({ entry, data }: { entry: SubjectCandidateEntry; data: Su
  * cards on mobile), and that doubling is most of the page's DOM; a row that holds one sentence
  * needs no second column, so these groups do not pay it. Closed `<details>` keeps the content in
  * the HTML, readable by search engines and by find-in-page, without a line of JavaScript.
+ *
+ * A named group (`group/bloc`), because each card inside holds its own `<details>` with plain
+ * `group-open:` variants, and `group-open:` matches ANY open `.group` ancestor: an unnamed outer
+ * group would flip the inner "Lire les N autres mesures" to "Replier" while it stays closed.
  */
 function FoldedCandidates({
   group,
@@ -653,11 +657,14 @@ function FoldedCandidates({
   data: SubjectPageData;
 }) {
   return (
-    <details data-candidate-group={group} className="group rounded-xl border border-border bg-card">
+    <details
+      data-candidate-group={group}
+      className="group/bloc rounded-xl border border-border bg-card"
+    >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-primary hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-details-marker]:hidden">
         <ChevronRight
           aria-hidden="true"
-          className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none"
+          className="h-4 w-4 shrink-0 transition-transform group-open/bloc:rotate-90 motion-reduce:transition-none"
         />
         {summary}
       </summary>
