@@ -147,6 +147,8 @@ describe("parseAnActiveDeputies", () => {
         acteur([seat(), group("PO845485"), group("PO840056")]),
         acteur([seat(), group("PO123456")]),
         acteur([seat({ dateFin: "2026-12-01" }), group("PO845485")]),
+        acteur([seat({ mandature: {} }), group("PO845485")]),
+        acteur([seat({ mandature: { datePriseFonction: "2024-02-30" } }), group("PO845485")]),
         { organe: {} },
       ],
       organs
@@ -157,6 +159,8 @@ describe("parseAnActiveDeputies", () => {
       "PA793182 : plusieurs groupes en cours (PO845485, PO840056)",
       "PA793182 : groupe PO123456 inconnu",
       "PA793182 : aucun mandat de député en cours",
+      "PA793182 : date de prise de fonction absente",
+      "PA793182 : date de prise de fonction absente",
       "fichier sans acteur",
     ]);
   });

@@ -60,6 +60,12 @@ function asList(value: unknown): unknown[] {
   return [value];
 }
 
+function isCalendarDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 /** Organ uid (PO…) to internal group code, for every legislature of the crosswalk. */
 function groupCodeByOrganeRef(): Map<string, string> {
   const codes = new Map<string, string>();
@@ -134,6 +140,9 @@ function readActeur(
   const circo = text(lieu?.numCirco);
   const departementCode = text(lieu?.numDepartement).toUpperCase();
   if (!circo || !departementCode) return `${id} : circonscription absente`;
+  // Without it the sync would date the mandate from the day it runs.
+  const datePriseFonction = text(asRecord(seat.mandature)?.datePriseFonction);
+  if (!isCalendarDay(datePriseFonction)) return `${id} : date de prise de fonction absente`;
 
   // A group president also holds a plain membership in the same group: count organs, not rows.
   const groupRefs = [
@@ -170,7 +179,7 @@ function readActeur(
     departementNom: text(lieu?.departement),
     departementCode,
     circo,
-    datePriseFonction: text(asRecord(seat.mandature)?.datePriseFonction),
+    datePriseFonction,
     job: text(asRecord(acteur.profession)?.libelleCourant),
     mail: officialMail(acteur),
     twitter: electronicAddresses(acteur, "Twitter")[0] ?? "",

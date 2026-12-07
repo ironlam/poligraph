@@ -331,7 +331,7 @@ async function syncDeputy(
  * name or one that the other extends with a hyphen ("Duizidou" and "Duizidou-Agest"), and only
  * when exactly one row qualifies.
  */
-async function findExistingDeputy(dep: DeputeCSV, slug: string, birthDate: Date | null) {
+export async function findExistingDeputy(dep: DeputeCSV, slug: string, birthDate: Date | null) {
   // In this order: an official identifier wins over a slug another person may hold.
   const keys = [
     { officialId: dep.id },
