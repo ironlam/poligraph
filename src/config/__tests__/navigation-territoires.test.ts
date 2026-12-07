@@ -12,7 +12,7 @@ const territoires = (flags: ReadonlySet<string>) =>
   filterNavItems(NAV_PRIMARY, flags).find((item) => item.href === "/territoires");
 
 describe("navigation : rubrique Territoires", () => {
-  it("donne au desktop six rubriques, Programmes en moins", () => {
+  it("donne au desktop sept rubriques, Programmes en moins", () => {
     expect(desktop(ALL_FLAGS)).toEqual([
       "Statistiques",
       "Politiques",
@@ -20,6 +20,7 @@ describe("navigation : rubrique Territoires", () => {
       "Affaires",
       "Fact-checks",
       "Parlement",
+      "Budget et dette",
     ]);
   });
 

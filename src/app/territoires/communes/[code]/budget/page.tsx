@@ -67,6 +67,7 @@ export default async function CommuneBudgetPage({ params }: PageProps) {
     <BudgetPage
       retour={{ label: data.name, href: territoireCommunePath(data.code, data.name) }}
       titre={`Les comptes de la commune de ${data.name}`}
+      buyerCode={data.code}
       comptes={data.comptes}
       scale="COM"
       rapports={rapports}

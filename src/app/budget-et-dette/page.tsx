@@ -1,0 +1,107 @@
+import { BRAND_NAVY } from "@/config/brand";
+import Link from "next/link";
+import { ArrowUpRight, Building2, Landmark, ReceiptText, ChartNoAxesCombined } from "lucide-react";
+import { BUDGET_SECTIONS, BUDGET_PATH } from "@/config/budget-navigation";
+import { ROUTES } from "@/config/routes";
+import { PUBLIC_DEBT, PUBLIC_DEBT_RATIO } from "@/config/finances-publiques";
+
+export const metadata = { title: "Budget et dette", alternates: { canonical: BUDGET_PATH } };
+
+const entries = [
+  {
+    section: BUDGET_SECTIONS[1],
+    icon: Landmark,
+    description: "Du budget voté aux montants dépensés, programme par programme.",
+  },
+  {
+    section: BUDGET_SECTIONS[2],
+    icon: Building2,
+    description:
+      "Les comptes de votre commune, de son intercommunalité, de votre département ou de votre région.",
+  },
+  {
+    section: BUDGET_SECTIONS[3],
+    icon: ReceiptText,
+    description:
+      "Les marchés notifiés et les frais publiés par les collectivités, avec leurs sources.",
+  },
+  {
+    section: BUDGET_SECTIONS[4],
+    icon: ChartNoAxesCombined,
+    description: "L’évolution de la dette et sa répartition entre administrations publiques.",
+  },
+];
+
+export default function BudgetHub() {
+  return (
+    <>
+      <header
+        style={{ backgroundColor: BRAND_NAVY }}
+        className="grid gap-6 rounded-2xl p-6 text-white sm:p-9 md:grid-cols-[3fr_2fr]"
+      >
+        <div>
+          <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
+            Budget et dette
+          </h1>
+          <p className="mt-4 max-w-xl text-lg">
+            Comment l’argent public est-il dépensé&nbsp;? Explorez les comptes de l’État et des
+            collectivités, puis remontez aux documents publiés.
+          </p>
+        </div>
+        <div className="border-white/30 md:border-l md:pl-8">
+          <p className="text-sm">
+            {PUBLIC_DEBT.label} · {PUBLIC_DEBT.period}
+          </p>
+          <p className="mt-1 font-display text-4xl font-bold tabular-nums">{PUBLIC_DEBT.value}</p>
+          <p className="my-1">{PUBLIC_DEBT_RATIO.value} du PIB</p>
+          <a
+            className="inline-flex min-h-11 items-center text-sm underline"
+            href={PUBLIC_DEBT.source.url}
+          >
+            Source Insee
+          </a>
+        </div>
+      </header>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {entries.map(({ section, icon: Icon, description }) => (
+          <Link
+            key={section.path}
+            href={section.path}
+            className="group rounded-xl border bg-card p-5 hover:border-primary"
+          >
+            <div className="flex items-center gap-3">
+              <Icon className="size-5 text-primary" aria-hidden="true" />
+              <h2 className="flex-1 font-display text-xl font-bold">{section.label}</h2>
+              <ArrowUpRight aria-hidden="true" className="size-4" />
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+          </Link>
+        ))}
+      </div>
+      <form action={BUDGET_SECTIONS[3].path} className="rounded-xl border bg-card p-5">
+        <label htmlFor="budget-register" className="block font-display text-xl font-bold">
+          Rechercher dans les frais de mandat publiés
+        </label>
+        <input type="hidden" name="vue" value="frais" />
+        <div className="mt-3 flex gap-2">
+          <input
+            id="budget-register"
+            name="q"
+            type="search"
+            placeholder="Nom d’élu, déplacement, congrès…"
+            className="min-h-11 min-w-0 flex-1 rounded-md border bg-background px-3"
+          />
+          <button className="rounded-md bg-primary px-4 font-bold text-primary-foreground">
+            Rechercher
+          </button>
+        </div>
+      </form>
+      <Link
+        href={ROUTES.budgetEtDette + "#votes"}
+        className="inline-flex min-h-11 items-center font-semibold text-link underline"
+      >
+        Comment vos parlementaires ont-ils voté le budget&nbsp;?
+      </Link>
+    </>
+  );
+}
