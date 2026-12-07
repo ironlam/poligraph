@@ -99,6 +99,28 @@ describe("HubPrimaryPaths", () => {
     expect(links[1]).toHaveTextContent("Suivre les parrainages");
   });
 
+  it("ne montre et ne compte que les candidats officiels une fois la liste publiée", () => {
+    render(
+      <HubPrimaryPaths
+        candidacies={[
+          candidacy({ id: "a", candidateName: "Alix Dupont", status: "OFFICIAL", measureCount: 4 }),
+          candidacy({ id: "b", candidateName: "Bao Martin", status: "DECLARE", measureCount: 2 }),
+          candidacy({ id: "c", candidateName: "Chloé Petit", status: "OFFICIAL" }),
+        ]}
+        themeCount={16}
+      />
+    );
+
+    const faces = screen
+      .getAllByRole("img", { hidden: true })
+      .map((face) => face.getAttribute("aria-label"));
+    expect(faces).toEqual(["Avatar de Alix Dupont", "Avatar de Chloé Petit"]);
+    expect(screen.getByText("Candidats officiels, par ordre alphabétique")).toBeInTheDocument();
+    expect(
+      screen.getByText("2 candidats officiels, dont 1 avec des propositions publiées.")
+    ).toBeInTheDocument();
+  });
+
   it("garde l'entrée des parrainages seule, sous la liste des candidats", () => {
     render(<HubParrainagesEntry />);
     const links = screen.getAllByRole("link");
