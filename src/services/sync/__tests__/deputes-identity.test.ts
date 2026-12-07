@@ -34,30 +34,28 @@ describe("findExistingDeputy", () => {
     findMany.mockReset().mockResolvedValue([]);
   });
 
-  it("takes the AN identifier before the slug, and stops at the first hit", async () => {
+  it("takes the official identifier first, and stops at the first hit", async () => {
     findFirst.mockImplementation(async ({ where }) =>
-      "officialId" in where ? row("by-official-id", "Duizidou-Agest") : row("by-slug", "X")
+      "officialId" in where ? row("by-official-id", "Duizidou-Agest") : row("other", "X")
     );
-    const found = await findExistingDeputy(dep, "david-duizidou-agest", born);
+    const found = await findExistingDeputy(dep, born);
     expect(found?.id).toBe("by-official-id");
     expect(findFirst).toHaveBeenCalledTimes(1);
     expect(findMany).not.toHaveBeenCalled();
   });
 
-  it("then the AN external identifier, then the slug", async () => {
+  it("then the AN external identifier, never the slug", async () => {
     findFirst.mockImplementation(async ({ where }) =>
       "externalIds" in where ? row("by-external-id", "Duizidou-Agest") : null
     );
-    expect((await findExistingDeputy(dep, "david-duizidou-agest", born))?.id).toBe(
-      "by-external-id"
-    );
+    expect((await findExistingDeputy(dep, born))?.id).toBe("by-external-id");
     const keys = findFirst.mock.calls.map(([args]) => Object.keys(args.where)[0]);
     expect(keys).toEqual(["officialId", "externalIds"]);
   });
 
   it("looks for an identity only among rows with no AN identifier, birth date within a day", async () => {
     findMany.mockResolvedValue([row("wikidata-row", "Duizidou")]);
-    const found = await findExistingDeputy(dep, "david-duizidou-agest", born);
+    const found = await findExistingDeputy(dep, born);
     expect(found?.id).toBe("wikidata-row");
 
     const where = findMany.mock.calls[0]![0].where;
@@ -69,14 +67,20 @@ describe("findExistingDeputy", () => {
 
   it("matches no one when two rows qualify, or when the last name differs", async () => {
     findMany.mockResolvedValue([row("a", "Duizidou"), row("b", "Duizidou-Agest")]);
-    expect(await findExistingDeputy(dep, "david-duizidou-agest", born)).toBeNull();
+    expect(await findExistingDeputy(dep, born)).toBeNull();
 
     findMany.mockResolvedValue([row("c", "Duizi")]);
-    expect(await findExistingDeputy(dep, "david-duizidou-agest", born)).toBeNull();
+    expect(await findExistingDeputy(dep, born)).toBeNull();
+  });
+
+  it("never takes a homonym that only shares the name (a mayor holding the slug)", async () => {
+    findMany.mockResolvedValue([]);
+    expect(await findExistingDeputy(dep, born)).toBeNull();
+    for (const [args] of findFirst.mock.calls) expect(args.where).not.toHaveProperty("slug");
   });
 
   it("skips the identity step without a birth date", async () => {
-    expect(await findExistingDeputy(dep, "david-duizidou-agest", null)).toBeNull();
+    expect(await findExistingDeputy(dep, null)).toBeNull();
     expect(findMany).not.toHaveBeenCalled();
   });
 });
