@@ -176,6 +176,30 @@ describe("PUT admin affair, party at the time of the facts (#1626)", () => {
     expect(h.db.source.deleteMany).not.toHaveBeenCalled();
   });
 
+  it("refuses with 409 when the form loaded a value that has since been corrected", async () => {
+    // Stored value is PS; the form was opened when it was still empty.
+    const response = await put({
+      ...baseBody,
+      partyAtTimeId: RPR.id,
+      partyAtTimeExpectedId: null,
+      partyAtTimeJustification: "Source.",
+    });
+    expect(response.status).toBe(409);
+    expect(h.tx.affair.updateMany).not.toHaveBeenCalled();
+    expect(h.tx.affair.update).not.toHaveBeenCalled();
+  });
+
+  it("accepts a change whose loaded value matches the stored one", async () => {
+    const response = await put({
+      ...baseBody,
+      partyAtTimeId: RPR.id,
+      partyAtTimeExpectedId: PS.id,
+      partyAtTimeJustification: "Source.",
+    });
+    expect(response.status).toBe(200);
+    expect(partyWrite()?.data.partyAtTimeId).toBe(RPR.id);
+  });
+
   it("rejects an unknown party id", async () => {
     const response = await put({
       ...baseBody,

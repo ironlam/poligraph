@@ -124,6 +124,7 @@ describe("AffairForm : parti au moment des faits (#1626)", () => {
     expect(JSON.parse(call[1].body)).toMatchObject({
       partyAtTimeId: null,
       partyAtTimeJustification: "JO du 4 mars 1995.",
+      partyAtTimeExpectedId: "party-rpr",
     });
   });
 

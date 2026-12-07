@@ -144,7 +144,7 @@ export function AffairForm({ initialData, initialPoliticianId, parties }: Affair
         body: JSON.stringify(
           (formData.partyAtTimeId ?? null) === (initialData?.partyAtTimeId ?? null)
             ? { ...formData, partyAtTimeId: undefined, partyAtTimeJustification: undefined }
-            : formData
+            : { ...formData, partyAtTimeExpectedId: initialData?.partyAtTimeId ?? null }
         ),
       });
 

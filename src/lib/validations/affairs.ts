@@ -146,6 +146,8 @@ export const updateAffairSchema = withSentenceRefines(
   createAffairFields.extend({
     partyAtTimeId: z.string().min(1).nullable().optional(),
     partyAtTimeJustification: z.string().trim().max(500).optional(),
+    /** Value the form loaded: a change is refused if the stored value has moved since. */
+    partyAtTimeExpectedId: z.string().min(1).nullable().optional(),
   })
 );
 

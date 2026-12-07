@@ -19,6 +19,18 @@ import {
 
 class PartyAtTimeConflictError extends Error {}
 
+function partyAtTimeConflict() {
+  return NextResponse.json(
+    {
+      error: "Parti modifié entre-temps",
+      code: "PARTY_AT_TIME_CONFLICT",
+      message:
+        "Le parti au moment des faits a été modifié depuis l’ouverture du formulaire. Rechargez la page.",
+    },
+    { status: 409 }
+  );
+}
+
 export const GET = withAdminAuth(async (_request: NextRequest, context) => {
   const { id } = await context.params;
 
@@ -84,6 +96,15 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
   // removal included, must carry the sourced justification written to the audit log.
   const partyAtTimeChanged =
     data.partyAtTimeId !== undefined && data.partyAtTimeId !== existing.partyAtTimeId;
+  // The form sends the value it loaded: a correction saved since then by someone else is a
+  // conflict, not something to overwrite silently.
+  if (
+    data.partyAtTimeId !== undefined &&
+    data.partyAtTimeExpectedId !== undefined &&
+    data.partyAtTimeExpectedId !== existing.partyAtTimeId
+  ) {
+    return partyAtTimeConflict();
+  }
   if (partyAtTimeChanged && !data.partyAtTimeJustification) {
     return NextResponse.json(
       {
@@ -222,17 +243,7 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
       return updated;
     });
   } catch (err) {
-    if (err instanceof PartyAtTimeConflictError) {
-      return NextResponse.json(
-        {
-          error: "Parti modifié entre-temps",
-          code: "PARTY_AT_TIME_CONFLICT",
-          message:
-            "Le parti au moment des faits a été modifié depuis l’ouverture du formulaire. Rechargez la page.",
-        },
-        { status: 409 }
-      );
-    }
+    if (err instanceof PartyAtTimeConflictError) return partyAtTimeConflict();
     throw err;
   }
 
