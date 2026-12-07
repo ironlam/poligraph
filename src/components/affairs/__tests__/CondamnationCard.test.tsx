@@ -93,6 +93,37 @@ describe("CondamnationCard", () => {
     expect(container.textContent).toContain("(ANC à l'époque, aujourd'hui NOU)");
   });
 
+  it("garde les deux partis quand le parti de l'époque n'a pas de page", () => {
+    const { container } = render(
+      <CondamnationCard
+        affair={{
+          ...baseAffair,
+          partyAtTimeId: "p-old",
+          partyAtTime: {
+            id: "p-old",
+            slug: null,
+            shortName: "ANC",
+            name: "Ancien parti",
+            foundedDate: null,
+          },
+          politician: {
+            ...baseAffair.politician,
+            currentParty: {
+              id: "p-new",
+              slug: "nouveau-parti",
+              shortName: "NOU",
+              name: "Nouveau parti",
+              foundedDate: null,
+            },
+          },
+        }}
+        definitif
+      />
+    );
+    expect(container.textContent).toContain("(ANC à l'époque, aujourd'hui NOU)");
+    expect(container.querySelector('a[href^="/affaires/parti/"]')).toBeNull();
+  });
+
   it("n'ajoute pas « aujourd'hui » quand le parti n'a pas changé", () => {
     const party = {
       id: "p-same",

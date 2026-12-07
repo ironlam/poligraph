@@ -113,16 +113,21 @@ export function CondamnationCard({ affair, definitif }: { affair: Affair; defini
               >
                 {affair.politician.fullName}
               </Link>
-              {partyDisplay.kind === "at-time" && partyDisplay.party.slug && (
+              {partyDisplay.kind === "at-time" && (
                 <>
                   {" ("}
-                  <Link
-                    href={`/affaires/parti/${partyDisplay.party.slug}`}
-                    className="text-muted-foreground hover:underline"
-                    prefetch={false}
-                  >
-                    {partyDisplay.party.shortName}
-                  </Link>
+                  {/* A historical party without a slug has no page: its name stays, unlinked. */}
+                  {partyDisplay.party.slug ? (
+                    <Link
+                      href={`/affaires/parti/${partyDisplay.party.slug}`}
+                      className="text-muted-foreground hover:underline"
+                      prefetch={false}
+                    >
+                      {partyDisplay.party.shortName}
+                    </Link>
+                  ) : (
+                    <span className="text-muted-foreground">{partyDisplay.party.shortName}</span>
+                  )}
                   {!partyDisplay.sameAsCurrent && (
                     <span className="text-xs text-muted-foreground"> à l{"'"}époque</span>
                   )}

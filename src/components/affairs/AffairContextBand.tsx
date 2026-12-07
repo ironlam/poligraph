@@ -26,6 +26,9 @@ const SUBJECT_KIND_LABELS: Record<SubjectKind, string> = {
   UNKNOWN: "Sujet non déterminé",
 };
 
+/** The chip is 28 px high: its link is stretched to the 44 px touch target (WCAG 2.5.5). */
+const PARTY_CHIP_TOUCH_TARGET = "min-h-11 items-center";
+
 interface AffairContextBandProps {
   politicianSlug: string;
   fullName: string;
@@ -147,6 +150,7 @@ export function AffairContextBand({
         color={party.color}
         href={partyAffairsHref ?? undefined}
         atTime={party.atTime}
+        className={PARTY_CHIP_TOUCH_TARGET}
       />
       {currentParty && (
         <AffairPartyChip
@@ -155,6 +159,7 @@ export function AffairContextBand({
           color={currentParty.color}
           href={currentPartyHref}
           today
+          className={PARTY_CHIP_TOUCH_TARGET}
         />
       )}
     </div>

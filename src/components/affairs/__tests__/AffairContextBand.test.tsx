@@ -109,6 +109,10 @@ describe("AffairContextBand, parti de l'époque et parti actuel", () => {
     expect(
       screen.getByRole("link", { name: /Nouveau parti \(NOU\)\s*aujourd'hui/ })
     ).toHaveAttribute("href", "/partis/nouveau-parti");
+    // Both chips are links: each one reaches the 44 px touch target.
+    for (const name of [/Ancien parti/, /Nouveau parti/]) {
+      expect(screen.getByRole("link", { name })).toHaveClass("min-h-11");
+    }
   });
 
   it("n'affiche qu'un parti sans parti actuel distinct", () => {
