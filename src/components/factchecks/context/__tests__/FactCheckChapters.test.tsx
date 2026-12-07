@@ -4,6 +4,9 @@ import { render, screen } from "@testing-library/react";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/data/factcheck-financial-context", () => ({ getPublicFinancialContext: vi.fn() }));
+vi.mock("@/lib/data/presidential-hatvp-declarations", () => ({
+  getPresidentialHatvpDeclarations: vi.fn().mockResolvedValue(null),
+}));
 
 import { chapterNumbers } from "../FactCheckChapters";
 import { FactCheckPeople } from "@/components/factchecks/FactCheckPeople";

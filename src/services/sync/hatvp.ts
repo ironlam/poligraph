@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { DataSource, DeclarationType, MandateType, Prisma } from "@/generated/prisma";
+import { DataSource, DeclarationType, Prisma } from "@/generated/prisma";
 import { parse } from "csv-parse/sync";
 import { HATVPCSV, HATVPSyncResult, HATVP_DOCUMENT_TYPE_MAPPING } from "./types";
 import { HTTPClient } from "@/lib/api/http-client";
@@ -8,6 +8,23 @@ import { parseHATVPXml } from "./hatvp-xml";
 import { DeclarationDetails } from "@/types/hatvp";
 import { upsertPoliticianExternalId } from "@/lib/prisma-helpers";
 import { shouldUpdatePhoto } from "@/config/photos";
+import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
+import {
+  MAX_UNMATCHED_NATIONAL_RATE,
+  declarationDocumentUrl,
+  groupHatvpPersons,
+  hatvpNameKey,
+  isNationalDeclarant,
+  needsBirthDate,
+  parseHatvpBirthDate,
+  resolveHatvpIdentity,
+  summarizeUnmatched,
+  unmatchedNationalRate,
+  type HatvpIdentityIndex,
+  type HatvpPerson,
+  type HatvpUnmatched,
+  type KnownPolitician,
+} from "./hatvp-identity";
 
 const client = new HTTPClient({ rateLimitMs: HATVP_RATE_LIMIT_MS });
 
@@ -32,136 +49,6 @@ async function fetchHATVPCSV(): Promise<HATVPCSV[]> {
 
   console.log(`Parsed ${records.length} declaration records`);
   return records;
-}
-
-/**
- * Filter declarations for our target mandate types
- */
-function filterRelevantDeclarations(records: HATVPCSV[]): HATVPCSV[] {
-  const relevantTypes = [
-    "depute",
-    "senateur",
-    "gouvernement",
-    "europe",
-    "president",
-    "commune",
-    ...Object.keys(LOCAL_EXECUTIVE_MANDATES),
-  ];
-  return records.filter((r) => relevantTypes.includes(r.type_mandat));
-}
-
-/**
- * Regional and departmental declarations, read since a president of region running for the
- * Élysée had seven published declarations and none on this site.
- *
- * These two lists add some four thousand local office holders, most of them unknown to us, so a
- * first name and a last name are not enough: a namesake would put a stranger's assets on a
- * national figure's page. Such a record is attached only on proof of identity: the HATVP id we
- * already hold for the person, or a single namesake who holds a mandate of that very level.
- */
-export const LOCAL_EXECUTIVE_MANDATES: Record<string, MandateType[]> = {
-  region: [
-    MandateType.PRESIDENT_REGION,
-    MandateType.VICE_PRESIDENT_REGION,
-    MandateType.CONSEILLER_REGIONAL,
-  ],
-  departement: [
-    MandateType.PRESIDENT_DEPARTEMENT,
-    MandateType.VICE_PRESIDENT_DEPARTEMENT,
-    MandateType.CONSEILLER_DEPARTEMENTAL,
-  ],
-};
-
-/** The ids under which a HATVP person may already be stored: `classement`, or the page path. */
-export function hatvpIdentityKeys(decl: Pick<HATVPCSV, "classement" | "url_dossier">): string[] {
-  return [decl.classement, decl.url_dossier?.replace(/^\//, "")].filter((key): key is string =>
-    Boolean(key && key.trim())
-  );
-}
-
-async function findLocalExecutive(decl: HATVPCSV): Promise<string | null> {
-  const keys = hatvpIdentityKeys(decl);
-  if (keys.length > 0) {
-    const known = await db.externalId.findFirst({
-      where: { source: DataSource.HATVP, externalId: { in: keys } },
-      select: { politicianId: true },
-    });
-    if (known?.politicianId) return known.politicianId;
-  }
-
-  const namesakes = await db.politician.findMany({
-    where: {
-      firstName: { equals: decl.prenom, mode: "insensitive" },
-      lastName: { equals: decl.nom, mode: "insensitive" },
-      mandates: { some: { type: { in: LOCAL_EXECUTIVE_MANDATES[decl.type_mandat] } } },
-    },
-    select: { id: true },
-    take: 2,
-  });
-  return namesakes.length === 1 ? namesakes[0]!.id : null;
-}
-
-/**
- * Find politician by external ID (AN or Sénat)
- */
-async function findPoliticianByExternalId(
-  idOrigine: string,
-  typeMandt: string
-): Promise<string | null> {
-  if (!idOrigine || idOrigine.trim() === "") return null;
-
-  // Determine source based on mandate type
-  let source: DataSource;
-  let externalId = idOrigine;
-
-  if (typeMandt === "depute") {
-    source = DataSource.ASSEMBLEE_NATIONALE;
-    // AN IDs are like "PA841729" but HATVP has just "841729"
-    externalId = `PA${idOrigine}`;
-  } else if (typeMandt === "senateur") {
-    source = DataSource.SENAT;
-    // Sénat IDs have various formats, try as-is first
-    externalId = idOrigine.replace(/[A-Za-z]$/, ""); // Remove suffix letter if present
-  } else {
-    return null;
-  }
-
-  // Try to find by external ID
-  const found = await db.externalId.findFirst({
-    where: {
-      source,
-      OR: [{ externalId }, { externalId: idOrigine }, { externalId: `PA${idOrigine}` }],
-    },
-    select: { politicianId: true },
-  });
-
-  return found?.politicianId || null;
-}
-
-/**
- * Find politician by name (fallback)
- */
-async function findPoliticianByName(prenom: string, nom: string): Promise<string | null> {
-  // Normalize name (HATVP has uppercase names)
-  const normalizedNom = nom.charAt(0).toUpperCase() + nom.slice(1).toLowerCase();
-
-  const found = await db.politician.findFirst({
-    where: {
-      OR: [
-        {
-          firstName: { equals: prenom, mode: "insensitive" },
-          lastName: { equals: nom, mode: "insensitive" },
-        },
-        {
-          firstName: { equals: prenom, mode: "insensitive" },
-          lastName: { equals: normalizedNom, mode: "insensitive" },
-        },
-      ],
-    },
-    select: { id: true },
-  });
-
-  return found?.id || null;
 }
 
 /**
@@ -195,74 +82,182 @@ function extractYear(datePublication: string, dateDepot: string): number {
   return new Date().getFullYear();
 }
 
-/**
- * Fetch and parse HATVP XML declaration
- */
+/** Published XML files, fetched once per run: the identity check and the details read the same. */
+const xmlCache = new Map<string, Promise<string | null>>();
+
+function fetchXml(openDataFilename: string): Promise<string | null> {
+  let pending = xmlCache.get(openDataFilename);
+  if (!pending) {
+    pending = client
+      .getText(`https://www.hatvp.fr/livraison/dossiers/${openDataFilename}`)
+      .then(({ data }) => data)
+      .catch((error) => {
+        console.error(`Failed to fetch XML ${openDataFilename}:`, error);
+        return null;
+      });
+    xmlCache.set(openDataFilename, pending);
+  }
+  return pending;
+}
+
 async function fetchAndParseXml(openDataFilename: string): Promise<DeclarationDetails | null> {
+  const xml = await fetchXml(openDataFilename);
+  if (xml === null) return null;
   try {
-    const url = `https://www.hatvp.fr/livraison/dossiers/${openDataFilename}`;
-    const { data: xmlText } = await client.getText(url);
-    return parseHATVPXml(xmlText);
+    return parseHATVPXml(xml);
   } catch (error) {
-    console.error(`Failed to fetch/parse XML ${openDataFilename}:`, error);
+    console.error(`Failed to parse XML ${openDataFilename}:`, error);
     return null;
   }
+}
+
+/** The declarant's birth date, from the first published file that states one. */
+async function fetchBirthDate(person: HatvpPerson): Promise<Date | null> {
+  // An asset declaration that is not online has no file to read (see declarationDocumentUrl).
+  const files = person.published
+    .filter((row) => row.open_data && declarationDocumentUrl(row) !== null)
+    .map((row) => row.open_data);
+  for (const file of new Set(files)) {
+    const xml = await fetchXml(file);
+    const birthDate = xml ? parseHatvpBirthDate(xml) : null;
+    if (birthDate) return birthDate;
+  }
+  return null;
+}
+
+/**
+ * Everything the identity rules read, in three queries. Mandates come from a flat query: a nested
+ * select makes Prisma send one bind parameter per politician, past PostgreSQL's limit.
+ */
+async function loadIdentityIndex(persons: HatvpPerson[]): Promise<HatvpIdentityIndex> {
+  const wantedNames = new Set(persons.map((person) => hatvpNameKey(person.prenom, person.nom)));
+
+  const [externalIds, politicians] = await Promise.all([
+    db.externalId.findMany({
+      where: {
+        source: { in: [DataSource.HATVP, DataSource.ASSEMBLEE_NATIONALE, DataSource.SENAT] },
+        politicianId: { not: null },
+      },
+      select: { source: true, externalId: true, politicianId: true },
+    }),
+    db.politician.findMany({
+      select: { id: true, firstName: true, lastName: true, birthDate: true },
+    }),
+  ]);
+
+  const byHatvpId = new Map<string, string>();
+  const byParliamentId = new Map<string, string>();
+  for (const row of externalIds) {
+    if (!row.politicianId) continue;
+    if (row.source === DataSource.HATVP) byHatvpId.set(row.externalId, row.politicianId);
+    else if (row.source === DataSource.ASSEMBLEE_NATIONALE) {
+      byParliamentId.set(`AN:${row.externalId}`, row.politicianId);
+    } else byParliamentId.set(`SENAT:${row.externalId}`, row.politicianId);
+  }
+
+  const byName = new Map<string, KnownPolitician[]>();
+  const namesakes = new Map<string, KnownPolitician>();
+  for (const politician of politicians) {
+    const key = hatvpNameKey(politician.firstName, politician.lastName);
+    if (!wantedNames.has(key)) continue;
+    const known: KnownPolitician = {
+      id: politician.id,
+      birthDate: politician.birthDate,
+      mandates: [],
+    };
+    namesakes.set(politician.id, known);
+    const list = byName.get(key);
+    if (list) list.push(known);
+    else byName.set(key, [known]);
+  }
+
+  const ids = [...namesakes.keys()];
+  const CHUNK = 5000;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const mandates = await db.mandate.findMany({
+      where: { politicianId: { in: ids.slice(i, i + CHUNK) } },
+      select: { politicianId: true, type: true, departmentCode: true },
+    });
+    for (const mandate of mandates) {
+      namesakes
+        .get(mandate.politicianId)
+        ?.mandates.push({ type: mandate.type, departmentCode: mandate.departmentCode });
+    }
+  }
+
+  return { byHatvpId, byParliamentId, byName };
+}
+
+type PlannedDeclaration = { row: HATVPCSV; type: DeclarationType; year: number };
+
+/**
+ * One declaration per type and year, the model's key. When the HATVP published several the same
+ * year (a declaration and its amendments), the latest one stands.
+ */
+export function planDeclarations(published: HATVPCSV[]): PlannedDeclaration[] {
+  const stamp = (row: HATVPCSV) => `${row.date_publication}|${row.date_depot}`;
+  const latest = new Map<string, PlannedDeclaration>();
+  for (const row of [...published].sort((a, b) => stamp(a).localeCompare(stamp(b)))) {
+    // The list also carries documents that are not declarations (an "appreciation" of the HATVP).
+    if (!(row.type_document in HATVP_DOCUMENT_TYPE_MAPPING)) continue;
+    const type = getDeclarationType(row.type_document);
+    const year = extractYear(row.date_publication, row.date_depot);
+    latest.set(`${type}:${year}`, { row, type, year });
+  }
+  return [...latest.values()];
 }
 
 /**
  * Sync a single declaration
  */
 async function syncDeclaration(
-  decl: HATVPCSV,
-  politicianId: string,
-  details: DeclarationDetails | null
-): Promise<"created" | "updated" | "error"> {
+  planned: PlannedDeclaration,
+  politicianId: string
+): Promise<{
+  status: "created" | "updated" | "unchanged" | "error";
+  xml: "parsed" | "failed" | null;
+}> {
+  const { row, type, year } = planned;
   try {
-    const declType = getDeclarationType(decl.type_document);
-    const year = extractYear(decl.date_publication, decl.date_depot);
-    const hatvpUrl = decl.url_dossier
-      ? `https://www.hatvp.fr${decl.url_dossier}`
-      : `https://www.hatvp.fr/consulter-les-declarations/`;
-
-    // Check if declaration already exists
     const existing = await db.declaration.findUnique({
-      where: {
-        politicianId_type_year: {
-          politicianId,
-          type: declType,
-          year,
-        },
-      },
+      where: { politicianId_type_year: { politicianId, type, year } },
+      select: { id: true, details: true, hatvpUrl: true, pdfUrl: true },
     });
 
-    const declarationData = {
-      type: declType,
+    // Details are parsed once: an interests declaration already detailed is not fetched again.
+    let details: DeclarationDetails | null = null;
+    let xml: "parsed" | "failed" | null = null;
+    if (row.open_data && DIA_TYPES.has(row.type_document) && existing?.details == null) {
+      details = await fetchAndParseXml(row.open_data);
+      xml = details ? "parsed" : "failed";
+    }
+
+    const hatvpUrl = row.url_dossier
+      ? `https://www.hatvp.fr${row.url_dossier}`
+      : `https://www.hatvp.fr/consulter-les-declarations/`;
+    const pdfUrl = declarationDocumentUrl(row);
+    const data = {
+      type,
       year,
       hatvpUrl,
-      pdfUrl: decl.nom_fichier
-        ? `https://www.hatvp.fr/livraison/dossiers/${decl.nom_fichier}`
-        : null,
+      pdfUrl,
       details: (details as unknown as Prisma.InputJsonValue) ?? undefined,
     };
 
-    if (existing) {
-      await db.declaration.update({
-        where: { id: existing.id },
-        data: declarationData,
-      });
-      return "updated";
-    } else {
-      await db.declaration.create({
-        data: {
-          ...declarationData,
-          politicianId,
-        },
-      });
-      return "created";
+    if (!existing) {
+      await db.declaration.create({ data: { ...data, politicianId } });
+      return { status: "created", xml };
     }
+    // `updatedAt` dates the pages built on declarations (sitemap included): a run that changes
+    // nothing must not move it.
+    if (details === null && existing.hatvpUrl === hatvpUrl && existing.pdfUrl === pdfUrl) {
+      return { status: "unchanged", xml };
+    }
+    await db.declaration.update({ where: { id: existing.id }, data });
+    return { status: "updated", xml };
   } catch (error) {
     console.error(`Error syncing declaration for politician ${politicianId}:`, error);
-    return "error";
+    return { status: "error", xml: null };
   }
 }
 
@@ -289,131 +284,140 @@ async function updatePhotoFromHATVP(politicianId: string, photoUrl: string | nul
   }
 }
 
+async function writePerson(
+  person: HatvpPerson,
+  politicianId: string,
+  result: HATVPSyncResult
+): Promise<void> {
+  const first = person.published[0]!;
+  await updatePhotoFromHATVP(
+    politicianId,
+    person.rows.find((row) => row.url_photo)?.url_photo ?? null
+  );
+
+  // `classement` is the canonical HATVP person id (Wikidata P4703).
+  if (person.classement) {
+    const hatvpUrl = first.url_dossier
+      ? `https://www.hatvp.fr${first.url_dossier}`
+      : `https://www.hatvp.fr/fiche-nominative/?declarant=${person.classement}`;
+    await upsertPoliticianExternalId(politicianId, DataSource.HATVP, person.classement, hatvpUrl);
+  }
+
+  for (const planned of planDeclarations(person.published)) {
+    const { status, xml } = await syncDeclaration(planned, politicianId);
+    if (xml === "parsed") result.xmlParsed++;
+    else if (xml === "failed") result.xmlErrors++;
+    if (status === "created") result.declarationsCreated++;
+    else if (status === "updated") result.declarationsUpdated++;
+    else if (status === "error")
+      result.errors.push(`Declaration for ${person.prenom} ${person.nom}`);
+  }
+}
+
+function printReport(result: HATVPSyncResult, unmatched: HatvpUnmatched[]): void {
+  console.log("\nDéclarants non rapprochés, par type de mandat et par motif :");
+  console.table(result.unmatchedByTypeMandat);
+  const national = unmatched.filter((entry) => entry.national);
+  if (national.length > 0) {
+    console.log("\nDéclarants nationaux non rapprochés :");
+    for (const entry of national) {
+      console.log(`  - ${entry.name} (${entry.typesMandat.join(", ")}) : ${entry.refusal}`);
+    }
+  }
+  const namesakes = unmatched.filter((entry) => !entry.national && entry.refusal !== "NO_NAMESAKE");
+  if (namesakes.length > 0) {
+    console.log(`\nHomonymes écartés ou non confirmés (${namesakes.length}), 40 premiers :`);
+    for (const entry of namesakes.slice(0, 40)) {
+      console.log(`  - ${entry.name} (${entry.typesMandat.join(", ")}) : ${entry.refusal}`);
+    }
+  }
+}
+
 /**
- * Main sync function - imports HATVP declarations
+ * Imports the declarations the HATVP has published, for the declarants this site can identify.
+ * With `dryRun`, reads and reports without writing anything.
  */
-export async function syncHATVP(): Promise<HATVPSyncResult> {
+export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HATVPSyncResult> {
+  const dryRun = options.dryRun ?? false;
   const result: HATVPSyncResult = {
     success: false,
+    dryRun,
     declarationsCreated: 0,
     declarationsUpdated: 0,
+    declarationsPlanned: 0,
     politiciansMatched: 0,
     politiciansNotFound: 0,
+    declarantsNotPublished: 0,
+    matchedByProof: {},
+    unmatchedByTypeMandat: {},
+    unmatchedNationalRate: 0,
     xmlParsed: 0,
     xmlErrors: 0,
     errors: [],
   };
 
   try {
-    console.log("Starting HATVP sync...");
+    console.log(`Starting HATVP sync${dryRun ? " (dry run, no write)" : ""}...`);
+    xmlCache.clear();
 
-    // 1. Fetch data
-    const allRecords = await fetchHATVPCSV();
+    const persons = groupHatvpPersons(await fetchHATVPCSV());
+    const declarants = persons.filter((person) => person.published.length > 0);
+    result.declarantsNotPublished = persons.length - declarants.length;
+    console.log(
+      `${declarants.length} declarants with a published declaration, ${result.declarantsNotPublished} without`
+    );
 
-    // 2. Filter relevant declarations
-    const records = filterRelevantDeclarations(allRecords);
-    console.log(`Filtered to ${records.length} relevant declarations`);
+    const index = await loadIdentityIndex(declarants);
+    const unmatched: HatvpUnmatched[] = [];
+    const written: string[] = [];
+    let nationalMatched = 0;
+    let nationalUnmatched = 0;
 
-    // 3. Group by politician for efficient processing
-    const byPolitician = new Map<string, HATVPCSV[]>();
-    for (const decl of records) {
-      const key = `${decl.prenom}|${decl.nom}|${decl.id_origine}`;
-      if (!byPolitician.has(key)) {
-        byPolitician.set(key, []);
-      }
-      byPolitician.get(key)!.push(decl);
-    }
+    for (const person of declarants) {
+      const birthDate = needsBirthDate(person, index) ? await fetchBirthDate(person) : null;
+      const verdict = resolveHatvpIdentity(person, index, birthDate);
+      const national = isNationalDeclarant(person);
 
-    console.log(`Processing ${byPolitician.size} unique politicians...`);
-
-    // 4. Process each politician
-    const notFoundPoliticians: string[] = [];
-
-    for (const [_key, declarations] of byPolitician) {
-      const firstDecl = declarations[0];
-
-      let politicianId: string | null;
-      if (firstDecl!.type_mandat in LOCAL_EXECUTIVE_MANDATES) {
-        // Stricter than the name fallback below: see LOCAL_EXECUTIVE_MANDATES.
-        politicianId = await findLocalExecutive(firstDecl!);
-      } else {
-        // Try to find politician by external ID first
-        politicianId = await findPoliticianByExternalId(
-          firstDecl!.id_origine,
-          firstDecl!.type_mandat
-        );
-
-        // Fallback to name matching
-        if (!politicianId) {
-          politicianId = await findPoliticianByName(firstDecl!.prenom, firstDecl!.nom);
-        }
-      }
-
-      if (!politicianId) {
+      if (verdict.politicianId === null) {
         result.politiciansNotFound++;
-        notFoundPoliticians.push(
-          `${firstDecl!.prenom} ${firstDecl!.nom} (${firstDecl!.type_mandat})`
-        );
+        if (national) nationalUnmatched++;
+        unmatched.push({
+          name: `${person.prenom} ${person.nom}`,
+          typesMandat: [...new Set(person.rows.map((row) => row.type_mandat))],
+          refusal: verdict.refusal,
+          publishedDeclarations: person.published.length,
+          national,
+        });
         continue;
       }
 
       result.politiciansMatched++;
+      if (national) nationalMatched++;
+      result.matchedByProof[verdict.proof] = (result.matchedByProof[verdict.proof] ?? 0) + 1;
+      result.declarationsPlanned += planDeclarations(person.published).length;
 
-      // Update photo if available
-      await updatePhotoFromHATVP(politicianId, firstDecl!.url_photo);
-
-      // Create HATVP external ID (classement = canonical HATVP person ID, Wikidata P4703)
-      if (firstDecl!.classement) {
-        const hatvpUrl = firstDecl!.url_dossier
-          ? `https://www.hatvp.fr${firstDecl!.url_dossier}`
-          : `https://www.hatvp.fr/fiche-nominative/?declarant=${firstDecl!.classement}`;
-        await upsertPoliticianExternalId(
-          politicianId,
-          DataSource.HATVP,
-          firstDecl!.classement,
-          hatvpUrl
-        );
-      }
-
-      // Sync all declarations for this politician
-      for (const decl of declarations) {
-        // Fetch XML details for DIA-type declarations (skip if already parsed)
-        let details: DeclarationDetails | null = null;
-        if (decl.open_data && DIA_TYPES.has(decl.type_document)) {
-          const declType = getDeclarationType(decl.type_document);
-          const year = extractYear(decl.date_publication, decl.date_depot);
-          const existing = await db.declaration.findUnique({
-            where: {
-              politicianId_type_year: { politicianId, type: declType, year },
-            },
-            select: { details: true },
-          });
-
-          if (existing?.details == null) {
-            details = await fetchAndParseXml(decl.open_data);
-            if (details) result.xmlParsed++;
-            else result.xmlErrors++;
-          }
-        }
-
-        const status = await syncDeclaration(decl, politicianId, details);
-        if (status === "created") result.declarationsCreated++;
-        else if (status === "updated") result.declarationsUpdated++;
-        else result.errors.push(`Declaration for ${firstDecl!.prenom} ${firstDecl!.nom}`);
+      if (!dryRun) {
+        await writePerson(person, verdict.politicianId, result);
+        written.push(verdict.politicianId);
       }
     }
 
-    // Log some not found politicians for debugging
-    if (notFoundPoliticians.length > 0) {
-      console.log(`\nPoliticians not found (first 10):`);
-      notFoundPoliticians.slice(0, 10).forEach((p) => console.log(`  - ${p}`));
-      if (notFoundPoliticians.length > 10) {
-        console.log(`  ... and ${notFoundPoliticians.length - 10} more`);
-      }
-    }
+    result.unmatchedByTypeMandat = summarizeUnmatched(unmatched);
+    result.unmatchedNationalRate = unmatchedNationalRate(nationalMatched, nationalUnmatched);
+    printReport(result, unmatched);
 
-    result.success = true;
-    console.log("\nSync completed:", result);
+    // The profile page reads a precomputed document: without this, a new declaration stays
+    // invisible there until the next reconcile.
+    if (written.length > 0) await requestProfileRefresh({ politicianIds: written }, "sync:hatvp");
+
+    if (result.unmatchedNationalRate > MAX_UNMATCHED_NATIONAL_RATE) {
+      result.errors.push(
+        `${(result.unmatchedNationalRate * 100).toFixed(1)} % des déclarants nationaux ne sont pas rapprochés (seuil ${MAX_UNMATCHED_NATIONAL_RATE * 100} %) : un identifiant ou un format a changé.`
+      );
+    } else {
+      result.success = true;
+    }
+    console.log("\nSync completed:", { ...result, unmatchedByTypeMandat: undefined });
   } catch (error) {
     result.errors.push(String(error));
     console.error("Sync failed:", error);

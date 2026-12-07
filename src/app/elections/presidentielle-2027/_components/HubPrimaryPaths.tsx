@@ -4,6 +4,7 @@ import {
   Banknote,
   ClipboardList,
   Columns2,
+  FileText,
   LayoutGrid,
   Users,
   type LucideIcon,
@@ -13,6 +14,7 @@ import { PARRAINAGES_A_VENIR, parrainagesPath } from "@/config/parrainages";
 import type { HubCandidacy } from "@/lib/data/hub";
 import { matchesPublishedProposals } from "@/lib/presidentielle/candidacy-filters";
 import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
+import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 
 const ELECTION_SLUG = "presidentielle-2027";
 const BASE_PATH = `/elections/${ELECTION_SLUG}`;
@@ -78,8 +80,18 @@ const DECLARED_AMOUNTS_PATH: Path = {
   showsFaces: false,
 };
 
+const HATVP_DECLARATIONS_PATH: Path = {
+  title: "Consulter patrimoine et intérêts",
+  description:
+    "Les déclarations publiées par la HATVP pour chaque candidature, avec leur lien officiel. Sans montant ni classement.",
+  href: PRESIDENTIAL_HATVP_DECLARATIONS_PATH,
+  icon: FileText,
+  tile: "bg-primary/10 text-primary",
+  showsFaces: false,
+};
+
 /** The entries the hub navigation has no tab for. */
-const SECONDARY_PATHS: Path[] = [DECLARED_AMOUNTS_PATH, PARRAINAGES_PATH];
+const SECONDARY_PATHS: Path[] = [DECLARED_AMOUNTS_PATH, HATVP_DECLARATIONS_PATH, PARRAINAGES_PATH];
 
 function PathCard({ path, candidacies }: { path: Path; candidacies: HubCandidacy[] }) {
   const Icon = path.icon;

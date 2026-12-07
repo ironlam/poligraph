@@ -1,0 +1,156 @@
+import type { MandateType } from "@/generated/prisma";
+import {
+  ASSET_ACCESS_LABELS,
+  HATVP_OBLIGATIONS,
+  type AssetDeclarationAccess,
+} from "@/config/hatvp-obligations";
+import { groupDeclarationLinks, type DeclarationInput } from "@/lib/declarations/declaration-links";
+import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
+
+/**
+ * « Patrimoine et intérêts des candidats » : what the HATVP has published for each candidacy, and
+ * what each candidate's current mandates oblige them to declare.
+ *
+ * One template for every candidacy, and three things the page never does:
+ * - no amount: a figure quoted by the press is not a declaration, and none is stored here;
+ * - no ranking: candidacies stay in the order of the field, by surname;
+ * - no content of a parliamentarian's asset declaration. It is open to consultation in the
+ *   prefecture only (code électoral, art. LO 135-2): the page says that it exists and links
+ *   nothing.
+ */
+export const PRESIDENTIAL_HATVP_DECLARATIONS_PATH = `/elections/${PRESIDENTIELLE_2027_SLUG}/patrimoine-et-interets`;
+
+/**
+ * The official calendar, from the HATVP (« Présidentielle 2027 : le rôle de la Haute Autorité »,
+ * 17 November 2026): the candidates' declarations are published at least fifteen days before the
+ * first round, held on Sunday 18 April 2027.
+ */
+export const PRESIDENTIAL_2027_FIRST_ROUND = new Date(Date.UTC(2027, 3, 18));
+export const PRESIDENTIAL_2027_DECLARATIONS_DEADLINE = new Date(Date.UTC(2027, 3, 3));
+export const HATVP_PRESIDENTIAL_ROLE_URL =
+  "https://www.hatvp.fr/presse/presidentielle-2027-le-role-de-la-haute-autorite/";
+
+export type CandidateDeclarationLine = {
+  id: string;
+  label: string;
+  year: number;
+  /** The published document, or null when the declaration is not published online. */
+  url: string | null;
+};
+
+export type CandidateObligation = {
+  /** Mandate wording, one per kind: two ministries are one obligation. */
+  label: string;
+  assets: AssetDeclarationAccess;
+  assetsLabel: string;
+  condition: string | null;
+};
+
+export type CandidateDeclarations = {
+  interests: CandidateDeclarationLine[];
+  assets: CandidateDeclarationLine[];
+  /** The candidate's page on hatvp.fr, null when the HATVP has published nothing we hold. */
+  hatvpUrl: string | null;
+  obligations: CandidateObligation[];
+};
+
+const ASSET_LABELS: Record<string, string> = {
+  PATRIMOINE_DEBUT_MANDAT: "Patrimoine, début de mandat",
+  PATRIMOINE_MODIFICATION: "Patrimoine, modification",
+  PATRIMOINE_FIN_MANDAT: "Patrimoine, fin de mandat",
+};
+
+/**
+ * Obligations a candidate's current mandates carry, in the order of the table and without
+ * repeats. A mandate the table does not know adds nothing: the page states what the law attaches
+ * to a mandate, never a guess.
+ */
+export function declarativeObligations(
+  mandateTypes: readonly MandateType[]
+): CandidateObligation[] {
+  const held = new Set(mandateTypes);
+  const seen = new Set<string>();
+  const obligations: CandidateObligation[] = [];
+  for (const [type, obligation] of Object.entries(HATVP_OBLIGATIONS)) {
+    if (!held.has(type as MandateType) || seen.has(obligation.label)) continue;
+    seen.add(obligation.label);
+    obligations.push({
+      label: obligation.label,
+      assets: obligation.assets,
+      assetsLabel: ASSET_ACCESS_LABELS[obligation.assets],
+      condition: obligation.condition ?? null,
+    });
+  }
+  return obligations;
+}
+
+/**
+ * The same shape for every candidate. Links go through `groupDeclarationLinks`, the one rule
+ * that decides whether an asset declaration has a document to open.
+ */
+export function buildCandidateDeclarations(
+  declarations: readonly DeclarationInput[],
+  currentMandateTypes: readonly MandateType[]
+): CandidateDeclarations {
+  const grouped = groupDeclarationLinks([...declarations]);
+  const typeById = new Map(declarations.map((declaration) => [declaration.id, declaration.type]));
+  return {
+    interests: grouped.interets.map(({ id, year, url }) => ({
+      id,
+      label: "Intérêts et activités",
+      year,
+      url,
+    })),
+    assets: grouped.patrimoine.map(({ id, year, url }) => ({
+      id,
+      label: ASSET_LABELS[typeById.get(id) ?? ""] ?? "Patrimoine",
+      year,
+      url,
+    })),
+    hatvpUrl: declarations[0]?.hatvpUrl ?? null,
+    obligations: declarativeObligations(currentMandateTypes),
+  };
+}
+
+export type DeclarationTotals = {
+  candidacies: number;
+  withDeclaration: number;
+  declarations: number;
+};
+
+export function summarizeCandidateDeclarations(
+  rows: ReadonlyArray<Pick<CandidateDeclarations, "interests" | "assets">>
+): DeclarationTotals {
+  let withDeclaration = 0;
+  let declarations = 0;
+  for (const row of rows) {
+    const count = row.interests.length + row.assets.length;
+    declarations += count;
+    if (count > 0) withDeclaration++;
+  }
+  return { candidacies: rows.length, withDeclaration, declarations };
+}
+
+/** The numeric description of the page: counts only, read from the same rows as the list. */
+export function declarationsPageDescription(totals: DeclarationTotals): string {
+  const candidacies = `${totals.candidacies} ${totals.candidacies > 1 ? "candidatures" : "candidature"}`;
+  const published =
+    totals.declarations > 1
+      ? `${totals.declarations} déclarations publiées`
+      : `${totals.declarations} déclaration publiée`;
+  return `${candidacies} à la présidentielle 2027, ${published} par la HATVP pour ${totals.withDeclaration} d'entre elles. Pour chacune : les déclarations d'intérêts et de patrimoine, leur lien officiel et les obligations liées aux mandats en cours. Sans montant ni classement.`;
+}
+
+/**
+ * Where a surface about someone's finances links: the row of the first person concerned who is
+ * on the page, or null when none is. One rule for the fact-check and for the landing, so neither
+ * links a reader to a page that does not mention the person.
+ */
+export function candidatesDeclarationsHref(
+  politicianSlugs: readonly string[],
+  candidates: ReadonlyArray<{ slug: string | null }>
+): string | null {
+  const listed = new Set(candidates.map((candidate) => candidate.slug));
+  const slug = politicianSlugs.find((candidate) => listed.has(candidate));
+  return slug ? `${PRESIDENTIAL_HATVP_DECLARATIONS_PATH}#${slug}` : null;
+}

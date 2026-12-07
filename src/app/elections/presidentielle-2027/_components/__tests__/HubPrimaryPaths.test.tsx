@@ -59,7 +59,12 @@ describe("HubPrimaryPaths", () => {
       "/elections/presidentielle-2027/montants-annonces"
     );
     expect(screen.getByText(/Sans addition ni classement/)).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getByRole("link", { name: /Consulter patrimoine et intérêts/ })).toHaveAttribute(
+      "href",
+      "/elections/presidentielle-2027/patrimoine-et-interets"
+    );
+    expect(screen.getByText(/Sans montant ni classement/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link")).toHaveLength(6);
     expect(screen.getByText(/1 a déjà des propositions publiées, sur 2/)).toBeInTheDocument();
     expect(screen.getByText(/16 thèmes/)).toBeInTheDocument();
   });
@@ -94,9 +99,10 @@ describe("HubPrimaryPaths", () => {
     const links = screen.getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/elections/presidentielle-2027/montants-annonces",
+      "/elections/presidentielle-2027/patrimoine-et-interets",
       "/elections/presidentielle-2027/parrainages",
     ]);
-    expect(links[1]).toHaveTextContent("Suivre les parrainages");
+    expect(links[2]).toHaveTextContent("Suivre les parrainages");
   });
 
   it("garde l'entrée des parrainages seule, sous la liste des candidats", () => {

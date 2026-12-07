@@ -5,6 +5,9 @@ import {
 } from "@/components/factchecks/FactCheckSubjectLinks";
 import { FinancialContextReferences } from "@/components/factchecks/FinancialContextBlock";
 import { getPublicFinancialContext } from "@/lib/data/factcheck-financial-context";
+import { getPresidentialHatvpDeclarations } from "@/lib/data/presidential-hatvp-declarations";
+import { candidatesDeclarationsHref } from "@/lib/presidentielle/hatvp-declarations";
+import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import type { FactCheckContext } from "@/lib/data/factcheck-context";
 import {
   CandidacyBlock,
@@ -75,6 +78,14 @@ export async function FactCheckChapters({
     contextPromise,
     getPublicFinancialContext(factCheckId, slug),
   ]);
+  // Read only when a reference exists: the link goes to the candidates' declarations when one
+  // of the persons concerned has a row there.
+  const declarations =
+    references.length > 0 ? await getPresidentialHatvpDeclarations(PRESIDENTIELLE_2027_SLUG) : null;
+  const candidatesHref = candidatesDeclarationsHref(
+    references.map((reference) => reference.subjectSlug),
+    declarations?.candidates ?? []
+  );
   // The author already shows in the banner; other claimants get their own card.
   const claimantCard = context.author ? [] : claimants;
   const numbers = chapterNumbers(context, {
@@ -105,7 +116,10 @@ export async function FactCheckChapters({
                 <FactCheckPeople people={claimantCard} variant="claimant" />
                 <FactCheckPeople people={subjects} variant="subject" />
                 <FactCheckSubjectLinks subjects={subjectLinks} />
-                <FinancialContextReferences references={references} />
+                <FinancialContextReferences
+                  references={references}
+                  candidatesHref={candidatesHref}
+                />
               </div>
             )}
           </ChapterRow>

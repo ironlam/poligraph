@@ -142,6 +142,9 @@ const PARTY_SURFACES = [
   "src/app/elections/presidentielle-2027/mesures/[id]/page.tsx",
   "src/app/elections/presidentielle-2027/montants-annonces/page.tsx",
   "src/app/elections/presidentielle-2027/page.tsx",
+  // Candidates' HATVP declarations: the party label of a published candidacy, read through
+  // getPublicPresidentialCandidates like the other presidential pages.
+  "src/app/elections/presidentielle-2027/patrimoine-et-interets/page.tsx",
   "src/app/elections/presidentielle-2027/priorites/page.tsx",
   "src/app/elections/presidentielle-2027/recherche/page.tsx",
   "src/app/elections/presidentielle-2027/reperes/[slug]/page.tsx",

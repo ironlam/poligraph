@@ -26,6 +26,7 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { listingRobotsMetadata, hasActiveListingFilter } from "@/lib/seo/listing-robots";
 import { parsePageParam } from "@/lib/data/query-params";
 import { openGraph } from "@/lib/seo/open-graph";
+import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 
 export const revalidate = 300;
 
@@ -107,6 +108,13 @@ export default async function DeclarationsPage({ searchParams }: PageProps) {
             Explorez le patrimoine, les intérêts et les activités déclarés par les élus français
             auprès de la Haute Autorité pour la Transparence de la Vie Publique (HATVP).
           </p>
+          <Link
+            href={PRESIDENTIAL_HATVP_DECLARATIONS_PATH}
+            prefetch={false}
+            className="link-inline mt-1 inline-flex min-h-11 items-center text-sm font-bold"
+          >
+            Présidentielle 2027 : patrimoine et intérêts des candidats
+          </Link>
           <div className="sr-only">
             <SeoIntro
               text={`Poligraph référence ${stats.totalDeclarations.toLocaleString("fr-FR")} déclarations HATVP pour ${stats.politiciansWithDeclarations.toLocaleString("fr-FR")} élus français. Consultez les portefeuilles financiers, participations dans des entreprises, revenus déclarés et postes de direction.`}
