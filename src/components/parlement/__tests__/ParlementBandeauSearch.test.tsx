@@ -27,6 +27,7 @@ describe("ParlementBandeauSearch", () => {
     const input = screen.getByRole("combobox", {
       name: "Rechercher un parlementaire, un groupe ou un scrutin",
     });
+    fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "ciotti" } });
 
     await waitFor(() => expect(input).toHaveAttribute("aria-expanded", "true"));
@@ -41,6 +42,7 @@ describe("ParlementBandeauSearch", () => {
 
   it("présente chaque suggestion comme un vrai lien", async () => {
     render(<ParlementBandeauSearch />);
+    fireEvent.focus(screen.getByRole("combobox"));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "ciotti" } });
     const option = await screen.findByRole("option", { name: /Éric Ciotti/ });
     expect(option.querySelector("a")).toHaveAttribute("href", "/politiques/eric-ciotti/votes");
@@ -49,6 +51,7 @@ describe("ParlementBandeauSearch", () => {
   it("n'ouvre pas une suggestion de la saisie précédente pendant qu'on retape", async () => {
     render(<ParlementBandeauSearch />);
     const input = screen.getByRole("combobox");
+    fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "ciotti" } });
     await waitFor(() => expect(input).toHaveAttribute("aria-expanded", "true"));
     fireEvent.keyDown(input, { key: "ArrowDown" });
