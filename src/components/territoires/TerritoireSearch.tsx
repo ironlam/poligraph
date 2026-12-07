@@ -1,10 +1,13 @@
 import { Search } from "lucide-react";
 import { TERRITOIRES_SEARCH_PATH } from "@/lib/territoires/paths";
 import { cn } from "@/lib/utils";
+import { TerritoireSuggestionsField } from "./TerritoireSuggestionsField";
 
 /**
  * Territory search form. A plain GET form: it works without JavaScript, the results page is
- * rendered on the server from the query string.
+ * rendered on the server from the query string. While typing, the field suggests communes,
+ * departments and regions that open their page; Enter without a choice and the button keep the
+ * free-text search.
  */
 export function TerritoireSearch({
   defaultValue = "",
@@ -31,19 +34,12 @@ export function TerritoireSearch({
           tone === "marine" ? "bg-white" : "border border-border bg-card"
         )}
       >
-        <input
+        <TerritoireSuggestionsField
           id={id}
-          name="q"
-          type="search"
-          required
-          minLength={2}
-          maxLength={80}
-          autoComplete="off"
           defaultValue={defaultValue}
-          placeholder="Commune, département, région ou code postal"
-          aria-describedby={hintId}
-          className={cn(
-            "min-h-11 min-w-0 flex-1 rounded-lg bg-transparent px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+          describedBy={hintId}
+          inputClassName={cn(
+            "min-h-11 w-full rounded-lg bg-transparent px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
             tone === "marine"
               ? "text-neutral-900 placeholder:text-neutral-600"
               : "text-foreground placeholder:text-muted-foreground"

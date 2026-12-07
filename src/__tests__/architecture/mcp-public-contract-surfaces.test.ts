@@ -97,6 +97,9 @@ const PARTY_SURFACES = [
   "src/app/api/search/filters/route.ts",
   "src/app/api/search/global/route.ts",
   "src/app/api/search/popular/route.ts",
+  // Territoires suggestions: same territoires readers as the commune suggestions above. It
+  // returns commune, department and region names, codes and addresses only.
+  "src/app/api/search/territoires/route.ts",
   // Parliament suggestions: flagged through the shared person search, whose active-only clause
   // reads "Party" to skip dissolved parties. The route uses the mandate filter only and returns
   // no party data.
