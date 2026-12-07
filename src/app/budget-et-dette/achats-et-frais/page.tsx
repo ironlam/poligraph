@@ -1,3 +1,5 @@
+import { expenseRegisters } from "@/lib/budget/registers";
+import { MunicipalSource } from "@/components/budget/PublishedStatements";
 import Link from "next/link";
 import { parsePagination } from "@/lib/api/pagination";
 import { getBudgetEdition } from "@/lib/budget/edition";
@@ -30,7 +32,7 @@ async function Fees({ params }: { params: SearchFields }) {
   const city = cities.find((c) => c.code === params.territoire);
   const annualFees = data.municipalFees.rows.find((row) => row.code === city?.code);
   const query = typeof params.q === "string" ? params.q : "";
-  const registers = data.expenses.filter(
+  const registers = expenseRegisters(data).filter(
     (r) =>
       (!params.territoire || r.code === params.territoire) &&
       (!params.registre || r.source === params.registre)
@@ -44,6 +46,7 @@ async function Fees({ params }: { params: SearchFields }) {
             row.official?.trim().replace(/\s+/g, " ").toLocaleUpperCase("fr") === params.elu) &&
           matchesBudgetQuery(
             query,
+            row.official ?? "",
             row.title,
             row.date,
             reg.title,
@@ -139,6 +142,18 @@ async function Fees({ params }: { params: SearchFields }) {
             </a>
           ))}
         </div>
+        <MunicipalSource code={city?.code} />
+        {registers.map(
+          (r) =>
+            r.evidence && (
+              <p key={r.source}>
+                <a className={link} href={r.evidence.url}>
+                  {r.evidence.label}
+                </a>{" "}
+                · {r.evidence.description}
+              </p>
+            )
+        )}
         {(registers.length > 0 || query) && (
           <p>
             {rows.length} ligne{rows.length > 1 ? "s" : ""} pour cette sélection
@@ -154,7 +169,10 @@ async function Fees({ params }: { params: SearchFields }) {
                 </span>
                 <strong>{euros(row.amount)}</strong>
               </div>
-              <p>{row.title}</p>
+              <p>
+                {row.official && !row.title.includes(row.official) && row.official + " · "}
+                {row.title}
+              </p>
               {row.noteAmount !== null && (
                 <p className="text-sm">Dont note de frais · {euros(row.noteAmount)}</p>
               )}

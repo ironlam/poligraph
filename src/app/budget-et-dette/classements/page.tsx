@@ -1,3 +1,5 @@
+import { expenseRegisters } from "@/lib/budget/registers";
+import { PublishedStatements, MunicipalSource } from "@/components/budget/PublishedStatements";
 import Link from "next/link";
 import { getBudgetEdition } from "@/lib/budget/edition";
 import { dateLabel, euros, purchasesHref, cities, cityLabel } from "@/lib/budget/explorer";
@@ -20,9 +22,11 @@ export default async function Rankings({ searchParams }: Props) {
   const years = [...data.years].sort((a, b) => b.year - a.year);
   const year = years.find((y) => String(y.year) === params.annee) ?? years[0]!;
   const ministries = ministryRanking(year.programmes);
-  const registers = data.expenses.filter((r) => r.rows.some((row) => row.official));
+  const registers = expenseRegisters(data).filter((r) => r.rows.some((row) => row.official));
   const reg = registers.find((r) => r.source === params.registre) ?? registers[0];
-  const order = params.tri === "notes" ? "notes" : params.tri === "nombre" ? "count" : "amount";
+  const hasNotes = reg?.rows.some((row) => row.noteAmount !== null);
+  const order =
+    hasNotes && params.tri === "notes" ? "notes" : params.tri === "nombre" ? "count" : "amount";
   const leaders = reg ? officialRanking(reg.rows, order) : [];
   const cityRows = data.municipalFees.rows
     .flatMap((row) => {
@@ -157,7 +161,7 @@ export default async function Rankings({ searchParams }: Props) {
                   }
                 >
                   <option value="montant">Montant cumulé</option>
-                  <option value="notes">Nombre de lignes avec note de frais</option>
+                  {hasNotes && <option value="notes">Nombre de lignes avec note de frais</option>}
                   <option value="nombre">Nombre de lignes publiées</option>
                 </select>
               </label>
@@ -170,17 +174,28 @@ export default async function Rankings({ searchParams }: Props) {
               </a>
             </p>
             <p className="text-sm text-muted-foreground">
-              La colonne « Avec note de frais » compte les lignes dont le champ officiel « Note de
-              frais » contient un montant. Le total des déplacements inclut aussi le transport et
-              l’hébergement.
+              {hasNotes ? (
+                <>
+                  La colonne « Avec note de frais » compte les lignes dont le champ officiel « Note
+                  de frais » contient un montant. Le total des déplacements inclut aussi le
+                  transport et l’hébergement.
+                </>
+              ) : (
+                reg.evidence?.description
+              )}
             </p>
+            {reg.evidence && (
+              <a className={link} href={reg.evidence.url}>
+                {reg.evidence.label}
+              </a>
+            )}
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b">
                   <th className="text-left">Élu</th>
                   <th className="text-right">Lignes publiées</th>
-                  <th className="text-right">Avec note de frais</th>
-                  <th className="text-right">Total des déplacements</th>
+                  {hasNotes && <th className="text-right">Avec note de frais</th>}
+                  <th className="text-right">Montant cumulé</th>
                 </tr>
               </thead>
               <tbody>
@@ -203,7 +218,7 @@ export default async function Rankings({ searchParams }: Props) {
                       </Link>
                     </th>
                     <td className="text-right">{p.count}</td>
-                    <td className="text-right">{p.notes}</td>
+                    {hasNotes && <td className="text-right">{p.notes}</td>}
                     <td className="text-right tabular-nums">{euros(p.amount / 100)}</td>
                   </tr>
                 ))}
@@ -212,9 +227,13 @@ export default async function Rankings({ searchParams }: Props) {
           </>
         )}
         <p className="text-sm text-muted-foreground">
-          Seuls les élus explicitement nommés dans une colonne du registre entrent dans ce tableau.
+          Chaque montant est rattaché à l’élu nommé sur la ligne ou au titulaire du mandat auquel le
+          document est entièrement consacré.
         </p>
+        <MunicipalSource code="75056" />
+        <MunicipalSource code="13055" />
       </section>
+      <PublishedStatements />
     </>
   );
 }

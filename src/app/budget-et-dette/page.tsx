@@ -42,7 +42,7 @@ const entries = [
     section: BUDGET_SECTIONS[5],
     icon: ListOrdered,
     description:
-      "Comparer les dépenses par ministère et les déplacements déclarés dans les registres nominatifs.",
+      "Comparer les dépenses des ministères, les frais des villes et les bilans publiés par les élus.",
   },
 ];
 
