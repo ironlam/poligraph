@@ -518,6 +518,34 @@ npm run sync:factchecks -- --all     # Tous les politiciens
 npm run sync:factchecks -- --limit=50
 ```
 
+### Seconde voie d'entrée : flux RSS des rédactions
+
+L'API ne renvoie que les articles balisés ClaimReview. Une rédaction qui ne l'émet pas, ou plus,
+sort du flux sans bruit. Les cellules de vérification listées dans `src/config/factcheck-feeds.ts`
+(registre fermé, limité à `FACTCHECK_ALLOWED_SOURCES`) sont donc aussi lues par leur flux RSS
+public.
+
+- Un flux donne un titre, un lien et une date. Chaque article qui nomme un élu publié devient un
+  brouillon (`DRAFT`) sans déclaration ni verdict (`verdict` vide,
+  `src/lib/factchecks/pending-verdict.ts`).
+- La déclaration vérifiée et le verdict de la rédaction sont recopiés depuis l'article dans
+  `/admin/factchecks/verdicts`. Sans verdict, la publication est refusée. Poligraph reprend le
+  verdict de la rédaction et n'en produit aucun.
+- Un article qui n'est pas une vérification est passé en « Rejeté » : il reste en base et le flux
+  ne le ramène pas.
+- Si l'API renvoie plus tard le même article, le brouillon est complété avec la déclaration et
+  le verdict du balisage.
+
+```bash
+npm run sync:factcheck-feeds              # Lit les flux, crée les brouillons
+npm run sync:factcheck-feeds -- --dry-run # Compte sans écrire
+npm run sync:factcheck-feeds -- --stats   # Dernier élément reçu par rédaction
+```
+
+Le script se termine par la date du dernier élément reçu pour chaque rédaction autorisée, les
+deux voies confondues, et signale celles qui n'ont rien envoyé depuis plus de 30 jours
+(`FACTCHECK_SOURCE_SILENCE_DAYS`). La même liste est publique sur `/statistiques/factchecks`.
+
 ---
 
 ## 14. RNE (Répertoire National des Élus)

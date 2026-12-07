@@ -12,7 +12,13 @@ import {
   type ThemeCategoryValue,
 } from "@/services/classify-theme";
 import { DataSource } from "@/generated/prisma";
-import { searchClaims, mapTextualRating, fetchPageTitle } from "@/lib/api";
+import {
+  searchClaims,
+  mapTextualRating,
+  fetchPageTitle,
+  type FactCheckClaim,
+  type FactCheckClaimReview,
+} from "@/lib/api";
 import { FACTCHECK_RATE_LIMIT_MS } from "@/config/rate-limits";
 import {
   normalizeText,
@@ -33,6 +39,7 @@ import { SITE_HOSTNAME } from "@/config/site";
 import { PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE } from "@/lib/data/presidential-candidacy-policy";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { isPendingVerdict } from "@/lib/factchecks/pending-verdict";
 
 type SearchTarget = { id: string; fullName: string; maxAgeDays?: number };
 
@@ -68,6 +75,44 @@ export function getPublicationStatusForSource(source: string): "PUBLISHED" | "DR
   return FACTCHECK_ALLOWED_SOURCES.includes(canonicalizeFactCheckSource(source))
     ? "PUBLISHED"
     : "DRAFT";
+}
+
+/**
+ * Status of a review as it is stored. A review without a textual verdict is never published by
+ * the sync, whatever its publisher: it waits in the admin like an article read from a feed
+ * (src/lib/factchecks/pending-verdict.ts).
+ */
+export function getPublicationStatusForReview(
+  source: string,
+  textualRating: string
+): "PUBLISHED" | "DRAFT" {
+  if (isPendingVerdict({ verdict: textualRating })) return "DRAFT";
+  return getPublicationStatusForSource(source);
+}
+
+/**
+ * What the API brings to a draft read from a newsroom's feed, which was stored without the
+ * statement and the verdict: the fields the feed could not give, and the status the review
+ * would have had if the API had been first. A status an admin already changed is left alone.
+ */
+export function completionOfPendingDraft(
+  stored: { publicationStatus: string },
+  claim: { text: string; claimant?: string; claimDate?: string },
+  review: { textualRating: string; publisher: { name: string } }
+) {
+  const source = canonicalizeFactCheckSource(review.publisher.name);
+  const fields = {
+    claimText: claim.text,
+    claimant: claim.claimant || null,
+    verdict: review.textualRating,
+    verdictRating: mapTextualRating(review.textualRating),
+    claimDate: claim.claimDate ? new Date(claim.claimDate) : null,
+  };
+  if (stored.publicationStatus !== "DRAFT") return fields;
+  return {
+    ...fields,
+    publicationStatus: getPublicationStatusForReview(source, review.textualRating),
+  };
 }
 
 /**
@@ -176,6 +221,8 @@ export interface FactcheckSyncStats {
   skippedKnownTitle: number;
   /** Of the created fact-checks, those left as drafts because the publisher is off the allow-list. */
   draftsCreated: number;
+  /** Drafts read from a newsroom's feed that this run completed with the API's statement and verdict. */
+  pendingCompleted: number;
   /** Reviews ignored because they point at our own fact-check pages. */
   ownSiteSkipped: number;
   mentionsCreated: number;
@@ -365,6 +412,7 @@ export async function syncFactchecks(
     skippedKnownUrl: 0,
     skippedKnownTitle: 0,
     draftsCreated: 0,
+    pendingCompleted: 0,
     ownSiteSkipped: 0,
     mentionsCreated: 0,
     mentionsBlocked: 0,
@@ -449,6 +497,38 @@ export async function syncFactchecks(
     stats.candidatesSearched = searchTargets.length - windowSize;
   }
 
+  /**
+   * Completes a stored draft that still waits for its verdict (read from a newsroom's feed) with
+   * what the API returned for the same article. Returns false when the stored row is not such a
+   * draft, or when the review itself carries no verdict: the caller then counts it as known.
+   */
+  async function completePending(
+    stored: { id: string; verdict: string; publicationStatus: string },
+    claim: FactCheckClaim,
+    review: FactCheckClaimReview,
+    targetId: string
+  ): Promise<boolean> {
+    if (!isPendingVerdict(stored) || isPendingVerdict({ verdict: review.textualRating })) {
+      return false;
+    }
+    stats.pendingCompleted++;
+    if (dryRun) return true;
+    const claimants = computeClaimantIds(claim.claimant, allPoliticians, blocklist, targetId);
+    stats.homonymsSkipped += claimants.homonymsSkipped;
+    await db.$transaction([
+      db.factCheck.update({
+        where: { id: stored.id },
+        data: completionOfPendingDraft(stored, claim, review),
+      }),
+      db.factCheckMention.updateMany({
+        where: { factCheckId: stored.id, politicianId: { in: [...claimants.ids] } },
+        data: { isClaimant: true },
+      }),
+    ]);
+    writtenFactCheckIds.add(stored.id);
+    return true;
+  }
+
   for (const target of searchTargets) {
     stats.politiciansSearched++;
 
@@ -466,16 +546,18 @@ export async function syncFactchecks(
             continue;
           }
 
-          // Check if already exists by URL
-          if (!force) {
-            const existing = await db.factCheck.findUnique({
-              where: { sourceUrl: review.url },
-            });
-            if (existing) {
-              stats.factChecksSkipped++;
-              stats.skippedKnownUrl++;
-              continue;
-            }
+          // Check if already exists by URL. A draft read from a feed and still waiting for its
+          // verdict is completed, forced run or not: a forced rewrite would fill its fields and
+          // leave it a draft that no queue shows any more.
+          const existing = await db.factCheck.findUnique({
+            where: { sourceUrl: review.url },
+            select: { id: true, verdict: true, publicationStatus: true },
+          });
+          if (existing && (await completePending(existing, claim, review, target.id))) continue;
+          if (existing && !force) {
+            stats.factChecksSkipped++;
+            stats.skippedKnownUrl++;
+            continue;
           }
 
           // Find all politician mentions in the claim text + title
@@ -529,6 +611,7 @@ export async function syncFactchecks(
               where: { title: { equals: title, mode: "insensitive" } },
             });
             if (existingByTitle) {
+              if (await completePending(existingByTitle, claim, review, target.id)) continue;
               // Merge mentions if needed
               if (!dryRun) {
                 for (const m of mentions) {
@@ -561,7 +644,7 @@ export async function syncFactchecks(
 
           // A forced run rewrites rows that already exist: only a row it inserts is a new draft.
           const isNewDraft =
-            getPublicationStatusForSource(source) === "DRAFT" &&
+            getPublicationStatusForReview(source, review.textualRating) === "DRAFT" &&
             (!force ||
               (await db.factCheck.findUnique({
                 where: { sourceUrl: review.url },
@@ -607,7 +690,10 @@ export async function syncFactchecks(
                       ...fields,
                       slug,
                       sourceUrl: review.url,
-                      publicationStatus: getPublicationStatusForSource(source),
+                      publicationStatus: getPublicationStatusForReview(
+                        source,
+                        review.textualRating
+                      ),
                     },
                     select: { id: true },
                   });
@@ -643,7 +729,7 @@ export async function syncFactchecks(
               } else {
                 // Only allowed sources are classified (AGENTS.md): the others stay drafts.
                 const themeFields =
-                  getPublicationStatusForSource(source) === "PUBLISHED"
+                  getPublicationStatusForReview(source, review.textualRating) === "PUBLISHED"
                     ? await classifyNewFactCheck(
                         { title, claimText: claim.text, verdict: review.textualRating },
                         stats
@@ -663,7 +749,7 @@ export async function syncFactchecks(
                     publishedAt: reviewDate,
                     claimDate: claim.claimDate ? new Date(claim.claimDate) : null,
                     languageCode: review.languageCode || null,
-                    publicationStatus: getPublicationStatusForSource(source),
+                    publicationStatus: getPublicationStatusForReview(source, review.textualRating),
                     mentions: {
                       create: mentions.map((m) => ({
                         politicianId: m.politicianId,

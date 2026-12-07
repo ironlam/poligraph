@@ -5,6 +5,9 @@ const h = vi.hoisted(() => ({
   factCheckFindFirst: vi.fn(),
   factCheckCreate: vi.fn(),
   factCheckUpsert: vi.fn(),
+  factCheckUpdate: vi.fn(),
+  mentionUpdateMany: vi.fn(),
+  transaction: vi.fn(),
   mentionFindMany: vi.fn(),
   mentionFindUnique: vi.fn(),
   mentionCreate: vi.fn(),
@@ -18,12 +21,15 @@ vi.mock("@/lib/db", () => ({
       findFirst: h.factCheckFindFirst,
       create: h.factCheckCreate,
       upsert: h.factCheckUpsert,
+      update: h.factCheckUpdate,
     },
     factCheckMention: {
       findMany: h.mentionFindMany,
       findUnique: h.mentionFindUnique,
       create: h.mentionCreate,
+      updateMany: h.mentionUpdateMany,
     },
+    $transaction: h.transaction,
   },
 }));
 // The theme classifier calls Mistral: never from a test.
@@ -174,9 +180,13 @@ describe("syncFactchecks : raison de chaque review non créée", () => {
       ),
     ]);
     h.factCheckFindUnique.mockImplementation(async ({ where }: { where: { sourceUrl: string } }) =>
-      where.sourceUrl === "https://example.org/deja-par-url" ? { id: "f-url" } : null
+      where.sourceUrl === "https://example.org/deja-par-url"
+        ? { id: "f-url", verdict: "Faux", publicationStatus: "PUBLISHED" }
+        : null
     );
-    h.factCheckFindFirst.mockResolvedValueOnce({ id: "f-titre" }).mockResolvedValueOnce(null);
+    h.factCheckFindFirst
+      .mockResolvedValueOnce({ id: "f-titre", verdict: "Faux", publicationStatus: "PUBLISHED" })
+      .mockResolvedValueOnce(null);
 
     const stats = await syncFactchecks({ politician: "exemple" });
 
@@ -215,12 +225,72 @@ describe("syncFactchecks : raison de chaque review non créée", () => {
       ),
     ]);
     h.factCheckFindUnique.mockImplementation(async ({ where }: { where: { sourceUrl: string } }) =>
-      where.sourceUrl === "https://example.org/hors-liste-connue" ? { id: "f-connue" } : null
+      where.sourceUrl === "https://example.org/hors-liste-connue"
+        ? { id: "f-connue", verdict: "Faux" }
+        : null
     );
 
     const stats = await syncFactchecks({ politician: "exemple", force: true, dryRun: true });
 
     expect(stats.factChecksCreated).toBe(2);
     expect(stats.draftsCreated).toBe(1);
+  });
+});
+
+describe("syncFactchecks : brouillon lu par flux RSS, en attente de verdict", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    h.factCheckFindFirst.mockResolvedValue(null);
+  });
+
+  const pending = { id: "f-flux", verdict: "", publicationStatus: "DRAFT" };
+
+  it("le complète avec le verdict du balisage au lieu de l'ignorer comme déjà connu", async () => {
+    h.searchClaims.mockResolvedValue([
+      claimWith({
+        ...review("https://example.org/lu-par-flux"),
+        publisher: { name: "Franceinfo" },
+      }),
+    ]);
+    h.factCheckFindUnique.mockResolvedValue(pending);
+
+    const stats = await syncFactchecks({ politician: "exemple" });
+
+    expect(stats.pendingCompleted).toBe(1);
+    expect(stats.factChecksSkipped).toBe(0);
+    expect(h.factCheckCreate).not.toHaveBeenCalled();
+    expect(h.factCheckUpdate).toHaveBeenCalledWith({
+      where: { id: "f-flux" },
+      data: expect.objectContaining({
+        claimText: "Une affirmation fictive",
+        verdict: "Plutôt vrai",
+        publicationStatus: "PUBLISHED",
+      }),
+    });
+    expect(h.transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("n'écrit rien en simulation", async () => {
+    h.searchClaims.mockResolvedValue([claimWith(review("https://example.org/lu-par-flux"))]);
+    h.factCheckFindUnique.mockResolvedValue(pending);
+
+    const stats = await syncFactchecks({ politician: "exemple", dryRun: true });
+
+    expect(stats.pendingCompleted).toBe(1);
+    expect(h.factCheckUpdate).not.toHaveBeenCalled();
+    expect(h.transaction).not.toHaveBeenCalled();
+  });
+
+  it("laisse en attente un brouillon que l'API renvoie sans verdict", async () => {
+    h.searchClaims.mockResolvedValue([
+      claimWith({ ...review("https://example.org/lu-par-flux"), textualRating: "" }),
+    ]);
+    h.factCheckFindUnique.mockResolvedValue(pending);
+
+    const stats = await syncFactchecks({ politician: "exemple" });
+
+    expect(stats.pendingCompleted).toBe(0);
+    expect(stats.skippedKnownUrl).toBe(1);
+    expect(h.factCheckUpdate).not.toHaveBeenCalled();
   });
 });

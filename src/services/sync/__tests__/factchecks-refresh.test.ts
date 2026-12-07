@@ -122,7 +122,7 @@ describe("syncFactchecks et les fiches précalculées", () => {
   });
 
   it("demande le recalcul quand une mention s'ajoute à un fact-check existant", async () => {
-    h.factCheckFindFirst.mockResolvedValue({ id: "f-existant" });
+    h.factCheckFindFirst.mockResolvedValue({ id: "f-existant", verdict: "Faux" });
 
     await syncFactchecks({ politician: "exemple" });
 
@@ -134,7 +134,7 @@ describe("syncFactchecks et les fiches précalculées", () => {
   });
 
   it("ne demande rien quand le run n'écrit aucun fact-check", async () => {
-    h.factCheckFindUnique.mockResolvedValue({ id: "f-deja-connu" });
+    h.factCheckFindUnique.mockResolvedValue({ id: "f-deja-connu", verdict: "Faux" });
 
     await syncFactchecks({ politician: "exemple" });
 
@@ -143,7 +143,7 @@ describe("syncFactchecks et les fiches précalculées", () => {
   });
 
   it("ne demande rien quand la mention existe déjà", async () => {
-    h.factCheckFindFirst.mockResolvedValue({ id: "f-existant" });
+    h.factCheckFindFirst.mockResolvedValue({ id: "f-existant", verdict: "Faux" });
     h.mentionFindUnique.mockResolvedValue({ factCheckId: "f-existant" });
 
     await syncFactchecks({ politician: "exemple" });

@@ -19,6 +19,19 @@ export const updateFactcheckSchema = z.object({
   verdictRating: z.enum(VALID_RATINGS).optional(),
 });
 
+/**
+ * What an admin copies from the newsroom's article for a fact-check read from an RSS feed: the
+ * verified statement, who made it when the article says so, the newsroom's verdict in its own
+ * words, and the normalized rating. `publish` also makes it public in the same step.
+ */
+export const enterFactcheckVerdictSchema = z.object({
+  claimText: z.string().trim().min(10).max(1000),
+  claimant: z.string().trim().max(200).nullable().optional(),
+  verdict: z.string().trim().min(2).max(120),
+  verdictRating: z.enum(VALID_RATINGS),
+  publish: z.boolean().default(false),
+});
+
 export const addFactcheckMentionSchema = z.object({
   politicianId: z.string().min(1),
   isClaimant: z.boolean().default(false),

@@ -68,6 +68,8 @@ const SYNC_PUBLICATION_EXEMPTIONS: Record<string, string> = {
     "Creates DRAFT politicians only: a new non-public row has no profile document to recompute.",
   "src/services/affairs/create-draft.ts":
     "Creates DRAFT affairs only (status hard-coded): the profile lists published affairs.",
+  "src/services/sync/factcheck-feeds.ts":
+    "Creates DRAFT fact-checks only (status hard-coded): the profile lists published fact-checks.",
 };
 
 const PROFILE_MODELS = new Set(["politician", "affair", "factCheck"]);

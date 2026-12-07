@@ -10,6 +10,9 @@ import { statsHref } from "@/config/routes";
 import { SITE_URL } from "@/config/site";
 import { TableShareSheet } from "@/components/share/TableShareSheet";
 import type { TableCardInput } from "@/lib/share-card";
+import { FACTCHECK_SOURCE_SILENCE_DAYS } from "@/config/factcheck-feeds";
+import type { SourceFreshness } from "@/lib/factchecks/source-freshness";
+import { formatDateShort } from "@/lib/utils";
 
 interface VerdictBreakdown {
   vrai: number;
@@ -89,12 +92,21 @@ interface FactCheckSectionProps {
   total: number;
   groups: VerdictBreakdown;
   bySource: { source: string; count: number }[];
+  sourceCoverage: SourceFreshness[];
   topVraiSharePoliticians: RankedPolitician[];
   topFauxSharePoliticians: RankedPolitician[];
   topVraiShareParties: RankedParty[];
   topFauxShareParties: RankedParty[];
   /** Every party above the threshold, most verified first: the table the share card prints. */
   partiesByVolume: RankedParty[];
+}
+
+/** Date of the newsroom's latest published verification, and whether it has gone silent. */
+function coverageNote(line: SourceFreshness): string {
+  if (line.lastItemAt === null) return "Aucune vérification publiée";
+  const last = `Dernière le ${formatDateShort(line.lastItemAt)}`;
+  if (!line.silent) return last;
+  return `${last}, aucune depuis plus de ${FACTCHECK_SOURCE_SILENCE_DAYS} jours`;
 }
 
 function PoliticianRankingItem({
@@ -208,6 +220,7 @@ export function FactCheckSection({
   total,
   groups,
   bySource,
+  sourceCoverage,
   topVraiSharePoliticians,
   topFauxSharePoliticians,
   topVraiShareParties,
@@ -486,23 +499,26 @@ export function FactCheckSection({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Par source</CardTitle>
-            <p className="text-sm text-muted-foreground">Organismes de fact-checking référencés</p>
+            <CardTitle className="text-lg">Par rédaction</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Les {sourceCoverage.length} rédactions dont Poligraph reprend les vérifications, avec
+              la date de la dernière reçue.
+            </p>
           </CardHeader>
           <CardContent>
-            <ol className="space-y-2">
-              {bySource.slice(0, 8).map((s, i) => (
-                <li key={s.source} className="flex items-center justify-between">
-                  <span className="text-sm">
-                    <span className="text-muted-foreground mr-2 tabular-nums">{i + 1}.</span>
+            <ul className="divide-y">
+              {sourceCoverage.map((s) => (
+                <li key={s.source} className="flex items-baseline justify-between gap-3 py-1.5">
+                  <span className="min-w-0 text-sm">
                     {s.source}
+                    <span className="block text-xs text-muted-foreground">{coverageNote(s)}</span>
                   </span>
                   <span className="text-sm font-medium tabular-nums">
                     {s.count.toLocaleString("fr-FR")}
                   </span>
                 </li>
               ))}
-            </ol>
+            </ul>
           </CardContent>
         </Card>
       </div>

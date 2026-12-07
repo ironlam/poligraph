@@ -198,6 +198,7 @@
     "sync:press:stats": "tsx scripts/sync-press.ts --stats",
     "sync:factchecks": "tsx scripts/sync-factchecks.ts",
     "sync:factchecks:stats": "tsx scripts/sync-factchecks.ts --stats",
+    "sync:factcheck-feeds": "tsx scripts/sync-factcheck-feeds.ts",
     "judilibre:diagnostics": "tsx scripts/judilibre-diagnostics.ts",
     "enrich:court-decisions": "tsx scripts/enrich-court-decisions-judilibre.ts",
     "sync:press-analysis": "tsx scripts/sync-press-analysis.ts",
