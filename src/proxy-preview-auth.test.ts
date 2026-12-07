@@ -54,6 +54,28 @@ describe("proxy : protection des environnements hors production", () => {
     expect(res?.status).not.toBe(401);
   });
 
+  it("accepte le schéma Basic quelle que soit sa casse", async () => {
+    for (const scheme of ["basic", "BASIC"]) {
+      const res = await call(`${scheme} ${btoa(`admin:${PASSWORD}`)}`);
+      expect(res?.status, scheme).not.toBe(401);
+    }
+  });
+
+  it("refuse tout quand aucun mot de passe n'est configuré", async () => {
+    for (const expected of [undefined, ""]) {
+      vi.stubEnv("ADMIN_PASSWORD", expected);
+      for (const header of [
+        basic("admin"),
+        basic("admin:"),
+        basic("admin:undefined"),
+        "Basic %%%",
+      ]) {
+        const res = await call(header);
+        expect(res?.status, `${expected} / ${header}`).toBe(401);
+      }
+    }
+  });
+
   it("ne protège pas les routes d'API, qui ont leurs propres contrôles", async () => {
     const res = await call(undefined, "/api/v1/politiques");
     expect(res?.status).not.toBe(401);

@@ -414,9 +414,11 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       // Denied by default: only a Basic header carrying the right password opens the preview.
       let authorized = false;
 
-      if (auth) {
+      // No configured password, no access: an unset variable must never match an absent password.
+      if (auth && process.env.ADMIN_PASSWORD) {
         const [scheme, encoded] = auth.split(" ");
-        if (scheme === "Basic" && encoded) {
+        // HTTP authentication schemes are case-insensitive (RFC 9110, section 11.1).
+        if (scheme?.toLowerCase() === "basic" && encoded) {
           const decoded = decodeBase64(encoded);
           const [, password] = decoded.split(":");
           if (password !== process.env.ADMIN_PASSWORD) {
