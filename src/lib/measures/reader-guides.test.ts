@@ -465,3 +465,20 @@ describe("workflow des repères citoyens", () => {
     expect(mocks.invalidate).not.toHaveBeenCalled();
   });
 });
+
+describe("syncReaderGuideCatalog", () => {
+  it("crée un brouillon sans les champs de présentation du catalogue", async () => {
+    const { syncReaderGuideCatalog } = await import("./reader-guides");
+    mocks.tx.measureReaderGuide.findUnique.mockResolvedValue(null);
+    mocks.tx.measureReaderGuide.create.mockResolvedValue({ id: "guide-new" });
+
+    const outcome = await syncReaderGuideCatalog("admin");
+
+    expect(outcome.created).toBeGreaterThan(0);
+    const payloads = mocks.tx.measureReaderGuide.create.mock.calls.map(([arg]) => arg.data);
+    expect(payloads.find((data) => data.slug === "article-49-3")).toMatchObject({
+      publicationStatus: "DRAFT",
+    });
+    for (const data of payloads) expect(data).not.toHaveProperty("page");
+  });
+});

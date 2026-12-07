@@ -170,6 +170,45 @@ export function buildMotionsDeCensure(
   };
 }
 
+export interface CensureSummary {
+  total: number;
+  adopted: number;
+  /** Motions tabled in answer to a 49.3, read from the official title. */
+  afterArticle493: number;
+  /** Year of the oldest motion the base holds, UTC. */
+  since: number | null;
+  /** Most recent first. */
+  recent: CensureMotion[];
+}
+
+/** Pure reduction of the page data to the few figures a guide shows, exported for the tests. */
+export function summarizeCensure(data: MotionsDeCensureData, recentCount = 5): CensureSummary {
+  // Legislatures and their motions are both most recent first, so the flat list is too.
+  const motions = data.legislatures.flatMap((l) => l.motions);
+  const oldest = motions.at(-1);
+  return {
+    total: data.total,
+    adopted: data.adopted,
+    afterArticle493: motions.filter((m) => m.article === "49-3").length,
+    since: oldest ? oldest.votingDate.getUTCFullYear() : null,
+    recent: motions.slice(0, recentCount),
+  };
+}
+
+/**
+ * Figures of the 49.3 guide. Its own cache entry: the page data above carries every deputy of two
+ * legislatures, which a guide has no use for.
+ */
+export async function getCensureSummary(): Promise<CensureSummary> {
+  "use cache";
+  cacheTag("votes", "gouvernements");
+  cacheLife("synced");
+
+  const motions = await queryMotions();
+  const governments = await queryGovernments();
+  return summarizeCensure(buildMotionsDeCensure(motions, governments, [], []));
+}
+
 export async function getMotionsDeCensure(): Promise<MotionsDeCensureData> {
   "use cache";
   cacheTag("votes", "gouvernements");
