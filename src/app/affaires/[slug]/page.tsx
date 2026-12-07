@@ -323,6 +323,22 @@ export default async function AffairDetailPage({ params }: PageProps) {
           }
         : null;
 
+  // Named next to the historical party when it differs: the conviction follows the person.
+  let contextCurrentParty: {
+    name: string;
+    shortName: string;
+    color: string | null;
+    slug: string | null;
+  } | null = null;
+  if (partyDisplay.kind === "at-time" && partyDisplay.currentParty) {
+    contextCurrentParty = {
+      name: partyDisplay.currentParty.name,
+      shortName: partyDisplay.currentParty.shortName,
+      color: partyDisplay.currentParty.color ?? null,
+      slug: partyDisplay.currentParty.slug ?? null,
+    };
+  }
+
   // Only the historical party carries a count we fetched; the current-party
   // fallback shows the tile without an unverified number.
   const partyAffairCount =
@@ -452,6 +468,7 @@ export default async function AffairDetailPage({ params }: PageProps) {
             meta={politicianMeta}
             affairCount={affairCount}
             party={contextParty}
+            currentParty={contextCurrentParty}
             involvement={affair.involvement}
             subjectLabel={affair.subjectLabel}
             subjectKind={affair.subjectKind}

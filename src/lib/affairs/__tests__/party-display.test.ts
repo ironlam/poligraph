@@ -36,7 +36,26 @@ describe("getAffairPartyDisplay", () => {
       kind: "at-time",
       party: ump,
       sameAsCurrent: false,
+      currentParty: renaissance,
     });
+  });
+
+  it("ne répète pas le parti actuel quand il est celui de l'époque", () => {
+    const result = getAffairPartyDisplay({
+      factsDate: new Date("2024-01-01"),
+      partyAtTime: renaissance,
+      currentParty: renaissance,
+    });
+    expect(result).toMatchObject({ kind: "at-time", sameAsCurrent: true, currentParty: null });
+  });
+
+  it("ne nomme aucun parti actuel quand la personne n'en a pas", () => {
+    const result = getAffairPartyDisplay({
+      factsDate: new Date("2005-01-01"),
+      partyAtTime: ump,
+      currentParty: null,
+    });
+    expect(result).toMatchObject({ kind: "at-time", sameAsCurrent: false, currentParty: null });
   });
 
   it("flags at-time party as sameAsCurrent when ids match", () => {

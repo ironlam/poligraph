@@ -41,6 +41,13 @@ interface AffairContextBandProps {
     slug: string | null;
     atTime: boolean;
   } | null;
+  /** The party held today, only when it differs from `party` (the one at the time of the facts). */
+  currentParty?: {
+    name: string;
+    shortName: string;
+    color: string | null;
+    slug: string | null;
+  } | null;
   /** Drives the role étage: for a non-accused involvement the band states, in a
       sentence, that the person is neither mise en cause nor poursuivie (I3, I5). */
   involvement: Involvement;
@@ -81,6 +88,7 @@ export function AffairContextBand({
   meta,
   affairCount,
   party,
+  currentParty = null,
   involvement,
   subjectLabel,
   subjectKind,
@@ -126,14 +134,30 @@ export function AffairContextBand({
     </div>
   );
 
+  // The current party links to its own page: its affairs page lists by party at the time of the
+  // facts, where this affair does not appear.
+  let currentPartyHref: string | undefined;
+  if (currentParty?.slug) currentPartyHref = `/partis/${currentParty.slug}`;
+
   const partyChip = party ? (
-    <AffairPartyChip
-      name={party.name}
-      shortName={party.shortName}
-      color={party.color}
-      href={partyAffairsHref ?? undefined}
-      atTime={party.atTime}
-    />
+    <div className="flex flex-wrap items-center gap-2">
+      <AffairPartyChip
+        name={party.name}
+        shortName={party.shortName}
+        color={party.color}
+        href={partyAffairsHref ?? undefined}
+        atTime={party.atTime}
+      />
+      {currentParty && (
+        <AffairPartyChip
+          name={currentParty.name}
+          shortName={currentParty.shortName}
+          color={currentParty.color}
+          href={currentPartyHref}
+          today
+        />
+      )}
+    </div>
   ) : null;
 
   return (

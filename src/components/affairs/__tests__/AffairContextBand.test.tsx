@@ -77,3 +77,42 @@ describe("AffairContextBand — photo", () => {
     );
   });
 });
+
+describe("AffairContextBand, parti de l'époque et parti actuel", () => {
+  const partyAtTime = {
+    name: "Ancien parti",
+    shortName: "ANC",
+    color: null,
+    slug: "ancien-parti",
+    atTime: true,
+  };
+
+  it("affiche les deux partis quand la personne a changé de parti", () => {
+    render(
+      <AffairContextBand
+        {...base}
+        involvement="DIRECT"
+        party={partyAtTime}
+        currentParty={{
+          name: "Nouveau parti",
+          shortName: "NOU",
+          color: null,
+          slug: "nouveau-parti",
+        }}
+      />
+    );
+    expect(screen.getByRole("link", { name: /Ancien parti \(ANC\)\s*à l'époque/ })).toHaveAttribute(
+      "href",
+      "/affaires/parti/ancien-parti"
+    );
+    // The current party points to its own page: its affairs page lists by party at the time.
+    expect(
+      screen.getByRole("link", { name: /Nouveau parti \(NOU\)\s*aujourd'hui/ })
+    ).toHaveAttribute("href", "/partis/nouveau-parti");
+  });
+
+  it("n'affiche qu'un parti sans parti actuel distinct", () => {
+    render(<AffairContextBand {...base} involvement="DIRECT" party={partyAtTime} />);
+    expect(screen.queryByText("aujourd'hui")).toBeNull();
+  });
+});

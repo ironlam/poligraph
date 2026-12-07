@@ -126,6 +126,11 @@ export function CondamnationCard({ affair, definitif }: { affair: Affair; defini
                   {!partyDisplay.sameAsCurrent && (
                     <span className="text-xs text-muted-foreground"> à l{"'"}époque</span>
                   )}
+                  {partyDisplay.currentParty && (
+                    <span className="text-xs text-muted-foreground">
+                      , aujourd{"'"}hui {partyDisplay.currentParty.shortName}
+                    </span>
+                  )}
                   {")"}
                 </>
               )}

@@ -14,6 +14,8 @@ interface AffairPartyChipProps {
   href?: string;
   /** Append "à l'époque" when the party differs from the politician's current one. */
   atTime?: boolean;
+  /** Append "aujourd'hui": the current party, shown next to the one held at the time. */
+  today?: boolean;
   className?: string;
 }
 
@@ -23,6 +25,7 @@ export function AffairPartyChip({
   color,
   href,
   atTime = false,
+  today = false,
   className = "",
 }: AffairPartyChipProps) {
   const tint = color
@@ -48,6 +51,7 @@ export function AffairPartyChip({
       )}
       {label}
       {atTime && <span className="font-normal text-muted-foreground">à l&apos;époque</span>}
+      {today && <span className="font-normal text-muted-foreground">aujourd&apos;hui</span>}
     </span>
   );
 
