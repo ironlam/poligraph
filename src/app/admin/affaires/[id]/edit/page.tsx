@@ -7,6 +7,9 @@ import { loadBlockingDecisionsForAffair } from "@/lib/affairs/affair-blocking";
 import { Button } from "@/components/ui/button";
 import { PUBLIC_PARTY_WHERE } from "@/lib/api/public-contract";
 
+/** Party registry size above which the full select list must give way to a search (#1626). */
+const PARTY_LIST_CEILING = 1000;
+
 interface PageProps {
   params: Promise<{ id: string }>;
 }
@@ -35,8 +38,12 @@ export default async function EditAffairPage({ params }: PageProps) {
 
   // Every party, dissolved ones included: the party at the time of the facts is often historical.
   // A party without public members has no public section: the affair would not show there.
+  // The whole registry, dissolved parties included, is the choice list.
+  // 142 parties on 2026-12-08 (+1 in 30 days), about 15 KB of props. Past PARTY_LIST_CEILING the
+  // native select stops being usable and this must become a searched picker.
   const [parties, publicParties] = await Promise.all([
     db.party.findMany({
+      take: PARTY_LIST_CEILING,
       select: { id: true, name: true, shortName: true, foundedDate: true, dissolvedDate: true },
       orderBy: { name: "asc" },
     }),
