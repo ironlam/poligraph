@@ -44,6 +44,48 @@ describe("annuaire présidentiel", () => {
     vi.restoreAllMocks();
   });
 
+  it("sépare la liste officielle des autres candidatures dès qu'elle est publiée", () => {
+    render(
+      <CandidacyFieldBrowser
+        candidacies={[
+          candidacy({ id: "a", candidateName: "Alix Dupont", status: "OFFICIAL" }),
+          candidacy({ id: "b", candidateName: "Bea Martin", status: "DECLARE" }),
+          candidacy({ id: "c", candidateName: "Cyril Petit", status: "RETIRE" }),
+        ]}
+      />
+    );
+    const official = screen.getByRole("region", {
+      name: /Liste officielle du Conseil constitutionnel \(1\)/,
+    });
+    const others = screen.getByRole("region", { name: /Hors de la liste officielle \(2\)/ });
+    expect(official).toHaveTextContent("Alix Dupont");
+    expect(official).not.toHaveTextContent("Bea Martin");
+    expect(others).toHaveTextContent("Bea Martin");
+    expect(others).toHaveTextContent("Cyril Petit");
+  });
+
+  it("garde une seule liste tant qu'aucune candidature n'est officielle, ou sous un filtre de statut", () => {
+    const field = [
+      candidacy({ id: "a", candidateName: "Alix Dupont", status: "DECLARE" }),
+      candidacy({ id: "b", candidateName: "Bea Martin", status: "PRESSENTI" }),
+    ];
+    const { unmount } = render(<CandidacyFieldBrowser candidacies={field} />);
+    expect(screen.queryByRole("region")).toBeNull();
+    unmount();
+
+    navigation.searchParams = new URLSearchParams("statut=officielles");
+    render(
+      <CandidacyFieldBrowser
+        candidacies={[
+          ...field,
+          candidacy({ id: "c", candidateName: "Cyril Petit", status: "OFFICIAL" }),
+        ]}
+      />
+    );
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByText("Cyril Petit")).toBeInTheDocument();
+  });
+
   it("donne à chaque carte une destination interne unique et aucune action externe", () => {
     render(<CandidacyCard candidacy={candidacy()} />);
     const links = screen.getAllByRole("link");

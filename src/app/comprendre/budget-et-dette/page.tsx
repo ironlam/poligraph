@@ -24,6 +24,7 @@ import {
 import { GLOSSAIRE_BUDGET_IDS, glossaireTermes } from "@/config/glossaire-parlement";
 import { CHAMBER_LABELS } from "@/config/labels";
 import { ROUTES } from "@/config/routes";
+import { presidentialReaderGuidePath } from "@/lib/presidentielle/reader-guide-paths";
 import { SITE_URL } from "@/config/site";
 import {
   BUDGET_PROCEDURE_SOURCES,
@@ -430,6 +431,11 @@ export default async function BudgetEtDettePage() {
             <li>
               <ActionLink href={ROUTES.motionsDeCensure}>
                 Les motions de censure à l&apos;Assemblée nationale, vote par vote
+              </ActionLink>
+            </li>
+            <li>
+              <ActionLink href={presidentialReaderGuidePath("article-49-3")}>
+                Le 49.3 : définition, motions de censure et chiffres
               </ActionLink>
             </li>
             <li>

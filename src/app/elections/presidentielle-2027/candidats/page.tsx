@@ -121,14 +121,23 @@ export default async function PresidentialCandidatesPage() {
         )}
         {/* The caveat is a matter of method and stays at every width; a phone gets it in one
             short sentence so the list starts on the first screen. */}
-        <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground max-sm:hidden">
-          Cette liste de suivi n&apos;est pas un substitut à la liste officielle publiée par le
-          Conseil constitutionnel. Chaque statut est sourcé. L&apos;ordre par défaut est
-          alphabétique, sans classement.
-        </p>
-        <p className="text-xs text-muted-foreground sm:hidden">
-          Liste de suivi, pas la liste officielle du Conseil constitutionnel.
-        </p>
+        {summary.official.length > 0 ? (
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground max-sm:text-xs">
+            Les candidats officiels sont ceux de la liste arrêtée par le Conseil constitutionnel.
+            Chaque statut est sourcé. L&apos;ordre par défaut est alphabétique, sans classement.
+          </p>
+        ) : (
+          <>
+            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground max-sm:hidden">
+              Cette liste de suivi n&apos;est pas un substitut à la liste officielle publiée par le
+              Conseil constitutionnel. Chaque statut est sourcé. L&apos;ordre par défaut est
+              alphabétique, sans classement.
+            </p>
+            <p className="text-xs text-muted-foreground sm:hidden">
+              Liste de suivi, pas la liste officielle du Conseil constitutionnel.
+            </p>
+          </>
+        )}
       </header>
       <HubCandidacyField candidacies={candidacies} />
       {/* The sponsorships are read candidate by candidate: this list is where a reader looks for

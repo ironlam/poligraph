@@ -4,11 +4,17 @@ const mocks = vi.hoisted(() => ({
   queryAuthor: vi.fn(),
   queryCandidacy: vi.fn(),
   mentionFindMany: vi.fn(),
+  financialContextCount: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock("@/lib/db", () => ({ db: { factCheckMention: { findMany: mocks.mentionFindMany } } }));
+vi.mock("@/lib/db", () => ({
+  db: {
+    factCheckMention: { findMany: mocks.mentionFindMany },
+    factCheckFinancialContext: { count: mocks.financialContextCount },
+  },
+}));
 vi.mock("../factcheck-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../factcheck-context")>()),
   queryAuthor: mocks.queryAuthor,
@@ -48,6 +54,7 @@ function mention(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.financialContextCount.mockResolvedValue(0);
   mocks.queryAuthor.mockResolvedValue({
     id: "pol-1",
     identity: { slug: "gabriel-attal", fullName: "Gabriel Attal" },
@@ -167,6 +174,19 @@ describe("queryPoliticianFactCheckLanding", () => {
   it("n'a pas de page sans aucun fact-check public", async () => {
     mocks.mentionFindMany.mockResolvedValue([]);
     expect(await queryPoliticianFactCheckLanding("gabriel-attal")).toBeNull();
+  });
+
+  it("signale une vérification qui concerne ses finances, sur un fact-check public seulement", async () => {
+    expect((await queryPoliticianFactCheckLanding("gabriel-attal"))?.hasFinancialContext).toBe(
+      false
+    );
+    mocks.financialContextCount.mockResolvedValue(2);
+    expect((await queryPoliticianFactCheckLanding("gabriel-attal"))?.hasFinancialContext).toBe(
+      true
+    );
+    const where = mocks.financialContextCount.mock.calls.at(-1)![0].where;
+    expect(where.politicianId).toBeDefined();
+    expect(where.factCheck).toBeDefined();
   });
 
   it("signale une candidature sourcée", async () => {

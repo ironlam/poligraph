@@ -149,7 +149,18 @@ const phase2Migrated = [
   }),
   createSyncFunction("sync-hatvp", async () => {
     const { syncHATVP } = await import("@/services/sync/hatvp");
-    return syncHATVP();
+    const result = await syncHATVP();
+    if (result.declarationsCreated + result.declarationsUpdated > 0) {
+      const { revalidateTags } = await import("@/lib/cache");
+      revalidateTags(["declarations"]);
+    }
+    // A run over the unmatched threshold is a failed job, not a completed one with a note.
+    // Not retried: the same list gives the same answer.
+    if (!result.success) {
+      const { NonRetriableError } = await import("inngest");
+      throw new NonRetriableError(result.errors.join(" ; ") || "HATVP sync failed");
+    }
+    return result;
   }),
   createSyncFunction("sync-deceased", async () => {
     const { syncDeceasedFromWikidata } = await import("@/services/sync/deceased");

@@ -4,6 +4,7 @@ import {
   Banknote,
   ClipboardList,
   Columns2,
+  FileText,
   LayoutGrid,
   Users,
   type LucideIcon,
@@ -13,6 +14,7 @@ import { PARRAINAGES_A_VENIR, parrainagesPath } from "@/config/parrainages";
 import type { HubCandidacy } from "@/lib/data/hub";
 import { matchesPublishedProposals } from "@/lib/presidentielle/candidacy-filters";
 import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
+import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 
 const ELECTION_SLUG = "presidentielle-2027";
 const BASE_PATH = `/elections/${ELECTION_SLUG}`;
@@ -28,10 +30,14 @@ type Path = {
 
 /**
  * Every running candidacy, never a selection: the field arrives sorted by name, and showing only
- * the first faces would promote them. Withdrawn candidacies stay out, they no longer run.
+ * the first faces would promote them. Withdrawn candidacies stay out, they no longer run. Once the
+ * official list is published, only the candidates on it run.
  */
 function RunningFaces({ candidacies }: { candidacies: HubCandidacy[] }) {
-  const running = candidacies.filter((candidacy) => candidacy.status !== "RETIRE");
+  const officialListPublished = candidacies.some((candidacy) => candidacy.status === "OFFICIAL");
+  const running = candidacies.filter((candidacy) =>
+    officialListPublished ? candidacy.status === "OFFICIAL" : candidacy.status !== "RETIRE"
+  );
   if (running.length === 0) return null;
   return (
     <span className="mt-3 block">
@@ -49,7 +55,9 @@ function RunningFaces({ candidacies }: { candidacies: HubCandidacy[] }) {
         ))}
       </span>
       <span className="mt-1.5 block text-[11.5px] text-muted-foreground">
-        Candidatures en cours, par ordre alphabétique
+        {officialListPublished
+          ? "Candidats officiels, par ordre alphabétique"
+          : "Candidatures en cours, par ordre alphabétique"}
       </span>
     </span>
   );
@@ -78,8 +86,18 @@ const DECLARED_AMOUNTS_PATH: Path = {
   showsFaces: false,
 };
 
+const HATVP_DECLARATIONS_PATH: Path = {
+  title: "Consulter patrimoine et intérêts",
+  description:
+    "Les déclarations publiées par la HATVP pour chaque candidature, avec leur lien officiel. Sans montant ni classement.",
+  href: PRESIDENTIAL_HATVP_DECLARATIONS_PATH,
+  icon: FileText,
+  tile: "bg-primary/10 text-primary",
+  showsFaces: false,
+};
+
 /** The entries the hub navigation has no tab for. */
-const SECONDARY_PATHS: Path[] = [DECLARED_AMOUNTS_PATH, PARRAINAGES_PATH];
+const SECONDARY_PATHS: Path[] = [DECLARED_AMOUNTS_PATH, HATVP_DECLARATIONS_PATH, PARRAINAGES_PATH];
 
 function PathCard({ path, candidacies }: { path: Path; candidacies: HubCandidacy[] }) {
   const Icon = path.icon;
@@ -144,11 +162,20 @@ export function HubPrimaryPaths({
   const publishedTotal = candidacies.filter((candidacy) =>
     matchesPublishedProposals(candidacy, true)
   ).length;
+  const official = candidacies.filter((candidacy) => candidacy.status === "OFFICIAL");
+  const officialPublished = official.filter((candidacy) =>
+    matchesPublishedProposals(candidacy, true)
+  ).length;
+  // Once the official list is published, the card counts the candidates on it.
+  const candidatesDescription =
+    official.length > 0
+      ? `${official.length} ${official.length === 1 ? "candidat officiel" : "candidats officiels"}, dont ${officialPublished} avec des propositions publiées.`
+      : `${publishedTotal} ${publishedTotal === 1 ? "a déjà" : "ont déjà"} des propositions publiées, sur ${candidacies.length} ${candidacies.length === 1 ? "candidature suivie" : "candidatures suivies"}.`;
 
   const paths: Path[] = [
     {
       title: "Voir les candidats",
-      description: `${publishedTotal} ${publishedTotal === 1 ? "a déjà" : "ont déjà"} des propositions publiées, sur ${candidacies.length} ${candidacies.length === 1 ? "candidature suivie" : "candidatures suivies"}.`,
+      description: candidatesDescription,
       href: `${BASE_PATH}/candidats`,
       icon: Users,
       tile: "bg-primary/10 text-primary",

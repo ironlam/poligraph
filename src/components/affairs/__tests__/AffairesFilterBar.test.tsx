@@ -114,6 +114,7 @@ describe("AffairesFilterBar", () => {
     const [updates, options] = updateParams.mock.calls[0]!;
     expect(updates).toEqual({
       search: "",
+      personne: "",
       supercat: "",
       category: "",
       certainty: "",
@@ -147,9 +148,25 @@ describe("AffairesFilterBar", () => {
 
   it("applies the manual search only on submit, never while typing", () => {
     render(<AffairesFilterBar {...baseProps} />);
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "dupont" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Recherche" }), {
+      target: { value: "dupont" },
+    });
     expect(updateParams).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Rechercher" }));
     expect(updateParams).toHaveBeenCalledWith({ search: "dupont" }, { mode: "replace" });
+  });
+  it("nomme le filtre de personne et permet de le retirer seul", () => {
+    render(
+      <AffairesFilterBar
+        {...baseProps}
+        currentFilters={{ ...emptyFilters, personne: "manuel-bompard", parti: "rn" }}
+        personName="Manuel Bompard"
+      />
+    );
+    expect(screen.getAllByText("Personne : Manuel Bompard").length).toBeGreaterThan(0);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Retirer.*Personne : Manuel Bompard/ })[0]!
+    );
+    expect(updateParams).toHaveBeenCalledWith({ personne: "" }, { mode: "replace" });
   });
 });

@@ -30,4 +30,31 @@ describe("HATVP documentary references", () => {
     expect(screen.getByRole("link")).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/ne constituent pas une nouvelle vérification/)).toBeInTheDocument();
   });
+  it("links to the candidates' declarations only when the caller found the person there", () => {
+    const references = [
+      {
+        subjectSlug: "subject",
+        subjectName: "Personne concernée",
+        topic: "PATRIMOINE" as const,
+        declarationType: "INTERETS" as const,
+        publicationYear: 2025,
+        periodStartYear: 2024,
+        periodEndYear: 2024,
+        sourceUrl: "https://www.hatvp.fr/pages_nominatives/personne",
+      },
+    ];
+    const { rerender } = render(<FinancialContextReferences references={references} />);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    rerender(
+      <FinancialContextReferences
+        references={references}
+        candidatesHref="/elections/presidentielle-2027/patrimoine-et-interets#subject"
+      />
+    );
+    expect(
+      screen.getByRole("link", {
+        name: "Patrimoine et intérêts des candidats à la présidentielle 2027",
+      })
+    ).toHaveAttribute("href", "/elections/presidentielle-2027/patrimoine-et-interets#subject");
+  });
 });

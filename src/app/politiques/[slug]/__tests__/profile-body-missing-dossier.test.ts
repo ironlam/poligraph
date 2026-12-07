@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 // Hoisted: `vi.mock` factories run before the module body, so the spies cannot be plain consts.
 const mocks = vi.hoisted(() => ({
   getPoliticianProfile: vi.fn(),
-  getPoliticianPresidentialCandidacy: vi.fn(async () => null),
+  getOptionalPoliticianPresidentialCandidacy: vi.fn(async () => null),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -27,7 +27,7 @@ vi.mock("@/lib/data/politician-profile", () => ({
   readProfileSnapshot: vi.fn(),
 }));
 vi.mock("@/lib/data/politician-candidacy", () => ({
-  getPoliticianPresidentialCandidacy: mocks.getPoliticianPresidentialCandidacy,
+  getOptionalPoliticianPresidentialCandidacy: mocks.getOptionalPoliticianPresidentialCandidacy,
   loadPoliticianPresidentialCandidacy: vi.fn(),
 }));
 

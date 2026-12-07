@@ -131,17 +131,34 @@ export interface HATVPCSV {
   nom_fichier: string; // PDF filename
   url_dossier: string; // Relative URL to personal page
   open_data: string; // XML filename if available
-  statut_publication: string; // Livree, Declaration deposee, etc.
+  statut_publication: string; // "Livrée" once published, else a filing status
   id_origine: string; // External ID (AN or Senat ID)
   url_photo: string; // Official photo URL
 }
 
 export interface HATVPSyncResult {
   success: boolean;
+  /** True when nothing was written: the counters below describe what a real run would do. */
+  dryRun: boolean;
   declarationsCreated: number;
   declarationsUpdated: number;
+  /** Declarations a run writes for the matched declarants, counted in a dry run too. */
+  declarationsPlanned: number;
   politiciansMatched: number;
   politiciansNotFound: number;
+  /** Declarants listed with nothing published yet: filed, under review, waived. */
+  declarantsNotPublished: number;
+  /** Matched declarants per proof of identity (see hatvp-identity.ts). */
+  matchedByProof: Record<string, number>;
+  /**
+   * Declarants matched on an identifier whose published birth date is not the page's: the page
+   * mixes two people, nothing is written to it.
+   */
+  birthDateConflicts: number;
+  /** Unmatched declarants per `type_mandat`, then per reason. */
+  unmatchedByTypeMandat: Record<string, Record<string, number>>;
+  /** Share of national declarants left unmatched: the run fails above the threshold. */
+  unmatchedNationalRate: number;
   xmlParsed: number;
   xmlErrors: number;
   errors: string[];

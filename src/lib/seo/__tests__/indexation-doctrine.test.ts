@@ -273,6 +273,11 @@ describe("doctrine — strong surfaces stay indexable", () => {
   it("Territoires canton page with results and a councillor in the register", () => {
     expect(territoireCantonRobotsMetadata({ conseillers: 2, resultats: true })).toEqual(INDEXABLE);
   });
+  it("une liste d’affaires filtrée par identité reste noindex,follow", () => {
+    expect(listingRobots({ personne: "manuel-bompard" }, AFFAIRES_LISTING_FILTER_KEYS)).toEqual(
+      NOINDEX_FOLLOW
+    );
+  });
   it("bare /affaires listing", () => {
     expect(listingRobots({}, AFFAIRES_LISTING_FILTER_KEYS)).toEqual(INDEXABLE);
   });
@@ -1477,5 +1482,21 @@ describe("doctrine: dossier commun pages (#1479)", () => {
     expect(code).toMatch(
       /affairCase\.findMany[\s\S]{0,300}getPublishedAffairWhere\(\), politician: PUBLIC_POLITICIAN_WHERE/
     );
+  });
+});
+
+describe("dossier sitemap dates", () => {
+  it("keeps all dossier URLs and uses dated content instead of the sync cursor", () => {
+    const source = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8");
+    const shard = source.slice(
+      source.indexOf("async function buildDossiersSitemap"),
+      source.indexOf("// Sitemap 3:")
+    );
+    const code = shard.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    expect(code).toContain(
+      "lastModified: dossierContentDate(d, lastVoteByDossier.get(d.id) ?? null)"
+    );
+    expect(code).not.toContain("lastModified: d.updatedAt");
+    expect(code).not.toMatch(/take:\s*300/);
   });
 });

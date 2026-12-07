@@ -10,6 +10,7 @@
 import "dotenv/config";
 import { db } from "@/lib/db";
 import { linkParrainagesElus } from "@/services/sync/parrainages-elus-link";
+import { revalidateRemoteCache } from "./lib/revalidate-cache";
 
 async function main() {
   const write = process.argv.includes("--write");
@@ -27,6 +28,16 @@ async function main() {
   const links = Object.values(r.byMandat).reduce((sum, line) => sum + line.LINK, 0);
   console.log(`  liens établis : ${links}, vers ${r.politicians} fiches`);
   console.log(`  écrit : ${r.written}`);
+  // The pages link each presentation to the profile of its author: new links must show.
+  if (r.written > 0) {
+    try {
+      await revalidateRemoteCache(["parrainages"]);
+      console.log("  cache « parrainages » purgé");
+    } catch (error) {
+      console.error(`  purge du cache échouée : ${error instanceof Error ? error.message : error}`);
+      console.error("  à relancer : npm run cache:revalidate -- parrainages");
+    }
+  }
   await db.$disconnect();
 }
 

@@ -197,31 +197,32 @@ Le script `sync:wikidata-ids` :
 
 ## 6. Cas concrets
 
-### HATVP : trois niveaux de matching
+### HATVP : un rattachement sur preuve
 
-Le sync HATVP illustre la cascade complète :
+La liste HATVP recense environ sept mille déclarants, la base cinquante mille personnes dont un millier partagent prénom et nom avec une autre. Une déclaration rattachée sur le seul nom peut afficher les intérêts d'un inconnu sur la fiche d'une personnalité nationale. Le sync (`src/services/sync/hatvp-identity.ts`) regroupe donc les lignes par déclarant (`classement`) et ne rattache que sur une preuve, essayée dans cet ordre :
 
-1. **Députés** : `id_origine` (ex : `841729`) → cherche `ExternalId(ASSEMBLEE_NATIONALE, "PA841729")`
-2. **Sénateurs** : `id_origine` (ex : `21077M`) → cherche `ExternalId(SENAT, "21077")`
-3. **Gouvernement/Président/Communes** : `id_origine` vide → fallback nom
+1. **Identifiant HATVP** déjà connu : `ExternalId(HATVP, classement)` ou chemin de la page nominative.
+2. **Identifiant parlementaire** : `id_origine` (ex : `841729`) → `ExternalId(ASSEMBLEE_NATIONALE, "PA841729")` ; matricule Sénat (ex : `21077M`) → `ExternalId(SENAT, "21077")`.
+3. **Même nom et même date de naissance** : la date est lue dans le fichier XML publié du déclarant (`<dateNaissance>`).
+4. **À défaut de date** : un seul homonyme, titulaire d'un mandat de l'échelon déclaré, dans le département déclaré quand les deux côtés en donnent un.
 
-Le champ `classement` est ensuite stocké comme `ExternalId(HATVP, classement)`, permettant le croisement avec Wikidata P4703.
+Tout le reste est refusé et compté (`NO_NAMESAKE`, `BIRTH_DATE_MISMATCH`, `NOT_CONFIRMED`, `HOMONYMS`). Deux homonymes qui passent la même règle valent refus. Le nom est comparé sans casse, accents, traits d'union ni apostrophes (« Edouard » et « Édouard », « Dupont-Aignan » et « Dupont Aignan »).
 
-### Types de mandats HATVP importés
+**Contrôle de la fiche** : un identifiant prouve qui est le déclarant, pas que la fiche ne mélange personne. Quand la date de naissance publiée par un déclarant rapproché par identifiant n'est pas celle de la fiche, la fiche est signalée dans le rapport (« Dates de naissance contradictoires ») et aucune déclaration n'y est écrite, pour aucun déclarant, tant qu'elle n'a pas été corrigée.
 
-| `type_mandat` CSV | Importé | Raison                                           |
-| ----------------- | ------- | ------------------------------------------------ |
-| `depute`          | Oui     | Nos politiciens                                  |
-| `senateur`        | Oui     | Nos politiciens                                  |
-| `gouvernement`    | Oui     | Nos politiciens                                  |
-| `europe`          | Oui     | Eurodéputés                                      |
-| `president`       | Oui     | Président(s)                                     |
-| `commune`         | Oui     | Maires (matching par nom)                        |
-| `departement`     | Non     | Pas encore de conseillers départementaux en base |
-| `region`          | Non     | Pas encore de conseillers régionaux en base      |
-| `epci`            | Non     | Intercommunalités                                |
-| `ctsp`            | Non     | Collectivités à statut particulier               |
-| `autre`           | Non     | Divers                                           |
+Le run échoue si plus de 5 % des déclarants nationaux (députés, sénateurs, eurodéputés, Gouvernement, Président) ayant une déclaration publiée restent sans rattachement : c'est le signe qu'un identifiant ou un format a changé. Les déclarants locaux ne comptent pas dans ce seuil, la plupart sont à juste titre absents de la base.
+
+`npm run sync:hatvp -- --dry-run` fait toute la lecture et le rapprochement sans rien écrire, et affiche le rapport par `type_mandat` et par motif de refus.
+
+### Ce que le sync écrit
+
+- Seules les lignes au statut `Livrée` deviennent une déclaration. Les autres statuts (« Déclaration déposée - publication à venir », « En cours », dispense, non déposée) décrivent un dépôt que personne ne peut encore consulter.
+- Une déclaration par type et par année : la plus récente quand la HATVP en a publié plusieurs la même année.
+- **Aucun lien vers le document d'une déclaration de patrimoine**, sauf pour un membre du Gouvernement ou un candidat à la présidentielle (`type_mandat` `gouvernement` ou `president`). Celle d'un député ou d'un sénateur n'est consultable qu'en préfecture (code électoral, art. LO 135-2), celle d'un eurodéputé aussi (loi n° 2013-907, art. 12), celle d'un élu local n'est pas publique. Le fichier que la liste nomme pour elles répond 404. Aucun montant de patrimoine n'est stocké.
+- Tous les `type_mandat` sont lus (y compris `epci`, `region`, `departement`, `ctsp`, `autre`) : c'est la preuve d'identité qui décide, pas le type.
+- Le sync ne crée jamais de politicien et demande le rafraîchissement des fiches touchées.
+  | `ctsp` | Non | Collectivités à statut particulier |
+  | `autre` | Non | Divers |
 
 ### Presse : matching prudent
 
@@ -303,7 +304,7 @@ Si le matching échoue (nom mal normalisé, accent différent), le sync peut cr�
 
 ### Champs vides dans le CSV HATVP
 
-Le champ `id_origine` est vide pour certains types de mandats (gouvernement, président, commune). C'est normal, le fallback par nom prend le relais.
+Le champ `id_origine` est vide pour certains types de mandats (gouvernement, président, mandats locaux). C'est normal : la date de naissance publiée, puis le mandat déclaré, prennent le relais (voir « HATVP : un rattachement sur preuve »).
 
 ---
 

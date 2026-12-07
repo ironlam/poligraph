@@ -115,6 +115,20 @@ npm run db:push        # Push schema to the configured DATABASE_URL
 npm run db:studio      # Prisma Studio
 ```
 
+### Production enum changes: expand, deploy, move data
+
+An old generated Prisma client cannot read a row containing a new enum value.
+Use separate PRs, not just separate SQL files:
+
+1. Add enum values and code capable of reading them. Do not write the new values yet.
+2. Apply the additive migration and deploy. Verify production is READY and smoke-test the affected pages.
+3. Only then merge and apply the data migration in a later PR. Keep old enum values until all readers and rows have moved.
+
+Never move data after a failed deployment. `Enum rollout safety` checks all changed
+migrations together and rejects UPDATE/INSERT/MERGE statements referencing a value
+added in the same PR. This guard catches literal writes, not dynamic SQL, scripts or
+manual database operations; those must follow the same deployment sequence.
+
 ### Diagnostics
 
 ```bash

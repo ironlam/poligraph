@@ -44,7 +44,7 @@ Ce document décrit les sources de données utilisées par Poligraph, leur forma
 | 4   | Gouvernement             | CSV (data.gouv)  | Aucune    | Ministres, fonctions         | `sync:gouvernement`                  | Remaniement  |
 | 5   | Président                | Statique         | Aucune    | Président en exercice        | `sync:president`                     | Manuelle     |
 | 6   | Parlement européen       | API JSON-LD      | Aucune    | Eurodéputés français         | `sync:europarl`                      | Hebdomadaire |
-| 7   | HATVP                    | CSV opendata     | Aucune    | Déclarations patrimoine      | `sync:hatvp`                         | Mensuelle    |
+| 7   | HATVP                    | CSV opendata     | Aucune    | Déclarations patrimoine      | `sync:hatvp`                         | Manuelle     |
 | 8   | Wikidata                 | REST + SPARQL    | Aucune    | IDs, condamnations, décès    | `sync:wikidata-ids`                  | Hebdomadaire |
 | 9   | Votes AN                 | ZIP JSON         | Aucune    | Scrutins, votes individuels  | `sync:scrutins-an`                   | Quotidienne  |
 | 10  | Votes Sénat              | HTML + JSON      | Aucune    | Scrutins, votes individuels  | `sync:scrutins-senat`                | Quotidienne  |
@@ -237,7 +237,9 @@ npm run sync:mep-parties       # Sync partis nationaux des eurodéputés
 - Déclarations : intérêts, patrimoine début/fin/modification de mandat
 - PDF officiels : `https://www.hatvp.fr/livraison/dossiers/{nom_fichier}`
 - Photos : `https://www.hatvp.fr/livraison/photos_gouvernement/{nom}-{prenom}.jpg`
-- Matching : par ID externe (AN `PA*` ou Sénat matricule), puis par nom
+- Matching : sur preuve (identifiant HATVP, identifiant AN ou Sénat, date de naissance publiée, mandat déclaré), jamais sur le seul nom. Voir `docs/DATA-MATCHING.md`
+- Seules les déclarations publiées (statut `Livrée`) sont importées
+- Pas de lien vers le document d'une déclaration de patrimoine hors Gouvernement et candidats à la présidentielle (art. LO 135-2 du code électoral)
 
 ### Types de déclarations
 
@@ -252,8 +254,11 @@ npm run sync:mep-parties       # Sync partis nationaux des eurodéputés
 ### Script
 
 ```bash
-npm run sync:hatvp
+npm run sync:hatvp               # Synchronisation
+npm run sync:hatvp -- --dry-run  # Rapport de rapprochement, aucune écriture
 ```
+
+Le sync n'est pas planifié : il se lance à la main (ou via `sync:full`).
 
 ---
 

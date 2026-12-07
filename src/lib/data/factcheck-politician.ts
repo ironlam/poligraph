@@ -47,6 +47,11 @@ export interface PoliticianFactCheckLanding {
   author: AuthorIdentity;
   /** Sourced presidential 2027 candidacy: the page links to the candidate fiche. */
   hasCandidacy: boolean;
+  /**
+   * A public fact-check carries a human-selected HATVP reference about this person's finances:
+   * the page then links to the candidates' declarations, when the person is listed there.
+   */
+  hasFinancialContext: boolean;
   /** Fact-checks where the politician is the claimant, most recent first. */
   claimed: PoliticianFactCheckItem[];
   /**
@@ -146,11 +151,17 @@ export async function queryPoliticianFactCheckLanding(
   const notClaimant = mentions.filter((m) => !m.isClaimant);
   const about = notClaimant.filter((m) => !needsMentionReview(m)).map(toItem);
   const aboutPending = notClaimant.filter((m) => needsMentionReview(m)).map(toItem);
-  const candidacy = await queryCandidacy(author.id);
+  const [candidacy, financialContexts] = await Promise.all([
+    queryCandidacy(author.id),
+    db.factCheckFinancialContext.count({
+      where: { politicianId: author.id, factCheck: getPublicFactCheckWhere() },
+    }),
+  ]);
 
   return {
     author: author.identity,
     hasCandidacy: candidacy !== null,
+    hasFinancialContext: financialContexts > 0,
     claimed,
     about,
     aboutBreakdown: summarizeVerdicts(about.map((f) => f.verdictRating)),

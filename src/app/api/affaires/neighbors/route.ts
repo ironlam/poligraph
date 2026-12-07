@@ -55,6 +55,7 @@ export async function GET(request: Request) {
     category,
     involvements,
     partySlug: searchParams.get("parti") || undefined,
+    politicianSlug: searchParams.get("personne") || undefined,
     certainty,
     sort: searchParams.get("sort") || undefined,
   });

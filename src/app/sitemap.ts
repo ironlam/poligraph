@@ -1,3 +1,4 @@
+import { dossierContentDate } from "@/lib/seo/dossier-content-date";
 import * as Sentry from "@sentry/nextjs";
 import { MetadataRoute } from "next";
 import { cacheTag, cacheLife } from "next/cache";
@@ -36,6 +37,8 @@ import { loadPresidentialReaderGuideIndex } from "@/lib/data/presidential-reader
 import { getPresidentialAffairs } from "@/lib/data/presidentielle-affaires";
 import { loadPresidentialDeclaredAmounts } from "@/lib/data/presidential-declared-amounts";
 import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
+import { loadPresidentialHatvpDeclarations } from "@/lib/data/presidential-hatvp-declarations";
+import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 import { indexableLegislatureNumbers } from "@/lib/seo/legislature-robots";
 import { isIndexableAffairCase } from "@/lib/seo/affair-case-robots";
 import {
@@ -906,6 +909,26 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
         ]
       : [];
 
+  // Dated by the declarations themselves: the page changes when the HATVP publishes, not on
+  // every build. Held out while no candidacy is published, like the page's own robots rule.
+  const presidentialHatvpDeclarations =
+    presidentielle2027 === undefined
+      ? null
+      : await loadPresidentialHatvpDeclarations(PRESIDENTIELLE_2027_SLUG);
+  const presidentialHatvpDeclarationsPage: MetadataRoute.Sitemap =
+    presidentialHatvpDeclarations !== null && presidentialHatvpDeclarations.totals.candidacies > 0
+      ? [
+          {
+            url: `${SITE_URL}${PRESIDENTIAL_HATVP_DECLARATIONS_PATH}`,
+            ...(presidentialHatvpDeclarations.lastUpdatedAt
+              ? { lastModified: presidentialHatvpDeclarations.lastUpdatedAt }
+              : {}),
+            changeFrequency: "weekly" as const,
+            priority: 0.6,
+          },
+        ]
+      : [];
+
   const presidentialAffairs = await getPresidentialAffairs(PRESIDENTIELLE_2027_SLUG);
   const presidentialAffairsPage: MetadataRoute.Sitemap =
     presidentialAffairs.total > 0
@@ -974,6 +997,7 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
     ...presidentialReaderGuidePages,
     ...presidentialAffairsPage,
     ...presidentialDeclaredAmountsPage,
+    ...presidentialHatvpDeclarationsPage,
     ...candidateFichePages,
     ...presidentialMeasurePages,
     ...departmentPages,
@@ -986,18 +1010,36 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
 // The shard used to list the 300 most recently filed dossiers. Every dossier page is indexable
 // and carries its own summary, so the cap only hid pages from discovery: on 2026-12-05 it left
 // out 198 of the 208 dossiers that have a recorded vote and all 116 adopted texts, the pages a
-// reader is most likely to look for. One two-column read of a few thousand rows, cached with
+// reader is most likely to look for. Batched reads of a few thousand rows, cached with
 // the shard, far under the 50,000 URLs a sitemap file may hold.
 async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
   "use cache";
   cacheTag(...SITEMAP_SHARD_TAGS[2]);
   cacheLife("synced");
 
-  const dossiers = await db.legislativeDossier.findMany({
-    where: { slug: { not: null } },
-    select: { slug: true, updatedAt: true },
-    orderBy: { filingDate: "desc" },
-  });
+  // One bounded batch for dates, no per-dossier vote reads. updatedAt includes sync rotation.
+  const [dossiers, lastVotes] = await Promise.all([
+    db.legislativeDossier.findMany({
+      where: { slug: { not: null } },
+      select: {
+        id: true,
+        slug: true,
+        filingDate: true,
+        adoptionDate: true,
+        summaryDate: true,
+        timeline: true,
+      },
+      orderBy: { filingDate: "desc" },
+    }),
+    db.scrutin.groupBy({
+      by: ["dossierLegislatifId"],
+      where: { dossierLegislatifId: { not: null } },
+      _max: { votingDate: true },
+    }),
+  ]);
+  const lastVoteByDossier = new Map(
+    lastVotes.map((vote) => [vote.dossierLegislatifId, vote._max.votingDate])
+  );
 
   // Same perimeter as the /parlement/groupes listing (getGroupesListing + seatCount > 0):
   // current-legislature AN groups and Senate groups (legislature null), each with at least one
@@ -1017,7 +1059,7 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((d) => d.slug)
     .map((d) => ({
       url: `${SITE_URL}/parlement/dossiers/${d.slug}`,
-      lastModified: d.updatedAt,
+      lastModified: dossierContentDate(d, lastVoteByDossier.get(d.id) ?? null),
       changeFrequency: "weekly" as const,
       priority: 0.6,
     }));

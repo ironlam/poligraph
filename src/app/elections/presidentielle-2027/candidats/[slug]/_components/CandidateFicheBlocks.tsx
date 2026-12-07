@@ -18,6 +18,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { THEME_ACCENT_BAR, THEME_CATEGORY_LABELS, VOTE_POSITION_LABELS } from "@/config/labels";
 import type { CandidateFicheDetail } from "@/lib/data/politician-candidacy";
 import type { CandidateReaderGuideLink } from "@/lib/presidentielle/candidate-fiche-links";
+import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 import { presidentialReaderGuidePath } from "@/lib/presidentielle/reader-guide-paths";
 import { THEMES_IN_ORDER } from "@/lib/presidentielle/themes";
 import { cn, formatDate } from "@/lib/utils";
@@ -557,6 +558,16 @@ export function CandidateTransparency({
             Déclarations liées aux mandats et fonctions déjà recensés, pas à la candidature
             présidentielle.
           </p>
+          {/* A withdrawn candidacy has no row on that page. */}
+          {candidacyStatus !== "RETIRE" && (
+            <Link
+              href={`${PRESIDENTIAL_HATVP_DECLARATIONS_PATH}#${politicianSlug}`}
+              prefetch={false}
+              className="link-inline mt-1 inline-flex min-h-11 items-center text-sm font-bold"
+            >
+              Déclarations à la HATVP : liens officiels et obligations
+            </Link>
+          )}
         </div>
         <div className="rounded-lg border border-border px-4 py-3">
           <dt className="text-xs text-muted-foreground">Atteintes à la probité</dt>

@@ -4,11 +4,13 @@
  * Usage:
  *   npm run sync:hatvp              # Full sync
  *   npm run sync:hatvp -- --stats   # Show current stats
+ *   npm run sync:hatvp -- --dry-run # Match and report, write nothing
  */
 
 import "dotenv/config";
 import { createCLI, type SyncHandler, type SyncResult } from "../src/lib/sync";
 import { syncHATVP, getHATVPStats, getSyncStats } from "../src/services/sync";
+import { revalidateRemoteCache } from "./lib/revalidate-cache";
 
 const handler: SyncHandler = {
   name: "Politic Tracker - HATVP Sync",
@@ -39,12 +41,17 @@ Imports: Déclarations de patrimoine et d'intérêts
   async sync(options): Promise<SyncResult> {
     const { dryRun = false } = options;
 
-    if (dryRun) {
-      console.log("[DRY-RUN] Would sync HATVP declarations");
-      return { success: true, duration: 0, stats: {}, errors: [] };
-    }
+    // A dry run does the whole reading and matching, and writes nothing: its report is what a
+    // real run would do.
+    const result = await syncHATVP({ dryRun });
 
-    const result = await syncHATVP();
+    if (!dryRun && result.declarationsCreated + result.declarationsUpdated > 0) {
+      // Non-fatal: the writes are committed, and a failed purge only means the declarations
+      // pages keep their previous version until the cache window ends.
+      await revalidateRemoteCache(["declarations"]).catch((error) => {
+        console.warn(`Cache purge failed (${error}); purge "declarations" by hand`);
+      });
+    }
 
     return {
       success: result.success,
@@ -52,8 +59,11 @@ Imports: Déclarations de patrimoine et d'intérêts
       stats: {
         declarationsCreated: result.declarationsCreated,
         declarationsUpdated: result.declarationsUpdated,
+        declarationsPlanned: result.declarationsPlanned,
         politiciansMatched: result.politiciansMatched,
         politiciansNotFound: result.politiciansNotFound,
+        declarantsNotPublished: result.declarantsNotPublished,
+        unmatchedNationalPct: Math.round(result.unmatchedNationalRate * 1000) / 10,
       },
       errors: result.errors,
     };

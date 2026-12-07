@@ -6,7 +6,6 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useFilterParams } from "@/hooks/useFilterParams";
 import { ToggleGroup, type ToggleGroupOption } from "@/components/ui/ToggleGroup";
 import {
-  DebouncedSearchInput,
   SelectFilter,
   ActiveFilterChips,
   MobileFilterRow,
@@ -14,6 +13,7 @@ import {
   type ActiveFilter,
 } from "@/components/filters";
 import { AffairModeToggle } from "@/components/affairs/AffairModeToggle";
+import { AffairesSearchInput } from "@/components/affairs/AffairesSearchInput";
 import {
   AFFAIR_CATEGORY_LABELS,
   AFFAIR_SUPER_CATEGORY_LABELS,
@@ -42,7 +42,10 @@ interface AffairesFilterBarProps {
     parti: string;
     category: string;
     supercat: string;
+    status?: string;
+    personne?: string;
   };
+  personName?: string;
   parties: Array<{
     slug: string;
     shortName: string;
@@ -75,6 +78,7 @@ function certaintyDot(level: CertaintyLevel) {
 export function AffairesFilterBar({
   mode,
   currentFilters,
+  personName,
   parties,
   certaintyCounts,
   superCounts,
@@ -116,6 +120,12 @@ export function AffairesFilterBar({
   // Active filter chips. `mode` is a perimeter tab (not a chip); `sort` is a
   // display preference, not a filter, so it never becomes a chip (mirrors #484).
   const activeFilters: ActiveFilter[] = [];
+  if (currentFilters.personne) {
+    activeFilters.push({
+      key: "personne",
+      label: `Personne : ${personName ?? currentFilters.personne}`,
+    });
+  }
   if (currentFilters.search) {
     activeFilters.push({ key: "search", label: `Recherche : ${currentFilters.search}` });
   }
@@ -162,7 +172,8 @@ export function AffairesFilterBar({
 
   // Clears every filter EXCEPT sort, which is a display preference, not a
   // filter: it stays untouched, matching ActiveFilterChips (sort has no chip).
-  const clearAll = () => set({ search: "", supercat: "", category: "", certainty: "", parti: "" });
+  const clearAll = () =>
+    set({ search: "", personne: "", supercat: "", category: "", certainty: "", parti: "" });
 
   return (
     <FilterBarShell isPending={isPending} className="space-y-4">
@@ -207,13 +218,16 @@ export function AffairesFilterBar({
             options={partyOptions}
             className="min-w-[200px]"
           />
-          <DebouncedSearchInput
+          <AffairesSearchInput
             id="search-affairs"
             value={currentFilters.search}
             onSearch={(v) => set({ search: v })}
-            manual
-            placeholder="Rechercher une affaire..."
-            label="Recherche"
+            filters={{
+              ...currentFilters,
+              status: currentFilters.status ?? "",
+              personne: currentFilters.personne ?? "",
+              mode,
+            }}
             className="min-w-[260px] flex-1"
           />
         </div>
@@ -292,6 +306,18 @@ export function AffairesFilterBar({
               </Dialog.Description>
 
               <div className="space-y-5">
+                <AffairesSearchInput
+                  id="search-affairs-sheet"
+                  value={currentFilters.search}
+                  onSearch={(v) => set({ search: v })}
+                  filters={{
+                    ...currentFilters,
+                    status: currentFilters.status ?? "",
+                    personne: currentFilters.personne ?? "",
+                    mode,
+                  }}
+                />
+
                 <AffairModeToggle mode={mode} />
 
                 <div className="overflow-x-auto pb-1">
@@ -336,15 +362,6 @@ export function AffairesFilterBar({
                   value={currentFilters.sort}
                   onChange={(v) => set({ sort: v })}
                   options={sortOptions}
-                />
-
-                <DebouncedSearchInput
-                  id="search-affairs-sheet"
-                  value={currentFilters.search}
-                  onSearch={(v) => set({ search: v })}
-                  manual
-                  placeholder="Rechercher une affaire..."
-                  label="Recherche"
                 />
 
                 {activeFilters.length > 0 && (
