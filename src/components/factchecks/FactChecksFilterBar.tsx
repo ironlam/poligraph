@@ -3,12 +3,12 @@
 import { useId, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { useFilterParams } from "@/hooks/useFilterParams";
-import { DebouncedSearchInput } from "@/components/filters";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { sourceFilterOptions } from "./factchecks-filter-options";
 import { PoliticianFilterAutocomplete } from "./PoliticianFilterAutocomplete";
 import { PoliticianFilterBanner } from "./PoliticianFilterBanner";
+import { FactChecksSearchInput } from "./FactChecksSearchInput";
 
 interface PoliticianContext {
   fullName: string;
@@ -23,6 +23,8 @@ interface FactChecksFilterBarProps {
   currentFilters: {
     search: string;
     source: string;
+    /** Carried by the search suggestions only: the scale pills set it. */
+    verdict?: string;
     politician: string;
     directOnly: boolean;
   };
@@ -78,13 +80,16 @@ export function FactChecksFilterBar({
       >
         <div className="sticky top-16 z-30 flex items-end gap-2 border-b bg-background px-4 py-3 sm:contents">
           <div className={cn("min-w-0 flex-1", fieldSizing)}>
-            <DebouncedSearchInput
+            <FactChecksSearchInput
               id="search-factchecks"
               value={currentFilters.search}
+              filters={{
+                source: currentFilters.source,
+                verdict: currentFilters.verdict ?? "",
+                politician: currentFilters.politician,
+                directOnly: currentFilters.directOnly ? "1" : "",
+              }}
               onSearch={(v) => updateParams({ search: v })}
-              placeholder="Sujet, chiffre, citation"
-              label="Rechercher une déclaration"
-              className="max-sm:[&_label]:sr-only"
             />
           </div>
           <button

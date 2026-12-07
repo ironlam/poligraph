@@ -129,6 +129,12 @@ Trois familles restent dans le périmètre judiciaire : les personnes (vers leur
 
 `searchAffairSuggestions` réutilise le constructeur des filtres du listing et les scopes du moteur commun. La recherche de noms s’applique aux personnes ayant une affaire dans ce périmètre, avant classement et limite : passe lexicale, puis approchante seulement si aucun nom ne correspond. Le filtre `personne` suit la pagination, le retour et les fiches voisines ; cette variante reste `noindex,follow`. Un dossier doit appartenir au répertoire public (au moins deux fiches publiées de personnes publiques), et comporter une fiche dans le périmètre filtré. Il reste une page de procédure complète lorsqu'on l'ouvre. Les saisies libres ne sont jamais mises en cache.
 
+## Suggestions du listing Fact-checks
+
+`/api/search/factchecks` alimente le champ de recherche de `/factchecks` avec le même `SearchSuggestionsInput`. Sans choix, Entrée ou le bouton soumettent la recherche libre (titre et déclaration), qui ne s'applique plus pendant la frappe.
+
+Deux familles, dans le périmètre des filtres actifs (`source`, `verdict`, `politician`, `directOnly`) : les vérifications (5 au plus, titre du moteur commun, vers leur page) et les personnes (3 au plus). Une personne n'est proposée que si elle est mentionnée dans une vérification de ce périmètre, comme autrice de la déclaration quand `directOnly` est actif. Son lien ouvre le listing filtré `?politician=<slug>` avec les autres filtres conservés, plutôt que `/factchecks/politique/<slug>`, qui n'en applique aucun. La réponse reprend le titre, la rédaction et la date importés, sans verdict ni texte reformulé, et le parti actuel de la personne pour distinguer les homonymes.
+
 ## Ajouter une recherche à une page
 
 1. **Le champ existe dans `SEARCH_FIELDS` ?** Utilise-le. Sinon, ajoute-le. Sur une table de plus de quelques milliers de lignes, crée l'index GIN trigramme dans une migration, avec la même expression caractère pour caractère :

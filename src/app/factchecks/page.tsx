@@ -195,6 +195,7 @@ export default async function FactChecksPage({ searchParams }: PageProps) {
           currentFilters={{
             search: search || "",
             source: source || "",
+            verdict: verdict || "",
             politician: politicianSlug || "",
             directOnly,
           }}
