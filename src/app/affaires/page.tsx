@@ -18,6 +18,7 @@ import {
   getAdverseCertaintyCounts,
   getPartiesWithAffairs,
   getPublicPartyMetadataBySlug,
+  getPublicAffairPersonMetadata,
 } from "@/lib/data/affairs";
 import {
   AFFAIR_STATUS_LABELS,
@@ -54,6 +55,7 @@ export const revalidate = 300; // 5 minutes — CDN edge cache with ISR
 interface PageProps {
   searchParams: Promise<{
     search?: string;
+    personne?: string;
     sort?: string;
     status?: string;
     supercat?: string;
@@ -124,6 +126,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 export default async function AffairesPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const searchFilter = params.search || "";
+  const personFilter = params.personne || "";
   const sortFilter = params.sort || "";
   const statusFilter = params.status || "";
   const superCatFilter = (params.supercat || "") as AffairSuperCategory | "";
@@ -138,6 +141,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
   // Bare landing: the banner only shows without search, filter, sort, victim mode or page.
   const isLanding =
     !searchFilter &&
+    !personFilter &&
     !sortFilter &&
     !statusFilter &&
     !superCatFilter &&
@@ -157,6 +161,9 @@ export default async function AffairesPage({ searchParams }: PageProps) {
   if (partiFilter && !partyMeta) {
     notFound();
   }
+
+  const personMeta = personFilter ? await getPublicAffairPersonMetadata(personFilter) : null;
+  if (personFilter && !personMeta) notFound();
 
   const activeInvolvements: Involvement[] =
     mode === "victime" ? [...VICTIM_LISTING_INVOLVEMENTS] : [...DEFAULT_LISTING_INVOLVEMENTS];
@@ -179,7 +186,8 @@ export default async function AffairesPage({ searchParams }: PageProps) {
       activeInvolvements,
       partiFilter || undefined,
       sortFilter || undefined,
-      certaintyFilter || undefined
+      certaintyFilter || undefined,
+      personFilter || undefined
     ),
     // Facets, page total and result count all count the cards of the listed perimeter, a witness
     // included; the hub tile counts only the convictions of the person prosecuted, like the
@@ -198,6 +206,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
   // page via tab-local storage; anchors keep the canonical content URL).
   const retourParam = buildRetourParam({
     search: searchFilter,
+    personne: personFilter,
     sort: sortFilter,
     status: statusFilter,
     supercat: superCatFilter,
@@ -213,6 +222,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
     for (const [k, v] of Object.entries(params)) {
       if (v) url.searchParams.set(k, v);
     }
+    if (personFilter) url.searchParams.set("personne", personFilter);
     if (mode !== "mise-en-cause") url.searchParams.set("mode", mode);
     const search = url.searchParams.toString();
     return search ? `/affaires?${search}` : "/affaires";
@@ -220,6 +230,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
 
   const hasFilters = Boolean(
     searchFilter ||
+    personFilter ||
     statusFilter ||
     superCatFilter ||
     categoryFilter ||
@@ -392,6 +403,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
             mode={mode}
             currentFilters={{
               search: searchFilter,
+              personne: personFilter,
               sort: sortFilter,
               certainty: certaintyFilter,
               parti: partiFilter,
@@ -399,6 +411,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
               supercat: superCatFilter,
               status: statusFilter,
             }}
+            personName={personMeta?.fullName}
             parties={partyOptions}
             certaintyCounts={certaintyCounts}
             superCounts={superCounts}
@@ -474,15 +487,17 @@ export default async function AffairesPage({ searchParams }: PageProps) {
             <CardContent className="py-12 text-center">
               <p className="text-muted-foreground mb-2">
                 Aucune affaire documentée
-                {partyMeta
-                  ? ` pour ${partyMeta.name}`
-                  : searchFilter ||
-                      certaintyFilter ||
-                      superCatFilter ||
-                      statusFilter ||
-                      categoryFilter
-                    ? " avec ces filtres"
-                    : ""}
+                {personMeta
+                  ? ` pour ${personMeta.fullName}`
+                  : partyMeta
+                    ? ` pour ${partyMeta.name}`
+                    : searchFilter ||
+                        certaintyFilter ||
+                        superCatFilter ||
+                        statusFilter ||
+                        categoryFilter
+                      ? " avec ces filtres"
+                      : ""}
               </p>
               <p className="text-sm text-muted-foreground">
                 Les affaires sont ajoutées avec des sources vérifiables. Notre base est enrichie

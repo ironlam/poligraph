@@ -43,7 +43,9 @@ interface AffairesFilterBarProps {
     category: string;
     supercat: string;
     status?: string;
+    personne?: string;
   };
+  personName?: string;
   parties: Array<{
     slug: string;
     shortName: string;
@@ -76,6 +78,7 @@ function certaintyDot(level: CertaintyLevel) {
 export function AffairesFilterBar({
   mode,
   currentFilters,
+  personName,
   parties,
   certaintyCounts,
   superCounts,
@@ -117,6 +120,12 @@ export function AffairesFilterBar({
   // Active filter chips. `mode` is a perimeter tab (not a chip); `sort` is a
   // display preference, not a filter, so it never becomes a chip (mirrors #484).
   const activeFilters: ActiveFilter[] = [];
+  if (currentFilters.personne) {
+    activeFilters.push({
+      key: "personne",
+      label: `Personne : ${personName ?? currentFilters.personne}`,
+    });
+  }
   if (currentFilters.search) {
     activeFilters.push({ key: "search", label: `Recherche : ${currentFilters.search}` });
   }
@@ -163,7 +172,8 @@ export function AffairesFilterBar({
 
   // Clears every filter EXCEPT sort, which is a display preference, not a
   // filter: it stays untouched, matching ActiveFilterChips (sort has no chip).
-  const clearAll = () => set({ search: "", supercat: "", category: "", certainty: "", parti: "" });
+  const clearAll = () =>
+    set({ search: "", personne: "", supercat: "", category: "", certainty: "", parti: "" });
 
   return (
     <FilterBarShell isPending={isPending} className="space-y-4">
@@ -212,7 +222,12 @@ export function AffairesFilterBar({
             id="search-affairs"
             value={currentFilters.search}
             onSearch={(v) => set({ search: v })}
-            filters={{ ...currentFilters, status: currentFilters.status ?? "", mode }}
+            filters={{
+              ...currentFilters,
+              status: currentFilters.status ?? "",
+              personne: currentFilters.personne ?? "",
+              mode,
+            }}
             className="min-w-[260px] flex-1"
           />
         </div>
@@ -295,7 +310,12 @@ export function AffairesFilterBar({
                   id="search-affairs-sheet"
                   value={currentFilters.search}
                   onSearch={(v) => set({ search: v })}
-                  filters={{ ...currentFilters, status: currentFilters.status ?? "", mode }}
+                  filters={{
+                    ...currentFilters,
+                    status: currentFilters.status ?? "",
+                    personne: currentFilters.personne ?? "",
+                    mode,
+                  }}
                 />
 
                 <AffairModeToggle mode={mode} />

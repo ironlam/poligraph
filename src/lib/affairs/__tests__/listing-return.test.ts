@@ -67,3 +67,8 @@ describe("parseReturn", () => {
     expect(r.count).toBeNull();
   });
 });
+
+it("conserve le filtre d'identité dans le retour à la liste", () => {
+  const query = buildRetourParam({ personne: "manuel-bompard", parti: "lfi", page: "2" });
+  expect(parseReturn(query, "3").href).toBe("/affaires?page=2&parti=lfi&personne=manuel-bompard");
+});

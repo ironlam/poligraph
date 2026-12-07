@@ -16,11 +16,13 @@ const mocks = vi.hoisted(() => ({
   getCertaintyFacetCounts: vi.fn(),
   getAdverseCertaintyCounts: vi.fn(),
   getSuperCategoryCounts: vi.fn(),
+  getPublicAffairPersonMetadata: vi.fn().mockResolvedValue({ fullName: "Manuel Bompard" }),
 }));
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/data/affairs", () => ({
   getAffairs: mocks.getAffairs,
+  getPublicAffairPersonMetadata: mocks.getPublicAffairPersonMetadata,
   getSuperCategoryCounts: mocks.getSuperCategoryCounts,
   getCertaintyFacetCounts: mocks.getCertaintyFacetCounts,
   getAdverseCertaintyCounts: mocks.getAdverseCertaintyCounts,
@@ -97,5 +99,17 @@ describe("/affaires : facettes documentaires et tuile à charge", () => {
       etabliCount: number;
     }> | null;
     expect(tiles?.props.etabliCount).toBe(ADVERSE.ETABLI);
+  });
+  it("transmet le slug exact et le nom du filtre sans réécrire la recherche libre", async () => {
+    const tree = await renderTree({ personne: "manuel-bompard", parti: "", page: "2" });
+    expect(mocks.getPublicAffairPersonMetadata).toHaveBeenCalledWith("manuel-bompard");
+    expect(mocks.getAffairs.mock.calls.at(-1)?.[0]).toBeUndefined();
+    expect(mocks.getAffairs.mock.calls.at(-1)?.[10]).toBe("manuel-bompard");
+    const bar = findElement(tree, AffairesFilterBar) as ReactElement<{
+      personName: string;
+      currentFilters: { personne: string };
+    }>;
+    expect(bar.props.personName).toBe("Manuel Bompard");
+    expect(bar.props.currentFilters.personne).toBe("manuel-bompard");
   });
 });

@@ -8,7 +8,7 @@ export const GET = withPublicRoute(async (request) => {
   const params = request.nextUrl.searchParams;
   const query = (params.get("q") ?? "").trim().slice(0, 100);
   const filters = Object.fromEntries(
-    ["mode", "certainty", "supercat", "category", "parti", "status"].map((key) => [
+    ["mode", "certainty", "supercat", "category", "parti", "status", "personne"].map((key) => [
       key,
       (params.get(key) ?? "").slice(0, 100),
     ])

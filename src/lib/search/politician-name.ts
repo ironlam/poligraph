@@ -38,6 +38,8 @@ export type NameSearchOptions = {
   limit: number;
   /** Mandat en cours et parti non dissous : les sélecteurs qui ne proposent que des élus actifs. */
   activeOnly?: boolean;
+  /** Optional eligible people, scoped by the caller before ranking and limiting. */
+  candidateIds?: readonly string[];
   /** Mandat en cours d'un de ces types (députés et sénateurs pour la recherche du Parlement). */
   currentMandateTypes?: readonly MandateType[];
 };
@@ -51,8 +53,18 @@ export type NameSearchResult = {
 
 const PUBLISHED = Prisma.sql`p."publicationStatus" = 'PUBLISHED'`;
 
-function filtersSql({ activeOnly, currentMandateTypes }: NameSearchOptions): Prisma.Sql {
-  return Prisma.sql`${activeOnlySql(activeOnly)} ${currentMandateSql(currentMandateTypes)}`;
+function filtersSql({
+  activeOnly,
+  currentMandateTypes,
+  candidateIds,
+}: NameSearchOptions): Prisma.Sql {
+  const candidates =
+    candidateIds === undefined
+      ? Prisma.empty
+      : candidateIds.length
+        ? Prisma.sql`AND p.id IN (${Prisma.join(candidateIds)})`
+        : Prisma.sql`AND false`;
+  return Prisma.sql`${activeOnlySql(activeOnly)} ${currentMandateSql(currentMandateTypes)} ${candidates}`;
 }
 
 /** Mandat en cours d'un de ces types : la recherche du Parlement ne propose que des élus siégeant. */
@@ -140,7 +152,11 @@ export async function searchPoliticianIdsByName(
 ): Promise<NameSearchResult> {
   const normalized = normalizeNameQuery(rawQuery);
   const tokens = nameQueryTokens(normalized);
-  if (normalized.length < MIN_NAME_QUERY_LENGTH || tokens.length === 0) {
+  if (
+    normalized.length < MIN_NAME_QUERY_LENGTH ||
+    tokens.length === 0 ||
+    options.candidateIds?.length === 0
+  ) {
     return { ids: [], matchKind: "exact" };
   }
 

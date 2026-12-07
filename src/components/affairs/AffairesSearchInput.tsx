@@ -32,7 +32,7 @@ function AffairesSearchField({
         {
           label: "Personnes",
           options: data.people.map((p) => ({
-            href: `/affaires?${buildRetourParam({ ...Object.fromEntries(new URLSearchParams(params)), search: p.fullName })}`,
+            href: `/affaires?${buildRetourParam({ ...Object.fromEntries(new URLSearchParams(params)), search: "", personne: p.slug })}`,
             label: p.fullName,
             detail: "Voir ses affaires documentées avec ces filtres",
           })),

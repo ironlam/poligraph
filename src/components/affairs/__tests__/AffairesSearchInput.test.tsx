@@ -52,7 +52,7 @@ describe("Suggestions des affaires", () => {
     const url = new URL(person.getAttribute("href")!, "https://poligraph.fr");
     expect(url.pathname).toBe("/affaires");
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      search: "Manuel Bompard",
+      personne: "manuel-bompard",
       mode: "mise-en-cause",
       parti: filters.parti,
       certainty: "ETABLI",

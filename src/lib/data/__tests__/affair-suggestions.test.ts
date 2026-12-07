@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   affairIds: vi.fn(),
   caseIds: vi.fn(),
   directory: vi.fn(),
+  names: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({
   db: {
@@ -22,10 +23,17 @@ vi.mock("@/lib/search/scopes/affairs", () => ({
 }));
 vi.mock("@/lib/data/affair-case", () => ({ getPublicAffairCases: mocks.directory }));
 
+vi.mock("@/lib/search/politician-name", async (original) => ({
+  ...(await original<typeof import("@/lib/search/politician-name")>()),
+  searchPoliticianIdsByName: mocks.names,
+}));
+const affairCall = () => mocks.affairs.mock.calls.find(([query]) => query.select.title)?.[0];
+
 describe("searchAffairSuggestions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.people.mockResolvedValue([]);
+    mocks.names.mockResolvedValue({ ids: [], matchKind: "exact" });
     mocks.affairs.mockResolvedValue([]);
     mocks.cases.mockResolvedValue([]);
     mocks.affairIds.mockResolvedValue(["a1"]);
@@ -46,7 +54,7 @@ describe("searchAffairSuggestions", () => {
       certainty: "ETABLI",
       category: "AUTRE",
     });
-    const where = mocks.affairs.mock.calls[0]![0].where;
+    const where = affairCall().where;
     expect(where).toMatchObject({
       publicationStatus: "PUBLISHED",
       politician: { publicationStatus: "PUBLISHED" },
@@ -56,11 +64,17 @@ describe("searchAffairSuggestions", () => {
       category: { in: ["AUTRE"] },
       partyAtTime: { slug: "lfi" },
     });
-    expect(mocks.people.mock.calls[0]![0]).toMatchObject({
-      take: 3,
-      where: { publicationStatus: "PUBLISHED", affairs: { some: where } },
+    expect(mocks.affairs.mock.calls[0]![0]).toMatchObject({
+      select: { politicianId: true },
+      where: {
+        publicationStatus: "PUBLISHED",
+        politician: { publicationStatus: "PUBLISHED" },
+        partyAtTime: { slug: "lfi" },
+        status: { in: ["CONDAMNATION_DEFINITIVE"] },
+      },
     });
-    expect(mocks.affairs.mock.calls[0]![0].take).toBe(4);
+    expect(mocks.names).toHaveBeenCalledWith("bompard", { limit: 3, candidateIds: [] });
+    expect(affairCall().take).toBe(4);
     const dossierQuery = mocks.cases.mock.calls[0]![0];
     expect(dossierQuery.take).toBe(3);
     expect(dossierQuery.where.slug).toEqual({ in: ["commun"] });
@@ -93,8 +107,8 @@ describe("searchAffairSuggestions", () => {
         situation: "Victime",
       },
     ]);
-    expect(mocks.affairs.mock.calls[0]![0].where.involvement.in).toEqual(["VICTIM", "PLAINTIFF"]);
-    expect(mocks.affairs.mock.calls[0]![0].where.category.in.length).toBeGreaterThan(0);
+    expect(affairCall().where.involvement.in).toEqual(["VICTIM", "PLAINTIFF"]);
+    expect(affairCall().where.category.in.length).toBeGreaterThan(0);
   });
 
   it("ignore les facettes invalides au lieu de produire une erreur Prisma", async () => {
@@ -104,8 +118,34 @@ describe("searchAffairSuggestions", () => {
       certainty: "invalide",
       status: "invalide",
     });
-    const where = mocks.affairs.mock.calls[0]![0].where;
+    const where = affairCall().where;
     expect(where).not.toHaveProperty("category");
     expect(where).not.toHaveProperty("status");
+  });
+  it("cherche les noms avec la passe approchante après les filtres et avant la limite", async () => {
+    mocks.affairIds.mockResolvedValue([]);
+    mocks.affairs.mockImplementation(async (query) =>
+      query.select.politicianId ? [{ politicianId: "eligible" }] : []
+    );
+    mocks.names.mockResolvedValue({ ids: ["eligible"], matchKind: "approximate" });
+    mocks.people.mockResolvedValue([
+      { id: "eligible", slug: "jean-luc-melenchon", fullName: "Jean-Luc Mélenchon" },
+    ]);
+    const result = await searchAffairSuggestions("melanchon", { parti: "lfi" });
+    expect(mocks.names).toHaveBeenCalledWith("melanchon", { limit: 3, candidateIds: ["eligible"] });
+    expect(result.people).toEqual([{ slug: "jean-luc-melenchon", fullName: "Jean-Luc Mélenchon" }]);
+    expect(mocks.people.mock.calls[0]![0].where).toEqual({
+      publicationStatus: "PUBLISHED",
+      id: { in: ["eligible"] },
+    });
+  });
+
+  it("garde la personne sélectionnée dans les filtres des trois familles", async () => {
+    await searchAffairSuggestions("perquisition", { personne: "manuel-bompard" });
+    expect(affairCall().where.politician).toEqual({
+      publicationStatus: "PUBLISHED",
+      slug: "manuel-bompard",
+    });
+    expect(mocks.cases.mock.calls[0]![0].where.affairs.some.politician.slug).toBe("manuel-bompard");
   });
 });

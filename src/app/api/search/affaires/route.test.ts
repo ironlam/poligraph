@@ -24,6 +24,7 @@ describe("GET /api/search/affaires", () => {
       supercat: "",
       category: "",
       status: "",
+      personne: "",
     });
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.status).toBe(200);
