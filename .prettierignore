@@ -23,3 +23,6 @@ tests/visual/playwright-report/
 
 # Real Ministry feed files, kept byte for byte as fetched
 src/lib/senatoriales/__tests__/fixtures/
+
+# Official budget extracts, one record per line for source updates
+src/data/budget/snapshot.json

@@ -1,0 +1,10 @@
+[
+  { "name": "Gradignan", "code": "33192", "siret": "21330192200018" },
+  { "name": "Nantes", "code": "44109", "siret": "21440109300015" },
+  { "name": "Nantes Métropole", "code": "244400404", "siret": "24440040400129" },
+  { "name": "Roubaix", "code": "59512", "siret": "21590512600011" },
+  { "name": "Strasbourg", "code": "67482", "siret": "21670482500019" },
+  { "name": "Toulouse", "code": "31555", "siret": "21310555400017" },
+  { "name": "Tours", "code": "37261", "siret": "21370261600011" },
+  { "name": "Vitré", "code": "35360", "siret": "21350360000016" }
+]
