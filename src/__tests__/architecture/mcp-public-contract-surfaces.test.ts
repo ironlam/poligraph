@@ -97,6 +97,9 @@ const PARTY_SURFACES = [
   // Declarations suggestions: public people only, current party name read through
   // PUBLIC_POLITICIAN_WHERE, the same perimeter as the declarations listing.
   "src/app/api/search/declarations/route.ts",
+  // Fact-check suggestions: the current party label of a published politician, which makes that
+  // party public under PUBLIC_PARTY_WHERE.
+  "src/app/api/search/factchecks/route.ts",
   "src/app/api/search/filters/route.ts",
   "src/app/api/search/global/route.ts",
   "src/app/api/search/popular/route.ts",
@@ -240,6 +243,8 @@ const FACTCHECK_SURFACES = [
   "src/app/api/politiques/[slug]/route.ts",
   "src/app/api/politiques/route.ts",
   "src/app/api/rss/factchecks.xml/route.ts",
+  // Scoped autocomplete: the listing's filter builder on top of getPublicFactCheckWhere().
+  "src/app/api/search/factchecks/route.ts",
   "src/app/api/search/global/route.ts",
   "src/app/api/stats/route.ts",
   // Theme fact-checks of the budget page and of the presidential subject pages, read by

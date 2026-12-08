@@ -3,7 +3,9 @@ import { db } from "@/lib/db";
 import { factCheckIdsMatching } from "@/lib/search/scopes/factchecks";
 import { factcheckStatsService } from "@/services/factcheckStats";
 import { decodeHtmlEntities } from "@/lib/parsing/html-utils";
-import { getPublicFactCheckWhere } from "@/lib/api/public-contract";
+import { getPublicFactCheckWhere, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
+import { parseSearchQuery } from "@/lib/search/engine";
+import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
 import type { FactCheckRating } from "@/types";
 import { FactCheckRating as FactCheckRatingEnum } from "@/generated/prisma";
 import { pickEnumValue } from "@/lib/data/enum-guards";
@@ -53,6 +55,98 @@ function buildDirectClaimFilter() {
     claimant: { not: null },
     NOT: GENERIC_CLAIMANT_PATTERNS.map((pattern) => ({
       claimant: { contains: pattern, mode: "insensitive" as const },
+    })),
+  };
+}
+
+interface FactcheckFilters {
+  source?: string;
+  verdict?: string;
+  politicianSlug?: string;
+  directOnly?: boolean;
+}
+
+/** The listing's facets on top of the public boundary, without the free-text search. */
+function buildFactcheckFilterWhere({
+  source,
+  verdict,
+  politicianSlug,
+  directOnly,
+}: FactcheckFilters) {
+  return {
+    ...getPublicFactCheckWhere(source),
+    ...(verdict && buildVerdictFilter(verdict)),
+    ...(politicianSlug && {
+      mentions: {
+        some: {
+          politician: { slug: politicianSlug, publicationStatus: "PUBLISHED" as const },
+          ...(directOnly && { isClaimant: true }),
+        },
+      },
+    }),
+    ...(directOnly && !politicianSlug && buildDirectClaimFilter()),
+  };
+}
+
+/**
+ * Bounded autocomplete of /factchecks, inside the listing's filters. A person is offered only with
+ * a fact-check of that scope where they are mentioned (as the claimant when `directOnly`). Titles, outlets and dates come from the base as
+ * imported; no verdict is returned.
+ */
+export async function searchFactcheckSuggestions(search: string, filters: FactcheckFilters) {
+  if (!parseSearchQuery(search, "text")) return { people: [], factChecks: [] };
+  const where = buildFactcheckFilterWhere(filters);
+  const [ids, eligible] = await Promise.all([
+    factCheckIdsMatching(search),
+    // Not capped: the name search below needs every eligible person. 224 distinct people are
+    // mentioned on 2026-12-08 (51 in fact-checks of the last 30 days), read in about 3.5 ms.
+    // Past 5,000 people, move eligibility into the bounded name-search SQL.
+    db.factCheckMention.findMany({
+      where: {
+        politician: PUBLIC_POLITICIAN_WHERE,
+        ...(filters.directOnly && { isClaimant: true }),
+        // Same rule as the person's page, which ignores fact-checks without a slug (else a 404).
+        factCheck: { ...where, slug: { not: null } },
+      },
+      select: { politicianId: true },
+      distinct: ["politicianId"],
+    }),
+  ]);
+  const [people, factChecks] = await Promise.all([
+    searchPoliticianIdsByName(search, {
+      limit: 3,
+      candidateIds: eligible.map((m) => m.politicianId),
+    }).then(async ({ ids: peopleIds }) => {
+      if (!peopleIds.length) return [];
+      const rows = await db.politician.findMany({
+        where: { ...PUBLIC_POLITICIAN_WHERE, id: { in: peopleIds } },
+        select: {
+          id: true,
+          fullName: true,
+          slug: true,
+          currentParty: { select: { shortName: true, name: true } },
+        },
+      });
+      return orderByIds(rows, peopleIds).map((p) => ({
+        slug: p.slug,
+        fullName: p.fullName,
+        party: p.currentParty?.shortName || p.currentParty?.name || null,
+      }));
+    }),
+    db.factCheck.findMany({
+      where: { ...where, id: { in: ids ?? [] }, slug: { not: null } },
+      select: { slug: true, title: true, source: true, publishedAt: true },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 5,
+    }),
+  ]);
+  return {
+    people,
+    factChecks: factChecks.map((fc) => ({
+      slug: fc.slug!,
+      title: decodeHtmlEntities(fc.title),
+      source: fc.source,
+      publishedAt: fc.publishedAt.toISOString(),
     })),
   };
 }
@@ -120,16 +214,7 @@ async function queryFactchecks(params: {
 
   const searchIds = search ? await factCheckIdsMatching(search) : null;
   const where = {
-    ...getPublicFactCheckWhere(source),
-    ...(verdict && buildVerdictFilter(verdict)),
-    ...(politicianSlug && {
-      mentions: {
-        some: {
-          politician: { slug: politicianSlug, publicationStatus: "PUBLISHED" as const },
-          ...(directOnly && { isClaimant: true }),
-        },
-      },
-    }),
+    ...buildFactcheckFilterWhere({ source, verdict, politicianSlug, directOnly }),
     ...(search && {
       OR: [
         // Title through the shared engine (accents, word order, typos); claim text unchanged.
@@ -137,7 +222,6 @@ async function queryFactchecks(params: {
         { claimText: { contains: search, mode: "insensitive" as const } },
       ],
     }),
-    ...(directOnly && !politicianSlug && buildDirectClaimFilter()),
   };
 
   const [factChecks, total] = await Promise.all([

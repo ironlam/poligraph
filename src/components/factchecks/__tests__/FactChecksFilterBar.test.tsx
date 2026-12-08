@@ -9,6 +9,8 @@ vi.mock("@/hooks/useFilterParams", () => ({
   }),
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock("@/components/factchecks/PoliticianFilterAutocomplete", () => ({
   PoliticianFilterAutocomplete: () => null,
 }));
@@ -24,7 +26,9 @@ const baseProps = {
 describe("FactChecksFilterBar", () => {
   it("affiche son champ de recherche par défaut", () => {
     render(<FactChecksFilterBar {...baseProps} />);
-    expect(screen.getByLabelText("Rechercher une déclaration")).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Rechercher une déclaration" })
+    ).toBeInTheDocument();
   });
 
   it("ne propose plus de liste de verdicts : l'échelle filtre", () => {
