@@ -186,6 +186,9 @@ export function getRateLimitTier(pathname: string): RateLimitTier | null {
   if (pathname.startsWith("/api/elections/presidentielle-2027/recherche")) {
     return "autocomplete";
   }
+  // Suggestions of the Territoires field: own quota, so typing cannot exhaust the one of
+  // /territoires/recherche, the free-text fallback.
+  if (pathname === "/api/search/territoires") return "autocomplete";
   // Search log beacons follow a search already counted: they must not spend the search quota.
   if (pathname.startsWith("/api/search/log")) return "general";
   // The palette's local index: one shared CDN entry loaded once per tab, not a search.
