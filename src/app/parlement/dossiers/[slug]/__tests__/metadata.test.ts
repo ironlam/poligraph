@@ -14,10 +14,18 @@ vi.mock("@/lib/db", () => ({
     legislativeDossierAlias: { findFirst: vi.fn().mockResolvedValue(null) },
   },
 }));
+const amendmentTotal = vi.fn(() => 0);
+const programmes = vi.fn((): unknown[] => []);
 vi.mock("@/lib/data/dossier-amendments", () => ({
-  getAmendmentStats: vi.fn(async () => null),
+  getAmendmentStats: vi.fn(async () => ({ total: amendmentTotal(), byStatus: {} })),
   getCuratedAmendments: vi.fn(async () => []),
 }));
+vi.mock("@/lib/data/dossier-programmes", () => ({
+  getDossierProgrammes: vi.fn(async () => programmes()),
+}));
+
+/** A dossier that was voted on: indexable, so the cases below test the other metadata. */
+const voted = { scrutins: [{ slug: "s" }], adoptionDate: null, timeline: [{ code: "AN1" }] };
 
 import { generateMetadata } from "@/app/parlement/dossiers/[slug]/page";
 
@@ -28,6 +36,8 @@ beforeEach(() => {
   findFirst.mockReset();
   findFirst.mockResolvedValue(null);
   findMany.mockReset().mockResolvedValue([]);
+  amendmentTotal.mockReturnValue(0);
+  programmes.mockReturnValue([]);
 });
 
 describe("/parlement/dossiers/[slug] metadata", () => {
@@ -40,7 +50,12 @@ describe("/parlement/dossiers/[slug] metadata", () => {
         { label: "Usage A", isPreferred: false },
       ],
     ]) {
-      findUnique.mockResolvedValue({ title: "Titre officiel", slug: "officiel", aliases });
+      findUnique.mockResolvedValue({
+        ...voted,
+        title: "Titre officiel",
+        slug: "officiel",
+        aliases,
+      });
       expect((await metadataFor("officiel")).title).toBe("Titre officiel");
     }
   });
@@ -67,7 +82,7 @@ describe("/parlement/dossiers/[slug] metadata", () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ slug: "canonique", title: "Officiel", aliases: [] });
+      .mockResolvedValueOnce({ ...voted, slug: "canonique", title: "Officiel", aliases: [] });
     findMany.mockResolvedValue([{ id: "a", slug: "canonique" }]);
     expect((await metadataFor("loi-unique")).alternates?.canonical).toBe(
       "/parlement/dossiers/canonique"
@@ -84,6 +99,7 @@ describe("/parlement/dossiers/[slug] metadata", () => {
 
   it("laisse intacte la metadata d'un dossier existant", async () => {
     findUnique.mockResolvedValue({
+      ...voted,
       slug: "dossier-reel",
       title: "Titre du dossier",
       summary: "Résumé du dossier législatif.",
@@ -102,6 +118,7 @@ describe("/parlement/dossiers/[slug] metadata", () => {
 
   it("utilise le nom d’usage publié tout en conservant l’intitulé officiel", async () => {
     findUnique.mockResolvedValue({
+      ...voted,
       slug: "dossier-reel",
       title: "Proposition de loi visant à protéger les exploitations agricoles",
       summary: "Résumé du dossier législatif.",
@@ -116,5 +133,42 @@ describe("/parlement/dossiers/[slug] metadata", () => {
       "Loi Duplomb | Proposition de loi visant à protéger les exploitations agricoles"
     );
     expect(m.alternates?.canonical).toBe("/parlement/dossiers/dossier-reel");
+  });
+
+  describe("indexation (isIndexableDossier)", () => {
+    const filedOnly = {
+      slug: "depose",
+      title: "Proposition de loi déposée",
+      summary: "Résumé généré.",
+      number: "PPL 1",
+      externalId: "DLR5L17N1",
+      aliases: [],
+      scrutins: [],
+      adoptionDate: null,
+      timeline: [{ code: "AN1" }],
+    };
+
+    it("retire de l'index un dossier déposé sans suite, en gardant son canonique", async () => {
+      findUnique.mockResolvedValue(filedOnly);
+      const m = await metadataFor("depose");
+      expect(m.robots).toEqual({ index: false, follow: true });
+      expect(m.alternates?.canonical).toBe("/parlement/dossiers/depose");
+    });
+
+    it("indexe le même dossier dès qu'un amendement ou une mesure 2027 s'y rattache", async () => {
+      findUnique.mockResolvedValue(filedOnly);
+      amendmentTotal.mockReturnValue(3);
+      expect((await metadataFor("depose")).robots).toBeUndefined();
+      amendmentTotal.mockReturnValue(0);
+      programmes.mockReturnValue([{ slug: "mesure" }]);
+      expect((await metadataFor("depose")).robots).toBeUndefined();
+    });
+
+    it("indexe un dossier adopté ou passé au Sénat", async () => {
+      findUnique.mockResolvedValue({ ...filedOnly, adoptionDate: new Date("2026-06-01") });
+      expect((await metadataFor("depose")).robots).toBeUndefined();
+      findUnique.mockResolvedValue({ ...filedOnly, timeline: [{ code: "AN1" }, { code: "SN1" }] });
+      expect((await metadataFor("depose")).robots).toBeUndefined();
+    });
   });
 });

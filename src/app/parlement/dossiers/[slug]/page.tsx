@@ -4,6 +4,7 @@ import { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
+import { countProcedureStages, dossierRobotsMetadata } from "@/lib/seo/dossier-robots";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MarkdownText } from "@/components/ui/markdown";
@@ -182,6 +183,9 @@ const getDossierWithRedirect = cache(async function getDossierWithRedirect(slugO
   return { dossier: null, redirect: null };
 });
 
+// Shared by generateMetadata and the page: the robots verdict reads the same count as the block.
+const getDossierAmendmentStats = cache(getAmendmentStats);
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const { dossier, matches } = await getDossierWithRedirect(slug);
@@ -198,10 +202,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const preferredAlias = getPreferredDossierAlias(dossier.aliases);
+  const [amendmentStats, programmes] = await Promise.all([
+    getDossierAmendmentStats(dossier.id),
+    getDossierProgrammes(dossier.id),
+  ]);
   return {
     title: preferredAlias ? `${preferredAlias.label} | ${dossier.title}` : dossier.title,
     description: dossier.summary || `Dossier législatif ${dossier.number || dossier.externalId}`,
     alternates: { canonical: `/parlement/dossiers/${dossier.slug}` },
+    ...dossierRobotsMetadata({
+      scrutinCount: dossier.scrutins.length,
+      amendmentCount: amendmentStats.total,
+      adopted: dossier.adoptionDate !== null,
+      publicMeasureCount: programmes.length,
+      procedureStages: countProcedureStages(dossier.timeline),
+    }),
   };
 }
 
@@ -228,7 +243,7 @@ export default async function DossierDetailPage({ params }: PageProps) {
   // Curated amendments: stats + the first "adopted" page rendered server-side
   // (SEO / no-JS); the client component paginates and switches filters from there.
   const [amendmentStats, initialAmendments, programmes] = await Promise.all([
-    getAmendmentStats(dossier.id),
+    getDossierAmendmentStats(dossier.id),
     getCuratedAmendments(dossier.id, "adopted", 1),
     getDossierProgrammes(dossier.id),
   ]);

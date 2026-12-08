@@ -4,6 +4,7 @@ vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("@/lib/db", () => ({
   db: { measureDossierLink: { findMany: mocks.links }, election: { findUnique: mocks.election } },
 }));
+import { cacheTag } from "next/cache";
 import { getDossierProgrammes } from "../dossier-programmes";
 import { PUBLIC_PRESIDENTIAL_MEASURE_WHERE } from "@/lib/presidentielle/publication";
 it("keeps only reviewed links to the current public revision and uses the public corpus gate", async () => {
@@ -38,4 +39,29 @@ it("keeps only reviewed links to the current public revision and uses the public
   });
   mocks.election.mockResolvedValue(null);
   expect(await getDossierProgrammes("d")).toEqual([]);
+});
+
+it("lists for the sitemap the dossiers whose page shows a measure, under the same gate", async () => {
+  const { getDossierIdsWithProgrammes } = await import("../dossier-programmes");
+  mocks.election.mockResolvedValue({ id: "e" });
+  const link = {
+    dossierId: "shown",
+    applicableRevisionId: "r",
+    measure: { publishedRevisionId: "r", candidacy: { politician: { id: "p" } } },
+  };
+  mocks.links.mockResolvedValue([
+    link,
+    { ...link, dossierId: "old-revision", applicableRevisionId: "old" },
+    { ...link, dossierId: "no-candidacy", measure: { ...link.measure, candidacy: null } },
+  ]);
+  expect(await getDossierIdsWithProgrammes()).toEqual(["shown"]);
+  // The tags the measure and candidacy writes invalidate, so the sitemap shard follows them.
+  expect(vi.mocked(cacheTag)).toHaveBeenCalledWith(
+    "dossiers",
+    "election-measures:e",
+    "election-candidacies:e"
+  );
+  expect(mocks.links.mock.calls.at(-1)![0].where).toEqual({
+    measure: { is: { ...PUBLIC_PRESIDENTIAL_MEASURE_WHERE, electionId: "e" } },
+  });
 });
