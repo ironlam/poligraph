@@ -1,3 +1,4 @@
+import { BUDGET_SECTIONS } from "@/config/budget-navigation";
 import { dossierContentDate } from "@/lib/seo/dossier-content-date";
 import * as Sentry from "@sentry/nextjs";
 import { MetadataRoute } from "next";
@@ -236,6 +237,7 @@ async function buildStaticAndPoliticiansSitemap(): Promise<MetadataRoute.Sitemap
       changeFrequency: "monthly",
       priority: 0.6,
     },
+    ...BUDGET_SECTIONS.map(({ path }) => ({ url: `${SITE_URL}${path}` })),
     {
       url: `${SITE_URL}${ROUTES.budgetEtDette}`,
       // When the content last changed, not when this shard was built: the latest structuring

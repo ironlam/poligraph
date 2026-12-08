@@ -1,0 +1,274 @@
+[
+  {
+    "name": "Aix-en-Provence",
+    "code": "13001",
+    "siret": "21130001700012",
+    "largeCity": true
+  },
+  {
+    "name": "Amiens",
+    "code": "80021",
+    "siret": "21800019800018",
+    "largeCity": true
+  },
+  {
+    "name": "Angers",
+    "code": "49007",
+    "siret": "21490007800012",
+    "largeCity": true
+  },
+  {
+    "name": "Annecy",
+    "code": "74010",
+    "siret": "20006340200016",
+    "largeCity": true
+  },
+  {
+    "name": "Argenteuil",
+    "code": "95018",
+    "siret": "21950018800012",
+    "largeCity": true
+  },
+  {
+    "name": "Besançon",
+    "code": "25056",
+    "siret": "21250056500016",
+    "largeCity": true
+  },
+  {
+    "name": "Bordeaux",
+    "code": "33063",
+    "siret": "21330063500017",
+    "largeCity": true
+  },
+  {
+    "name": "Boulogne-Billancourt",
+    "code": "92012",
+    "siret": "21920012800011",
+    "largeCity": true
+  },
+  {
+    "name": "Brest",
+    "code": "29019",
+    "siret": "21290019500018",
+    "largeCity": true
+  },
+  {
+    "name": "Caen",
+    "code": "14118",
+    "siret": "21140118700011",
+    "largeCity": true
+  },
+  {
+    "name": "Clermont-Ferrand",
+    "code": "63113",
+    "siret": "21630113500010",
+    "largeCity": true
+  },
+  {
+    "name": "Dijon",
+    "code": "21231",
+    "siret": "21210231300013",
+    "largeCity": true
+  },
+  {
+    "name": "Gradignan",
+    "code": "33192",
+    "siret": "21330192200018"
+  },
+  {
+    "name": "Grenoble",
+    "code": "38185",
+    "siret": "21380185500015",
+    "largeCity": true
+  },
+  {
+    "name": "Le Havre",
+    "code": "76351",
+    "siret": "21760351300011",
+    "largeCity": true
+  },
+  {
+    "name": "Le Mans",
+    "code": "72181",
+    "siret": "21720181300011",
+    "largeCity": true
+  },
+  {
+    "name": "Lille",
+    "code": "59350",
+    "siret": "21590350100017",
+    "largeCity": true
+  },
+  {
+    "name": "Limoges",
+    "code": "87085",
+    "siret": "21870850100018",
+    "largeCity": true
+  },
+  {
+    "name": "Lyon",
+    "code": "69123",
+    "siret": "21690123100011",
+    "largeCity": true
+  },
+  {
+    "name": "Marseille",
+    "code": "13055",
+    "siret": "21130055300016",
+    "largeCity": true
+  },
+  {
+    "name": "Metz",
+    "code": "57463",
+    "siret": "21570463600012",
+    "largeCity": true
+  },
+  {
+    "name": "Montpellier",
+    "code": "34172",
+    "siret": "21340172201787",
+    "largeCity": true
+  },
+  {
+    "name": "Montreuil",
+    "code": "93048",
+    "siret": "21930048000015",
+    "largeCity": true
+  },
+  {
+    "name": "Mulhouse",
+    "code": "68224",
+    "siret": "21680224900013",
+    "largeCity": true
+  },
+  {
+    "name": "Nancy",
+    "code": "54395",
+    "siret": "21540395700016",
+    "largeCity": true
+  },
+  {
+    "name": "Nantes",
+    "code": "44109",
+    "siret": "21440109300015",
+    "largeCity": true
+  },
+  {
+    "name": "Nantes Métropole",
+    "code": "244400404",
+    "siret": "24440040400129"
+  },
+  {
+    "name": "Nice",
+    "code": "06088",
+    "siret": "21060088800015",
+    "largeCity": true
+  },
+  {
+    "name": "Nîmes",
+    "code": "30189",
+    "siret": "21300189400012",
+    "largeCity": true
+  },
+  {
+    "name": "Orléans",
+    "code": "45234",
+    "siret": "21450234600015",
+    "largeCity": true
+  },
+  {
+    "name": "Paris",
+    "code": "75056",
+    "siret": "21750001600019",
+    "largeCity": true
+  },
+  {
+    "name": "Perpignan",
+    "code": "66136",
+    "siret": "21660136900012",
+    "largeCity": true
+  },
+  {
+    "name": "Reims",
+    "code": "51454",
+    "siret": "21510421700017",
+    "largeCity": true
+  },
+  {
+    "name": "Rennes",
+    "code": "35238",
+    "siret": "21350238800019",
+    "largeCity": true
+  },
+  {
+    "name": "Roubaix",
+    "code": "59512",
+    "siret": "21590512600011"
+  },
+  {
+    "name": "Rouen",
+    "code": "76540",
+    "siret": "21760540100017",
+    "largeCity": true
+  },
+  {
+    "name": "Saint-Denis",
+    "code": "93066",
+    "siret": "92993941100013",
+    "largeCity": true
+  },
+  {
+    "name": "Saint-Denis",
+    "code": "97411",
+    "siret": "21974011500015",
+    "largeCity": true
+  },
+  {
+    "name": "Saint-Paul",
+    "code": "97415",
+    "siret": "21974015600019",
+    "largeCity": true
+  },
+  {
+    "name": "Saint-Étienne",
+    "code": "42218",
+    "siret": "21420218600018",
+    "largeCity": true
+  },
+  {
+    "name": "Strasbourg",
+    "code": "67482",
+    "siret": "21670482500019",
+    "largeCity": true
+  },
+  {
+    "name": "Toulon",
+    "code": "83137",
+    "siret": "21830137200015",
+    "largeCity": true
+  },
+  {
+    "name": "Toulouse",
+    "code": "31555",
+    "siret": "21310555400017",
+    "largeCity": true
+  },
+  {
+    "name": "Tours",
+    "code": "37261",
+    "siret": "21370261600011",
+    "largeCity": true
+  },
+  {
+    "name": "Villeurbanne",
+    "code": "69266",
+    "siret": "21690266800013",
+    "largeCity": true
+  },
+  {
+    "name": "Vitré",
+    "code": "35360",
+    "siret": "21350360000016"
+  }
+]

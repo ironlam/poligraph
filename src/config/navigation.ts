@@ -6,7 +6,7 @@ import {
   TERRITOIRES_DEPARTEMENTS_PATH,
 } from "@/lib/territoires/paths";
 import { YOUTUBE_CHANNEL_URL } from "@/config/youtube";
-import { ROUTES } from "@/config/routes";
+import { BUDGET_PATH } from "@/config/budget-navigation";
 
 export interface NavItem {
   href: string;
@@ -33,7 +33,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-// Primary navigation. Desktop shows the six sections without `mobileOnly`; the mobile menu shows
+// Primary navigation. Desktop shows the sections without `mobileOnly`; the mobile menu shows
 // every item, with the `children` as sub-links.
 export const NAV_PRIMARY: NavItem[] = [
   {
@@ -91,6 +91,12 @@ export const NAV_PRIMARY: NavItem[] = [
     label: "Parlement",
     icon: "landmark",
     description: "Scrutins et positions des élus",
+  },
+  {
+    href: BUDGET_PATH,
+    label: "Budget et dette",
+    icon: "wallet",
+    description: "Comptes publics, marchés et dette",
   },
   {
     href: "/programmes",
@@ -221,7 +227,7 @@ export const NAV_MENU_GROUPS: NavGroup[] = [
       { href: "/comparer", label: "Comparer", featureFlag: "COMPARISON_TOOL" },
       { href: "/politiques/gouvernements", label: "Gouvernements", featureFlag: "gouvernements" },
       { href: "/parlement/groupes", label: "Groupes parlementaires" },
-      { href: ROUTES.budgetEtDette, label: "Budget et dette" },
+      { href: BUDGET_PATH, label: "Budget et dette" },
       { href: "/procedures-baillons", label: "Procédures-bâillons" },
     ],
   },
@@ -336,7 +342,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
       { href: "/parlement", label: "Travail parlementaire" },
       { href: "/parlement/assemblee-nationale", label: "Assemblée nationale" },
       { href: "/parlement/senat", label: "Sénat" },
-      { href: ROUTES.budgetEtDette, label: "Budget et dette" },
+      { href: BUDGET_PATH, label: "Budget et dette" },
       { href: "/parlement/votes/archives", label: "Archives des votes" },
       {
         href: "/parlement/dossiers",

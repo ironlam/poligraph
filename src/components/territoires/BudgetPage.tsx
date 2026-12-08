@@ -1,3 +1,4 @@
+import { purchasesHref } from "@/lib/budget/explorer";
 import Link from "next/link";
 import { ComptesSerie } from "@/components/territoires/ComptesSerie";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
@@ -21,6 +22,7 @@ export function BudgetPage({
   scale,
   intercommunalites = [],
   rapports = [],
+  buyerCode,
 }: {
   retour: { label: string; href: string };
   titre: string;
@@ -30,6 +32,7 @@ export function BudgetPage({
   intercommunalites?: readonly string[];
   /** Published audit chamber reports on the collectivity, listed under the series. */
   rapports?: FilEvenement[];
+  buyerCode?: string;
 }) {
   const phrase = comptesPhrase(comptes, scale);
   const seule = scale === "COM" ? communeSeuleLigne(intercommunalites) : null;
@@ -52,6 +55,14 @@ export function BudgetPage({
       <div className="mt-6">
         <ComptesSerie comptes={comptes} territoire={`${retour.label} (${ECHELLE[scale]})`} />
       </div>
+      {buyerCode && (
+        <Link
+          className="inline-flex min-h-11 items-center font-semibold text-link underline"
+          href={purchasesHref(buyerCode)}
+        >
+          Rechercher les marchés de cette collectivité
+        </Link>
+      )}
       {rapports.length > 0 && (
         <div className="mt-6">
           <RapportsCrc rapports={rapports} />

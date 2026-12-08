@@ -1,0 +1,62 @@
+name: Actualiser les données budgétaires
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: publish-budget-data-v1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer la branche de données
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=budget-data-v1
+          if git ls-remote --exit-code origin "refs/heads/$branch"; then
+            git fetch --depth=1 origin "refs/heads/$branch"
+            git worktree add --detach ../budget-publication FETCH_HEAD
+            cp ../budget-publication/src/data/budget/snapshot.json src/data/budget/snapshot.json
+          else
+            status=$?
+            test "$status" = 2
+            git worktree add --detach ../budget-publication HEAD
+          fi
+      - name: Vérifier les sources et reconstruire la publication
+        run: |
+          python3 -B -m unittest discover -s scripts/budget
+          cp src/data/budget/snapshot.json "$RUNNER_TEMP/budget-previous.json"
+          python3 -B scripts/budget/refresh.py
+          python3 -B scripts/budget/report.py --veille "$RUNNER_TEMP/budget-previous.json" src/data/budget/snapshot.json > "$RUNNER_TEMP/rapport-budget.md"
+          cat "$RUNNER_TEMP/rapport-budget.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Archiver le rapport de collecte
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-budget-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rapport-budget.md
+          retention-days: 90
+      - name: Publier les données
+        working-directory: ../budget-publication
+        run: |
+          set -euo pipefail
+          path=src/data/budget/snapshot.json
+          cp "$GITHUB_WORKSPACE/$path" "$path"
+          mkdir -p rapports
+          report="rapports/$(date -u +%F).md"
+          if [[ ! -f "$report" ]] || ! git diff --quiet -- "$path"; then
+            cp "$RUNNER_TEMP/rapport-budget.md" "$report"
+          fi
+          git add -- "$path" "$report"
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "data(budget): actualiser les registres officiels"
+          fi
+          git push origin HEAD:refs/heads/budget-data-v1
