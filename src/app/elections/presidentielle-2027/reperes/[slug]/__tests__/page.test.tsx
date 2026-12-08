@@ -144,6 +144,25 @@ describe("page d'un repère présidentiel", () => {
     );
   });
 
+  it("montre les deux Shorts du 49.3 sous les chiffres, sans iframe au chargement", async () => {
+    mockGet.mockResolvedValue({
+      ...guideBase,
+      slug: "article-49-3",
+      label: "Article 49.3 de la Constitution",
+      definition: "Définition sourcée de la procédure.",
+    } as never);
+    const { container } = render(await Page(props("article-49-3")));
+
+    expect(screen.getByRole("heading", { name: "Le 49.3 en vidéo" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Lire la vidéo : / })).toHaveLength(2);
+    expect(container.querySelector("iframe")).toBeNull();
+    const videoLd = [...container.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => JSON.parse(script.textContent ?? "null"))
+      .find((data) => Array.isArray(data) && data[0]?.["@type"] === "VideoObject");
+    expect(videoLd).toHaveLength(2);
+    expect(videoLd[0].uploadDate).toBe("2026-11-08");
+  });
+
   it("n'affiche ni bloc ni lecture de la censure sur un autre repère", async () => {
     mockGet.mockResolvedValue({
       ...guideBase,
@@ -155,6 +174,7 @@ describe("page d'un repère présidentiel", () => {
 
     expect(screen.queryByRole("heading", { name: /censure en chiffres/ })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Pour aller plus loin" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /en vidéo/ })).toBeNull();
     expect(mockCensure).not.toHaveBeenCalled();
   });
 });

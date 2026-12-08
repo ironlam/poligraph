@@ -274,6 +274,40 @@ export function DefinedTermSetJsonLd({ name, description, url, terms }: DefinedT
   );
 }
 
+interface VideoObjectJsonLdProps {
+  videos: ReadonlyArray<{
+    name: string;
+    description: string;
+    /** AAAA-MM-JJ */
+    uploadDate: string;
+    /** Absolute URLs of the poster images. */
+    thumbnailUrls: string[];
+    /** Public page of the video on its host. */
+    url: string;
+    embedUrl: string;
+  }>;
+}
+
+/** Videos shown on a page, one VideoObject each, so search and answer engines can cite them. */
+export function VideoObjectJsonLd({ videos }: VideoObjectJsonLdProps) {
+  if (videos.length === 0) return null;
+  const jsonLd = videos.map((video) => ({
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: video.name,
+    description: video.description,
+    uploadDate: video.uploadDate,
+    thumbnailUrl: video.thumbnailUrls,
+    url: video.url,
+    embedUrl: video.embedUrl,
+    inLanguage: "fr-FR",
+  }));
+
+  return (
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
+  );
+}
+
 interface FAQJsonLdProps {
   questions: Array<{
     question: string;

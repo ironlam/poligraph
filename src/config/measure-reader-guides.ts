@@ -1,4 +1,5 @@
 import { ROUTES } from "@/config/routes";
+import { ARTICLE_49_3_SHORTS, type ChannelShort } from "@/config/youtube";
 
 export type MeasureReaderGuideDefinition = {
   slug: string;
@@ -23,6 +24,8 @@ export type MeasureReaderGuidePage = {
   dataBlock?: MeasureReaderGuideDataBlock;
   /** Visible links to the pages that hold the facts behind the term. */
   relatedLinks?: readonly { href: string; label: string }[];
+  /** Shorts of the channel that explain the term, shown under the figures. */
+  videos?: { title: string; intro?: string; shorts: readonly ChannelShort[] };
 };
 
 /**
@@ -82,6 +85,11 @@ export const MEASURE_READER_GUIDES: readonly MeasureReaderGuideDefinition[] = [
           label: "Budget et dette : les textes budgétaires et les votes des députés",
         },
       ],
+      videos: {
+        title: "Le 49.3 en vidéo",
+        intro: "Deux courtes vidéos : d’où vient le 49.3, puis comment il s’applique depuis 1959.",
+        shorts: ARTICLE_49_3_SHORTS,
+      },
     },
   },
   {
