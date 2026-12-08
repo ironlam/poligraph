@@ -18,17 +18,20 @@ import {
 import { PoliticianPicker } from "@/components/admin/PoliticianPicker";
 import { AffairSentenceFields } from "@/components/admin/AffairSentenceFields";
 import { AffairSourceFields } from "@/components/admin/AffairSourceFields";
+import { AffairPartyAtTimeField } from "@/components/admin/AffairPartyAtTimeField";
 import { involvementRequiresNote } from "@/lib/affairs/involvement-note";
 import { isAccusedInvolvement } from "@/config/certainty";
 import { formatAffairFormError } from "@/lib/admin/moderation-payload";
 import type { AffairStatus, AffairCategory, Involvement, SourceType } from "@/types";
 import type { JurisdictionOrder } from "@/generated/prisma";
 import type { PublicationStatus } from "@/generated/prisma";
-import type { AffairFormData, Source } from "@/components/admin/affair-form-data";
+import type { AffairFormData, PartyOption, Source } from "@/components/admin/affair-form-data";
 
 interface AffairFormProps {
   initialData?: AffairFormData;
   initialPoliticianId?: string;
+  /** Parties offered for the party at the time of the facts (edit mode only). */
+  parties?: PartyOption[];
 }
 
 const emptySource: Source = {
@@ -40,7 +43,7 @@ const emptySource: Source = {
   sourceType: "MANUAL" as SourceType,
 };
 
-export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps) {
+export function AffairForm({ initialData, initialPoliticianId, parties }: AffairFormProps) {
   const router = useRouter();
   const isEditing = !!initialData?.id;
   const isPublished = initialData?.publicationStatus === "PUBLISHED";
@@ -61,6 +64,9 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Party at the time of the facts as stored: moves after a save whose fields were kept despite a
+  // refused publication, so a retry does not send a stale expected value (409).
+  const [savedPartyAtTimeId, setSavedPartyAtTimeId] = useState(initialData?.partyAtTimeId ?? null);
 
   function updateField<K extends keyof AffairFormData>(field: K, value: AffairFormData[K]) {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -109,6 +115,15 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
       return;
     }
 
+    if (
+      isEditing &&
+      (formData.partyAtTimeId ?? null) !== savedPartyAtTimeId &&
+      !formData.partyAtTimeJustification?.trim()
+    ) {
+      setError("Justifiez le changement de parti au moment des faits par une source");
+      return;
+    }
+
     // Validate sources
     for (const source of formData.sources) {
       if (!source.url || !source.title || !source.publisher || !source.publishedAt) {
@@ -126,11 +141,21 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
       const response = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        // The party at the time of the facts is sent only when it changed: an absent field keeps
+        // the stored value, so a stale form cannot revert another editor's correction.
+        body: JSON.stringify(
+          (formData.partyAtTimeId ?? null) === savedPartyAtTimeId
+            ? { ...formData, partyAtTimeId: undefined, partyAtTimeJustification: undefined }
+            : { ...formData, partyAtTimeExpectedId: savedPartyAtTimeId }
+        ),
       });
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
+        if (data?.fieldsSaved) {
+          setSavedPartyAtTimeId(formData.partyAtTimeId ?? null);
+          updateField("partyAtTimeJustification", "");
+        }
         // Surfaces publish-guard reasons (422), Zod errors, and plain messages.
         throw new Error(formatAffairFormError(data));
       }
@@ -404,6 +429,15 @@ export function AffairForm({ initialData, initialPoliticianId }: AffairFormProps
           </div>
         </CardContent>
       </Card>
+
+      {isEditing && parties && (
+        <AffairPartyAtTimeField
+          formData={formData}
+          updateField={updateField}
+          parties={parties}
+          savedPartyAtTimeId={savedPartyAtTimeId}
+        />
+      )}
 
       <Card>
         <CardHeader>

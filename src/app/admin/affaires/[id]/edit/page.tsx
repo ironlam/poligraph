@@ -5,6 +5,10 @@ import { AffairForm } from "@/components/admin/AffairForm";
 import { AffairEditMatchingPanel } from "@/components/admin/AffairEditMatchingPanel";
 import { loadBlockingDecisionsForAffair } from "@/lib/affairs/affair-blocking";
 import { Button } from "@/components/ui/button";
+import { PUBLIC_PARTY_WHERE } from "@/lib/api/public-contract";
+
+/** Party registry size above which the full select list must give way to a search (#1626). */
+const PARTY_LIST_CEILING = 1000;
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -32,6 +36,21 @@ export default async function EditAffairPage({ params }: PageProps) {
   // and until now that was only resolvable from the read-only detail page.
   const blocking = await loadBlockingDecisionsForAffair(affair.id);
 
+  // Every party, dissolved ones included: the party at the time of the facts is often historical.
+  // A party without public members has no public section: the affair would not show there.
+  // The whole registry, dissolved parties included, is the choice list.
+  // 142 parties on 2026-12-08 (+1 in 30 days), about 15 KB of props. Past PARTY_LIST_CEILING the
+  // native select stops being usable and this must become a searched picker.
+  const [parties, publicParties] = await Promise.all([
+    db.party.findMany({
+      take: PARTY_LIST_CEILING,
+      select: { id: true, name: true, shortName: true, foundedDate: true, dissolvedDate: true },
+      orderBy: { name: "asc" },
+    }),
+    db.party.findMany({ where: PUBLIC_PARTY_WHERE, select: { id: true } }),
+  ]);
+  const publicPartyIds = new Set(publicParties.map((p) => p.id));
+
   // Format data for the form
   const initialData = {
     id: affair.id,
@@ -42,6 +61,7 @@ export default async function EditAffairPage({ params }: PageProps) {
     category: affair.category,
     jurisdictionOrder: affair.jurisdictionOrder,
     involvement: affair.involvement,
+    partyAtTimeId: affair.partyAtTimeId,
     subjectLabel: affair.subjectLabel ?? undefined,
     subjectKind: affair.subjectKind ?? undefined,
     subjectNote: affair.subjectNote ?? undefined,
@@ -97,7 +117,17 @@ export default async function EditAffairPage({ params }: PageProps) {
           />
         </div>
       )}
-      <AffairForm initialData={initialData} />
+      <AffairForm
+        initialData={initialData}
+        parties={parties.map((p) => ({
+          id: p.id,
+          name: p.name,
+          shortName: p.shortName,
+          foundedDate: p.foundedDate?.toISOString().split("T")[0] ?? null,
+          dissolvedDate: p.dissolvedDate?.toISOString().split("T")[0] ?? null,
+          isPublic: publicPartyIds.has(p.id),
+        }))}
+      />
     </div>
   );
 }
