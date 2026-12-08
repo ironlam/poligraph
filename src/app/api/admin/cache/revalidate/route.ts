@@ -4,6 +4,7 @@ import { withValidation } from "@/lib/security/validate";
 import { revalidateCacheSchema } from "@/lib/security/schemas";
 import { db } from "@/lib/db";
 import { revalidateAll, revalidateTags } from "@/lib/cache";
+import { OPERATOR_STANDALONE_TAGS } from "@/lib/cache-tags";
 
 /**
  * POST /api/admin/cache/revalidate
@@ -15,6 +16,8 @@ export const POST = withAdminAuth(
   withValidation(revalidateCacheSchema, async (_request, _context, body) => {
     if ("all" in body) {
       revalidateAll();
+      // Readers with no broad tag: « everything », asked by an operator, includes them.
+      revalidateTags([...OPERATOR_STANDALONE_TAGS]);
 
       await db.auditLog.create({
         data: {
