@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { candidateDescription } from "../candidate-description";
+import { candidateDescription, candidateTitle } from "../candidate-description";
+
+const candidacy = {
+  status: "DECLARE" as const,
+  partyLabel: null,
+  declaredAt: null,
+  programmeIdentified: false,
+};
 
 describe("candidateDescription", () => {
   it("preserves generic wording below ten published measures", () => {
@@ -8,6 +15,7 @@ describe("candidateDescription", () => {
         measureCount: 9,
         themesCoveredCount: 1,
         topThemes: ["RETRAITES"],
+        ...candidacy,
       })
     ).toBe(
       "Les mesures documentées de Personne Test pour la présidentielle 2027, par thème, avec leurs sources."
@@ -24,9 +32,10 @@ describe("candidateDescription", () => {
       measureCount: 406,
       themesCoveredCount: 16,
       topThemes: ["RETRAITES", "SECURITE_JUSTICE", "ECONOMIE_BUDGET"],
+      ...candidacy,
     });
     expect(text).toContain(
-      `406 mesures documentées de ${name} pour 2027 sur 16 thèmes, avec leurs sources.`
+      `406 mesures documentées ${name.startsWith("É") ? "d'" : "de "}${name} pour 2027 sur 16 thèmes, avec leurs sources.`
     );
     expect(text.length).toBeLessThanOrEqual(155);
     expect(text).toContain("Comparez avec les autres candidats.");
@@ -36,6 +45,7 @@ describe("candidateDescription", () => {
       measureCount: 1534,
       themesCoveredCount: 1,
       topThemes: ["RETRAITES"],
+      ...candidacy,
     });
     expect(text).toContain((1534).toLocaleString("fr-FR"));
     expect(text).toContain("1 thème,");
@@ -46,8 +56,77 @@ describe("candidateDescription", () => {
       measureCount: 10,
       themesCoveredCount: 3,
       topThemes: ["RETRAITES"],
+      ...candidacy,
     });
     expect(text.length).toBeLessThanOrEqual(155);
     expect(text).toMatch(/…$/);
+  });
+
+  it("élide devant une voyelle", () => {
+    expect(
+      candidateDescription("Éric Test", {
+        measureCount: 0,
+        themesCoveredCount: 0,
+        topThemes: [],
+        ...candidacy,
+      })
+    ).toBe(
+      "Candidature annoncée d'Éric Test à la présidentielle 2027. Programme pas encore traité par Poligraph."
+    );
+  });
+
+  it("ne promet aucune mesure sans mesure publiée, et ne dit rien du programme d'un retrait", () => {
+    expect(
+      candidateDescription("Personne Test", {
+        measureCount: 0,
+        themesCoveredCount: 0,
+        topThemes: [],
+        ...candidacy,
+        programmeIdentified: true,
+      })
+    ).toBe(
+      "Candidature annoncée de Personne Test à la présidentielle 2027. Programme repéré, en cours de traitement par Poligraph."
+    );
+    expect(
+      candidateDescription("Personne Test", {
+        measureCount: 0,
+        themesCoveredCount: 0,
+        topThemes: [],
+        ...candidacy,
+        status: "RETIRE",
+        partyLabel: "PT",
+      })
+    ).toBe("Candidature retirée de Personne Test (PT) à la présidentielle 2027.");
+  });
+});
+
+describe("candidateTitle", () => {
+  it.each([
+    [
+      { status: "DECLARE", hasProgramme: true, measureCount: 1533 },
+      "A : 1 533 mesures de son programme 2027",
+    ],
+    [
+      { status: "DECLARE", hasProgramme: true, measureCount: 10 },
+      "A : 10 mesures de son programme 2027",
+    ],
+    [
+      { status: "DECLARE", hasProgramme: true, measureCount: 9 },
+      "A : programme pour la présidentielle 2027",
+    ],
+    [
+      { status: "DECLARE", hasProgramme: false, measureCount: 0 },
+      "A : candidature annoncée à la présidentielle 2027",
+    ],
+    [
+      { status: "PRESSENTI", hasProgramme: false, measureCount: 0 },
+      "A : candidature pressentie à la présidentielle 2027",
+    ],
+    [
+      { status: "RETIRE", hasProgramme: true, measureCount: 114 },
+      "A : candidature retirée à la présidentielle 2027",
+    ],
+  ] as const)("%o", (fiche, expected) => {
+    expect(candidateTitle("A", fiche).replace(/\u202f/g, " ")).toBe(expected);
   });
 });

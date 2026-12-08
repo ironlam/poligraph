@@ -441,5 +441,8 @@ describe("CandidateTransparency", () => {
       "href",
       "/politiques/camille-riviere"
     );
+    expect(
+      screen.getByRole("link", { name: "Affaires judiciaires de tous les candidats" })
+    ).toHaveAttribute("href", "/elections/presidentielle-2027/affaires-judiciaires");
   });
 });

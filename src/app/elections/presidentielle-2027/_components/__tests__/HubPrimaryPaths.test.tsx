@@ -64,7 +64,10 @@ describe("HubPrimaryPaths", () => {
       "/elections/presidentielle-2027/patrimoine-et-interets"
     );
     expect(screen.getByText(/Sans montant ni classement/)).toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(6);
+    expect(
+      screen.getByRole("link", { name: /Consulter les affaires judiciaires/ })
+    ).toHaveAttribute("href", "/elections/presidentielle-2027/affaires-judiciaires");
+    expect(screen.getAllByRole("link")).toHaveLength(7);
     expect(screen.getByText(/1 a déjà des propositions publiées, sur 2/)).toBeInTheDocument();
     expect(screen.getByText(/16 thèmes/)).toBeInTheDocument();
   });
@@ -100,9 +103,10 @@ describe("HubPrimaryPaths", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/elections/presidentielle-2027/montants-annonces",
       "/elections/presidentielle-2027/patrimoine-et-interets",
+      "/elections/presidentielle-2027/affaires-judiciaires",
       "/elections/presidentielle-2027/parrainages",
     ]);
-    expect(links[2]).toHaveTextContent("Suivre les parrainages");
+    expect(links[3]).toHaveTextContent("Suivre les parrainages");
   });
 
   it("ne montre et ne compte que les candidats officiels une fois la liste publiée", () => {

@@ -461,12 +461,12 @@ describe("page présidentielle d'une personne", () => {
     const metadata = await generateMetadata({
       params: Promise.resolve({ slug: "camille-riviere" }),
     });
-    expect(metadata.title).toBe("Camille Rivière, candidature à la présidentielle 2027");
+    expect(metadata.title).toBe("Camille Rivière : candidature annoncée à la présidentielle 2027");
     expect(metadata.openGraph?.title).toBe(
-      "Camille Rivière, candidature à la présidentielle 2027 | Poligraph"
+      "Camille Rivière : candidature annoncée à la présidentielle 2027 | Poligraph"
     );
     expect(metadata.twitter?.title).toBe(
-      "Camille Rivière, candidature à la présidentielle 2027 | Poligraph"
+      "Camille Rivière : candidature annoncée à la présidentielle 2027 | Poligraph"
     );
   });
 
@@ -482,13 +482,60 @@ describe("page présidentielle d'une personne", () => {
     );
   });
 
+  it("chiffre le programme dans le titre à partir de dix mesures publiées", async () => {
+    mockGetCandidacy.mockResolvedValue(
+      candidacy({
+        primarySourceMeasureCount: 405,
+        publishedMeasureCount: 405,
+        themesCoveredCount: 16,
+        topThemes: [],
+      })
+    );
+    const { generateMetadata } = await import("../page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "camille-riviere" }),
+    });
+    expect(metadata.title).toBe("Camille Rivière : 405 mesures de son programme 2027");
+  });
+
+  it("dit le retrait plutôt que le programme d'une candidature retirée", async () => {
+    mockGetCandidacy.mockResolvedValue(
+      candidacy({
+        status: "RETIRE",
+        primarySourceMeasureCount: 114,
+        publishedMeasureCount: 114,
+        themesCoveredCount: 12,
+        topThemes: [],
+      })
+    );
+    const { generateMetadata } = await import("../page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "camille-riviere" }),
+    });
+    expect(metadata.title).toBe("Camille Rivière : candidature retirée à la présidentielle 2027");
+  });
+
+  it("décrit la candidature et l'état du programme quand la fiche n'a aucune mesure", async () => {
+    mockGetCandidacy.mockResolvedValue(
+      candidacy({ declaredAt: new Date("2026-11-09T00:00:00Z"), topThemes: [] })
+    );
+    const { generateMetadata } = await import("../page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "camille-riviere" }),
+    });
+    expect(metadata.description).toBe(
+      "Candidature de Camille Rivière (Parti Test) à la présidentielle 2027, annoncée le 9 novembre 2026. Programme pas encore traité par Poligraph."
+    );
+    expect(metadata.description).not.toMatch(/mesures documentées/);
+  });
+
   it("ne promet pas de programme quand un programme est seulement repéré", async () => {
     mockGetCandidacy.mockResolvedValue(candidacy({ programmeIdentified: true }));
     const { generateMetadata } = await import("../page");
     const metadata = await generateMetadata({
       params: Promise.resolve({ slug: "camille-riviere" }),
     });
-    expect(metadata.title).toBe("Camille Rivière, candidature à la présidentielle 2027");
+    expect(metadata.title).toBe("Camille Rivière : candidature annoncée à la présidentielle 2027");
   });
 
   it("décrit la fiche pour les aperçus de partage", async () => {

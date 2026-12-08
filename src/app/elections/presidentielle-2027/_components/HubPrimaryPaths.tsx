@@ -6,6 +6,7 @@ import {
   Columns2,
   FileText,
   LayoutGrid,
+  Scale,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -13,6 +14,7 @@ import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { PARRAINAGES_A_VENIR, parrainagesPath } from "@/config/parrainages";
 import type { HubCandidacy } from "@/lib/data/hub";
 import { matchesPublishedProposals } from "@/lib/presidentielle/candidacy-filters";
+import { PRESIDENTIAL_AFFAIRS_PATH } from "@/lib/presidentielle/affaires-listing";
 import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
 import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 
@@ -96,8 +98,23 @@ const HATVP_DECLARATIONS_PATH: Path = {
   showsFaces: false,
 };
 
+const AFFAIRS_PATH: Path = {
+  title: "Consulter les affaires judiciaires",
+  description:
+    "Les procédures documentées pour les candidats, avec leur stade et leur source. Sans classement.",
+  href: PRESIDENTIAL_AFFAIRS_PATH,
+  icon: Scale,
+  tile: "bg-primary/10 text-primary",
+  showsFaces: false,
+};
+
 /** The entries the hub navigation has no tab for. */
-const SECONDARY_PATHS: Path[] = [DECLARED_AMOUNTS_PATH, HATVP_DECLARATIONS_PATH, PARRAINAGES_PATH];
+const SECONDARY_PATHS: Path[] = [
+  DECLARED_AMOUNTS_PATH,
+  HATVP_DECLARATIONS_PATH,
+  AFFAIRS_PATH,
+  PARRAINAGES_PATH,
+];
 
 function PathCard({ path, candidacies }: { path: Path; candidacies: HubCandidacy[] }) {
   const Icon = path.icon;
