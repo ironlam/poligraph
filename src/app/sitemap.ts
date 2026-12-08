@@ -1061,6 +1061,7 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
     getDossierIdsWithProgrammes(),
   ]);
   const amendedDossierIds = new Set(amendedDossiers.map((a) => a.dossierId));
+  const programmeDossierIds = new Set(dossiersWithProgrammes);
   const lastVoteByDossier = new Map(
     lastVotes.map((vote) => [vote.dossierLegislatifId, vote._max.votingDate])
   );
@@ -1087,7 +1088,7 @@ async function buildDossiersSitemap(): Promise<MetadataRoute.Sitemap> {
           scrutinCount: lastVoteByDossier.has(d.id) ? 1 : 0,
           amendmentCount: amendedDossierIds.has(d.id) ? 1 : 0,
           adopted: d.adoptionDate !== null,
-          publicMeasureCount: dossiersWithProgrammes.has(d.id) ? 1 : 0,
+          publicMeasureCount: programmeDossierIds.has(d.id) ? 1 : 0,
           procedureStages: countProcedureStages(d.timeline),
         })
     )

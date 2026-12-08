@@ -1541,6 +1541,7 @@ describe("doctrine : dossiers législatifs (isIndexableDossier)", () => {
     );
     expect(shard).toContain("isIndexableDossier({");
     expect(shard).toContain("getDossierIdsWithProgrammes()");
+    expect(shard).toContain("programmeDossierIds.has(d.id)");
     expect(shard).toContain("procedureStages: countProcedureStages(d.timeline)");
     expect(shard).toContain("adopted: d.adoptionDate !== null");
     expect(shard).toContain("amendedDossierIds.has(d.id)");

@@ -77,11 +77,16 @@ export async function getDossierProgrammes(dossierId: string) {
 /**
  * Dossiers whose page lists at least one programme measure, for the dossier sitemap. Bounded by
  * the reviewed links of one election (a few hundred on 2026-12-08), not by the dossier corpus.
- * Uncached: the caller is a cached sitemap builder.
+ * Cached under the same tags as `getDossierProgrammes`: they propagate to the sitemap shard, so a
+ * measure unpublished or a link removed refreshes the sitemap together with the page's verdict.
  */
-export async function getDossierIdsWithProgrammes(): Promise<Set<string>> {
+export async function getDossierIdsWithProgrammes(): Promise<string[]> {
+  "use cache";
+  cacheTag(PRESIDENTIAL_ELECTION_ID_TAG);
+  cacheLife("synced");
   const electionId = await getPresidentialElectionId();
-  if (!electionId) return new Set();
+  if (!electionId) return [];
+  cacheTag("dossiers", `election-measures:${electionId}`, `election-candidacies:${electionId}`);
   const links = await db.measureDossierLink.findMany({
     where: { measure: { is: { ...PUBLIC_PRESIDENTIAL_MEASURE_WHERE, electionId } } },
     select: {
@@ -95,5 +100,5 @@ export async function getDossierIdsWithProgrammes(): Promise<Set<string>> {
       },
     },
   });
-  return new Set(links.filter(isShownLink).map((link) => link.dossierId));
+  return [...new Set(links.filter(isShownLink).map((link) => link.dossierId))];
 }
