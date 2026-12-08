@@ -369,10 +369,12 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     id: "hatvp",
     name: "Déclarations HATVP",
     category: "enrichment",
-    frequency: "manual",
-    source: "manual",
-    warnAfterHours: 720,
-    criticalAfterHours: 2160,
+    // Weekly, after the deputies and senators workflow of the same night: a new parliamentarian
+    // is matched on the identifier that run has just stored.
+    frequency: "weekly",
+    source: "github-actions",
+    warnAfterHours: 192, // 8 days
+    criticalAfterHours: 336, // 14 days
     metadataKeys: ["hatvp"],
     command: "npm run sync:hatvp",
     enabled: true,
