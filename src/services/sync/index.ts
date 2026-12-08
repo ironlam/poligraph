@@ -1,7 +1,7 @@
 export { syncDeputes, getSyncStats, fetchActiveDeputies } from "./deputes";
 export { syncSenateurs, getSenatStats } from "./senateurs";
 export { syncGouvernement, getGouvernementStats } from "./gouvernement";
-export { syncHATVP, getHATVPStats } from "./hatvp";
+export { syncHATVP, getHATVPStats, changedDeclarations } from "./hatvp";
 export { syncPhotos, getPhotoStats } from "./photos";
 export { syncEuroparl, getEuroparlStats } from "./europarl";
 export { syncRNEMaires, getRNEStats } from "./rne";

@@ -441,6 +441,27 @@ describe("partitionMixedPages", () => {
     }
   });
 
+  it("holds a filing awaiting publication on a page two identified declarants share", () => {
+    // A pending filing has no birth date: only the published matches beside it can show the
+    // page mixes two people, so both kinds are partitioned together.
+    const absorbed = {
+      name: "absorbed",
+      politicianId: "p-mixed",
+      proof: "HATVP_ID" as const,
+      publishedBirthDate: born1964,
+    };
+    const pending = {
+      name: "pending",
+      politicianId: "p-mixed",
+      proof: "HATVP_ID" as const,
+      publishedBirthDate: null,
+    };
+    expect(names(partitionMixedPages([pending], mixed).held)).toEqual([]);
+    const { writable, held } = partitionMixedPages([senator, absorbed, other, pending], mixed);
+    expect(names(writable)).toEqual(["other"]);
+    expect(names(held)).toEqual(["absorbed", "pending", "senator"]);
+  });
+
   it("treats two identifiers of the same person as one", () => {
     const variant = { ...senator, name: "variant", proof: "HATVP_ID" as const };
     const { held } = partitionMixedPages([senator, variant], mixed);

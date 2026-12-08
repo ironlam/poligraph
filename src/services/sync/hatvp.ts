@@ -585,10 +585,14 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
         publishedBirthDate: null,
       });
     }
-    const pendingWanted = [
-      ...writable,
-      ...partitionMixedPages(pendingMatched, mixedPages).writable,
-    ].flatMap(({ person, politicianId }) => planPendingDeclarations(politicianId, person.pending));
+    // Partitioned with the published matches: their birth dates are what tells two people
+    // sharing one page apart, and a pending filing has none of its own.
+    const pendingWanted = partitionMixedPages(
+      [...matched, ...pendingMatched],
+      mixedPages
+    ).writable.flatMap(({ person, politicianId }) =>
+      planPendingDeclarations(politicianId, person.pending)
+    );
     result.pendingDeclarationsPlanned = pendingWanted.length;
 
     result.unmatchedByTypeMandat = summarizeUnmatched(unmatched);
@@ -635,6 +639,18 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
   }
 
   return result;
+}
+
+/** True when a run changed what the "declarations" readers show: their cache must be purged. */
+export function changedDeclarations(result: HATVPSyncResult): boolean {
+  return (
+    result.declarationsCreated +
+      result.declarationsUpdated +
+      result.declarationsUnpublished +
+      result.declarationsRepublished +
+      result.pendingDeclarationsChanged >
+    0
+  );
 }
 
 /**
