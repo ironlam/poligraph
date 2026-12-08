@@ -49,7 +49,8 @@ Imports: Déclarations de patrimoine et d'intérêts
       result.declarationsCreated +
       result.declarationsUpdated +
       result.declarationsUnpublished +
-      result.declarationsRepublished;
+      result.declarationsRepublished +
+      result.pendingDeclarationsChanged;
     if (!dryRun && changed > 0) {
       // Non-fatal: the writes are committed, and a failed purge only means the declarations
       // pages keep their previous version until the cache window ends.
@@ -75,6 +76,7 @@ Imports: Déclarations de patrimoine et d'intérêts
         declarantsNotPublished: result.declarantsNotPublished,
         declarationsUnpublished: result.declarationsUnpublished,
         declarationsRepublished: result.declarationsRepublished,
+        pendingDeclarationsPlanned: result.pendingDeclarationsPlanned,
         birthDateConflicts: result.birthDateConflicts,
         unmatchedNationalPct: Math.round(result.unmatchedNationalRate * 1000) / 10,
       },

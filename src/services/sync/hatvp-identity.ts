@@ -36,6 +36,18 @@ export function isPublishedDeclaration(row: Pick<HATVPCSV, "statut_publication">
 }
 
 /**
+ * The status of a declaration filed and awaiting online publication. Its sibling "publication en
+ * préfecture à venir" is a parliamentarian's asset declaration, never published online: it is
+ * left out, as its published counterpart has no link either.
+ */
+export const HATVP_PENDING_STATUS = "Déclaration déposée - publication à venir";
+
+/** A filing the HATVP has received and will publish: a deposit date, nothing to open yet. */
+export function isPendingDeclaration(row: Pick<HATVPCSV, "statut_publication">): boolean {
+  return row.statut_publication === HATVP_PENDING_STATUS;
+}
+
+/**
  * Mandates that corroborate a namesake, per HATVP `type_mandat`. `ctsp` (collectivities with a
  * special status) and `autre` have no counterpart here: those declarants are linked on an
  * identifier or a birth date only.
@@ -93,6 +105,8 @@ export type HatvpPerson = {
   rows: HATVPCSV[];
   /** Rows the HATVP has published: the only ones that become a declaration. */
   published: HATVPCSV[];
+  /** Rows filed and awaiting online publication: a deposit date, never a declaration. */
+  pending: HATVPCSV[];
 };
 
 /**
@@ -112,11 +126,13 @@ export function groupHatvpPersons(records: HATVPCSV[]): HatvpPerson[] {
         nom: row.nom,
         rows: [],
         published: [],
+        pending: [],
       };
       persons.set(key, person);
     }
     person.rows.push(row);
     if (isPublishedDeclaration(row)) person.published.push(row);
+    else if (isPendingDeclaration(row)) person.pending.push(row);
   }
   return [...persons.values()];
 }

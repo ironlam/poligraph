@@ -82,6 +82,18 @@ describe("regroupement des déclarants HATVP", () => {
     );
     expect(edouard.rows).toHaveLength(1);
     expect(edouard.published).toHaveLength(0);
+    expect(edouard.pending).toHaveLength(1);
+  });
+
+  it("ne compte pas en attente une publication en préfecture, une dispense ou un dépôt en cours", () => {
+    for (const statut_publication of [
+      "Déclaration déposée - publication en préfecture à venir",
+      "dispense",
+      "En cours",
+      "Déclaration non déposée",
+    ]) {
+      expect(person(row({ statut_publication })).pending).toHaveLength(0);
+    }
   });
 });
 
