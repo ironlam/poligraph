@@ -19,6 +19,6 @@ export const FAQ_ITEMS = [
   {
     question: "À quelle fréquence les données sont-elles mises à jour ?",
     answer:
-      "Poligraph synchronise les données HATVP quotidiennement. Les déclarations sont publiées par la HATVP elle-même, avec un délai variable : les DIA des députés et sénateurs sont publiées lors de chaque renouvellement, celles du gouvernement à la nomination.",
+      "Poligraph synchronise les données HATVP chaque semaine. Les déclarations sont publiées par la HATVP elle-même, avec un délai variable : les DIA des députés et sénateurs sont publiées lors de chaque renouvellement, celles du gouvernement à la nomination.",
   },
 ];

@@ -8,7 +8,7 @@
  */
 
 import "dotenv/config";
-import { createCLI, type SyncHandler, type SyncResult } from "../src/lib/sync";
+import { createCLI, syncMetadata, type SyncHandler, type SyncResult } from "../src/lib/sync";
 import { syncHATVP, getHATVPStats, getSyncStats } from "../src/services/sync";
 import { revalidateRemoteCache } from "./lib/revalidate-cache";
 
@@ -56,6 +56,11 @@ Imports: Déclarations de patrimoine et d'intérêts
       await revalidateRemoteCache(["declarations"]).catch((error) => {
         console.warn(`Cache purge failed (${error}); purge "declarations" by hand`);
       });
+    }
+
+    // Dates the run for the pipelines page (registry key "hatvp"). A failed or dry run is not one.
+    if (!dryRun && result.success) {
+      await syncMetadata.markCompleted("hatvp", { itemCount: result.declarationsPlanned });
     }
 
     return {
