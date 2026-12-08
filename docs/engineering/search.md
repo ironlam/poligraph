@@ -129,6 +129,12 @@ Trois familles restent dans le périmètre judiciaire : les personnes (vers leur
 
 `searchAffairSuggestions` réutilise le constructeur des filtres du listing et les scopes du moteur commun. La recherche de noms s’applique aux personnes ayant une affaire dans ce périmètre, avant classement et limite : passe lexicale, puis approchante seulement si aucun nom ne correspond. Le filtre `personne` suit la pagination, le retour et les fiches voisines ; cette variante reste `noindex,follow`. Un dossier doit appartenir au répertoire public (au moins deux fiches publiées de personnes publiques), et comporter une fiche dans le périmètre filtré. Il reste une page de procédure complète lorsqu'on l'ouvre. Les saisies libres ne sont jamais mises en cache.
 
+## Suggestions de Territoires
+
+`/api/search/territoires` alimente le champ de recherche de `/territoires` et de `/territoires/recherche`, avec le même `SearchSuggestionsInput` (champ nommé `q`). Sans choix, Entrée et le bouton ouvrent la page de résultats, qui reste une route dynamique séparée : l'accueil de la rubrique reste statique.
+
+`suggestTerritoires` reprend la logique de `searchTerritoires` : moteur commun sur l'index `Commune_name_search_trgm_idx`, code postal ou code INSEE pour cinq caractères. La réponse est limitée à 6 communes, 3 départements et 3 régions. Les communes sont classées par pertinence puis par population ; pour un code, le code INSEE exact vient d'abord, puis les communes du code postal par population. Chaque commune porte son département, ses codes postaux et son code INSEE pour distinguer les homonymes. Les départements sans page (984, 989) sont écartés. Mesuré en production avec EXPLAIN : de 0,5 à 107 ms pour un nom, le pire cas étant « sa » (5 367 communes candidates) ; 32 ms pour un code postal, lu par balayage faute d'index sur `postalCodes`, comme sur la page de résultats.
+
 ## Suggestions du listing Patrimoine
 
 `/api/search/declarations` alimente la recherche de `/declarations-et-patrimoine` avec le même `SearchSuggestionsInput`. Elle ne propose que des personnes publiques ayant au moins une déclaration encore publiée par la HATVP (`unpublishedAt` nul), dans le parti sélectionné. Une déclaration retirée reste listée et datée sur la fiche, mais ne suffit pas à proposer la personne. Le nom passe par `searchPoliticianIdsByName` restreint à ces personnes, 5 résultats au plus.
