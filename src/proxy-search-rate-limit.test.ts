@@ -68,3 +68,10 @@ describe("index local de la palette", () => {
     expect(getRateLimitTier("/api/search/popular")).toBe("general");
   });
 });
+
+describe("quota des suggestions de votes", () => {
+  it("isole les suggestions du quota de la recherche libre du listing", () => {
+    expect(getRateLimitTier("/api/search/votes")).toBe("autocomplete");
+    expect(getRateLimitTier("/api/search/parlement")).toBe("search");
+  });
+});

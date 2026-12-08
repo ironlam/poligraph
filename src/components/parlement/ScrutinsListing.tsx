@@ -17,6 +17,7 @@ import {
   getTypeCounts,
   type ScrutinSort,
 } from "@/lib/data/scrutins";
+import { SCRUTIN_TYPE_TABS } from "@/lib/votes/scrutin-type-tabs";
 import { getScrutinGroupPositionsBatch } from "@/lib/data/groupes";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { themeToSlug } from "@/lib/theme-utils";
@@ -24,16 +25,10 @@ import { themeSeoPhrase } from "@/lib/seo/theme-metadata";
 import { BARE_VOTES_TITLE, isBareVotesView } from "@/lib/seo/votes-listing";
 import { SITE_URL } from "@/config/site";
 import { ROUTES, statsHref } from "@/config/routes";
-import type { VotingResult, Chamber, ThemeCategory, ScrutinType } from "@/types";
+import type { VotingResult, Chamber, ThemeCategory } from "@/types";
 import { parsePageParam, parseIntFilter } from "@/lib/data/query-params";
 import { isCensureSearch } from "@/lib/votes/motions-de-censure";
 import { MotionsDeCensureCallout } from "@/components/votes/MotionsDeCensureCallout";
-
-// Map URL param values to data layer params
-const TYPE_TAB_MAP: Record<string, { type?: ScrutinType; excludeType?: ScrutinType }> = {
-  votes: { excludeType: "AMENDEMENT" },
-  amendements: { type: "AMENDEMENT" },
-};
 
 interface ScrutinsListingProps {
   searchParams: {
@@ -63,7 +58,7 @@ export async function ScrutinsListing({ searchParams: params, sort }: ScrutinsLi
   const explainedOnly = filter === "expliques";
 
   // Resolve type/excludeType from tab param
-  const typeFilter = TYPE_TAB_MAP[typeTab] ?? {};
+  const typeFilter = SCRUTIN_TYPE_TABS[typeTab] ?? {};
 
   const [{ scrutins, total, totalPages, stats }, legislatures, chambers, themeCounts, typeCounts] =
     await Promise.all([

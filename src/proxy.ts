@@ -189,6 +189,9 @@ export function getRateLimitTier(pathname: string): RateLimitTier | null {
   // Suggestions of the Territoires field: own quota, so typing cannot exhaust the one of
   // /territoires/recherche, the free-text fallback.
   if (pathname === "/api/search/territoires") return "autocomplete";
+  // Votes suggestions: title match through its trigram index, ranked among 200 candidates
+  // (under 200 ms on 2026-12-08). The listing's free-text search keeps the search quota.
+  if (pathname === "/api/search/votes") return "autocomplete";
   // Search log beacons follow a search already counted: they must not spend the search quota.
   if (pathname.startsWith("/api/search/log")) return "general";
   // The palette's local index: one shared CDN entry loaded once per tab, not a search.
