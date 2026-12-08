@@ -7,16 +7,35 @@ import {
   PRESIDENTIAL_ELECTION_ID_TAG,
 } from "@/lib/presidentielle/themes";
 
-export async function getDossierProgrammes(dossierId: string) {
-  "use cache";
-  cacheTag(PRESIDENTIAL_ELECTION_ID_TAG);
-  cacheLife("synced");
+/**
+ * A link is shown when its measure is public, has a candidacy, and was reviewed on the measure's
+ * current published revision: a review of a previous wording is not evidence for the current one.
+ * Shared by the dossier page and by the dossier sitemap, which must count the same links.
+ */
+function isShownLink(link: {
+  applicableRevisionId: string;
+  measure: { publishedRevisionId: string | null; candidacy: { politician: unknown } | null };
+}): boolean {
+  return (
+    Boolean(link.measure.candidacy?.politician) &&
+    link.applicableRevisionId === link.measure.publishedRevisionId
+  );
+}
+
+async function getPresidentialElectionId(): Promise<string | null> {
   const election = await db.election.findUnique({
     where: { slug: PRESIDENTIELLE_2027_SLUG },
     select: { id: true },
   });
-  if (!election) return [];
-  const electionId = election.id;
+  return election?.id ?? null;
+}
+
+export async function getDossierProgrammes(dossierId: string) {
+  "use cache";
+  cacheTag(PRESIDENTIAL_ELECTION_ID_TAG);
+  cacheLife("synced");
+  const electionId = await getPresidentialElectionId();
+  if (!electionId) return [];
   cacheTag("dossiers", `election-measures:${electionId}`, `election-candidacies:${electionId}`);
   const links = await db.measureDossierLink.findMany({
     where: {
@@ -36,11 +55,10 @@ export async function getDossierProgrammes(dossierId: string) {
       },
     },
   });
-  // A review of a previous wording is not evidence for the current published revision.
   return links
     .flatMap((link) => {
       const politician = link.measure.candidacy?.politician;
-      if (!politician || link.applicableRevisionId !== link.measure.publishedRevisionId) return [];
+      if (!politician || !isShownLink(link)) return [];
       return [
         {
           slug: link.measure.slug,
@@ -54,4 +72,28 @@ export async function getDossierProgrammes(dossierId: string) {
     .sort(
       (a, b) => a.candidateName.localeCompare(b.candidateName, "fr") || a.slug.localeCompare(b.slug)
     );
+}
+
+/**
+ * Dossiers whose page lists at least one programme measure, for the dossier sitemap. Bounded by
+ * the reviewed links of one election (a few hundred on 2026-12-08), not by the dossier corpus.
+ * Uncached: the caller is a cached sitemap builder.
+ */
+export async function getDossierIdsWithProgrammes(): Promise<Set<string>> {
+  const electionId = await getPresidentialElectionId();
+  if (!electionId) return new Set();
+  const links = await db.measureDossierLink.findMany({
+    where: { measure: { is: { ...PUBLIC_PRESIDENTIAL_MEASURE_WHERE, electionId } } },
+    select: {
+      dossierId: true,
+      applicableRevisionId: true,
+      measure: {
+        select: {
+          publishedRevisionId: true,
+          candidacy: { select: { politician: { select: { id: true } } } },
+        },
+      },
+    },
+  });
+  return new Set(links.filter(isShownLink).map((link) => link.dossierId));
 }

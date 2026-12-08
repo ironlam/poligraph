@@ -1495,7 +1495,7 @@ describe("doctrine: dossier commun pages (#1479)", () => {
 });
 
 describe("dossier sitemap dates", () => {
-  it("keeps all dossier URLs and uses dated content instead of the sync cursor", () => {
+  it("announces the indexable dossiers, dated by content instead of the sync cursor", () => {
     const source = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8");
     const shard = source.slice(
       source.indexOf("async function buildDossiersSitemap"),
@@ -1507,5 +1507,43 @@ describe("dossier sitemap dates", () => {
     );
     expect(code).not.toContain("lastModified: d.updatedAt");
     expect(code).not.toMatch(/take:\s*300/);
+  });
+});
+
+// A dossier filed and never examined is a generated summary of an external text: the page is
+// noindex and the sitemap leaves it out, through the same predicate fed with the same counts.
+describe("doctrine : dossiers législatifs (isIndexableDossier)", () => {
+  const strip = (code: string) => code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+
+  it("la page pose son verdict avec la règle partagée", () => {
+    const page = strip(
+      readFileSync(join(process.cwd(), "src/app/parlement/dossiers/[slug]/page.tsx"), "utf8")
+    );
+    expect(page).toContain("...dossierRobotsMetadata({");
+    for (const signal of [
+      "scrutinCount: dossier.scrutins.length",
+      "amendmentCount: amendmentStats.total",
+      "adopted: dossier.adoptionDate !== null",
+      "publicMeasureCount: programmes.length",
+      "procedureStages: countProcedureStages(dossier.timeline)",
+    ]) {
+      expect(page).toContain(signal);
+    }
+  });
+
+  it("le sitemap filtre les dossiers avec la même règle et les mêmes signaux", () => {
+    const source = readFileSync(join(process.cwd(), "src/app/sitemap.ts"), "utf8");
+    const shard = strip(
+      source.slice(
+        source.indexOf("async function buildDossiersSitemap"),
+        source.indexOf("// Sitemap 3:")
+      )
+    );
+    expect(shard).toContain("isIndexableDossier({");
+    expect(shard).toContain("getDossierIdsWithProgrammes()");
+    expect(shard).toContain("procedureStages: countProcedureStages(d.timeline)");
+    expect(shard).toContain("adopted: d.adoptionDate !== null");
+    expect(shard).toContain("amendedDossierIds.has(d.id)");
+    expect(shard).toContain("lastVoteByDossier.has(d.id)");
   });
 });
