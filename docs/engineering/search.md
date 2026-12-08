@@ -129,6 +129,12 @@ Trois familles restent dans le périmètre judiciaire : les personnes (vers leur
 
 `searchAffairSuggestions` réutilise le constructeur des filtres du listing et les scopes du moteur commun. La recherche de noms s’applique aux personnes ayant une affaire dans ce périmètre, avant classement et limite : passe lexicale, puis approchante seulement si aucun nom ne correspond. Le filtre `personne` suit la pagination, le retour et les fiches voisines ; cette variante reste `noindex,follow`. Un dossier doit appartenir au répertoire public (au moins deux fiches publiées de personnes publiques), et comporter une fiche dans le périmètre filtré. Il reste une page de procédure complète lorsqu'on l'ouvre. Les saisies libres ne sont jamais mises en cache.
 
+## Suggestions du listing Patrimoine
+
+`/api/search/declarations` alimente la recherche de `/declarations-et-patrimoine` avec le même `SearchSuggestionsInput`. Elle ne propose que des personnes publiques ayant au moins une déclaration encore publiée par la HATVP (`unpublishedAt` nul), dans le parti sélectionné. Une déclaration retirée reste listée et datée sur la fiche, mais ne suffit pas à proposer la personne. Le nom passe par `searchPoliticianIdsByName` restreint à ces personnes, 5 résultats au plus.
+
+Une personne choisie ouvre l'onglet Patrimoine de sa fiche (`/politiques/<slug>?tab=patrimoine`). Le détail affiche le parti actuel quand il existe et l'année de la dernière déclaration publiée, ce qui distingue les homonymes sans rien ajouter aux données. Sans choix, Entrée ou le bouton filtrent le listing en gardant parti et tri. La réponse n'est jamais mise en cache.
+
 ## Ajouter une recherche à une page
 
 1. **Le champ existe dans `SEARCH_FIELDS` ?** Utilise-le. Sinon, ajoute-le. Sur une table de plus de quelques milliers de lignes, crée l'index GIN trigramme dans une migration, avec la même expression caractère pour caractère :
