@@ -7,6 +7,7 @@ import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { DefinedTermJsonLd } from "@/components/seo/JsonLd";
+import { ChannelShorts } from "@/components/youtube/ChannelShorts";
 import { readerGuidePage } from "@/config/measure-reader-guides";
 import { SITE_URL } from "@/config/site";
 import { getCensureSummary } from "@/lib/data/motions-de-censure";
@@ -127,6 +128,14 @@ export default async function PresidentialReaderGuidePage({ params }: PageProps)
         </header>
 
         {censure && <CensureFigures summary={censure} />}
+        {page.videos && (
+          <ChannelShorts
+            id="videos-title"
+            title={page.videos.title}
+            intro={page.videos.intro}
+            shorts={page.videos.shorts}
+          />
+        )}
         <GuideRelatedLinks links={page.relatedLinks ?? []} />
 
         <section aria-labelledby="themes-title" className="border-b border-border py-8">

@@ -35,4 +35,19 @@ describe("YoutubeShortPlayer", () => {
       `https://www.youtube.com/shorts/${ID}`
     );
   });
+
+  it("nomme la vidéo dans le bouton, pour distinguer plusieurs lecteurs", () => {
+    render(<YoutubeShortPlayer videoId={ID} title="Un vote" />);
+    expect(screen.getByRole("button", { name: "Lire la vidéo : Un vote" })).toBeInTheDocument();
+  });
+
+  it("affiche l'affiche servie par le site, sans aucune image YouTube avant le clic", () => {
+    const { container } = render(
+      <YoutubeShortPlayer videoId={ID} title="Un vote" poster="/videos/abcdefghijk.webp" />
+    );
+    const img = container.querySelector("img");
+    expect(img).not.toBeNull();
+    expect(img!.getAttribute("src")).toContain("abcdefghijk.webp");
+    expect(container.innerHTML).not.toMatch(/ytimg|youtube\.com\/vi/);
+  });
 });

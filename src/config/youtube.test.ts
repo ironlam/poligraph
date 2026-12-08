@@ -1,5 +1,8 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  ARTICLE_49_3_SHORTS,
   PARRAINAGES_VIDEO_ID,
   SCRUTIN_VIDEOS,
   YOUTUBE_CHANNEL_URL,
@@ -43,5 +46,15 @@ describe("youtube config", () => {
     expect(youtubeShortUrl(PARRAINAGES_VIDEO_ID)).toBe(
       "https://www.youtube.com/shorts/nuOkvIa2V2I"
     );
+  });
+
+  it("décrit les Shorts du 49.3 avec un identifiant, une date et une affiche servie par le site", () => {
+    expect(ARTICLE_49_3_SHORTS).toHaveLength(2);
+    for (const short of ARTICLE_49_3_SHORTS) {
+      expect(YOUTUBE_ID_PATTERN.test(short.id), short.id).toBe(true);
+      expect(short.uploadDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(short.poster.startsWith("/videos/"), short.poster).toBe(true);
+      expect(existsSync(join(process.cwd(), "public", short.poster)), short.poster).toBe(true);
+    }
   });
 });
