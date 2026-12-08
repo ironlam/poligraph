@@ -23,8 +23,40 @@ describe("déclarations d'une candidature", () => {
     expect(buildCandidateDeclarations([], [])).toEqual({
       interests: [],
       assets: [],
+      pending: [],
       hatvpUrl: null,
       obligations: [],
+    });
+  });
+
+  it("garde le dernier dépôt en attente de chaque type, intérêts d'abord", () => {
+    const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
+    const page = "https://www.hatvp.fr/pages_nominatives/philippe-edouard";
+    const row = buildCandidateDeclarations(
+      [],
+      [],
+      [
+        { type: "PATRIMOINE_MODIFICATION", depositedAt: day("2026-06-01"), hatvpUrl: page },
+        { type: "INTERETS", depositedAt: day("2026-05-18"), hatvpUrl: page },
+        { type: "INTERETS", depositedAt: day("2026-11-23"), hatvpUrl: page },
+      ]
+    );
+    expect(row.pending).toEqual([
+      { type: "INTERETS", label: "Intérêts et activités", depositedAt: day("2026-11-23") },
+      {
+        type: "PATRIMOINE_MODIFICATION",
+        label: "Patrimoine, modification",
+        depositedAt: day("2026-06-01"),
+      },
+    ]);
+    expect(row.interests).toEqual([]);
+    // The person's page is the one link a filing awaiting publication can give.
+    expect(row.hatvpUrl).toBe(page);
+    // Counted as nothing published.
+    expect(summarizeCandidateDeclarations([row])).toEqual({
+      candidacies: 1,
+      withDeclaration: 0,
+      declarations: 0,
     });
   });
 

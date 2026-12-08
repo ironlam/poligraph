@@ -49,6 +49,19 @@ export type CandidateDeclarationLine = {
   unpublishedAt: Date | null;
 };
 
+/**
+ * A declaration the HATVP lists as filed and awaiting online publication: the latest deposit day
+ * of its kind, and nothing else. Never a published declaration, never counted as one.
+ */
+export type CandidatePendingLine = {
+  /** One line per kind (interests, then each asset kind), the key of the list. */
+  type: string;
+  label: string;
+  depositedAt: Date;
+};
+
+export type PendingDeclarationInput = { type: string; depositedAt: Date; hatvpUrl: string };
+
 export type CandidateObligation = {
   /** Mandate wording, one per kind: two ministries are one obligation. */
   label: string;
@@ -60,7 +73,8 @@ export type CandidateObligation = {
 export type CandidateDeclarations = {
   interests: CandidateDeclarationLine[];
   assets: CandidateDeclarationLine[];
-  /** The candidate's page on hatvp.fr, null when the HATVP has published nothing we hold. */
+  pending: CandidatePendingLine[];
+  /** The candidate's page on hatvp.fr, null when the HATVP lists nothing we hold. */
   hatvpUrl: string | null;
   obligations: CandidateObligation[];
 };
@@ -95,13 +109,36 @@ export function declarativeObligations(
   return obligations;
 }
 
+const PENDING_ORDER = [
+  "INTERETS",
+  "PATRIMOINE_DEBUT_MANDAT",
+  "PATRIMOINE_MODIFICATION",
+  "PATRIMOINE_FIN_MANDAT",
+];
+
+/** The latest filing of each kind, interests first: a reader needs the last deposit, not each. */
+export function pendingLines(pending: readonly PendingDeclarationInput[]): CandidatePendingLine[] {
+  const latest = new Map<string, Date>();
+  for (const { type, depositedAt } of pending) {
+    const known = latest.get(type);
+    if (!known || depositedAt > known) latest.set(type, depositedAt);
+  }
+  return PENDING_ORDER.flatMap((type) => {
+    const depositedAt = latest.get(type);
+    if (!depositedAt) return [];
+    const label = type === "INTERETS" ? "Intérêts et activités" : ASSET_LABELS[type]!;
+    return [{ type, label, depositedAt }];
+  });
+}
+
 /**
  * The same shape for every candidate. Links go through `groupDeclarationLinks`, the one rule
  * that decides whether an asset declaration has a document to open.
  */
 export function buildCandidateDeclarations(
   declarations: readonly DeclarationInput[],
-  currentMandateTypes: readonly MandateType[]
+  currentMandateTypes: readonly MandateType[],
+  pending: readonly PendingDeclarationInput[] = []
 ): CandidateDeclarations {
   const grouped = groupDeclarationLinks([...declarations]);
   const typeById = new Map(declarations.map((declaration) => [declaration.id, declaration.type]));
@@ -120,7 +157,8 @@ export function buildCandidateDeclarations(
       url,
       unpublishedAt,
     })),
-    hatvpUrl: declarations[0]?.hatvpUrl ?? null,
+    pending: pendingLines(pending),
+    hatvpUrl: declarations[0]?.hatvpUrl ?? pending[0]?.hatvpUrl ?? null,
     obligations: declarativeObligations(currentMandateTypes),
   };
 }

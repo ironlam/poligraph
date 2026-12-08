@@ -56,6 +56,9 @@ export async function loadPresidentialHatvpDeclarations(
                 updatedAt: true,
               },
             },
+            hatvpPendingDeclarations: {
+              select: { type: true, depositedAt: true, hatvpUrl: true, updatedAt: true },
+            },
             mandates: { where: { isCurrent: true }, select: { type: true } },
           },
         });
@@ -64,10 +67,9 @@ export async function loadPresidentialHatvpDeclarations(
   let lastUpdatedAt: Date | null = null;
   const candidates = candidacies.map((candidate): CandidateDeclarationsRow => {
     const politician = candidate.politicianSlug ? bySlug.get(candidate.politicianSlug) : undefined;
-    for (const declaration of politician?.declarations ?? []) {
-      if (lastUpdatedAt === null || declaration.updatedAt > lastUpdatedAt) {
-        lastUpdatedAt = declaration.updatedAt;
-      }
+    const pending = politician?.hatvpPendingDeclarations ?? [];
+    for (const { updatedAt } of [...(politician?.declarations ?? []), ...pending]) {
+      if (lastUpdatedAt === null || updatedAt > lastUpdatedAt) lastUpdatedAt = updatedAt;
     }
     return {
       candidacyId: candidate.id,
@@ -77,7 +79,8 @@ export async function loadPresidentialHatvpDeclarations(
       accentColor: candidate.accentColor,
       ...buildCandidateDeclarations(
         politician?.declarations ?? [],
-        (politician?.mandates ?? []).map((mandate) => mandate.type)
+        (politician?.mandates ?? []).map((mandate) => mandate.type),
+        pending
       ),
     };
   });
