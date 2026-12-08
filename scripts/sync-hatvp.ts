@@ -9,7 +9,7 @@
 
 import "dotenv/config";
 import { createCLI, syncMetadata, type SyncHandler, type SyncResult } from "../src/lib/sync";
-import { syncHATVP, getHATVPStats, getSyncStats } from "../src/services/sync";
+import { syncHATVP, getHATVPStats, getSyncStats, changedDeclarations } from "../src/services/sync";
 import { revalidateRemoteCache } from "./lib/revalidate-cache";
 
 const handler: SyncHandler = {
@@ -45,12 +45,7 @@ Imports: Déclarations de patrimoine et d'intérêts
     // real run would do.
     const result = await syncHATVP({ dryRun });
 
-    const changed =
-      result.declarationsCreated +
-      result.declarationsUpdated +
-      result.declarationsUnpublished +
-      result.declarationsRepublished;
-    if (!dryRun && changed > 0) {
+    if (!dryRun && changedDeclarations(result)) {
       // Non-fatal: the writes are committed, and a failed purge only means the declarations
       // pages keep their previous version until the cache window ends.
       await revalidateRemoteCache(["declarations"]).catch((error) => {
@@ -75,6 +70,7 @@ Imports: Déclarations de patrimoine et d'intérêts
         declarantsNotPublished: result.declarantsNotPublished,
         declarationsUnpublished: result.declarationsUnpublished,
         declarationsRepublished: result.declarationsRepublished,
+        pendingDeclarationsPlanned: result.pendingDeclarationsPlanned,
         birthDateConflicts: result.birthDateConflicts,
         unmatchedNationalPct: Math.round(result.unmatchedNationalRate * 1000) / 10,
       },

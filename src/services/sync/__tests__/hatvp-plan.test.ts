@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-import { planDeclarations } from "@/services/sync/hatvp";
+import { changedDeclarations, planDeclarations } from "@/services/sync/hatvp";
+import type { HATVPSyncResult } from "@/services/sync/types";
 import type { HATVPCSV } from "@/services/sync/types";
 
 const row = (overrides: Partial<HATVPCSV>) =>
@@ -26,5 +27,23 @@ describe("déclarations à écrire pour un déclarant", () => {
       "INTERETS:2022:2022.pdf",
       "INTERETS:2024:modif.pdf",
     ]);
+  });
+});
+
+describe("purge du cache après un passage", () => {
+  const counters = {
+    declarationsCreated: 0,
+    declarationsUpdated: 0,
+    declarationsUnpublished: 0,
+    declarationsRepublished: 0,
+    pendingDeclarationsChanged: 0,
+  };
+  const result = (overrides: Partial<typeof counters>) =>
+    ({ ...counters, ...overrides }) as HATVPSyncResult;
+
+  it("purge aussi quand seuls les dépôts en attente ont changé", () => {
+    expect(changedDeclarations(result({}))).toBe(false);
+    expect(changedDeclarations(result({ pendingDeclarationsChanged: 1 }))).toBe(true);
+    expect(changedDeclarations(result({ declarationsRepublished: 1 }))).toBe(true);
   });
 });

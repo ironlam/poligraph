@@ -148,14 +148,9 @@ const phase2Migrated = [
     return syncPhotos();
   }),
   createSyncFunction("sync-hatvp", async () => {
-    const { syncHATVP } = await import("@/services/sync/hatvp");
+    const { syncHATVP, changedDeclarations } = await import("@/services/sync/hatvp");
     const result = await syncHATVP();
-    const changed =
-      result.declarationsCreated +
-      result.declarationsUpdated +
-      result.declarationsUnpublished +
-      result.declarationsRepublished;
-    if (changed > 0) {
+    if (changedDeclarations(result)) {
       const { revalidateTags } = await import("@/lib/cache");
       revalidateTags(["declarations"]);
     }

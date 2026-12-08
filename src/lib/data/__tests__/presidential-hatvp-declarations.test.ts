@@ -63,9 +63,22 @@ describe("patrimoine et intérêts des candidats", () => {
           declaration("d1", "INTERETS", 2024, "2026-04-05T00:00:00Z"),
           declaration("d2", "PATRIMOINE_DEBUT_MANDAT", 2024, "2026-10-21T00:00:00Z"),
         ],
+        hatvpPendingDeclarations: [],
         mandates: [{ type: "DEPUTE" }],
       },
-      { slug: "david-roux", declarations: [], mandates: [] },
+      {
+        slug: "david-roux",
+        declarations: [],
+        hatvpPendingDeclarations: [
+          {
+            type: "INTERETS",
+            depositedAt: new Date("2026-11-23T00:00:00Z"),
+            hatvpUrl: "https://www.hatvp.fr/pages_nominatives/roux-david",
+            updatedAt: new Date("2026-12-08T00:00:00Z"),
+          },
+        ],
+        mandates: [],
+      },
     ]);
   });
 
@@ -78,6 +91,15 @@ describe("patrimoine et intérêts des candidats", () => {
     ]);
     expect(data.candidates[1]).toMatchObject({ slug: null, interests: [], assets: [] });
     expect(data.candidates[2]).toMatchObject({ interests: [], assets: [], obligations: [] });
+    // A filing awaiting publication is shown, with the person's page, and never counted.
+    expect(data.candidates[2]!.pending).toEqual([
+      {
+        type: "INTERETS",
+        label: "Intérêts et activités",
+        depositedAt: new Date("2026-11-23T00:00:00Z"),
+      },
+    ]);
+    expect(data.candidates[2]!.hatvpUrl).toBe("https://www.hatvp.fr/pages_nominatives/roux-david");
     expect(data.totals).toEqual({ candidacies: 3, withDeclaration: 1, declarations: 2 });
   });
 
@@ -88,9 +110,9 @@ describe("patrimoine et intérêts des candidats", () => {
     });
   });
 
-  it("date la page de la dernière déclaration modifiée, et de rien d'autre", async () => {
+  it("date la page de la dernière déclaration ou du dernier dépôt modifié, et de rien d'autre", async () => {
     const data = await loadPresidentialHatvpDeclarations("presidentielle-2027");
-    expect(data.lastUpdatedAt?.toISOString()).toBe("2026-10-21T00:00:00.000Z");
+    expect(data.lastUpdatedAt?.toISOString()).toBe("2026-12-08T00:00:00.000Z");
 
     mocks.findPoliticians.mockResolvedValue([]);
     const empty = await loadPresidentialHatvpDeclarations("presidentielle-2027");

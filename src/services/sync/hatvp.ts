@@ -37,6 +37,11 @@ import {
   type HatvpUnmatched,
   type KnownPolitician,
 } from "./hatvp-identity";
+import {
+  diffPendingDeclarations,
+  planPendingDeclarations,
+  type PlannedPending,
+} from "./hatvp-pending";
 
 const client = new HTTPClient({ rateLimitMs: HATVP_RATE_LIMIT_MS });
 
@@ -424,6 +429,33 @@ function printReport(result: HATVPSyncResult, unmatched: HatvpUnmatched[]): void
 }
 
 /**
+ * Rewrites the set of declarations filed and awaiting publication. Only called on a list that
+ * passed the national threshold: a truncated list would otherwise erase what it fails to name.
+ */
+async function writePendingDeclarations(
+  wanted: PlannedPending[],
+  result: HATVPSyncResult
+): Promise<void> {
+  const stored = await db.hatvpPendingDeclaration.findMany({
+    select: { id: true, politicianId: true, type: true, depositedAt: true, hatvpUrl: true },
+  });
+  const { create, remove, relink } = diffPendingDeclarations(stored, wanted);
+  result.pendingDeclarationsChanged = create.length + remove.length + relink.length;
+  console.log(
+    `\nDéclarations déposées, publication à venir : ${wanted.length} (${create.length} nouvelles, ${remove.length} retirées).`
+  );
+  if (result.dryRun || result.pendingDeclarationsChanged === 0) return;
+
+  await db.$transaction([
+    db.hatvpPendingDeclaration.deleteMany({ where: { id: { in: remove } } }),
+    db.hatvpPendingDeclaration.createMany({ data: create, skipDuplicates: true }),
+    ...relink.map(({ id, hatvpUrl }) =>
+      db.hatvpPendingDeclaration.update({ where: { id }, data: { hatvpUrl } })
+    ),
+  ]);
+}
+
+/**
  * Imports the declarations the HATVP has published, for the declarants this site can identify.
  * With `dryRun`, reads and reports without writing anything.
  */
@@ -442,6 +474,8 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
     birthDateConflicts: 0,
     declarationsUnpublished: 0,
     declarationsRepublished: 0,
+    pendingDeclarationsPlanned: 0,
+    pendingDeclarationsChanged: 0,
     unmatchedByTypeMandat: {},
     unmatchedNationalRate: 0,
     xmlParsed: 0,
@@ -460,7 +494,14 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       `${declarants.length} declarants with a published declaration, ${result.declarantsNotPublished} without`
     );
 
-    const index = await loadIdentityIndex(declarants);
+    // Declarants with nothing published but a filing awaiting publication: resolved apart, on an
+    // identifier or a mandate only (no published file gives a birth date), and kept out of the
+    // counters and thresholds below, which describe published declarations.
+    const pendingOnly = persons.filter(
+      (person) => person.published.length === 0 && person.pending.length > 0
+    );
+
+    const index = await loadIdentityIndex([...declarants, ...pendingOnly]);
     const unmatched: HatvpUnmatched[] = [];
     const matched: Array<MatchedDeclarant & { person: HatvpPerson }> = [];
     const conflicts: BirthDateConflict[] = [];
@@ -533,6 +574,27 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       }
     }
 
+    const pendingMatched: Array<MatchedDeclarant & { person: HatvpPerson }> = [];
+    for (const person of pendingOnly) {
+      const verdict = resolveHatvpIdentity(person, index, null);
+      if (verdict.politicianId === null) continue;
+      pendingMatched.push({
+        person,
+        politicianId: verdict.politicianId,
+        proof: verdict.proof,
+        publishedBirthDate: null,
+      });
+    }
+    // Partitioned with the published matches: their birth dates are what tells two people
+    // sharing one page apart, and a pending filing has none of its own.
+    const pendingWanted = partitionMixedPages(
+      [...matched, ...pendingMatched],
+      mixedPages
+    ).writable.flatMap(({ person, politicianId }) =>
+      planPendingDeclarations(politicianId, person.pending)
+    );
+    result.pendingDeclarationsPlanned = pendingWanted.length;
+
     result.unmatchedByTypeMandat = summarizeUnmatched(unmatched);
     result.unmatchedNationalRate = unmatchedNationalRate(nationalMatched, nationalUnmatched);
     printReport(result, unmatched);
@@ -558,6 +620,8 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
         },
         result
       );
+      // Same verdict on the list: one that cannot date withdrawals cannot erase filings either.
+      if (publicationJudged) await writePendingDeclarations(pendingWanted, result);
     }
 
     if (result.unmatchedNationalRate > MAX_UNMATCHED_NATIONAL_RATE) {
@@ -575,6 +639,18 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
   }
 
   return result;
+}
+
+/** True when a run changed what the "declarations" readers show: their cache must be purged. */
+export function changedDeclarations(result: HATVPSyncResult): boolean {
+  return (
+    result.declarationsCreated +
+      result.declarationsUpdated +
+      result.declarationsUnpublished +
+      result.declarationsRepublished +
+      result.pendingDeclarationsChanged >
+    0
+  );
 }
 
 /**

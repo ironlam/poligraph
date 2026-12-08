@@ -19,6 +19,7 @@ import {
   PRESIDENTIAL_2027_FIRST_ROUND,
   PRESIDENTIAL_HATVP_DECLARATIONS_PATH,
   type CandidateDeclarationLine,
+  type CandidatePendingLine,
 } from "@/lib/presidentielle/hatvp-declarations";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { formatDate } from "@/lib/utils";
@@ -90,6 +91,18 @@ function DeclarationLine({
   );
 }
 
+function PendingLine({ line }: { line: CandidatePendingLine }) {
+  // A deposit date and the HATVP's own wording, nothing else: there is no document to open yet.
+  return (
+    <li className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm">
+      <span className="font-semibold">{line.label}</span>
+      <span className="text-muted-foreground-strong">
+        déposée le {formatDate(line.depositedAt)}, publication à venir
+      </span>
+    </li>
+  );
+}
+
 function CandidateRow({ candidate }: { candidate: CandidateDeclarationsRow }) {
   const headingId = `declarations-${candidate.candidacyId}`;
   const lines = [...candidate.interests, ...candidate.assets];
@@ -127,19 +140,28 @@ function CandidateRow({ candidate }: { candidate: CandidateDeclarationsRow }) {
         </div>
 
         <p className="mt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground-strong">
-          Déclarations publiées par la HATVP
+          Déclarations à la HATVP
         </p>
-        {lines.length === 0 ? (
+        {lines.length === 0 && candidate.pending.length === 0 ? (
           <p className="mt-1 text-sm">
             Aucune déclaration en ligne sur le site de la HATVP à ce jour.
           </p>
         ) : (
           <>
-            <ul className="mt-1 flex flex-wrap gap-x-4">
-              {lines.map((line) => (
-                <DeclarationLine key={line.id} line={line} candidateName={candidate.name} />
-              ))}
-            </ul>
+            {lines.length > 0 && (
+              <ul className="mt-1 flex flex-wrap gap-x-4">
+                {lines.map((line) => (
+                  <DeclarationLine key={line.id} line={line} candidateName={candidate.name} />
+                ))}
+              </ul>
+            )}
+            {candidate.pending.length > 0 && (
+              <ul className="mt-1">
+                {candidate.pending.map((line) => (
+                  <PendingLine key={line.type} line={line} />
+                ))}
+              </ul>
+            )}
             {candidate.hatvpUrl && (
               <a
                 href={candidate.hatvpUrl}
@@ -269,6 +291,12 @@ export default async function PresidentialHatvpDeclarationsPage() {
               Source : HATVP sur data.gouv.fr
             </a>
             .
+          </li>
+          <li>
+            <strong>Déposée ne veut pas dire publiée.</strong> Quand la HATVP indique qu{"'"}une
+            déclaration est déposée et que sa publication est à venir, la page reprend cette mention
+            avec la date de dépôt, sans document ni contenu. Elle n{"'"}est pas comptée parmi les
+            déclarations publiées.
           </li>
           <li>
             <strong>Le patrimoine des parlementaires ne se lit qu{"'"}en préfecture.</strong> La

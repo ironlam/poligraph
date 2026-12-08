@@ -21,6 +21,7 @@ const alice = {
     },
   ],
   assets: [{ id: "p24", label: "Patrimoine, début de mandat", year: 2024, url: null }],
+  pending: [],
   hatvpUrl: "https://www.hatvp.fr/pages_nominatives/martin-alice",
   obligations: [
     {
@@ -39,15 +40,34 @@ const bruno = {
   accentColor: null,
   interests: [],
   assets: [],
+  pending: [],
   hatvpUrl: null,
+  obligations: [],
+};
+const chloe = {
+  candidacyId: "c3",
+  name: "Chloé Petit",
+  slug: "chloe-petit",
+  partyLabel: null,
+  accentColor: null,
+  interests: [],
+  assets: [],
+  pending: [
+    {
+      type: "INTERETS",
+      label: "Intérêts et activités",
+      depositedAt: new Date("2026-11-23T00:00:00Z"),
+    },
+  ],
+  hatvpUrl: "https://www.hatvp.fr/pages_nominatives/petit-chloe",
   obligations: [],
 };
 
 describe("patrimoine et intérêts des candidats", () => {
   beforeEach(() => {
     getDeclarations.mockResolvedValue({
-      candidates: [alice, bruno],
-      totals: { candidacies: 2, withDeclaration: 1, declarations: 2 },
+      candidates: [alice, bruno, chloe],
+      totals: { candidacies: 3, withDeclaration: 1, declarations: 2 },
       lastUpdatedAt: new Date("2026-10-21T00:00:00Z"),
     });
   });
@@ -102,13 +122,39 @@ describe("patrimoine et intérêts des candidats", () => {
     expect(
       within(row).getByText("Aucune déclaration en ligne sur le site de la HATVP à ce jour.")
     ).toBeInTheDocument();
-    for (const name of ["Alice Martin", "Bruno Zola"]) {
+    for (const name of ["Alice Martin", "Bruno Zola", "Chloé Petit"]) {
       const article = screen.getByRole("article", { name });
-      expect(within(article).getByText("Déclarations publiées par la HATVP")).toBeInTheDocument();
+      expect(within(article).getByText("Déclarations à la HATVP")).toBeInTheDocument();
       expect(
         within(article).getByText("Obligations liées aux mandats en cours")
       ).toBeInTheDocument();
     }
+  });
+
+  it("reprend un dépôt en attente avec sa date, sans document ni décompte", async () => {
+    const { default: Page } = await import("./page");
+    render(await Page());
+
+    const row = screen.getByRole("article", { name: "Chloé Petit" });
+    expect(within(row).getByText("Intérêts et activités")).toBeInTheDocument();
+    expect(
+      within(row).getByText("déposée le 23 novembre 2026, publication à venir")
+    ).toBeInTheDocument();
+    expect(within(row).queryByText(/Aucune déclaration en ligne/)).toBeNull();
+    // The only link is the person's page: nothing to open yet.
+    expect(
+      within(row)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href"))
+    ).toEqual([
+      "/elections/presidentielle-2027/candidats/chloe-petit",
+      "https://www.hatvp.fr/pages_nominatives/petit-chloe",
+    ]);
+    expect(screen.getByText(/Déposée ne veut pas dire publiée/)).toBeInTheDocument();
+    // A pending filing is not a published declaration.
+    expect(
+      screen.getByRole("heading", { name: "2 déclarations publiées pour 1 candidature sur 3" })
+    ).toBeInTheDocument();
   });
 
   it("reste neutre : ordre reçu, aucun montant, aucun classement", async () => {
@@ -118,6 +164,7 @@ describe("patrimoine et intérêts des candidats", () => {
     expect(screen.getAllByRole("article").map((a) => a.getAttribute("id"))).toEqual([
       "alice-martin",
       "bruno-zola",
+      "chloe-petit",
     ]);
     // A numbered list would read as a ranking.
     expect(container.querySelector('section[aria-labelledby="declarations-liste"] ol')).toBeNull();
@@ -132,12 +179,12 @@ describe("patrimoine et intérêts des candidats", () => {
     expect(screen.getByText(/premier tour du 18 avril 2027/)).toBeInTheDocument();
     expect(screen.getByText(/soit le 3 avril 2027 au plus tard/)).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "2 déclarations publiées pour 1 candidature sur 2" })
+      screen.getByRole("heading", { name: "2 déclarations publiées pour 1 candidature sur 3" })
     ).toBeInTheDocument();
 
     const metadata = await generateMetadata();
     expect(metadata.title).toBe("Patrimoine et intérêts des candidats à la présidentielle 2027");
-    expect(metadata.description).toMatch(/^2 candidatures à la présidentielle 2027/);
+    expect(metadata.description).toMatch(/^3 candidatures à la présidentielle 2027/);
     expect(metadata.alternates?.canonical).toBe(
       "/elections/presidentielle-2027/patrimoine-et-interets"
     );

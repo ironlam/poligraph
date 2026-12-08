@@ -100,6 +100,7 @@ model Politician {
   groupPresidencies         ParliamentaryGroupPresidency[]
   affairs                   Affair[]
   declarations              Declaration[]
+  hatvpPendingDeclarations  HatvpPendingDeclaration[]
   partyHistory              PartyMembership[]
   externalIds               ExternalId[] // IDs from all external sources
   votes                     Vote[] // Parliamentary votes
@@ -1300,6 +1301,22 @@ model Declaration {
 
   @@unique([politicianId, type, year])
   @@index([politicianId])
+}
+
+// A declaration the HATVP lists as filed and not yet published ("Déclaration déposée -
+// publication à venir"): a deposit date and nothing else, no document and no content. The HATVP
+// sync rewrites the whole set on each run; a row leaves when its declaration is published.
+model HatvpPendingDeclaration {
+  id           String          @id @default(cuid())
+  politician   Politician      @relation(fields: [politicianId], references: [id], onDelete: Cascade)
+  politicianId String
+  type         DeclarationType
+  depositedAt  DateTime        @db.Date
+  hatvpUrl     String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([politicianId, type, depositedAt])
 }
 
 enum DeclarationType {

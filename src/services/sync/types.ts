@@ -160,6 +160,10 @@ export interface HATVPSyncResult {
   declarationsUnpublished: number;
   /** Stored declarations dated as withdrawn that the HATVP lists again: the date is lifted. */
   declarationsRepublished: number;
+  /** Filings awaiting publication the run holds for matched declarants (counted in a dry run). */
+  pendingDeclarationsPlanned: number;
+  /** Rows of filings awaiting publication created, removed or relinked by the run. */
+  pendingDeclarationsChanged: number;
   /** Unmatched declarants per `type_mandat`, then per reason. */
   unmatchedByTypeMandat: Record<string, Record<string, number>>;
   /** Share of national declarants left unmatched: the run fails above the threshold. */
