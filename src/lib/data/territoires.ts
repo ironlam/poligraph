@@ -1393,7 +1393,10 @@ const COMMUNE_SEARCH_SELECT = {
   departmentCode: true,
 } as const;
 
-async function searchCommunes(query: string): Promise<CommuneSearchRow[]> {
+async function searchCommunes(
+  query: string,
+  nameLimit = SEARCH_COMMUNE_LIMIT
+): Promise<CommuneSearchRow[]> {
   if (/^\d{5}$/.test(query) || /^2[AB]\d{3}$/i.test(query)) {
     const code = query.toUpperCase();
     const byPostal = /^\d{5}$/.test(code)
@@ -1423,7 +1426,7 @@ async function searchCommunes(query: string): Promise<CommuneSearchRow[]> {
       FROM "Commune" c
       WHERE ${where}
       ORDER BY ${order}, c."population" DESC NULLS LAST
-      LIMIT ${SEARCH_COMMUNE_LIMIT}
+      LIMIT ${nameLimit}
     `)
   );
   return rows;
@@ -1529,6 +1532,54 @@ export async function searchTerritoires(rawQuery: string): Promise<TerritoireSea
       department: departmentRef(c.departmentCode),
     })),
     departements: matchDepartements(query),
+    regions: matchRegions(query),
+  };
+}
+
+export interface TerritoireSuggestions {
+  communes: TerritoireSearchResult["communes"];
+  /** Only departments with a page: the overseas codes without communes (984, 989) are left out. */
+  departements: Array<DepartmentRef & { slug: string; regionName: string | null }>;
+  regions: RegionRef[];
+}
+
+/** Communes shown while typing on the Territoires search; departments and regions keep 3. */
+export const TERRITOIRE_SUGGESTION_COMMUNES = 6;
+
+/**
+ * What the Territoires search field suggests while typing: the same matching as
+ * `searchTerritoires` (shared engine on the indexed normalized name, postal and INSEE codes), cut
+ * shorter. Communes come by relevance, then the larger first; a typed INSEE code stays first,
+ * then the communes of a postal code by population. Never cached (free text), always bounded.
+ */
+export async function suggestTerritoires(rawQuery: string): Promise<TerritoireSuggestions> {
+  const query = rawQuery.trim().slice(0, SUGGESTION_QUERY_MAX);
+  if (query.length < 2) return { communes: [], departements: [], regions: [] };
+
+  let rows = await searchCommunes(query, TERRITOIRE_SUGGESTION_COMMUNES);
+  if (/^\d{5}$/.test(query) || /^2[AB]\d{3}$/i.test(query)) {
+    // Code path: at most 100 rows of one postal code, sorted here so the cut keeps the larger.
+    const code = query.toUpperCase();
+    rows = [...rows]
+      .sort(
+        (a, b) =>
+          Number(b.id === code) - Number(a.id === code) ||
+          (b.population ?? -1) - (a.population ?? -1) ||
+          a.name.localeCompare(b.name, "fr")
+      )
+      .slice(0, TERRITOIRE_SUGGESTION_COMMUNES);
+  }
+  return {
+    communes: rows.map((c) => ({
+      inseeCode: c.id,
+      name: c.name,
+      postalCodes: c.postalCodes,
+      population: c.population,
+      department: departmentRef(c.departmentCode),
+    })),
+    departements: matchDepartements(query)
+      .filter((d): d is DepartmentRef & { slug: string } => d.slug !== null)
+      .map((d) => ({ ...d, regionName: getRegionForDepartment(d.code)?.name ?? null })),
     regions: matchRegions(query),
   };
 }

@@ -37,6 +37,10 @@ export interface AffairFormData {
   subjectKind?: "PERSON" | "ORGANISATION" | "UNKNOWN";
   subjectNote?: string;
   involvementNote?: string;
+  /** Party at the time of the facts: `null` means none. Edited only on an existing affair. */
+  partyAtTimeId?: string | null;
+  /** Sourced justification, required by the API when `partyAtTimeId` changes. */
+  partyAtTimeJustification?: string;
   publicationStatus?: PublicationStatus;
   factsDate?: string;
   startDate?: string;
@@ -64,3 +68,14 @@ export type UpdateAffairField = <K extends keyof AffairFormData>(
   field: K,
   value: AffairFormData[K]
 ) => void;
+
+/** Party offered by the "party at the time of the facts" field, dates as `YYYY-MM-DD`. */
+export interface PartyOption {
+  id: string;
+  name: string;
+  shortName: string;
+  foundedDate: string | null;
+  dissolvedDate: string | null;
+  /** False when the party has no public section, where the affair would then not appear. */
+  isPublic: boolean;
+}

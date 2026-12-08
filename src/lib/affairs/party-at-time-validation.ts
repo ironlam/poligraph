@@ -27,17 +27,19 @@ export type PartyAtTimeValidation =
  * Returns a structured validation result rather than a boolean so callers can
  * log exactly which rule failed and surface that in the cleanup report.
  *
- * When either date is null we cannot determine consistency, so we default to
- * valid (no false positives) — cleanup only flags rows we can prove are wrong.
+ * An unknown date proves nothing, so a missing bound is skipped (no false positives):
+ * cleanup only flags rows we can prove are wrong.
  */
 export function validatePartyAtTime(input: PartyAtTimeInput): PartyAtTimeValidation {
   const { factsDate, partyFoundedDate, partyDissolvedDate } = input;
 
-  if (!factsDate || !partyFoundedDate) {
+  if (!factsDate) {
     return { valid: true };
   }
 
-  if (factsDate.getTime() < partyFoundedDate.getTime()) {
+  // Each known bound is checked on its own: a dissolution date proves a mismatch even when the
+  // founding date is unknown.
+  if (partyFoundedDate && factsDate.getTime() < partyFoundedDate.getTime()) {
     return { valid: false, reason: "party_founded_after_facts" };
   }
 

@@ -135,6 +135,12 @@ Trois familles restent dans le périmètre judiciaire : les personnes (vers leur
 
 Deux familles, dans le périmètre des filtres actifs (`source`, `verdict`, `politician`, `directOnly`) : les vérifications (5 au plus, titre du moteur commun, vers leur page) et les personnes (3 au plus). Une personne n'est proposée que si elle est mentionnée dans une vérification de ce périmètre, comme autrice de la déclaration quand `directOnly` est actif. Son lien ouvre `/factchecks/politique/<slug>`, la page de ses vérifications : le proxy redirige `/factchecks?politician=<slug>` vers elle en 301 et sans les autres filtres, donc un lien vers le listing filtré serait trompeur. La réponse reprend le titre, la rédaction et la date importés, sans verdict ni texte reformulé, et le parti actuel de la personne pour distinguer les homonymes.
 
+## Suggestions de Territoires
+
+`/api/search/territoires` alimente le champ de recherche de `/territoires` et de `/territoires/recherche`, avec le même `SearchSuggestionsInput` (champ nommé `q`). Sans choix, Entrée et le bouton ouvrent la page de résultats, qui reste une route dynamique séparée : l'accueil de la rubrique reste statique.
+
+`suggestTerritoires` reprend la logique de `searchTerritoires` : moteur commun sur l'index `Commune_name_search_trgm_idx`, code postal ou code INSEE pour cinq caractères. La réponse est limitée à 6 communes, 3 départements et 3 régions. Les communes sont classées par pertinence puis par population ; pour un code, le code INSEE exact vient d'abord, puis les communes du code postal par population. Chaque commune porte son département, ses codes postaux et son code INSEE pour distinguer les homonymes. Les départements sans page (984, 989) sont écartés. Mesuré en production avec EXPLAIN : de 0,5 à 107 ms pour un nom, le pire cas étant « sa » (5 367 communes candidates) ; 32 ms pour un code postal, lu par balayage faute d'index sur `postalCodes`, comme sur la page de résultats.
+
 ## Suggestions du listing Patrimoine
 
 `/api/search/declarations` alimente la recherche de `/declarations-et-patrimoine` avec le même `SearchSuggestionsInput`. Elle ne propose que des personnes publiques ayant au moins une déclaration encore publiée par la HATVP (`unpublishedAt` nul), dans le parti sélectionné. Une déclaration retirée reste listée et datée sur la fiche, mais ne suffit pas à proposer la personne. Le nom passe par `searchPoliticianIdsByName` restreint à ces personnes, 5 résultats au plus.

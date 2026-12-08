@@ -82,6 +82,16 @@ export function scrutinAnalysisTag(scrutinId: string): string {
   return `scrutin-analysis:${scrutinId}`;
 }
 
+/**
+ * Narrow tags whose readers carry no broad tag, so that a full purge does not reach them. The
+ * admin screen offers them by name, and its « Tout invalider » purges them too: an operator who
+ * asks for everything means every page. Held out of the post-sync `revalidateAll()`, which must
+ * not regenerate them on each daily run.
+ */
+export const OPERATOR_STANDALONE_TAGS = ["declarations"] as const satisfies ReadonlyArray<
+  (typeof NARROW_TAGS)[number]
+>;
+
 /** Every tag an operator may name explicitly (admin endpoint, cron endpoint). */
 export const SELECTABLE_TAGS = [...ALL_TAGS, ...FROZEN_TAGS, ...NARROW_TAGS] as const;
 

@@ -73,6 +73,7 @@ import {
   resolveTitulaire,
   searchTerritoires,
   suggestCommunesInDepartement,
+  suggestTerritoires,
 } from "../territoires";
 
 type Status = "PUBLISHED" | "DRAFT";
@@ -962,5 +963,83 @@ describe("suggestCommunesInDepartement", () => {
       .map((v) => v.length);
     // Cut to 80 characters, plus the LIKE wildcards and the word-start space.
     expect(Math.max(...lengths)).toBeLessThanOrEqual(83);
+  });
+});
+
+describe("suggestTerritoires", () => {
+  const row = (id: string, name: string, population: number | null, departmentCode = "01") => ({
+    id,
+    name,
+    postalCodes: ["01300"],
+    population,
+    departmentCode,
+  });
+
+  it("borne les communes à six, par l'index du nom normalisé, puis par population", async () => {
+    mocks.queryRaw.mockResolvedValueOnce([row("35288", "Saint-Malo", 46000, "35")]);
+    const result = await suggestTerritoires("  saint malo ");
+
+    const [strings, ...values] = mocks.queryRaw.mock.calls[0]! as [
+      { sql?: string; strings?: string[]; values?: unknown[] },
+      ...unknown[],
+    ];
+    const sql = strings.sql ?? (strings as unknown as string[]).join("?");
+    const params = strings.values ?? values;
+    expect(sql).toContain('public.search_name_normalize(c."name") LIKE');
+    expect(sql).toContain('c."population" DESC NULLS LAST');
+    expect(params).toContain(6);
+    expect(result.communes).toEqual([
+      {
+        inseeCode: "35288",
+        name: "Saint-Malo",
+        postalCodes: ["01300"],
+        population: 46000,
+        department: { code: "35", name: "Ille-et-Vilaine", slug: "ille-et-vilaine" },
+      },
+    ]);
+  });
+
+  it("garde le code INSEE saisi en tête, puis les communes du code postal par population", async () => {
+    mocks.communeFindMany.mockResolvedValueOnce(
+      Array.from({ length: 9 }, (_, i) => row(`01${100 + i}`, `Commune ${i}`, i * 100))
+    );
+    mocks.communeFindUnique.mockResolvedValueOnce(row("01300", "Code INSEE", 10));
+
+    const result = await suggestTerritoires("01300");
+
+    expect(mocks.queryRaw).not.toHaveBeenCalled();
+    expect(result.communes.map((c) => c.inseeCode)).toEqual([
+      "01300",
+      "01108",
+      "01107",
+      "01106",
+      "01105",
+      "01104",
+    ]);
+  });
+
+  it("propose départements et régions avec leurs codes, sans département dépourvu de page", async () => {
+    mocks.queryRaw.mockResolvedValue([]);
+    const loire = await suggestTerritoires("loire");
+    expect(loire.departements[0]).toEqual({
+      code: "42",
+      name: "Loire",
+      slug: "loire",
+      regionName: "Auvergne-Rhône-Alpes",
+    });
+    expect(loire.departements.length).toBeLessThanOrEqual(3);
+    expect(loire.regions.map((r) => r.name)).toContain("Pays de la Loire");
+
+    expect((await suggestTerritoires("984")).departements).toEqual([]);
+  });
+
+  it("ne lance aucune requête sous deux caractères", async () => {
+    expect(await suggestTerritoires(" a ")).toEqual({
+      communes: [],
+      departements: [],
+      regions: [],
+    });
+    expect(mocks.queryRaw).not.toHaveBeenCalled();
+    expect(mocks.communeFindMany).not.toHaveBeenCalled();
   });
 });

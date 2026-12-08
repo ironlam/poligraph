@@ -10,9 +10,11 @@ export interface SearchSuggestionGroup {
   options: { href: string; label: string; detail: string }[];
 }
 
-/** Shared by the Parliament and affairs forms; Enter without a choice stays a form submit. */
+/** Shared by the Parliament, affairs and territories forms; Enter without a choice stays a form submit. */
 export function SearchSuggestionsInput<T>({
   id,
+  name = "search",
+  describedBy,
   endpoint,
   mapSuggestions,
   defaultValue = "",
@@ -22,6 +24,9 @@ export function SearchSuggestionsInput<T>({
   notice,
 }: {
   id: string;
+  /** Query-string key of the free-text submit. */
+  name?: string;
+  describedBy?: string;
   endpoint: string;
   mapSuggestions: (response: T) => SearchSuggestionGroup[];
   defaultValue?: string;
@@ -107,7 +112,7 @@ export function SearchSuggestionsInput<T>({
       <input
         ref={inputRef}
         id={id}
-        name="search"
+        name={name}
         type="search"
         required={required}
         minLength={required ? 2 : undefined}
@@ -117,6 +122,7 @@ export function SearchSuggestionsInput<T>({
         aria-autocomplete="list"
         aria-expanded={expanded}
         aria-controls={listId}
+        aria-describedby={describedBy}
         aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
         value={query}
         onChange={(e) => {

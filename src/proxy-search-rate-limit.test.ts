@@ -41,6 +41,11 @@ describe("quota de la recherche de territoires", () => {
     expect(getRateLimitTier("/territoires")).toBeNull();
   });
 
+  it("isole le quota des suggestions de celui de la page de résultats", () => {
+    expect(getRateLimitTier("/api/search/territoires")).toBe("autocomplete");
+    expect(getRateLimitTier("/api/search/communes")).toBe("search");
+  });
+
   it("réécrit la page limitée vers un état HTML", () => {
     const request = new NextRequest("https://poligraph.fr/territoires/recherche?q=01300");
     const response = buildRateLimitExceededResponse(request, 30, Date.now() + 30_000);

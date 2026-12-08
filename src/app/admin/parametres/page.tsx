@@ -10,8 +10,13 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
 import { LogOut, AlertTriangle, ToggleLeft, Trash2, Loader2, RefreshCw, Bell } from "lucide-react";
 import type { CacheTag } from "@/lib/cache";
+import type { OPERATOR_STANDALONE_TAGS } from "@/lib/cache-tags";
 
-const TAG_LABELS: Record<CacheTag, string> = {
+// "declarations" is the one narrow tag offered here: its readers (the declarations hub and its
+// rankings) carry no broad tag, so no other box refreshes them after a HATVP sync run by hand.
+type OperatorTag = CacheTag | (typeof OPERATOR_STANDALONE_TAGS)[number];
+
+const TAG_LABELS: Record<OperatorTag, string> = {
   politicians: "Politiques",
   parties: "Partis",
   affairs: "Affaires",
@@ -20,9 +25,10 @@ const TAG_LABELS: Record<CacheTag, string> = {
   dossiers: "Dossiers",
   factchecks: "Fact-checks",
   elections: "Élections",
+  declarations: "Déclarations HATVP",
 };
 
-const ALL_CACHE_TAGS = Object.keys(TAG_LABELS) as CacheTag[];
+const ALL_CACHE_TAGS = Object.keys(TAG_LABELS) as OperatorTag[];
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -34,7 +40,7 @@ export default function SettingsPage() {
   const [invalidatingCache, setInvalidatingCache] = useState(false);
   const [confirmInvalidate, setConfirmInvalidate] = useState(false);
   const [invalidateMode, setInvalidateMode] = useState<"all" | "selective">("all");
-  const [selectedTags, setSelectedTags] = useState<CacheTag[]>([]);
+  const [selectedTags, setSelectedTags] = useState<OperatorTag[]>([]);
   const [testingWebhook, setTestingWebhook] = useState(false);
   const [webhookStatus, setWebhookStatus] = useState<{
     configured: boolean;
@@ -94,7 +100,7 @@ export default function SettingsPage() {
     }
   }
 
-  function toggleTag(tag: CacheTag) {
+  function toggleTag(tag: OperatorTag) {
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
@@ -132,7 +138,7 @@ export default function SettingsPage() {
           data.revalidated === "all"
             ? "tout le cache"
             : (data.revalidated as string[])
-                .map((t: string) => TAG_LABELS[t as CacheTag] ?? t)
+                .map((t: string) => TAG_LABELS[t as OperatorTag] ?? t)
                 .join(", ");
         toast.success(`Cache invalidé : ${label}.`);
       } else {

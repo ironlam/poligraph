@@ -69,6 +69,15 @@ describe("validatePartyAtTime", () => {
     expect(result).toEqual({ valid: true });
   });
 
+  it("rejects facts after the dissolution even when the founding date is unknown", () => {
+    const result = validatePartyAtTime({
+      factsDate: new Date("2010-01-01"),
+      partyFoundedDate: null,
+      partyDissolvedDate: new Date("2002-09-21"),
+    });
+    expect(result).toEqual({ valid: false, reason: "party_dissolved_before_facts" });
+  });
+
   it("defaults to valid when both dates are null", () => {
     const result = validatePartyAtTime({
       factsDate: null,
