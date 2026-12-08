@@ -30,6 +30,15 @@ export const PRESIDENTIAL_2027_DECLARATIONS_DEADLINE = new Date(Date.UTC(2027, 3
 export const HATVP_PRESIDENTIAL_ROLE_URL =
   "https://www.hatvp.fr/presse/presidentielle-2027-le-role-de-la-haute-autorite/";
 
+/**
+ * The HATVP dataset of the 2022 candidates' declarations, archived on data.gouv.fr on
+ * 2025-11-14. Its description states that the declarations stayed public until the results were
+ * proclaimed, and that only the elected candidate's are kept: Poligraph cites the rule and links
+ * no 2022 declaration of a candidate who was not elected.
+ */
+export const HATVP_PRESIDENTIAL_2022_DATASET_URL =
+  "https://www.data.gouv.fr/datasets/declarations-des-candidats-a-lelection-presidentielle-2022";
+
 export type CandidateDeclarationLine = {
   id: string;
   label: string;

@@ -13,6 +13,7 @@ import {
 } from "@/lib/data/presidential-hatvp-declarations";
 import {
   declarationsPageDescription,
+  HATVP_PRESIDENTIAL_2022_DATASET_URL,
   HATVP_PRESIDENTIAL_ROLE_URL,
   PRESIDENTIAL_2027_DECLARATIONS_DEADLINE,
   PRESIDENTIAL_2027_FIRST_ROUND,
@@ -129,7 +130,9 @@ function CandidateRow({ candidate }: { candidate: CandidateDeclarationsRow }) {
           Déclarations publiées par la HATVP
         </p>
         {lines.length === 0 ? (
-          <p className="mt-1 text-sm">Aucune déclaration publique à ce jour.</p>
+          <p className="mt-1 text-sm">
+            Aucune déclaration en ligne sur le site de la HATVP à ce jour.
+          </p>
         ) : (
           <>
             <ul className="mt-1 flex flex-wrap gap-x-4">
@@ -250,6 +253,22 @@ export default async function PresidentialHatvpDeclarationsPage() {
             déclarations déjà publiées au titre d{"'"}un mandat ou d{"'"}une fonction. Une
             candidature sans mandat soumis à déclaration n{"'"}en a aucune, et ce n{"'"}est pas un
             manquement.
+          </li>
+          <li>
+            <strong>Une absence décrit le site de la HATVP, pas la personne.</strong> La HATVP
+            retire de son site les déclarations d{"'"}un mandat terminé. Les déclarations des
+            candidats à la présidentielle de 2022 n{"'"}étaient publiques que jusqu{"'"}à la
+            proclamation des résultats : seules celles de la personne élue restent en ligne.
+            Poligraph ne les republie pas.{" "}
+            <a
+              href={HATVP_PRESIDENTIAL_2022_DATASET_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-inline font-semibold"
+            >
+              Source : HATVP sur data.gouv.fr
+            </a>
+            .
           </li>
           <li>
             <strong>Le patrimoine des parlementaires ne se lit qu{"'"}en préfecture.</strong> La
