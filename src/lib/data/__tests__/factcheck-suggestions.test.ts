@@ -79,6 +79,7 @@ describe("searchFactcheckSuggestions", () => {
       factCheck: {
         AND: [PUBLIC, { source: "AFP Factuel" }],
         verdictRating: { in: ["FALSE", "MOSTLY_FALSE"] },
+        slug: { not: null },
       },
     });
     expect(mocks.names).toHaveBeenCalledWith("le pen", { limit: 3, candidateIds: ["p1", "p2"] });

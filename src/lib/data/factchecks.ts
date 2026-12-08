@@ -105,7 +105,8 @@ export async function searchFactcheckSuggestions(search: string, filters: Factch
       where: {
         politician: PUBLIC_POLITICIAN_WHERE,
         ...(filters.directOnly && { isClaimant: true }),
-        factCheck: where,
+        // Same rule as the person's page, which ignores fact-checks without a slug (else a 404).
+        factCheck: { ...where, slug: { not: null } },
       },
       select: { politicianId: true },
       distinct: ["politicianId"],
