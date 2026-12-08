@@ -188,8 +188,15 @@ export default async function PresidentialHatvpDeclarationsPage() {
         url={`${SITE_URL}${PRESIDENTIAL_HATVP_DECLARATIONS_PATH}`}
         dateModified={data.lastUpdatedAt?.toISOString()}
         source={{
-          name: "Haute Autorité pour la transparence de la vie publique",
+          name: "Déclarations publiées par la HATVP (open data)",
+          description:
+            "Liste des déclarations et appréciations publiées (CSV) et contenu des déclarations publiées (XML) par la Haute Autorité pour la transparence de la vie publique.",
           url: "https://www.hatvp.fr/open-data/",
+          creator: {
+            name: "Haute Autorité pour la transparence de la vie publique",
+            url: "https://www.hatvp.fr",
+          },
+          license: "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
         }}
       />
       <Breadcrumb
