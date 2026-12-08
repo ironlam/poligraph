@@ -15,6 +15,9 @@ import {
   ThemeCategory as ThemeCategoryEnum,
 } from "@/generated/prisma";
 import { pickEnumValue } from "@/lib/data/enum-guards";
+import { lexicalMatch, parseSearchQuery, SEARCH_FIELDS } from "@/lib/search/engine";
+import { displayTitleOf, toPublicTitleView } from "@/lib/votes/to-public-title-view";
+import { SCRUTIN_TYPE_TABS } from "@/lib/votes/scrutin-type-tabs";
 import {
   KEY_VOTES_WINDOWS_DAYS,
   KEY_VOTES_GRID_COUNT,
@@ -400,6 +403,97 @@ async function getScrutinsFiltered(params: {
   cacheTag("votes");
   cacheLife("synced");
   return queryScrutins(params);
+}
+
+/**
+ * Most recent title matches ranked for the suggestions. Ranking every match of a common word
+ * ("loi": 9,500 scrutins) cost 200 to 500 ms on 2026-12-08; ranking the 200 most recent, 30 to
+ * 110 ms.
+ */
+const SUGGESTION_CANDIDATES = 200;
+
+/**
+ * Suggestions of the votes listing: scrutins whose official title holds every word typed, within
+ * the listing's filters. Lexical pass only, on the title only, and the listing's word test must
+ * hold too: the listing also reads the summary, citizen impact and dossier title, so a suggestion
+ * is always among the results of the same submitted query. Labelled with the public title the card and page show.
+ */
+export async function searchScrutinSuggestions(
+  search: string,
+  filters: {
+    chamber?: string;
+    result?: string;
+    theme?: string;
+    legislature?: number;
+    /** Raw `?type=` value of the listing. */
+    type?: string;
+    explainedOnly?: boolean;
+  }
+) {
+  const query = parseSearchQuery(search, "text");
+  const listingTokens = scrutinSearchTokens(search);
+  if (!query || listingTokens.length === 0) return { scrutins: [] };
+  const match = lexicalMatch(SEARCH_FIELDS.scrutinTitle, query);
+  const chamber = pickEnumValue(filters.chamber, ChamberEnum);
+  const result = pickEnumValue(filters.result, VotingResultEnum);
+  const theme = pickEnumValue(filters.theme, ThemeCategoryEnum);
+  const tab = SCRUTIN_TYPE_TABS[filters.type || "votes"] ?? {};
+  // Same perimeter as queryScrutins, where `excludeType` is ignored for explained votes, and a
+  // Prisma `not` leaves out scrutins without a type.
+  const conditions = [
+    match.where,
+    // The listing's own word test on the title too: the engine reads "49.3" as "49 3" and
+    // unfolds "œ", the listing does not, and a suggestion must stay one of its results.
+    ...listingTokens.map((token) => Prisma.sql`s."title" ~* ${accentInsensitivePattern(token)}`),
+    chamber && Prisma.sql`s."chamber"::text = ${chamber}`,
+    result && Prisma.sql`s."result"::text = ${result}`,
+    theme && Prisma.sql`s."theme"::text = ${theme}`,
+    filters.legislature !== undefined && Prisma.sql`s."legislature" = ${filters.legislature}`,
+    tab.type && Prisma.sql`s."type"::text = ${tab.type}`,
+    !filters.explainedOnly && tab.excludeType && Prisma.sql`s."type"::text <> ${tab.excludeType}`,
+    filters.explainedOnly &&
+      Prisma.sql`EXISTS (
+        SELECT 1 FROM "ScrutinPolicyTitle" pt
+        WHERE pt."scrutinId" = s."id" AND pt."status" = 'APPROVED' AND pt."policyTitle" IS NOT NULL
+      )`,
+  ].filter((c): c is Prisma.Sql => Boolean(c));
+
+  const rows = await db.$queryRaw<{ id: string }[]>(Prisma.sql`
+    SELECT c."id" FROM (
+      SELECT s."id", s."votingDate", s."sequence", ${match.rank} AS "rank"
+      FROM "Scrutin" s
+      WHERE ${Prisma.join(conditions, " AND ")}
+      ORDER BY s."votingDate" DESC, s."sequence" DESC
+      LIMIT ${SUGGESTION_CANDIDATES}
+    ) c
+    ORDER BY c."rank" DESC, c."votingDate" DESC, c."sequence" DESC
+    LIMIT 5
+  `);
+  if (rows.length === 0) return { scrutins: [] };
+  const ids = rows.map((r) => r.id);
+  const scrutins = await db.scrutin.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      votingDate: true,
+      result: true,
+      chamber: true,
+      sourceUrl: true,
+      policyTitle: LISTING_SELECT.policyTitle,
+    },
+  });
+  return {
+    scrutins: scrutins
+      .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
+      .map((s) => ({
+        slug: s.slug ?? s.id,
+        title: displayTitleOf(toPublicTitleView(s)),
+        chamber: s.chamber,
+        votingDate: s.votingDate.toISOString(),
+      })),
+  };
 }
 
 /**
