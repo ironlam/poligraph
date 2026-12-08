@@ -135,7 +135,12 @@ describe("patrimoine et intérêts des candidats", () => {
       container.querySelector('script[type="application/ld+json"]')!.textContent!
     );
     expect(jsonLd["@type"]).toBe("Dataset");
-    expect(jsonLd.isBasedOn.name).toBe("Haute Autorité pour la transparence de la vie publique");
+    expect(jsonLd.isBasedOn.creator.name).toBe(
+      "Haute Autorité pour la transparence de la vie publique"
+    );
+    // Google valide le Dataset imbriqué comme un Dataset à part entière (erreur GSC du 08/12/2026).
+    expect(jsonLd.isBasedOn.description).toBeTruthy();
+    expect(jsonLd.isBasedOn.license).toMatch(/licence-ouverte/);
     expect(jsonLd.dateModified).toBe("2026-10-21T00:00:00.000Z");
   });
 

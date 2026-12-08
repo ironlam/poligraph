@@ -633,8 +633,17 @@ export function DatasetJsonLd({
   description: string;
   url: string;
   dateModified?: string;
-  /** The public dataset this one is built from, when there is a single one. */
-  source?: { name: string; url: string };
+  /**
+   * The public dataset this one is built from, when there is a single one. Google validates a
+   * nested Dataset as a Dataset rich result of its own, so it carries the same required fields.
+   */
+  source?: {
+    name: string;
+    description: string;
+    url: string;
+    creator: { name: string; url: string };
+    license: string;
+  };
 }) {
   const jsonLd = {
     "@context": "https://schema.org",
@@ -643,7 +652,18 @@ export function DatasetJsonLd({
     description,
     url,
     ...(dateModified ? { dateModified } : {}),
-    ...(source ? { isBasedOn: { "@type": "Dataset", name: source.name, url: source.url } } : {}),
+    ...(source
+      ? {
+          isBasedOn: {
+            "@type": "Dataset",
+            name: source.name,
+            description: source.description,
+            url: source.url,
+            creator: { "@type": "Organization", ...source.creator },
+            license: source.license,
+          },
+        }
+      : {}),
     creator: { "@type": "Organization", name: "Poligraph", url: "https://poligraph.fr" },
     license: "https://creativecommons.org/licenses/by-sa/4.0/",
     distribution: [{ "@type": "DataDownload", encodingFormat: "text/html", contentUrl: url }],

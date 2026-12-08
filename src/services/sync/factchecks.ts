@@ -24,6 +24,7 @@ import {
   normalizeText,
   buildPoliticianIndex,
   findMentions,
+  type NameMention,
   type PoliticianName,
 } from "@/lib/name-matching";
 import {
@@ -296,16 +297,16 @@ type MentionMatch = { politicianId: string; matchedName: string };
  * missing link is fixable in the admin; a fact-check attributed to the wrong person is a false
  * statement about them.
  */
-export function keepOneHomonym(
-  matches: MentionMatch[],
+export function keepOneHomonym<M extends MentionMatch>(
+  matches: M[],
   preferredId: string
-): { kept: MentionMatch[]; skipped: number } {
-  const byName = new Map<string, MentionMatch[]>();
+): { kept: M[]; skipped: number } {
+  const byName = new Map<string, M[]>();
   for (const match of matches) {
     const name = normalizeText(match.matchedName);
     byName.set(name, [...(byName.get(name) ?? []), match]);
   }
-  const kept: MentionMatch[] = [];
+  const kept: M[] = [];
   let skipped = 0;
   for (const group of byName.values()) {
     if (group.length === 1) {
@@ -340,7 +341,12 @@ function computeClaimantIds(
 }
 
 type StoredMention = { id: string; politicianId: string; isClaimant: boolean };
-type WantedMention = { politicianId: string; matchedName: string; isClaimant: boolean };
+type WantedMention = {
+  politicianId: string;
+  matchedName: string;
+  fullNameMatch: boolean;
+  isClaimant: boolean;
+};
 
 /**
  * What a `--force` rewrite does to a fact-check's stored mentions. A mention an admin created or
@@ -506,7 +512,7 @@ export async function syncFactchecks(
     claim: FactCheckClaim,
     review: FactCheckClaimReview,
     target: SearchTarget
-  ): { mentions: MentionMatch[]; claimantIds: Set<string> } {
+  ): { mentions: NameMention[]; claimantIds: Set<string> } {
     const searchText = `${claim.text} ${review.title} ${claim.claimant || ""}`;
     const unblocked = findMentions(searchText, allPoliticians).filter((m) => {
       if (blocklist.isBlocked(m.matchedName, m.politicianId)) {
@@ -519,7 +525,7 @@ export async function syncFactchecks(
     stats.homonymsSkipped += mentionHomonyms;
 
     if (mentions.length === 0) {
-      mentions.push({ politicianId: target.id, matchedName: target.fullName });
+      mentions.push({ politicianId: target.id, matchedName: target.fullName, fullNameMatch: true });
     }
 
     const claimants = computeClaimantIds(claim.claimant, allPoliticians, blocklist, target.id);
@@ -565,6 +571,7 @@ export async function syncFactchecks(
             factCheckId: stored.id,
             politicianId: m.politicianId,
             matchedName: m.matchedName,
+            fullNameMatch: m.fullNameMatch,
             isClaimant: claimantIds.has(m.politicianId),
           })),
           skipDuplicates: true,
@@ -651,6 +658,7 @@ export async function syncFactchecks(
                         factCheckId: existingByTitle.id,
                         politicianId: m.politicianId,
                         matchedName: m.matchedName,
+                        fullNameMatch: m.fullNameMatch,
                         isClaimant: claimantIds.has(m.politicianId),
                       },
                     });
@@ -724,6 +732,7 @@ export async function syncFactchecks(
                     mentions.map((m) => ({
                       politicianId: m.politicianId,
                       matchedName: m.matchedName,
+                      fullNameMatch: m.fullNameMatch,
                       isClaimant: claimantIds.has(m.politicianId),
                     })),
                     manuallyEdited
@@ -776,6 +785,7 @@ export async function syncFactchecks(
                       create: mentions.map((m) => ({
                         politicianId: m.politicianId,
                         matchedName: m.matchedName,
+                        fullNameMatch: m.fullNameMatch,
                         isClaimant: claimantIds.has(m.politicianId),
                       })),
                     },

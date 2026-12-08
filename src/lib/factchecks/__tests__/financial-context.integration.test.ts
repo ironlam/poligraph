@@ -89,12 +89,14 @@ describeDb("financial context migration and review transactions", () => {
           factCheckId: fcId,
           politicianId: "hatvp-subject",
           matchedName: "Personne concernée",
+          fullNameMatch: true,
           isClaimant: false,
         },
         {
           factCheckId: fcId,
           politicianId: "hatvp-author",
           matchedName: "Auteur distinct",
+          fullNameMatch: true,
           isClaimant: true,
         },
       ],
@@ -173,12 +175,12 @@ describeDb("financial context migration and review transactions", () => {
     await db.factCheck.update({ where: { id: fcId }, data: { claimText: body.expectedClaimText } });
     await db.factCheckMention.update({
       where: { factCheckId_politicianId: { factCheckId: fcId, politicianId: "hatvp-subject" } },
-      data: { matchedName: "Homonyme", reviewedAt: null },
+      data: { matchedName: "Homonyme", fullNameMatch: false, reviewedAt: null },
     });
     expect(await query(fcId)).toEqual([]);
     await db.factCheckMention.update({
       where: { factCheckId_politicianId: { factCheckId: fcId, politicianId: "hatvp-subject" } },
-      data: { matchedName: "Personne concernée" },
+      data: { matchedName: "Personne concernée", fullNameMatch: true },
     });
     await db.politician.update({
       where: { id: "hatvp-subject" },

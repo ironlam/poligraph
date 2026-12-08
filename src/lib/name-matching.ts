@@ -230,8 +230,18 @@ function isPartOfAnotherPoliticianName(
 }
 
 /**
+ * A politician found in a text. `fullNameMatch` is false for a last name alone, which may hold a
+ * space ("Le Maire"): a writer stores the flag, a reader never infers it from the name.
+ */
+export interface NameMention {
+  politicianId: string;
+  matchedName: string;
+  fullNameMatch: boolean;
+}
+
+/**
  * Find politicians mentioned in text
- * Returns matches with the name that was found
+ * Returns matches with the name that was found, and whether it was the full name
  *
  * @param options.fullNameOnly  When true, only match on full name (no last-name
  *   fallback). Use for short text like claimant fields where last-name-only
@@ -241,9 +251,9 @@ export function findMentions(
   text: string,
   politicians: PoliticianName[],
   options?: { fullNameOnly?: boolean }
-): Array<{ politicianId: string; matchedName: string }> {
+): NameMention[] {
   const normalizedText = normalizeText(text);
-  const matches: Array<{ politicianId: string; matchedName: string }> = [];
+  const matches: NameMention[] = [];
   const seenIds = new Set<string>();
   const fullNameOnly = options?.fullNameOnly ?? false;
 
@@ -277,6 +287,7 @@ export function findMentions(
       matches.push({
         politicianId: politician.id,
         matchedName: politician.fullName,
+        fullNameMatch: true,
       });
       seenIds.add(politician.id);
       continue;
@@ -309,6 +320,7 @@ export function findMentions(
         matches.push({
           politicianId: politician.id,
           matchedName: politician.lastName,
+          fullNameMatch: false,
         });
         seenIds.add(politician.id);
       }

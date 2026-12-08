@@ -128,6 +128,7 @@ export async function queryPoliticianFactCheckLanding(
       isClaimant: true,
       matchedName: true,
       reviewedAt: true,
+      fullNameMatch: true,
       factCheck: {
         select: {
           slug: true,

@@ -195,6 +195,7 @@ describe("syncFactchecks et les fiches précalculées", () => {
         factCheckId: "f-reecrit",
         politicianId: "p1",
         matchedName: "Camille Exemple",
+        fullNameMatch: true,
         isClaimant: false,
       },
     });
