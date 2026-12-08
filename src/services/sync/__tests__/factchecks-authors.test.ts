@@ -79,9 +79,24 @@ describe("planForcedMentions", () => {
       stored,
       [
         // The run would mark Attal as author again: the admin correction must win.
-        { politicianId: "attal", matchedName: "Gabriel Attal", isClaimant: true },
-        { politicianId: "panot", matchedName: "Mathilde Panot", isClaimant: true },
-        { politicianId: "nouveau", matchedName: "Nouveau Nom", isClaimant: false },
+        {
+          politicianId: "attal",
+          matchedName: "Gabriel Attal",
+          fullNameMatch: true,
+          isClaimant: true,
+        },
+        {
+          politicianId: "panot",
+          matchedName: "Mathilde Panot",
+          fullNameMatch: true,
+          isClaimant: true,
+        },
+        {
+          politicianId: "nouveau",
+          matchedName: "Nouveau Nom",
+          fullNameMatch: true,
+          isClaimant: false,
+        },
       ],
       new Set(["m-corrigee", "m-ajoutee-admin"])
     );
@@ -93,7 +108,14 @@ describe("planForcedMentions", () => {
   it("recalcule et supprime normalement sans correction manuelle", () => {
     const plan = planForcedMentions(
       stored,
-      [{ politicianId: "attal", matchedName: "Gabriel Attal", isClaimant: true }],
+      [
+        {
+          politicianId: "attal",
+          matchedName: "Gabriel Attal",
+          fullNameMatch: true,
+          isClaimant: true,
+        },
+      ],
       new Set()
     );
     expect(plan.updates).toEqual([{ id: "m-corrigee", isClaimant: true }]);
@@ -102,7 +124,14 @@ describe("planForcedMentions", () => {
   });
 
   it("crée toutes les mentions d'un fact-check nouveau", () => {
-    const wanted = [{ politicianId: "panot", matchedName: "Mathilde Panot", isClaimant: true }];
+    const wanted = [
+      {
+        politicianId: "panot",
+        matchedName: "Mathilde Panot",
+        fullNameMatch: true,
+        isClaimant: true,
+      },
+    ];
     expect(planForcedMentions([], wanted, new Set())).toEqual({
       deleteIds: [],
       updates: [],

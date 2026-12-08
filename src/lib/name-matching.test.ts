@@ -197,12 +197,14 @@ describe("findMentions", () => {
 
   it("should match full name", () => {
     const result = findMentions("Le président Emmanuel Macron a déclaré...", politicians);
-    expect(result).toEqual([{ politicianId: "1", matchedName: "Emmanuel Macron" }]);
+    expect(result).toEqual([
+      { politicianId: "1", matchedName: "Emmanuel Macron", fullNameMatch: true },
+    ]);
   });
 
   it("should match last name when >= 5 characters", () => {
     const result = findMentions("Macron a déclaré...", politicians);
-    expect(result).toEqual([{ politicianId: "1", matchedName: "Macron" }]);
+    expect(result).toEqual([{ politicianId: "1", matchedName: "Macron", fullNameMatch: false }]);
   });
 
   it("should not match last name shorter than 5 characters", () => {
@@ -210,7 +212,7 @@ describe("findMentions", () => {
     const result = findMentions("Le Pen a déclaré...", politicians);
     // Should NOT match by last name alone since "le pen" has len 6 but...
     // Actually "le pen" normalized is "le pen" with length 6, so it should match
-    expect(result).toEqual([{ politicianId: "2", matchedName: "Le Pen" }]);
+    expect(result).toEqual([{ politicianId: "2", matchedName: "Le Pen", fullNameMatch: false }]);
   });
 
   it("should exclude short last names from last-name matching", () => {
@@ -221,7 +223,7 @@ describe("findMentions", () => {
 
   it("should still match short last names via full name", () => {
     const result = findMentions("Jean Noir a pris la parole", politicians);
-    expect(result).toEqual([{ politicianId: "6", matchedName: "Jean Noir" }]);
+    expect(result).toEqual([{ politicianId: "6", matchedName: "Jean Noir", fullNameMatch: true }]);
   });
 
   it("should exclude common French words from last-name matching", () => {
@@ -238,7 +240,9 @@ describe("findMentions", () => {
   it("should still match common French words via full name", () => {
     // "Denis Marchand" full name should match even though "marchand" is a common word
     const result = findMentions("Denis Marchand a pris la parole", politicians);
-    expect(result).toEqual([{ politicianId: "13", matchedName: "Denis Marchand" }]);
+    expect(result).toEqual([
+      { politicianId: "13", matchedName: "Denis Marchand", fullNameMatch: true },
+    ]);
   });
 
   it("should not produce duplicate matches", () => {
@@ -249,17 +253,19 @@ describe("findMentions", () => {
 
   it("should match accented text", () => {
     const result = findMentions("Mélenchon a répondu", politicians);
-    expect(result).toEqual([{ politicianId: "3", matchedName: "Mélenchon" }]);
+    expect(result).toEqual([{ politicianId: "3", matchedName: "Mélenchon", fullNameMatch: false }]);
   });
 
   it("should match text without accents to accented names", () => {
     const result = findMentions("Melenchon a répondu", politicians);
-    expect(result).toEqual([{ politicianId: "3", matchedName: "Mélenchon" }]);
+    expect(result).toEqual([{ politicianId: "3", matchedName: "Mélenchon", fullNameMatch: false }]);
   });
 
   it("should match compound names with dashes", () => {
     const result = findMentions("Jean-Luc Mélenchon a proposé", politicians);
-    expect(result).toEqual([{ politicianId: "3", matchedName: "Jean-Luc Mélenchon" }]);
+    expect(result).toEqual([
+      { politicianId: "3", matchedName: "Jean-Luc Mélenchon", fullNameMatch: true },
+    ]);
   });
 
   it("should match multiple politicians in same text", () => {
@@ -271,7 +277,9 @@ describe("findMentions", () => {
 
   it("should prefer full name match over last name match", () => {
     const result = findMentions("Emmanuel Macron est président", politicians);
-    expect(result).toEqual([{ politicianId: "1", matchedName: "Emmanuel Macron" }]);
+    expect(result).toEqual([
+      { politicianId: "1", matchedName: "Emmanuel Macron", fullNameMatch: true },
+    ]);
   });
 
   it("should return empty array when no match", () => {
@@ -288,7 +296,9 @@ describe("findMentions", () => {
   it("should not match last name when it is another politician's first name in context", () => {
     // "Laurent Wauquiez" → "Laurent" is Wauquiez's first name, not Daniel Laurent's last name
     const result = findMentions("Laurent Wauquiez a déclaré...", politicians);
-    expect(result).toEqual([{ politicianId: "7", matchedName: "Laurent Wauquiez" }]);
+    expect(result).toEqual([
+      { politicianId: "7", matchedName: "Laurent Wauquiez", fullNameMatch: true },
+    ]);
     // Daniel Laurent (id=8) should NOT be in results
     expect(result.find((r) => r.politicianId === "8")).toBeUndefined();
   });
@@ -296,7 +306,9 @@ describe("findMentions", () => {
   it("should not cross-match when last name appears as first name of another politician", () => {
     // "Sandrine Rousseau" should match Sandrine Rousseau, NOT Aurélien Rousseau
     const result = findMentions("Sandrine Rousseau a répondu", politicians);
-    expect(result).toEqual([{ politicianId: "9", matchedName: "Sandrine Rousseau" }]);
+    expect(result).toEqual([
+      { politicianId: "9", matchedName: "Sandrine Rousseau", fullNameMatch: true },
+    ]);
     expect(result.find((r) => r.politicianId === "10")).toBeUndefined();
   });
 
@@ -309,7 +321,7 @@ describe("findMentions", () => {
   it("should still match non-dictionary last name alone", () => {
     // "Dupont" is NOT a common French word, so last-name matching works
     const result = findMentions("Dupont a répondu", politicians);
-    expect(result).toEqual([{ politicianId: "4", matchedName: "Dupont" }]);
+    expect(result).toEqual([{ politicianId: "4", matchedName: "Dupont", fullNameMatch: false }]);
   });
 
   it("should match both politicians by full name even when names overlap", () => {
@@ -320,6 +332,16 @@ describe("findMentions", () => {
   });
 
   // Compound first name false positive prevention
+  // A last name with a particle holds a space: the flag, not the space, says how it was found.
+  it("marque un nom de famille à particule trouvé seul comme non complet", () => {
+    const result = findMentions("Mélenchon ouvrirait la porte à un vote Le Pen", politicians);
+    expect(result).toContainEqual({
+      politicianId: "2",
+      matchedName: "Le Pen",
+      fullNameMatch: false,
+    });
+  });
+
   describe("compound first name collision", () => {
     const withJeanMichel: PoliticianName[] = [
       ...politicians,
@@ -535,6 +557,7 @@ describe("findMentions", () => {
       expect(result).toContainEqual({
         politicianId: "20",
         matchedName: "Virginie Quentin",
+        fullNameMatch: true,
       });
     });
 
@@ -543,6 +566,7 @@ describe("findMentions", () => {
       expect(result).toContainEqual({
         politicianId: "21",
         matchedName: "Sabrina Catherine",
+        fullNameMatch: true,
       });
     });
   });

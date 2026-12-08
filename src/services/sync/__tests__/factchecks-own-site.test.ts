@@ -298,6 +298,7 @@ describe("syncFactchecks : brouillon lu par flux RSS, en attente de verdict", ()
           factCheckId: "f-flux",
           politicianId: "p1",
           matchedName: "Camille Exemple",
+          fullNameMatch: true,
           isClaimant: false,
         },
       ],

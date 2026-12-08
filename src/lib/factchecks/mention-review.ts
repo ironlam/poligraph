@@ -9,42 +9,34 @@ import { Prisma } from "@/generated/prisma";
  * but feeds no indexation signal until an admin validates it (`reviewedAt`) or removes it (which
  * also blocks the pair for later syncs, see `recordMentionBlock`).
  *
- * A mention whose name holds a space was matched on a full name (or on a compound last name, which
- * is as discriminating), so it needs no review. A missing name gives no evidence either way: it
- * waits for review like a single word.
+ * How the name was matched is stored by the writer (`fullNameMatch`), never read from the name: a
+ * space in the name used to stand for a full name, and every last name with a particle passed as
+ * one. "le maire de Nice" was published as a fact-check about Bruno Le Maire, "Île-de-France" as
+ * one about Guillain De France (December 2026: 9 of the 11 published such mentions were wrong).
  *
  * Three forms of the same rule, kept equal by `mention-review.test.ts`: the predicate for code that
  * holds a row, the Prisma filter, and the SQL filter for raw queries (sitemap).
  */
 
 export interface MentionReviewFields {
-  matchedName: string | null;
+  fullNameMatch: boolean;
   reviewedAt: Date | string | null;
-}
-
-/** True when the mention was matched on a single word (last name alone). */
-export function isSingleWordMention(matchedName: string | null): boolean {
-  return !(matchedName ?? "").trim().includes(" ");
 }
 
 /** True when the mention still waits for an admin decision before it counts. */
 export function needsMentionReview(mention: MentionReviewFields): boolean {
-  return mention.reviewedAt == null && isSingleWordMention(mention.matchedName);
+  return mention.reviewedAt == null && !mention.fullNameMatch;
 }
 
-/**
- * Prisma filter of the mentions that count. `contains: " "` is the negation of
- * `isSingleWordMention` for every stored name: the sync and the admin write names already trimmed,
- * from `Politician.fullName` / `lastName`.
- */
+/** Prisma filter of the mentions that count. */
 export const CONFIRMED_MENTION_WHERE = {
-  OR: [{ reviewedAt: { not: null } }, { matchedName: { contains: " " } }],
+  OR: [{ reviewedAt: { not: null } }, { fullNameMatch: true }],
 } satisfies Prisma.FactCheckMentionWhereInput;
 
 /** Prisma filter of the mentions waiting for review: the exact complement of the one above. */
 export const MENTION_TO_REVIEW_WHERE = {
   reviewedAt: null,
-  OR: [{ matchedName: null }, { NOT: { matchedName: { contains: " " } } }],
+  fullNameMatch: false,
 } satisfies Prisma.FactCheckMentionWhereInput;
 
 /**
@@ -53,7 +45,7 @@ export const MENTION_TO_REVIEW_WHERE = {
  */
 export function getConfirmedMentionSqlWhere(alias: "f" | "m" = "f"): Prisma.Sql {
   if (alias === "m") {
-    return Prisma.sql`(m."reviewedAt" IS NOT NULL OR strpos(m."matchedName", ' ') > 0)`;
+    return Prisma.sql`(m."reviewedAt" IS NOT NULL OR m."fullNameMatch")`;
   }
-  return Prisma.sql`(f."reviewedAt" IS NOT NULL OR strpos(f."matchedName", ' ') > 0)`;
+  return Prisma.sql`(f."reviewedAt" IS NOT NULL OR f."fullNameMatch")`;
 }

@@ -127,7 +127,7 @@ describe("selectFeedCandidates", () => {
         url: "https://www.lemonde.fr/les-decodeurs/article/2026/12/04/a_1.html",
         title: "Camille Durandal a-t-elle raison sur le déficit ?",
         publishedAt: new Date("2026-12-04T10:00:00Z"),
-        mentions: [{ politicianId: "p1", matchedName: "Camille Durandal" }],
+        mentions: [{ politicianId: "p1", matchedName: "Camille Durandal", fullNameMatch: true }],
       },
     ]);
     expect(result.outOfDesk).toBe(1);
@@ -155,6 +155,49 @@ describe("selectFeedCandidates", () => {
       { isBlocked: (_name: string, id: string) => id === "p1" }
     );
     expect(result.candidates).toEqual([]);
+  });
+
+  // December 2026: 13 of the first 29 feed drafts named a homonym found on a last name alone.
+  it("ne crée aucun brouillon sur un nom de famille seul, particule comprise", () => {
+    const named = [
+      politician("lm", "Bruno", "Le Maire"),
+      politician("df", "Guillain", "De France"),
+      politician("dfr", "Béatrice", "De François"),
+      politician("ch", "Bruno", "Chatelet"),
+      politician("lr", "Christian", "Le Roi"),
+    ];
+    const titles = [
+      "Non, le maire de Nice n'a pas interdit les crèches",
+      "156 plaintes par jour dans les transports d'Île-de-France",
+      "Sous la présidence de François Hollande, le chômage a-t-il baissé ?",
+      "Travaux du Châtelet : la mairie a-t-elle menti ?",
+      "Teddy Riner et le roi du Maroc : liaisons dangereuses ?",
+    ];
+    const result = selectFeedCandidates(
+      desk,
+      titles.map((t, i) => item(t, `https://www.lemonde.fr/les-decodeurs/n_${i}.html`)),
+      named,
+      noBlock
+    );
+    expect(result.candidates).toEqual([]);
+    expect(result.noPolitician).toBe(titles.length);
+  });
+
+  it("garde un nom complet à particule", () => {
+    const result = selectFeedCandidates(
+      desk,
+      [
+        item(
+          "Bruno Le Maire a-t-il raison sur la dette ?",
+          "https://www.lemonde.fr/les-decodeurs/g.html"
+        ),
+      ],
+      [politician("lm", "Bruno", "Le Maire")],
+      noBlock
+    );
+    expect(result.candidates[0]?.mentions).toEqual([
+      { politicianId: "lm", matchedName: "Bruno Le Maire", fullNameMatch: true },
+    ]);
   });
 
   it("ne compte qu'une fois un article répété dans le flux", () => {

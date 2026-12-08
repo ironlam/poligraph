@@ -48,6 +48,7 @@ export const POST = withAdminAuth(
         factCheckId: id!,
         politicianId: body.politicianId,
         matchedName: politician.fullName,
+        fullNameMatch: true,
         isClaimant: body.isClaimant,
         // An admin picked this person: the link is validated by construction.
         reviewedAt: new Date(),

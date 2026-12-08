@@ -88,6 +88,7 @@ async function getFactChecks(params: {
             isClaimant: true,
             matchedName: true,
             reviewedAt: true,
+            fullNameMatch: true,
             politician: { select: { slug: true, fullName: true } },
           },
         },

@@ -12,7 +12,12 @@ import { db } from "@/lib/db";
 import { DataSource } from "@/generated/prisma";
 import { FACTCHECK_FEEDS, type FactCheckFeed } from "@/config/factcheck-feeds";
 import { RSSClient, type RSSItem } from "@/lib/api/rss";
-import { buildPoliticianIndex, findMentions, type PoliticianName } from "@/lib/name-matching";
+import {
+  buildPoliticianIndex,
+  findMentions,
+  type NameMention,
+  type PoliticianName,
+} from "@/lib/name-matching";
 import { loadMentionBlocklist, type MentionBlocklist } from "@/lib/identity/mention-blocklist";
 import { PENDING_VERDICT } from "@/lib/factchecks/pending-verdict";
 import { generateDateSlug, generateUniqueSlug } from "@/lib/utils";
@@ -54,7 +59,7 @@ export interface FeedCandidate {
   url: string;
   title: string;
   publishedAt: Date;
-  mentions: Array<{ politicianId: string; matchedName: string }>;
+  mentions: NameMention[];
 }
 
 // ---------------------------------------------------------------------------
@@ -126,9 +131,12 @@ export function selectFeedCandidates(
 
     if (latestItemAt === null || item.pubDate > latestItemAt) latestItemAt = item.pubDate;
 
-    const unblocked = findMentions(`${item.title} ${item.description ?? ""}`, politicians).filter(
-      (m) => !blocklist.isBlocked(m.matchedName, m.politicianId)
-    );
+    // Full name only, as for press articles: a last name alone in a headline creates a draft for a
+    // homonym ("Châtelet" for Bruno Chatelet, "le roi du Maroc" for Christian Le Roi), and 13 of
+    // the first 29 feed drafts named one.
+    const unblocked = findMentions(`${item.title} ${item.description ?? ""}`, politicians, {
+      fullNameOnly: true,
+    }).filter((m) => !blocklist.isBlocked(m.matchedName, m.politicianId));
     // No searched politician here: a name several politicians share is dropped whole.
     const { kept } = keepOneHomonym(unblocked, "");
     if (kept.length === 0) {
@@ -214,6 +222,7 @@ async function syncOneFeed(
               create: candidate.mentions.map((m) => ({
                 politicianId: m.politicianId,
                 matchedName: m.matchedName,
+                fullNameMatch: m.fullNameMatch,
                 isClaimant: false,
               })),
             },

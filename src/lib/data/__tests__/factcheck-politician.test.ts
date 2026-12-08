@@ -40,6 +40,8 @@ function mention(
   return {
     isClaimant,
     matchedName,
+    // The fixture writes the full name when it means a full-name match, as the sync does.
+    fullNameMatch: matchedName === "Gabriel Attal",
     reviewedAt,
     factCheck: {
       slug,
