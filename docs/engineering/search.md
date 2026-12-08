@@ -135,6 +135,12 @@ Trois familles restent dans le périmètre judiciaire : les personnes (vers leur
 
 `suggestTerritoires` reprend la logique de `searchTerritoires` : moteur commun sur l'index `Commune_name_search_trgm_idx`, code postal ou code INSEE pour cinq caractères. La réponse est limitée à 6 communes, 3 départements et 3 régions. Les communes sont classées par pertinence puis par population ; pour un code, le code INSEE exact vient d'abord, puis les communes du code postal par population. Chaque commune porte son département, ses codes postaux et son code INSEE pour distinguer les homonymes. Les départements sans page (984, 989) sont écartés. Mesuré en production avec EXPLAIN : de 0,5 à 107 ms pour un nom, le pire cas étant « sa » (5 367 communes candidates) ; 32 ms pour un code postal, lu par balayage faute d'index sur `postalCodes`, comme sur la page de résultats.
 
+## Suggestions du listing Patrimoine
+
+`/api/search/declarations` alimente la recherche de `/declarations-et-patrimoine` avec le même `SearchSuggestionsInput`. Elle ne propose que des personnes publiques ayant au moins une déclaration encore publiée par la HATVP (`unpublishedAt` nul), dans le parti sélectionné. Une déclaration retirée reste listée et datée sur la fiche, mais ne suffit pas à proposer la personne. Le nom passe par `searchPoliticianIdsByName` restreint à ces personnes, 5 résultats au plus.
+
+Une personne choisie ouvre l'onglet Patrimoine de sa fiche (`/politiques/<slug>?tab=patrimoine`). Le détail affiche le parti actuel quand il existe et l'année de la dernière déclaration publiée, ce qui distingue les homonymes sans rien ajouter aux données. Sans choix, Entrée ou le bouton filtrent le listing en gardant parti et tri. La réponse n'est jamais mise en cache.
+
 ## Ajouter une recherche à une page
 
 1. **Le champ existe dans `SEARCH_FIELDS` ?** Utilise-le. Sinon, ajoute-le. Sur une table de plus de quelques milliers de lignes, crée l'index GIN trigramme dans une migration, avec la même expression caractère pour caractère :
