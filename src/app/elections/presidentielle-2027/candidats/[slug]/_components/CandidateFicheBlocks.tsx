@@ -18,6 +18,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { THEME_ACCENT_BAR, THEME_CATEGORY_LABELS, VOTE_POSITION_LABELS } from "@/config/labels";
 import type { CandidateFicheDetail } from "@/lib/data/politician-candidacy";
 import type { CandidateReaderGuideLink } from "@/lib/presidentielle/candidate-fiche-links";
+import { PRESIDENTIAL_AFFAIRS_PATH } from "@/lib/presidentielle/affaires-listing";
 import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 import { presidentialReaderGuidePath } from "@/lib/presidentielle/reader-guide-paths";
 import { THEMES_IN_ORDER } from "@/lib/presidentielle/themes";
@@ -576,6 +577,13 @@ export function CandidateTransparency({
               ? "Aucune condamnation documentée"
               : `${probityConvictionCount} ${probityConvictionCount === 1 ? "condamnation documentée" : "condamnations documentées"}`}
           </dd>
+          <Link
+            href={PRESIDENTIAL_AFFAIRS_PATH}
+            prefetch={false}
+            className="link-inline mt-1 inline-flex min-h-11 items-center text-sm font-bold"
+          >
+            Affaires judiciaires de tous les candidats
+          </Link>
         </div>
         <div className="rounded-lg border border-dashed border-border bg-muted/20 px-4 py-3 sm:col-span-2">
           <dt className="text-xs text-muted-foreground">Déclarations de la présidentielle 2027</dt>

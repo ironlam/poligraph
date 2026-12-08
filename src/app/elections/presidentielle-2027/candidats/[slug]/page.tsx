@@ -46,7 +46,7 @@ import {
   CandidateThemeSpread,
   CandidateThemes,
 } from "./_components/CandidateFicheBlocks";
-import { candidateDescription } from "@/lib/seo/candidate-description";
+import { candidateDescription, candidateTitle } from "@/lib/seo/candidate-description";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
 /**
@@ -111,15 +111,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     hasPublishedProgramme({
       verifiedMeasuresWithPrimarySource: candidacy.primarySourceMeasureCount,
     });
-  const title = hasProgramme
-    ? `${politician.fullName} : programme pour la présidentielle 2027`
+  // A count in the title answers the search before the click, as on `/candidats`.
+  const title = candidacy
+    ? candidateTitle(politician.fullName, {
+        status: candidacy.status,
+        hasProgramme,
+        measureCount: candidacy.publishedMeasureCount,
+      })
     : `${politician.fullName}, candidature à la présidentielle 2027`;
   const shareTitle = `${title} | Poligraph`;
-  const description = candidateDescription(politician.fullName, {
-    measureCount: candidacy?.publishedMeasureCount ?? 0,
-    themesCoveredCount: candidacy?.themesCoveredCount ?? 0,
-    topThemes: candidacy?.topThemes ?? [],
-  });
+  const description = candidacy
+    ? candidateDescription(politician.fullName, {
+        measureCount: candidacy.publishedMeasureCount,
+        themesCoveredCount: candidacy.themesCoveredCount,
+        topThemes: candidacy.topThemes,
+        status: candidacy.status,
+        partyLabel: candidacy.partyLabel,
+        declaredAt: candidacy.declaredAt,
+        programmeIdentified: candidacy.programmeIdentified,
+      })
+    : undefined;
 
   return {
     title,

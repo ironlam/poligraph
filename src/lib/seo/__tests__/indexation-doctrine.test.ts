@@ -185,6 +185,13 @@ describe("doctrine — strong surfaces stay indexable", () => {
       identity: { id: "p1", fullName: "Camille Rivière" },
     } as unknown as Awaited<ReturnType<typeof getPoliticianProfile>>);
     vi.mocked(getPoliticianPresidentialCandidacy).mockResolvedValue({
+      status: "DECLARE",
+      partyLabel: null,
+      declaredAt: null,
+      programmeIdentified: false,
+      publishedMeasureCount: 0,
+      themesCoveredCount: 0,
+      topThemes: [],
       primarySourceMeasureCount: 0,
     } as unknown as Awaited<ReturnType<typeof getPoliticianPresidentialCandidacy>>);
     const metadata = await candidateFicheGenerateMetadata({
