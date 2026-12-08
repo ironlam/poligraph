@@ -64,6 +64,9 @@ export function AffairForm({ initialData, initialPoliticianId, parties }: Affair
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // Party at the time of the facts as stored: moves after a save whose fields were kept despite a
+  // refused publication, so a retry does not send a stale expected value (409).
+  const [savedPartyAtTimeId, setSavedPartyAtTimeId] = useState(initialData?.partyAtTimeId ?? null);
 
   function updateField<K extends keyof AffairFormData>(field: K, value: AffairFormData[K]) {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -112,7 +115,6 @@ export function AffairForm({ initialData, initialPoliticianId, parties }: Affair
       return;
     }
 
-    const savedPartyAtTimeId = initialData?.partyAtTimeId ?? null;
     if (
       isEditing &&
       (formData.partyAtTimeId ?? null) !== savedPartyAtTimeId &&
@@ -142,14 +144,18 @@ export function AffairForm({ initialData, initialPoliticianId, parties }: Affair
         // The party at the time of the facts is sent only when it changed: an absent field keeps
         // the stored value, so a stale form cannot revert another editor's correction.
         body: JSON.stringify(
-          (formData.partyAtTimeId ?? null) === (initialData?.partyAtTimeId ?? null)
+          (formData.partyAtTimeId ?? null) === savedPartyAtTimeId
             ? { ...formData, partyAtTimeId: undefined, partyAtTimeJustification: undefined }
-            : { ...formData, partyAtTimeExpectedId: initialData?.partyAtTimeId ?? null }
+            : { ...formData, partyAtTimeExpectedId: savedPartyAtTimeId }
         ),
       });
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
+        if (data?.fieldsSaved) {
+          setSavedPartyAtTimeId(formData.partyAtTimeId ?? null);
+          updateField("partyAtTimeJustification", "");
+        }
         // Surfaces publish-guard reasons (422), Zod errors, and plain messages.
         throw new Error(formatAffairFormError(data));
       }
@@ -429,7 +435,7 @@ export function AffairForm({ initialData, initialPoliticianId, parties }: Affair
           formData={formData}
           updateField={updateField}
           parties={parties}
-          savedPartyAtTimeId={initialData?.partyAtTimeId ?? null}
+          savedPartyAtTimeId={savedPartyAtTimeId}
         />
       )}
 

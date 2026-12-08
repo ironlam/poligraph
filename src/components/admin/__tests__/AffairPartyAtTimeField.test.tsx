@@ -143,6 +143,43 @@ describe("AffairForm : parti au moment des faits (#1626)", () => {
     expect(JSON.parse(call[1].body)).not.toHaveProperty("partyAtTimeId");
   });
 
+  it("reprend la valeur enregistrée après une publication refusée mais des champs enregistrés", async () => {
+    render(
+      <AffairForm
+        initialData={{ ...BASE, partyAtTimeId: "party-rpr" } as never}
+        parties={PARTIES}
+      />
+    );
+    fetchMock.mockImplementation(async (url: string) =>
+      url === "/api/admin/affaires/affair-1"
+        ? {
+            ok: false,
+            json: async () => ({
+              error: "Affaire non publiable",
+              reasons: ["Source manquante"],
+              fieldsSaved: true,
+            }),
+          }
+        : { ok: true, json: async () => ({ result: null }) }
+    );
+    fireEvent.change(field(), { target: { value: "party-re" } });
+    fireEvent.change(screen.getByLabelText("Justification sourcée *"), {
+      target: { value: "JO du 4 mars 1995." },
+    });
+    fireEvent.submit(field().closest("form")!);
+    await screen.findByRole("alert");
+    // The party is now stored: no justification asked again, and a retry sends no party change.
+    expect(screen.queryByLabelText("Justification sourcée *")).not.toBeInTheDocument();
+    fetchMock.mockClear();
+    fireEvent.submit(field().closest("form")!);
+    await vi.waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/api/admin/affaires/affair-1", expect.anything())
+    );
+    const call = fetchMock.mock.calls.find((c) => c[0] === "/api/admin/affaires/affair-1")!;
+    expect(JSON.parse(call[1].body)).not.toHaveProperty("partyAtTimeExpectedId");
+    expect(JSON.parse(call[1].body)).not.toHaveProperty("partyAtTimeId");
+  });
+
   it("n'apparaît pas à la création", () => {
     render(<AffairForm parties={PARTIES} />);
     expect(
