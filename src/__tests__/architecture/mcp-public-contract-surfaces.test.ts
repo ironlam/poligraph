@@ -94,6 +94,9 @@ const PARTY_SURFACES = [
   // Commune suggestions of a department page: flagged through the territoires readers, like the
   // Territoires API below. It returns a commune code, name, postal codes and population only.
   "src/app/api/search/communes/route.ts",
+  // Declarations suggestions: public people only, current party name read through
+  // PUBLIC_POLITICIAN_WHERE, the same perimeter as the declarations listing.
+  "src/app/api/search/declarations/route.ts",
   // Fact-check suggestions: the current party label of a published politician, which makes that
   // party public under PUBLIC_PARTY_WHERE.
   "src/app/api/search/factchecks/route.ts",

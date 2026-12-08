@@ -135,6 +135,12 @@ Trois familles restent dans le périmètre judiciaire : les personnes (vers leur
 
 Deux familles, dans le périmètre des filtres actifs (`source`, `verdict`, `politician`, `directOnly`) : les vérifications (5 au plus, titre du moteur commun, vers leur page) et les personnes (3 au plus). Une personne n'est proposée que si elle est mentionnée dans une vérification de ce périmètre, comme autrice de la déclaration quand `directOnly` est actif. Son lien ouvre `/factchecks/politique/<slug>`, la page de ses vérifications : le proxy redirige `/factchecks?politician=<slug>` vers elle en 301 et sans les autres filtres, donc un lien vers le listing filtré serait trompeur. La réponse reprend le titre, la rédaction et la date importés, sans verdict ni texte reformulé, et le parti actuel de la personne pour distinguer les homonymes.
 
+## Suggestions du listing Patrimoine
+
+`/api/search/declarations` alimente la recherche de `/declarations-et-patrimoine` avec le même `SearchSuggestionsInput`. Elle ne propose que des personnes publiques ayant au moins une déclaration encore publiée par la HATVP (`unpublishedAt` nul), dans le parti sélectionné. Une déclaration retirée reste listée et datée sur la fiche, mais ne suffit pas à proposer la personne. Le nom passe par `searchPoliticianIdsByName` restreint à ces personnes, 5 résultats au plus.
+
+Une personne choisie ouvre l'onglet Patrimoine de sa fiche (`/politiques/<slug>?tab=patrimoine`). Le détail affiche le parti actuel quand il existe et l'année de la dernière déclaration publiée, ce qui distingue les homonymes sans rien ajouter aux données. Sans choix, Entrée ou le bouton filtrent le listing en gardant parti et tri. La réponse n'est jamais mise en cache.
+
 ## Ajouter une recherche à une page
 
 1. **Le champ existe dans `SEARCH_FIELDS` ?** Utilise-le. Sinon, ajoute-le. Sur une table de plus de quelques milliers de lignes, crée l'index GIN trigramme dans une migration, avec la même expression caractère pour caractère :

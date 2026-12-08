@@ -14,7 +14,7 @@ vi.mock("@/lib/politicians/profile-snapshot/request", () => ({ requestProfileRef
 
 import { pickBatch, refreshProfilesAfterApply, resolveActor } from "../judge-policy-titles";
 
-const DEFAULT = "llm-judge:claude-sonnet-4-5";
+const DEFAULT = "llm-judge:claude-sonnet-5";
 
 describe("resolveActor", () => {
   it("garde l'acteur par défaut sans --actor", () => {
