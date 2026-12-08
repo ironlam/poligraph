@@ -80,12 +80,28 @@ describe("patrimoine et intérêts des candidats", () => {
     expect(screen.getByText(/code électoral, article LO 135-2/)).toBeInTheDocument();
   });
 
+  it("explique une absence par la règle de publication de la HATVP, sans republier 2022", async () => {
+    const { default: Page } = await import("./page");
+    const { container } = render(await Page());
+
+    expect(screen.getByText(/décrit le site de la HATVP, pas la personne/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Source : HATVP sur data.gouv.fr" })).toHaveAttribute(
+      "href",
+      "https://www.data.gouv.fr/datasets/declarations-des-candidats-a-lelection-presidentielle-2022"
+    );
+    // The 2022 declarations of candidates who were not elected are no longer public.
+    const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
+    expect(hrefs.filter((href) => /2022/.test(href) && !href.includes("data.gouv.fr"))).toEqual([]);
+  });
+
   it("garde la candidature sans déclaration, avec la même structure", async () => {
     const { default: Page } = await import("./page");
     render(await Page());
 
     const row = screen.getByRole("article", { name: "Bruno Zola" });
-    expect(within(row).getByText("Aucune déclaration publique à ce jour.")).toBeInTheDocument();
+    expect(
+      within(row).getByText("Aucune déclaration en ligne sur le site de la HATVP à ce jour.")
+    ).toBeInTheDocument();
     for (const name of ["Alice Martin", "Bruno Zola"]) {
       const article = screen.getByRole("article", { name });
       expect(within(article).getByText("Déclarations publiées par la HATVP")).toBeInTheDocument();
