@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { it, expect, beforeAll, afterAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 import type { PolicyTitleStatus, RegenerationStatus } from "@/generated/prisma";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
 
 const PFX = "TEST_PTD_";
 
@@ -9,7 +8,7 @@ type Mark = typeof import("@/services/sync/mark-policy-titles-substance-drift");
 let db: typeof import("@/lib/db").db;
 let markPolicyTitlesForSubstanceDrift: Mark["markPolicyTitlesForSubstanceDrift"];
 
-describeIfDb("markPolicyTitlesForSubstanceDrift", () => {
+describeIfLocalDb("markPolicyTitlesForSubstanceDrift", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ markPolicyTitlesForSubstanceDrift } =

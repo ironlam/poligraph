@@ -1,6 +1,5 @@
-import { describe, it, expect, afterAll, beforeAll } from "vitest";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
+import { it, expect, afterAll, beforeAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 const PFX = "TEST_PT_";
 let scrutinId: string;
@@ -8,7 +7,7 @@ let emptyScrutinId: string;
 let db: typeof import("@/lib/db").db;
 let resolveSubstanceSources: typeof import("@/services/scrutin-policy-title/substance-resolver").resolveSubstanceSources;
 
-describeIfDb("resolveSubstanceSources", () => {
+describeIfLocalDb("resolveSubstanceSources", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ resolveSubstanceSources } =

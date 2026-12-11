@@ -1,8 +1,7 @@
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 import type { ParsedTitle } from "@/services/sync/link-scrutins-to-amendments/types";
 import { parseScrutinTitle } from "@/services/sync/link-scrutins-to-amendments/parse-title";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
 
 let db: typeof import("@/lib/db").db;
 let resolveLinks: typeof import("@/services/sync/link-scrutins-to-amendments/resolve").resolveLinks;
@@ -21,7 +20,7 @@ const parsedPotier: ParsedTitle = {
   confidence: 0.85,
 };
 
-describeIfDb("resolveLinks", () => {
+describeIfLocalDb("resolveLinks", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ resolveLinks } = await import("@/services/sync/link-scrutins-to-amendments/resolve"));
@@ -485,7 +484,7 @@ describeIfDb("resolveLinks", () => {
   });
 });
 
-describeIfDb("dedupeLinks (pure)", () => {
+describeIfLocalDb("dedupeLinks (pure)", () => {
   it("collapses the same amendment to one link with the higher-priority role", async () => {
     const { dedupeLinks } = await import("@/services/sync/link-scrutins-to-amendments/resolve");
     const out = dedupeLinks([
@@ -525,7 +524,7 @@ describeIfDb("dedupeLinks (pure)", () => {
  * D1/D2 marker in the amendment uid. Mirrors the V8428 / V8429 shape (no
  * externalId hardcoded — the marker is generic).
  */
-describeIfDb("resolveLinks — délibération-aware fallback", () => {
+describeIfLocalDb("resolveLinks — délibération-aware fallback", () => {
   const DLR_EXT = "TEST_DELIB_DLR";
   const AMEND_PFX = "TEST_DELIB_A_";
   const SCRUTIN_PFX = "TEST_DELIB_S_";
@@ -746,7 +745,7 @@ describeIfDb("resolveLinks — délibération-aware fallback", () => {
   });
 });
 
-describeIfDb("amendmentDeliberation (pure)", () => {
+describeIfLocalDb("amendmentDeliberation (pure)", () => {
   it("reads D1 / D2 from the uid marker and null when absent", async () => {
     const { amendmentDeliberation } =
       await import("@/services/sync/link-scrutins-to-amendments/resolve");
@@ -762,7 +761,7 @@ describeIfDb("amendmentDeliberation (pure)", () => {
  * candidate's first author matches. Never used when the title cites a
  * délibération.
  */
-describeIfDb("resolveLinks — author tie-break across readings", () => {
+describeIfLocalDb("resolveLinks — author tie-break across readings", () => {
   const DLR_EXT = "TEST_AUTHOR_DLR";
   const AMEND_PFX = "TEST_AUTHOR_A_";
   const SCRUTIN_PFX = "TEST_AUTHOR_S_";

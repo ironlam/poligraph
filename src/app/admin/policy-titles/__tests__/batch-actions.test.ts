@@ -1,6 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
+import { it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 const PFX = "TEST_BAT_";
 
@@ -151,7 +150,7 @@ async function cleanup() {
   await db.scrutin.deleteMany({ where: { externalId: { startsWith: PFX } } });
 }
 
-describeIfDb("policy-title batch actions", () => {
+describeIfLocalDb("policy-title batch actions", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     actions = await import("../actions");

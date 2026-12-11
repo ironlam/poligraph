@@ -1,13 +1,12 @@
-import { describe, it, expect, afterAll, beforeAll } from "vitest";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
+import { it, expect, afterAll, beforeAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 const PFX = "TEST_Q_";
 
 let db: typeof import("@/lib/db").db;
 let queryQueue: typeof import("../_data/queue-query").queryQueue;
 
-describeIfDb("queryQueue (policy-titles moderation queue)", () => {
+describeIfLocalDb("queryQueue (policy-titles moderation queue)", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ queryQueue } = await import("../_data/queue-query"));
