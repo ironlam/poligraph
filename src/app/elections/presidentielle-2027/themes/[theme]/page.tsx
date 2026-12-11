@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { THEME_CATEGORY_LABELS } from "@/config/labels";
 import { getSubjectPageData } from "@/lib/data/subject-page";
-import { parseThemeSlug, PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
+import { parseThemeSlug, PRESIDENTIELLE_2027_SLUG, themeToSlug } from "@/lib/presidentielle/themes";
 import { FactCheckThemeBridgeLoader } from "@/components/elections/FactCheckThemeBridgeLoader";
 import { ParliamentThemeBridgeLoader } from "@/components/elections/ParliamentThemeBridgeLoader";
 import { SubjectComparison } from "./_components/SubjectComparison";
@@ -50,6 +50,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `${label} : les mesures des candidats | Présidentielle 2027`,
     description: `Ce que les candidats à la présidentielle 2027 proposent sur le thème ${label}.`,
     robots: publishable ? undefined : { index: false, follow: true },
+    // Derived from the parsed theme rather than echoed from the request, so tracking and share
+    // variants of the URL all name the one subject page as canonical.
+    alternates: {
+      canonical: `/elections/${PRESIDENTIELLE_2027_SLUG}/themes/${themeToSlug(theme)}`,
+    },
   };
 }
 

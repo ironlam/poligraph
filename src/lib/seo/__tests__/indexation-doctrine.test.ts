@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import ts from "typescript";
 import { describe, it, expect, vi } from "vitest";
 import { createElement } from "react";
 import { render } from "@testing-library/react";
@@ -1023,6 +1024,57 @@ describe("doctrine — la recherche présidentielle reste une surface utilitaire
   it("est noindex,follow avec un canonical sans requête", () => {
     expect(src).toContain("robots: { index: false, follow: true }");
     expect(src).toContain("alternates: { canonical: PAGE_PATH }");
+  });
+});
+
+// #1569: the theme pages shipped without a canonical while the index above them had one, so
+// tracking and share variants of an entry page of the hub could be indexed as duplicates. Every
+// page of the hub declares one. Read from the syntax tree, so a canonical named only in a comment
+// does not count.
+describe("doctrine : chaque page du hub présidentielle 2027 déclare un canonical", () => {
+  const HUB_DIR = "src/app/elections/presidentielle-2027";
+
+  function hubPages(directory: string): string[] {
+    return readdirSync(join(process.cwd(), directory), { withFileTypes: true }).flatMap((entry) => {
+      const path = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) return hubPages(path);
+      return entry.name === "page.tsx" ? [path] : [];
+    });
+  }
+
+  function declaresCanonical(path: string): boolean {
+    const source = ts.createSourceFile(
+      path,
+      readFileSync(join(process.cwd(), path), "utf8"),
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TSX
+    );
+    let found = false;
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isPropertyAssignment(node) &&
+        node.name.getText() === "alternates" &&
+        ts.isObjectLiteralExpression(node.initializer) &&
+        node.initializer.properties.some((property) => property.name?.getText() === "canonical")
+      ) {
+        found = true;
+      }
+      if (!found) ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+  }
+
+  const pages = hubPages(HUB_DIR);
+
+  it("trouve les pages du hub, pages thème comprises", () => {
+    expect(pages).toContain(`${HUB_DIR}/page.tsx`);
+    expect(pages).toContain(`${HUB_DIR}/themes/[theme]/page.tsx`);
+  });
+
+  it.each(pages)("%s", (path) => {
+    expect(declaresCanonical(path)).toBe(true);
   });
 });
 
