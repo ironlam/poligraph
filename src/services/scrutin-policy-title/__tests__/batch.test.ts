@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, vi } from "vitest";
+import { it, expect, beforeAll, vi } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 // The batch wrapper must not touch the LLM when there are no scrutins to process.
 const mockCall = vi.fn();
@@ -7,11 +8,9 @@ vi.mock("@/lib/api/mistral", async (orig) => {
   return { ...actual, callMistral: (...a: unknown[]) => mockCall(...a) };
 });
 
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
-
 let generateScrutinPolicyTitles: typeof import("@/services/sync/generate-scrutin-policy-titles").generateScrutinPolicyTitles;
 
-describeIfDb("generateScrutinPolicyTitles (batch smoke)", () => {
+describeIfLocalDb("generateScrutinPolicyTitles (batch smoke)", () => {
   beforeAll(async () => {
     ({ generateScrutinPolicyTitles } =
       await import("@/services/sync/generate-scrutin-policy-titles"));

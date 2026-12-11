@@ -1,4 +1,5 @@
-import { describe, it, expect, afterAll, beforeAll, beforeEach, vi } from "vitest";
+import { it, expect, afterAll, beforeAll, beforeEach, vi } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 const mockCall = vi.fn();
 vi.mock("@/lib/api/mistral", async (orig) => {
@@ -6,8 +7,6 @@ vi.mock("@/lib/api/mistral", async (orig) => {
   return { ...actual, callMistral: (...a: unknown[]) => mockCall(...a) };
 });
 vi.mock("@/config/rate-limits", () => ({ AI_RATE_LIMIT_MS: 0, AI_429_BACKOFF_MS: 0 }));
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
 
 let db: typeof import("@/lib/db").db;
 let generateScrutinSummaries: typeof import("@/services/sync/generate-scrutin-summaries").generateScrutinSummaries;
@@ -21,7 +20,7 @@ function mistralText(content: string) {
 // Regression: candidates refused for lack of amendment text keep their
 // eligibility. With the budget applied to rows read, the newest refused rows
 // filled every batch and older summarisable scrutins were never reached.
-describeIfDb("generateScrutinSummaries — model-call budget", () => {
+describeIfLocalDb("generateScrutinSummaries — model-call budget", () => {
   let refusedIds: string[] = [];
   let summarisableId: string;
 

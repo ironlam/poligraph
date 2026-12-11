@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { it, expect, beforeAll, afterAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
-// DB-integration suite: gated behind DATABASE_URL (skipped in plain `npm test`).
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
+// DB-integration suite: runs only against a local database (skipped in plain `npm test`).
 
 const PFX = "TEST_AUTO_";
 
@@ -146,7 +146,7 @@ async function cleanup() {
   await db.scrutin.deleteMany({ where: { externalId: { startsWith: PFX } } });
 }
 
-describeIfDb("autoApproveBatchEligible", () => {
+describeIfLocalDb("autoApproveBatchEligible", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ autoApproveBatchEligible, CRON_ACTOR } = await import("../approval"));
