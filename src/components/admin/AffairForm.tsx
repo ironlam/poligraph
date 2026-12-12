@@ -205,6 +205,25 @@ export function AffairForm({ initialData, initialPoliticianId, parties }: Affair
               placeholder="Ex: Affaire des emplois fictifs du MoDem"
               required
             />
+            {isEditing && (
+              <div className="mt-2 flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  id="regenerateSlug"
+                  checked={formData.regenerateSlug ?? false}
+                  onChange={(e) => updateField("regenerateSlug", e.target.checked)}
+                  aria-describedby="regenerateSlug-help"
+                  className="mt-0.5 h-4 w-4"
+                />
+                <div>
+                  <Label htmlFor="regenerateSlug">Régénérer l&apos;adresse à partir du titre</Label>
+                  <p id="regenerateSlug-help" className="text-xs text-muted-foreground">
+                    Décoché, l&apos;adresse de la page reste la même quand le titre change. Coché,
+                    une nouvelle adresse est créée et l&apos;ancienne redirige vers elle.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
