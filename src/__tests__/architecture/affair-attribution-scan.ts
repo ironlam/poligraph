@@ -894,6 +894,14 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Périmètre du suivi privé (publiée et DIRECT), filtre de la liste « à venir » de la file admin ; rien n'est affiché ni compté publiquement.",
   },
   {
+    path: "src/lib/affairs/replies.ts",
+    snippet: 'await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${removeId} FOR UPDATE`;',
+    count: 1,
+    nature: "identity-check",
+    reason:
+      "Verrou interne par identifiant sur l’affaire absorbée avant le transfert de ses droits de réponse. Il empêche la perte d’une insertion concurrente lors de la suppression en cascade.",
+  },
+  {
     path: "src/lib/affairs/events/service.ts",
     snippet: "const locked = await tx.$queryRaw<{ id: string }[]>`",
     count: 1,
