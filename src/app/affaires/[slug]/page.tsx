@@ -52,6 +52,7 @@ import { buildPublicAffairLookupWheres } from "@/lib/affairs/affair-lookup";
 import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 import { resolveDecisionFields } from "@/lib/affairs/decision-fields";
+import { outcomeFirstSeo } from "@/lib/affairs/seo-outcome";
 import {
   buildCourtDecisionDisplay,
   sortCourtDecisionsForDisplay,
@@ -237,10 +238,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   // Off-site there is often only a name and an affair title left: append the
   // name only when the person is accused (I7).
+  // An outcome without conviction comes first in search results (RGPD art. 10, C-136/17).
+  const seo = outcomeFirstSeo({
+    title: affair.title,
+    description: stripMarkdown(affair.description),
+    status: affair.status,
+    involvement: affair.involvement,
+  });
   const title = isAccusedInvolvement(affair.involvement)
-    ? `${affair.title} - ${affair.politician.fullName}`
-    : affair.title;
-  const description = stripMarkdown(affair.description).slice(0, 160);
+    ? `${seo.title} - ${affair.politician.fullName}`
+    : seo.title;
+  const description = seo.description;
 
   const { publishedAt, modifiedAt } = getAffairContentDates(affair);
 

@@ -327,6 +327,39 @@ export default function MethodologiePage() {
           </div>
         </section>
 
+        <section id="conservation-et-droits" className="mb-12 scroll-mt-24">
+          <h3 className="text-xl font-display font-semibold mb-4">
+            Mise à jour, conservation et droits des personnes
+          </h3>
+          <div className="space-y-3 text-muted-foreground">
+            <p>
+              Une fiche suit la procédure : chaque nouvelle étape sourcée met à jour son statut.
+              Quand la procédure se termine sans condamnation, cette issue s{"'"}affiche en premier,
+              sur la fiche comme dans le titre lu par les moteurs de recherche.
+            </p>
+            <p>
+              Nous réexaminons régulièrement les fiches anciennes : issues favorables, condamnations
+              définitives anciennes, procédures sans nouvelle depuis longtemps, personnes qui n{"'"}
+              exercent plus de fonction publique. Une fiche qui n{"'"}a plus d{"'"}intérêt pour l
+              {"'"}information du public est retirée.
+            </p>
+            <p>
+              Toute personne citée peut demander la rectification d{"'"}une information, le réexamen
+              d{"'"}un rattachement, s{"'"}opposer à la publication ou exercer son droit de réponse,
+              en écrivant à{" "}
+              <a href="mailto:contact@poligraph.fr" className="link-inline">
+                contact@poligraph.fr
+              </a>
+              . En cas de doute sérieux, la fiche est retirée le temps de la vérification. Le détail
+              figure dans la{" "}
+              <Link href="/confidentialite#personnes-citees" className="link-inline">
+                politique de confidentialité
+              </Link>
+              .
+            </p>
+          </div>
+        </section>
+
         {/* Section 3: Counting rules / Maturity model */}
         <section id="comment-nous-comptons" className="mb-12">
           <h3 className="text-xl font-display font-semibold mb-4">Comment nous comptons</h3>

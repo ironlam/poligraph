@@ -13,7 +13,9 @@ export const POST = withAdminAuth(async (_request: NextRequest, context) => {
     where: { id },
     select: {
       fullName: true,
+      // Brouillons seuls : enrichAffair() refuse toute fiche publiée (RGPD art. 10).
       affairs: {
+        where: { publicationStatus: "DRAFT" },
         select: {
           id: true,
           title: true,
@@ -38,7 +40,8 @@ export const POST = withAdminAuth(async (_request: NextRequest, context) => {
       total: politician.affairs.length,
       enriched: 0,
       results: [],
-      message: "Aucune affaire à enrichir (toutes ont déjà suffisamment de sources)",
+      message:
+        "Aucun brouillon à enrichir. Les fiches publiées ne sont jamais enrichies automatiquement.",
     });
   }
 

@@ -7,16 +7,26 @@
  * sans verifiedBy).
  *
  * Usage :
- *   npx dotenv -e .env -- npx tsx scripts/audit-affairs-compliance.ts
+ *   npx tsx --env-file=.env scripts/audit-affairs-compliance.ts
  *   npm run audit:compliance -- --fail-on-leak   # code de sortie 1 si écart
  *
  * --fail-on-leak permet d'utiliser cet audit comme étape bloquante en CI,
  * après un import automatisé.
+ *
+ * La revue de conservation (section 7) n'est jamais bloquante : elle liste les fiches
+ * à réexaminer par un humain.
  */
 
 import { writeFileSync, mkdirSync } from "node:fs";
 import { db } from "../src/lib/db";
 import { getAdverseAffairWhere } from "../src/lib/affairs/public-filters";
+import {
+  buildRetentionReviewWheres,
+  type RetentionReviewReason,
+} from "../src/lib/affairs/retention-review";
+
+/** Lignes listées par motif de revue : le rapport reste lisible quand le volume croît. */
+const RETENTION_LIST_LIMIT = 50;
 
 async function main() {
   // 1. PUBLISHED sans verifiedBy (validation humaine non tracée) — flag prioritaire
@@ -97,6 +107,26 @@ async function main() {
       AND a."publicationStatus" = 'PUBLISHED'
   `;
 
+  // 7. Revue de conservation (non bloquante) : fiches publiées dont la nécessité est
+  //    à réexaminer par un humain. Comptes complets, listes bornées.
+  const retentionWheres = buildRetentionReviewWheres();
+  const retentionReasons = Object.keys(retentionWheres) as RetentionReviewReason[];
+  const retention = await Promise.all(
+    retentionReasons.map(async (reason) => {
+      const where = retentionWheres[reason];
+      const [count, rows] = await Promise.all([
+        db.affair.count({ where }),
+        db.affair.findMany({
+          where,
+          select: { id: true, slug: true, status: true, verdictDate: true, updatedAt: true },
+          orderBy: { updatedAt: "asc" },
+          take: RETENTION_LIST_LIMIT,
+        }),
+      ]);
+      return { reason, count, rows };
+    })
+  );
+
   const summary = {
     generatedAt: new Date().toISOString(),
     publishedSansVerifiedBy: noVerifiedBy.length,
@@ -105,6 +135,7 @@ async function main() {
     enquetesPreliminairesPubliees: enquetes.length,
     issuesFavorablesDansAgregatACharge: favorablesDansAgregat,
     decisionsOrphelinesVersPublished: orphans.length,
+    ...Object.fromEntries(retention.map((r) => [`revue_${r.reason}`, r.count])),
   };
 
   console.log("\n=== Audit conformité affaires (RGPD art. 10) ===\n");
@@ -126,6 +157,14 @@ async function main() {
     console.table(orphans);
   }
 
+  for (const r of retention) {
+    if (r.count === 0) continue;
+    console.log(
+      `\n— Revue de conservation : ${r.reason} (${r.count}, ${RETENTION_LIST_LIMIT} max listées) —`
+    );
+    console.table(r.rows.map((a) => ({ id: a.id, slug: a.slug.slice(0, 60), status: a.status })));
+  }
+
   mkdirSync("data", { recursive: true });
   writeFileSync(
     "data/affairs-compliance-audit.json",
@@ -140,6 +179,9 @@ async function main() {
         noSource,
         enquetes,
         orphanDecisions: orphans,
+        retentionReview: Object.fromEntries(
+          retention.map((r) => [r.reason, { count: r.count, sample: r.rows }])
+        ),
       },
       null,
       2

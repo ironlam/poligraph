@@ -56,3 +56,28 @@ describe("/affaires/[slug] metadata", () => {
     });
   });
 });
+
+describe("/affaires/[slug] metadata, issue favorable", () => {
+  it("annonce la relaxe avant la qualification dans le titre et la description", async () => {
+    findFirst.mockResolvedValueOnce({
+      slug: "affaire-relaxe",
+      title: "Soupçons de favoritisme",
+      description: "Le maire était poursuivi pour favoritisme.",
+      status: "RELAXE",
+      involvement: "DIRECT",
+      createdAt: new Date("2026-06-01"),
+      verifiedAt: new Date("2026-06-05"),
+      updatedAt: new Date("2026-06-05"),
+      events: [],
+      factsDate: null,
+      fineAmount: null,
+      partyAtTime: null,
+      politician: { fullName: "Jean Dupont", slug: "jean-dupont" },
+    });
+
+    const m = await metadataFor("affaire-relaxe");
+
+    expect(m.title).toBe("Relaxe : Soupçons de favoritisme - Jean Dupont");
+    expect(m.description).toBe("Relaxe. Le maire était poursuivi pour favoritisme.");
+  });
+});

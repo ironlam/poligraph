@@ -52,11 +52,11 @@ export const VERDICT_LABELS: Record<string, string> = {
 const METHODO_TOPICS = [
   {
     slug: "identity-resolution",
-    content: `🔧 Comment Poligraph relie un député à ses affaires judiciaires ?\n\nMatching par nom, identifiant Wikidata (Q-ID), seuil de confiance à 95%. Les homonymes sont le cauchemar — c'est pour ça qu'on vérifie chaque lien manuellement au-dessus de ce seuil.\n\n→ ${SITE_URL}\n\n#OpenData #TransparencePolitique`,
+    content: `🔧 Comment Poligraph relie un élu à une affaire judiciaire ?\n\nUn outil propose un rapprochement avec un score. Aucun lien n'est publié sur ce seul score : une personne vérifie l'identité, le statut, le rôle et les sources avant toute mise en ligne.\n\n→ ${SITE_URL}/methodologie\n\n#TransparencePolitique`,
   },
   {
     slug: "wikidata-source",
-    content: `🔧 D'où viennent les condamnations sur Poligraph ?\n\nToutes les condamnations sont issues de Wikidata (propriété P1399), une base collaborative et sourcée. Chaque entrée est vérifiable et liée à des sources de presse.\n\n→ ${SITE_URL}\n\n#OpenData #TransparencePolitique`,
+    content: `🔧 D'où viennent les affaires sur Poligraph ?\n\nDe sources vérifiables : presse admise, décisions de justice publiées, données ouvertes. Chaque fiche cite au moins une source et n'est publiée qu'après validation humaine.\n\n→ ${SITE_URL}/methodologie\n\n#TransparencePolitique`,
   },
   {
     slug: "votes-sync",

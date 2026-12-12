@@ -1,6 +1,6 @@
 # Considérations juridiques
 
-> **Dernière mise à jour** : 2026-08-20
+> **Dernière mise à jour** : 2026-12-12
 
 Ce document détaille le cadre juridique applicable au projet Poligraph et les mesures prises pour assurer sa conformité.
 
@@ -113,12 +113,12 @@ Toute personne nommée ou désignée dans un service de communication au public 
 
 ### 6.1 Données des représentants politiques
 
-| Donnée               | Base légale      | Justification                    |
-| -------------------- | ---------------- | -------------------------------- |
-| Identité             | Intérêt légitime | Personnalité publique            |
-| Mandats              | Intérêt légitime | Information citoyenne            |
-| Patrimoine           | Loi (HATVP)      | Obligation légale de publication |
-| Affaires judiciaires | Intérêt légitime | Débat d'intérêt général          |
+| Donnée               | Base légale                                                             | Justification                    |
+| -------------------- | ----------------------------------------------------------------------- | -------------------------------- |
+| Identité             | Intérêt légitime                                                        | Personnalité publique            |
+| Mandats              | Intérêt légitime                                                        | Information citoyenne            |
+| Patrimoine           | Loi (HATVP)                                                             | Obligation légale de publication |
+| Affaires judiciaires | Intérêt légitime + fins journalistiques (art. 85 RGPD, art. 80 loi I&L) | Voir section 7                   |
 
 ### 6.2 Données des visiteurs
 
@@ -151,7 +151,7 @@ Les représentants politiques mentionnés disposent de :
 > Cette section décrit des **mesures de réduction du risque**. Elle ne constitue
 > pas un avis juridique et n'affirme pas que le traitement est conforme. La
 > qualification finale relève d'un avocat spécialisé et, le cas échéant, d'une
-> analyse d'impact (AIPD). Voir la section 8.
+> analyse d'impact (AIPD). Voir la section 9.4.
 
 ### 7.1 Pourquoi ces données sont sensibles
 
@@ -225,6 +225,18 @@ automatisés :
   n'exposent que des affaires publiées après validation humaine. Une affaire en
   brouillon, archivée, exclue ou rejetée n'est accessible par aucune de ces
   voies.
+- **Issue favorable en tête dans les moteurs de recherche.** Pour la personne
+  mise en cause, une relaxe, un acquittement, un non-lieu, un classement sans
+  suite ou une prescription ouvre le titre et la description de référencement
+  (`src/lib/affairs/seo-outcome.ts`).
+- **Pas de texte automatique en ligne sans relecture.** L'enrichissement
+  automatique n'écrit que sur un brouillon ; une fiche publiée se corrige par
+  l'édition admin ou une proposition revue.
+- **Retraits signalés aux moteurs.** Une fiche validée puis retirée est
+  soumise à IndexNow pour accélérer sa sortie des index.
+- **Revue de conservation trimestrielle.** `npm run audit:compliance` liste
+  les fiches à réexaminer selon des seuils fixés dans
+  `src/config/affair-retention.ts`.
 - **Pas de culpabilité par association dans un dossier commun.** Quand une même
   procédure vise plusieurs personnes, chacune garde sa fiche et la page du
   dossier (`/affaires/dossiers/[slug]`) ne fait que les rassembler. Elle
@@ -243,14 +255,16 @@ Au-delà des droits rappelés en section 5 (droit de réponse) et 6.3 (accès,
 rectification, opposition), toute personne concernée peut demander la
 correction d'une information inexacte ou le réexamen d'un rattachement. En cas
 de doute sérieux, l'affaire est repassée en brouillon le temps de la
-vérification. Le contact est indiqué dans les mentions légales.
+vérification. Le contact est indiqué dans les mentions légales. Les personnes
+citées sont informées par une notice publique (`/confidentialite#personnes-citees`,
+article 14.5.b du RGPD).
 
 ### 7.5 Limites assumées
 
 Ces mesures réduisent le risque, elles ne le suppriment pas. Une montée en
 échelle du nombre d'affaires traitées, ou l'ajout de nouvelles sources
 automatisées, doit être précédée d'un réexamen juridique. Les points listés en
-section 8.4 restent à valider par un avocat spécialisé avant tout changement
+section 9.4 restent à valider par un avocat spécialisé avant tout changement
 d'échelle.
 
 ---
@@ -338,7 +352,8 @@ toute montée en échelle :
 - [ ] Qualification du traitement au regard de l'article 10 RGPD (données
       pénales) et base de licéité retenue.
 - [ ] Applicabilité du régime journalistique et de la liberté d'expression
-      (articles 80 RGPD et 67 de la loi Informatique et Libertés).
+      (article 85 RGPD et article 80 de la loi Informatique et Libertés, qui a
+      remplacé l'ancien article 67 en 2019).
 - [ ] Durées de conservation des affaires, notamment après une issue favorable
       ou pour les procédures anciennes.
 - [ ] Statuts judiciaires admissibles dans les agrégats publics.
