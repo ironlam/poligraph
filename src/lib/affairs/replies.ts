@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, type DbTransactionClient } from "@/lib/db";
 import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import type { RequestMeta } from "@/lib/security/audit";
 import type { AffairReplyDraft, AffairReplyUpdate } from "@/lib/security/schemas/affair-reply";
@@ -75,4 +75,18 @@ export async function updateAffairReply(
     });
     return { status: "ok", publicChanged: publishing || reply.publishedAt !== null } as const;
   });
+}
+
+export async function transferRepliesOnMerge(
+  tx: DbTransactionClient,
+  keepId: string,
+  removeId: string
+) {
+  // Lock the parent so an insert cannot slip between the transfer and the cascading delete.
+  await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${removeId} FOR UPDATE`;
+  const { count } = await tx.affairReply.updateMany({
+    where: { affairId: removeId },
+    data: { affairId: keepId },
+  });
+  return count;
 }

@@ -6,6 +6,7 @@
  */
 
 import { db, type DbTransactionClient } from "@/lib/db";
+import { transferRepliesOnMerge } from "@/lib/affairs/replies";
 import { canonicalPair } from "./affair-pair";
 import { buildPairDecisionUpsert, loadPairExclusions } from "./pair-decision";
 import {
@@ -756,13 +757,7 @@ export async function mergeAffairsInTransaction(
       userAgent: options.audit?.userAgent ?? null,
     });
 
-    // A reply keeps its anchor when the original URL redirects to the survivor.
-    // Lock the parent before moving replies so a concurrent insert cannot be lost to the cascade.
-    await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${removeId} FOR UPDATE`;
-    const { count: repliesMoved } = await tx.affairReply.updateMany({
-      where: { affairId: removeId },
-      data: { affairId: keepId },
-    });
+    const repliesMoved = await transferRepliesOnMerge(tx, keepId, removeId);
 
     // Cascades whatever was not transferred above.
     await tx.affair.delete({ where: { id: removeId } });
