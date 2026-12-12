@@ -895,11 +895,11 @@ export const ALLOWED: AllowedOccurrence[] = [
   },
   {
     path: "src/lib/affairs/replies.ts",
-    snippet: 'await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${removeId} FOR UPDATE`;',
+    snippet: 'await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${affairId} FOR UPDATE`;',
     count: 1,
     nature: "identity-check",
     reason:
-      "Verrou interne par identifiant sur l’affaire absorbée avant le transfert de ses droits de réponse. Il empêche la perte d’une insertion concurrente lors de la suppression en cascade.",
+      "Verrou interne sur la ligne d’affaire. La fusion et la modification publique d’un droit de réponse prennent ce verrou avant d’écrire sur les réponses.",
   },
   {
     path: "src/lib/affairs/events/service.ts",

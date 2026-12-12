@@ -2,7 +2,6 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { createAffairReply, updateAffairReply } from "@/lib/affairs/replies";
-import { getAffairRepliesTag } from "@/lib/data/affair-replies";
 import { getRequestMeta } from "@/lib/security";
 import {
   affairReplyDraftSchema,
@@ -39,7 +38,8 @@ export const PATCH = withAdminAuth(
           { status: 409 }
         );
       case "ok":
-        if (result.publicChanged) revalidateTag(getAffairRepliesTag(id), { expire: 0 });
+        // The reply, the affair page and the sitemap share this tag.
+        if (result.publicChanged) revalidateTag("affairs", { expire: 0 });
         return NextResponse.json({ ok: true });
     }
   })

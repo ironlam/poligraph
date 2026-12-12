@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const tx = vi.hoisted(() => ({
-  affair: { findUnique: vi.fn(), findFirst: vi.fn() },
+  $queryRaw: vi.fn(),
+  affair: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
   affairReply: { create: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn() },
   auditLog: { create: vi.fn() },
 }));
@@ -26,7 +27,7 @@ beforeEach(() => {
   tx.affair.findUnique.mockResolvedValue({ id: "affair-1" });
   tx.affair.findFirst.mockResolvedValue({ id: "affair-1" });
   tx.affairReply.create.mockResolvedValue({ id: "reply-1" });
-  tx.affairReply.findFirst.mockResolvedValue({ id: "reply-1", publishedAt: null });
+  tx.affairReply.findFirst.mockResolvedValue({ id: "reply-1", ...draft, publishedAt: null });
   tx.affairReply.updateMany.mockResolvedValue({ count: 1 });
 });
 
@@ -68,6 +69,13 @@ describe("Affair replies", () => {
       where: { id: "reply-1", affairId: "affair-1", version: 3 },
       data: { ...draft, publishedAt: expect.any(Date), version: { increment: 1 } },
     });
+    const [lockOrder] = tx.$queryRaw.mock.invocationCallOrder;
+    const [writeOrder] = tx.affairReply.updateMany.mock.invocationCallOrder;
+    expect(lockOrder).toBeLessThan(writeOrder!);
+    expect(tx.affair.update).toHaveBeenCalledWith({
+      where: { id: "affair-1" },
+      data: { updatedAt: tx.affairReply.updateMany.mock.calls[0]?.[0].data.publishedAt },
+    });
   });
 
   it("does not audit a write rejected due to a conflicting version", async () => {
@@ -76,12 +84,15 @@ describe("Affair replies", () => {
     await expect(updateAffairReply("affair-1", input, meta)).resolves.toEqual({
       status: "conflict",
     });
+    expect(tx.affair.update).not.toHaveBeenCalled();
     expect(tx.auditLog.create).not.toHaveBeenCalled();
   });
 
   it("keeps the first publication date when updating a public reply", async () => {
     tx.affairReply.findFirst.mockResolvedValueOnce({
       id: "reply-1",
+      ...draft,
+      text: "Ancien texte.",
       publishedAt: new Date("2026-12-11T12:00:00Z"),
     });
 
@@ -95,5 +106,34 @@ describe("Affair replies", () => {
       where: { id: "reply-1", affairId: "affair-1", version: 3 },
       data: { ...draft, version: { increment: 1 } },
     });
+    expect(tx.affair.update).toHaveBeenCalledWith({
+      where: { id: "affair-1" },
+      data: { updatedAt: expect.any(Date) },
+    });
+  });
+
+  it.each([null, new Date("2026-12-11T12:00:00Z")])(
+    "keeps the affair date when editing private receipt metadata (publishedAt: %s)",
+    async (publishedAt) => {
+      tx.affairReply.findFirst.mockResolvedValueOnce({ id: "reply-1", ...draft, publishedAt });
+
+      await expect(
+        updateAffairReply(
+          "affair-1",
+          { ...input, action: "save", receivedAt: "2026-12-12T12:00:00Z" },
+          meta
+        )
+      ).resolves.toEqual({ status: "ok", publicChanged: false });
+
+      expect(tx.affairReply.updateMany).toHaveBeenCalledOnce();
+      expect(tx.affair.update).not.toHaveBeenCalled();
+    }
+  );
+
+  it("keeps the affair date when editing a draft's text", async () => {
+    await expect(
+      updateAffairReply("affair-1", { ...input, action: "save", text: "Nouveau brouillon" }, meta)
+    ).resolves.toEqual({ status: "ok", publicChanged: false });
+    expect(tx.affair.update).not.toHaveBeenCalled();
   });
 });

@@ -23,6 +23,10 @@ function getAuditData(affairId: string, replyId: string, operation: string, meta
   };
 }
 
+async function lockAffairForReplyWrite(tx: DbTransactionClient, affairId: string) {
+  await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${affairId} FOR UPDATE`;
+}
+
 export async function createAffairReply(
   affairId: string,
   input: AffairReplyDraft,
@@ -46,13 +50,20 @@ export async function updateAffairReply(
   return db.$transaction(async (tx) => {
     const reply = await tx.affairReply.findFirst({
       where: { id: input.replyId, affairId },
-      select: { id: true, publishedAt: true },
+      select: { id: true, author: true, text: true, publishedAt: true },
     });
     if (!reply) return { status: "missing" } as const;
 
     const publishing = input.action === "publish";
+    if (publishing && reply.publishedAt) return { status: "conflict" } as const;
+
+    const publicChanged =
+      publishing ||
+      (reply.publishedAt !== null && (reply.author !== input.author || reply.text !== input.text));
+    // Merging locks the parent before transferring replies. Use the same lock order here.
+    if (publicChanged) await lockAffairForReplyWrite(tx, affairId);
+
     if (publishing) {
-      if (reply.publishedAt) return { status: "conflict" } as const;
       const publicAffair = await tx.affair.findFirst({
         where: { id: affairId, ...getPublishedAffairWhere(), politician: PUBLIC_POLITICIAN_WHERE },
         select: { id: true },
@@ -60,20 +71,24 @@ export async function updateAffairReply(
       if (!publicAffair) return { status: "private_affair" } as const;
     }
 
+    const now = new Date();
     const result = await tx.affairReply.updateMany({
       where: { id: reply.id, affairId, version: input.version },
       data: {
         ...getReplyFields(input),
-        ...(publishing ? { publishedAt: new Date() } : {}),
+        ...(publishing ? { publishedAt: now } : {}),
         version: { increment: 1 },
       },
     });
     if (result.count !== 1) return { status: "conflict" } as const;
 
+    if (publicChanged) {
+      await tx.affair.update({ where: { id: affairId }, data: { updatedAt: now } });
+    }
     await tx.auditLog.create({
       data: getAuditData(affairId, reply.id, input.action, meta),
     });
-    return { status: "ok", publicChanged: publishing || reply.publishedAt !== null } as const;
+    return { status: "ok", publicChanged } as const;
   });
 }
 
@@ -83,7 +98,7 @@ export async function transferRepliesOnMerge(
   removeId: string
 ) {
   // Lock the parent so an insert cannot slip between the transfer and the cascading delete.
-  await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${removeId} FOR UPDATE`;
+  await lockAffairForReplyWrite(tx, removeId);
   const { count } = await tx.affairReply.updateMany({
     where: { affairId: removeId },
     data: { affairId: keepId },
