@@ -4,6 +4,7 @@
  */
 
 import { buildFactCheckJsonLd, type FactCheckJsonLdInput } from "@/lib/seo/factcheck-jsonld";
+import { DATA_REUSE_TERMS_PATH, SITE_URL } from "@/config/site";
 
 /** Safely serialize JSON-LD, escaping </script> to prevent injection. */
 const safeJsonLd = (data: object): string =>
@@ -665,7 +666,7 @@ export function DatasetJsonLd({
         }
       : {}),
     creator: { "@type": "Organization", name: "Poligraph", url: "https://poligraph.fr" },
-    license: "https://creativecommons.org/licenses/by-sa/4.0/",
+    license: `${SITE_URL}${DATA_REUSE_TERMS_PATH}`,
     distribution: [{ "@type": "DataDownload", encodingFormat: "text/html", contentUrl: url }],
   };
   return (

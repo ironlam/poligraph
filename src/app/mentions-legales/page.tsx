@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
+import { DataReuseTerms } from "@/components/legal/DataReuseTerms";
 
 export const metadata: Metadata = {
   title: "Mentions légales",
@@ -102,12 +103,8 @@ export default function MentionsLegalesPage() {
 
         <section>
           <h2 className="mb-4 text-xl font-semibold">Propriété intellectuelle</h2>
-          <p className="text-muted-foreground">
-            Les données factuelles présentées sont issues de sources publiques et restent soumises
-            aux licences et conditions de leurs sources. Les textes éditoriaux et les contenus tiers
-            peuvent relever de régimes distincts.
-          </p>
-          <p className="mt-2 text-muted-foreground">
+          <DataReuseTerms className="text-muted-foreground" />
+          <p className="mt-3 text-muted-foreground">
             Le code source du site est disponible sous{" "}
             <a
               href="https://github.com/ironlam/poligraph/blob/main/LICENSE"
@@ -121,7 +118,7 @@ export default function MentionsLegalesPage() {
             <Link href="/docs/api" className="underline">
               API publique
             </Link>{" "}
-            permet la consultation et la réutilisation des données selon les règles applicables.
+            permet la consultation des données dans le respect de ces conditions.
           </p>
         </section>
 

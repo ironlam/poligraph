@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { describe, expect, it } from "vitest";
 import { openapiSpec } from "@/lib/openapi";
+import type { PublicPresidentialMeasure } from "@/lib/data/measures";
+import { DATA_REUSE_TERMS_PATH } from "@/config/site";
 
 function asObject(value: unknown): Record<string, unknown> {
   expect(value).toBeTypeOf("object");
@@ -120,5 +122,61 @@ describe("contrat OpenAPI MCP-01", () => {
         format: "cuid",
       });
     }
+  });
+
+  it("documente l'endpoint des mesures avec les champs exacts du type public", () => {
+    // Typed literal: a field added to or removed from the runtime type breaks the typecheck here,
+    // a field missing from the schema breaks the assertion below.
+    const runtimeShape: Record<keyof PublicPresidentialMeasure, true> = {
+      measureId: true,
+      slug: true,
+      publicUrl: true,
+      publishedRevisionId: true,
+      text: true,
+      precision: true,
+      theme: true,
+      attribution: true,
+      candidacy: true,
+      sources: true,
+      subtopics: true,
+      withdrawal: true,
+    };
+    const schemaProperties = asObject(
+      at(openapiSpec, "components", "schemas", "PresidentialMeasure", "properties")
+    );
+    expect(Object.keys(schemaProperties).sort()).toEqual(Object.keys(runtimeShape).sort());
+
+    const operation = at(openapiSpec, "paths", "/api/elections/{slug}/measures", "get");
+    const parameterNames = (at(operation, "parameters") as Array<{ name: string }>).map(
+      (parameter) => parameter.name
+    );
+    expect(parameterNames).toEqual([
+      "slug",
+      "candidateSlug",
+      "theme",
+      "includeWithdrawn",
+      "page",
+      "limit",
+    ]);
+    expect(
+      at(
+        operation,
+        "responses",
+        "200",
+        "content",
+        "application/json",
+        "schema",
+        "properties",
+        "data",
+        "items",
+        "$ref"
+      )
+    ).toBe("#/components/schemas/PresidentialMeasure");
+  });
+
+  it("renvoie aux conditions de réutilisation des données, pas à la licence du code", () => {
+    expect(String(at(openapiSpec, "info", "license", "url")).endsWith(DATA_REUSE_TERMS_PATH)).toBe(
+      true
+    );
   });
 });

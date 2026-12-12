@@ -82,7 +82,8 @@ Thumbs.db
 
 # claude code
 CLAUDE.md
-.claude/
+.claude/*
+!.claude/settings.json
 
 # Codex local configuration
 /.codex/
