@@ -19,7 +19,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "Poligraph - Observatoire citoyen de la politique française",
   description:
-    "Suivez les votes, affaires judiciaires, fact-checks et déclarations de patrimoine des politiques français. Données ouvertes, transparence citoyenne.",
+    "Suivez les votes, affaires judiciaires, fact-checks et déclarations de patrimoine des politiques français. Sources vérifiables, transparence citoyenne.",
   alternates: { canonical: "/" },
 };
 
