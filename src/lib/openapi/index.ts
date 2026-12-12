@@ -1,11 +1,12 @@
 import swaggerJsdoc from "swagger-jsdoc";
+import { DATA_REUSE_TERMS_PATH, SITE_URL } from "@/config/site";
 
 const options: swaggerJsdoc.Options = {
   definition: {
     openapi: "3.0.0",
     info: {
       title: "Poligraph API",
-      version: "1.1.0",
+      version: "1.2.0",
       description: `
 API publique pour accéder aux données des représentants politiques français.
 
@@ -25,12 +26,17 @@ API publique pour accéder aux données des représentants politiques français.
 | \`/api/mandats\` | Liste des mandats politiques |
 | \`/api/elections\` | Liste des élections |
 | \`/api/elections/{slug}\` | Détails d'une élection |
+| \`/api/elections/{slug}/measures\` | Mesures de programme d'une présidentielle |
 
 ## Pagination
 
 Les endpoints de liste supportent la pagination :
 - \`page\` : Numéro de page (défaut: 1)
 - \`limit\` : Éléments par page (défaut: 20, max: 100)
+
+## Conditions de réutilisation
+
+Les données traitées par Poligraph (mesures de programme, rapprochements entre mesures et dossiers législatifs, classification, sourçage) relèvent du droit du producteur de base de données (CPI, art. L341-1 et suivants). Réutilisation pédagogique, journalistique et de recherche autorisée avec citation et lien. Extraction ou republication substantielle et usage commercial soumis à accord écrit préalable. Les données publiques d'origine gardent leur licence. Détails : https://poligraph.fr/docs/api#licence
 
 ## Utilisation responsable
 
@@ -44,9 +50,10 @@ Le paramètre \`limit\` plafonne chaque export à 50 000 enregistrements par req
         name: "Poligraph",
         url: "https://poligraph.fr",
       },
+      // Terms of the data served. The code licence (AGPL-3.0) lives in the repository.
       license: {
-        name: "AGPL-3.0",
-        url: "https://www.gnu.org/licenses/agpl-3.0.html",
+        name: "Conditions de réutilisation Poligraph",
+        url: `${SITE_URL}${DATA_REUSE_TERMS_PATH}`,
       },
     },
     tags: [
@@ -112,6 +119,7 @@ Le paramètre \`limit\` plafonne chaque export à 50 000 enregistrements par req
     "./src/app/api/mandats/route.ts",
     "./src/app/api/elections/route.ts",
     "./src/app/api/elections/[[]slug[]]/route.ts",
+    "./src/app/api/elections/[[]slug[]]/measures/route.ts",
     "./src/app/api/export/affaires/route.ts",
     "./src/app/api/export/politiques/route.ts",
     "./src/app/api/export/factchecks/route.ts",

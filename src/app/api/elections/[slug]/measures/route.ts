@@ -19,6 +19,114 @@ function parseOptionalBoolean(value: string | null): boolean | null | undefined 
 
 const MAX_CANDIDATE_SLUG_LENGTH = 200;
 
+/**
+ * @openapi
+ * /api/elections/{slug}/measures:
+ *   get:
+ *     summary: Mesures de programme d'une élection présidentielle
+ *     description: |
+ *       Retourne, page par page, les mesures de programme publiées pour une élection présidentielle. Seules les mesures relues et publiées, rattachées à une candidature suivie et publiée, sont exposées. L'ordre est celui de la création, sans classement des candidats.
+ *
+ *       Ces mesures sont des données traitées par Poligraph et relèvent du droit du producteur de base de données. Réutilisation pédagogique, journalistique et de recherche autorisée avec citation et lien ; extraction substantielle et usage commercial soumis à accord préalable. Voir https://poligraph.fr/docs/api#licence.
+ *     tags: [Élections]
+ *     parameters:
+ *       - in: path
+ *         name: slug
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Slug de l'élection (ex. "presidentielle-2027")
+ *       - in: query
+ *         name: candidateSlug
+ *         schema:
+ *           type: string
+ *           maxLength: 200
+ *         description: Slug de la fiche politique d'un candidat suivi
+ *       - in: query
+ *         name: theme
+ *         schema:
+ *           type: string
+ *         description: Slug d'un thème (ex. "sante")
+ *       - in: query
+ *         name: includeWithdrawn
+ *         schema:
+ *           type: boolean
+ *           default: false
+ *         description: Inclure les candidatures retirées. Seules les valeurs "true" et "false" sont acceptées.
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *     responses:
+ *       200:
+ *         description: Page de mesures publiées
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 election:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       format: cuid
+ *                     slug:
+ *                       type: string
+ *                     title:
+ *                       type: string
+ *                     type:
+ *                       type: string
+ *                       example: "PRESIDENTIELLE"
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/PresidentialMeasure'
+ *                 pagination:
+ *                   $ref: '#/components/schemas/Pagination'
+ *                 meta:
+ *                   type: object
+ *                   properties:
+ *                     includeWithdrawn:
+ *                       type: boolean
+ *                     precisionField:
+ *                       type: object
+ *                       description: Avertissement sur le champ déprécié precision
+ *                       properties:
+ *                         deprecated:
+ *                           type: boolean
+ *                         meaning:
+ *                           type: string
+ *                         caveat:
+ *                           type: string
+ *       400:
+ *         description: Paramètre invalide, ou élection qui n'est pas une présidentielle
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Élection ou candidature non trouvée
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Erreur serveur
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 export const GET = withPublicRoute(async (request, context) => {
   const { slug } = await context.params;
   if (!slug) {

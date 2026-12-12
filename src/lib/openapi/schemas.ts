@@ -830,6 +830,120 @@
  *                 type: integer
  *                 nullable: true
  *
+ *     PresidentialMeasureSource:
+ *       type: object
+ *       description: Source publiée d'une mesure. Une source PRIMARY émane du candidat ou de son parti.
+ *       properties:
+ *         sourceKind:
+ *           type: string
+ *           enum: [PROGRAMME_PARTI, PROGRAMME_CANDIDAT, PROPOSITIONS_CANDIDAT, DISCOURS_CAMPAGNE, DEBAT_TELEVISE, DISCOURS_AN, DISCOURS_SENAT, INTERVIEW_PRESSE, ARTICLE_PRESSE, PROPOSITION_LOI]
+ *         tier:
+ *           type: string
+ *           enum: [PRIMARY, SECONDARY]
+ *         url:
+ *           type: string
+ *           format: uri
+ *         page:
+ *           type: string
+ *           nullable: true
+ *           description: Page ou passage dans le document source, en texte libre
+ *         publishedAt:
+ *           type: string
+ *           format: date-time
+ *
+ *     PresidentialMeasure:
+ *       type: object
+ *       description: Mesure de programme publiée, dans sa version relue. Donnée traitée par Poligraph, soumise aux conditions de réutilisation (https://poligraph.fr/docs/api#licence).
+ *       properties:
+ *         measureId:
+ *           type: string
+ *           format: cuid
+ *         slug:
+ *           type: string
+ *         publicUrl:
+ *           type: string
+ *           description: Chemin de la fiche de la mesure sur poligraph.fr
+ *           example: "/elections/presidentielle-2027/mesures/exemple"
+ *         publishedRevisionId:
+ *           type: string
+ *           format: cuid
+ *           description: Version publiée de la mesure. Change quand le texte est corrigé.
+ *         text:
+ *           type: string
+ *         precision:
+ *           type: object
+ *           description: Champ déprécié, voir meta.precisionField
+ *           properties:
+ *             code:
+ *               type: string
+ *               enum: [CHIFFREE, OBJECTIF_SANS_CHIFFRE]
+ *               nullable: true
+ *             label:
+ *               type: string
+ *               nullable: true
+ *         theme:
+ *           type: object
+ *           properties:
+ *             code:
+ *               type: string
+ *               example: "SANTE"
+ *             label:
+ *               type: string
+ *             slug:
+ *               type: string
+ *             publicUrl:
+ *               type: string
+ *         attribution:
+ *           type: object
+ *           description: PERSONAL si le candidat a formulé la mesure lui-même, PARTY_PROGRAM si elle vient du programme de son parti
+ *           properties:
+ *             code:
+ *               type: string
+ *               enum: [PERSONAL, PARTY_PROGRAM]
+ *             label:
+ *               type: string
+ *         candidacy:
+ *           type: object
+ *           properties:
+ *             candidacyId:
+ *               type: string
+ *               format: cuid
+ *             candidateName:
+ *               type: string
+ *             politicianSlug:
+ *               type: string
+ *               nullable: true
+ *             publicUrl:
+ *               type: string
+ *               nullable: true
+ *         sources:
+ *           type: array
+ *           items:
+ *             $ref: '#/components/schemas/PresidentialMeasureSource'
+ *         subtopics:
+ *           type: array
+ *           items:
+ *             type: object
+ *             properties:
+ *               slug:
+ *                 type: string
+ *               label:
+ *                 type: string
+ *         withdrawal:
+ *           type: object
+ *           nullable: true
+ *           description: Renseigné quand le candidat a retiré la mesure
+ *           properties:
+ *             withdrawnAt:
+ *               type: string
+ *               format: date-time
+ *             sourceUrl:
+ *               type: string
+ *               nullable: true
+ *             sourceLabel:
+ *               type: string
+ *               nullable: true
+ *
  *     Error:
  *       type: object
  *       properties:
