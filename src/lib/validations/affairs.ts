@@ -148,6 +148,11 @@ export const updateAffairSchema = withSentenceRefines(
     partyAtTimeJustification: z.string().trim().max(500).optional(),
     /** Value the form loaded: a change is refused if the stored value has moved since. */
     partyAtTimeExpectedId: z.string().min(1).nullable().optional(),
+    /**
+     * Explicit opt-in to rebuild the slug from the title. The title names the affair for the
+     * long term, so its URL stays stable unless an editor asks otherwise.
+     */
+    regenerateSlug: z.boolean().default(false),
   })
 );
 

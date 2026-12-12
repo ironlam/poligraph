@@ -41,6 +41,8 @@ export interface AffairFormData {
   partyAtTimeId?: string | null;
   /** Sourced justification, required by the API when `partyAtTimeId` changes. */
   partyAtTimeJustification?: string;
+  /** Rebuild the URL from the title on save. Off by default: the URL of an affair stays stable. */
+  regenerateSlug?: boolean;
   publicationStatus?: PublicationStatus;
   factsDate?: string;
   startDate?: string;

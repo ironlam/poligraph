@@ -133,14 +133,15 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
     );
   }
 
-  // Regenerate slug if title or politician changed
+  // The slug is the affair's long-term URL: a title edit leaves it alone unless the editor opts in
+  // with `regenerateSlug`. A politician change still rebuilds it, because the slug starts with the
+  // politician's slug and would otherwise name the wrong person. That change is refused above on a
+  // published affair, so it only ever moves a URL that is not public yet.
+  const politicianChanged = existing.politicianId !== data.politicianId;
   let newSlug: string | undefined;
   let oldSlugToSave: string | undefined;
-  if (existing.title !== data.title || existing.politicianId !== data.politicianId) {
-    const politicianSlug =
-      existing.politicianId !== data.politicianId
-        ? selectedPolitician.slug
-        : existing.politician.slug;
+  if (politicianChanged || data.regenerateSlug) {
+    const politicianSlug = politicianChanged ? selectedPolitician.slug : existing.politician.slug;
 
     const baseSlug = generateAffairSlug(politicianSlug, data.title);
     newSlug = baseSlug;
@@ -153,7 +154,7 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
       newSlug = `${baseSlug}-${counter}`;
       counter++;
     }
-    // Save old slug for redirect
+    // Kept in `oldSlugs` so the previous URL redirects to the new one.
     if (newSlug !== existing.slug) {
       oldSlugToSave = existing.slug;
     }
@@ -301,7 +302,10 @@ export const PUT = withAdminAuth(async (request: NextRequest, context) => {
       action: "UPDATE",
       entityType: "Affair",
       entityId: affair.id,
-      changes: { title: affair.title },
+      changes: {
+        title: affair.title,
+        ...(oldSlugToSave && { slug: { from: oldSlugToSave, to: affair.slug } }),
+      },
     },
   });
 
