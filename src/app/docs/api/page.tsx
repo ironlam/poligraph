@@ -5,11 +5,12 @@ import { SwaggerUIWrapper } from "./_components/SwaggerUIWrapper";
 import { QuickstartTabs } from "./_components/QuickstartTabs";
 import { DataDictionary } from "./_components/DataDictionary";
 import { CodeBlock } from "./_components/CodeBlock";
+import { DataReuseTerms } from "@/components/legal/DataReuseTerms";
 
 export const metadata: Metadata = {
-  title: "Documentation API — données ouvertes Poligraph",
+  title: "API et données Poligraph : documentation",
   description:
-    "Guide complet pour utiliser les données publiques Poligraph (affaires judiciaires, politiques, fact-checks, votes) en Python, R ou curl. Exports CSV, pagination, dictionnaire des données et identifiants stables poligraphId.",
+    "Guide complet pour utiliser les données Poligraph (affaires judiciaires, politiques, fact-checks, votes) en Python, R ou curl. Exports CSV, pagination, dictionnaire des données et identifiants stables poligraphId.",
 };
 
 export const revalidate = 3600; // 1 hour — doc content is static, refresh hourly
@@ -24,7 +25,7 @@ export default function ApiDocsPage() {
             Documentation API
           </p>
           <h1 className="text-4xl font-display font-extrabold tracking-tight mb-4">
-            Données ouvertes Poligraph
+            API et données Poligraph
           </h1>
           <p className="text-lg text-muted-foreground max-w-3xl">
             Affaires judiciaires, politiques, fact-checks, votes parlementaires et élections. Tout
@@ -269,10 +270,9 @@ join = affaires.merge(
         {/* Licence */}
         <section id="licence" className="mb-12 scroll-mt-20">
           <h2 className="text-2xl font-display font-bold mb-3">Licence et citation</h2>
+          <DataReuseTerms className="text-muted-foreground mb-4" linkToDocs={false} />
           <p className="text-muted-foreground mb-3">
-            Les données publiées sont réutilisables pour des usages pédagogiques, journalistiques et
-            de recherche avec citation de la source. Format recommandé pour un article ou un rapport
-            :
+            Format de citation recommandé pour un article ou un rapport :
           </p>
           <blockquote className="border-l-4 border-primary bg-muted/50 p-4 rounded-r-lg">
             <p className="italic">

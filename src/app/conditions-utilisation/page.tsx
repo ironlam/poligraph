@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
+import { DataReuseTerms } from "@/components/legal/DataReuseTerms";
 
 export const metadata: Metadata = {
   title: "Conditions d'utilisation",
@@ -46,7 +47,7 @@ export default function ConditionsUtilisationPage() {
             <li>le journalisme et la vérification de faits ;</li>
             <li>l&apos;enseignement et la recherche académique ;</li>
             <li>l&apos;analyse citoyenne de la vie publique ;</li>
-            <li>la réutilisation conforme aux licences et aux sources applicables.</li>
+            <li>la réutilisation dans les conditions décrites plus bas.</li>
           </ul>
         </section>
 
@@ -126,16 +127,9 @@ export default function ConditionsUtilisationPage() {
           <ul className="list-disc space-y-3 pl-6 text-muted-foreground">
             <li>le code du site est publié sous la licence indiquée dans son dépôt ;</li>
             <li>le code du serveur MCP possède sa propre licence dans son dépôt distinct ;</li>
-            <li>les textes éditoriaux restent soumis à leurs conditions de réutilisation ;</li>
-            <li>
-              les données factuelles dépendent des licences ouvertes et des règles attachées à leurs
-              sources ;
-            </li>
             <li>les contenus provenant de tiers restent soumis aux droits de leurs auteurs.</li>
           </ul>
-          <p className="mt-3 text-muted-foreground">
-            Une même licence ne s&apos;applique donc pas automatiquement à toutes ces catégories.
-          </p>
+          <DataReuseTerms className="mt-3 text-muted-foreground" />
         </section>
 
         <section>

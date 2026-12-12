@@ -123,6 +123,17 @@ describe("marketplace legal pages", () => {
     for (const heading of supportHeadings) expect(supportText).toContain(heading);
   });
 
+  it("states one data reuse regime on every legal page", () => {
+    for (const page of [MentionsLegalesPage, ConditionsUtilisationPage]) {
+      const { text } = renderPage(page);
+      expect(text).toContain("producteur de la base de données");
+      expect(text).toContain("articles L341-1 et suivants du Code de la propriété intellectuelle");
+      expect(text).toContain("partie substantielle du corpus");
+      expect(text).toContain("ne doit pas être présenté comme un vote pour ou contre la promesse");
+      expect(text).not.toMatch(/domaine public|CC BY-SA/i);
+    }
+  });
+
   it("avoids unsupported legal, platform and service-level claims", () => {
     const renderedText = [
       renderPage(ConfidentialitePage).text,

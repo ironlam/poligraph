@@ -257,15 +257,48 @@ d'échelle.
 
 ## 8. Propriété intellectuelle
 
-### 7.1 Contenus du site
+### 8.1 Régimes applicables
 
-| Contenu            | Licence        |
-| ------------------ | -------------- |
-| Code source        | AGPL-3.0       |
-| Données factuelles | Domaine public |
-| Textes éditoriaux  | CC BY-SA 4.0   |
+| Contenu                                    | Régime                                                       |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| Code source                                | AGPL-3.0                                                     |
+| Base de données traitée par Poligraph      | Droit du producteur (CPI, art. L341-1 et suivants)           |
+| Textes éditoriaux originaux                | Droit d'auteur (CPI, art. L111-1)                            |
+| Données publiques d'origine (AN, Sénat...) | Licence de la source, le plus souvent Licence Ouverte Etalab |
+| Contenus de tiers (presse, photos)         | Droits de leurs auteurs                                      |
 
-### 7.2 Crédits obligatoires
+### 8.2 Producteur de la base
+
+L'Association Sankofa, éditrice de Poligraph, est le producteur de la base de données constituée par le site, au sens de l'article L341-1 du CPI : elle prend l'initiative et le risque des investissements humains et matériels nécessaires à sa constitution, à sa vérification et à sa présentation.
+
+Ces investissements portent sur le traitement ajouté aux sources :
+
+- les mesures de programme (`Measure`, `MeasureRevision`) : recherche des programmes, extraction, relecture humaine, versionnage ;
+- les rapprochements entre mesures et dossiers législatifs (`MeasureDossierLink`), vérifiés sur la version publiée de chaque mesure ;
+- la classification thématique, la qualification et le sourçage de chaque élément.
+
+Le producteur peut interdire l'extraction ou la réutilisation d'une partie qualitativement ou quantitativement substantielle de la base (art. L342-1), ainsi que l'extraction répétée et systématique de parties non substantielles lorsqu'elle excède un usage normal (art. L342-2). La protection dure quinze ans à compter de l'achèvement de la base et repart à chaque nouvel investissement substantiel (art. L342-5).
+
+Limites de ce droit, à respecter dans toute communication :
+
+- il protège la base, pas les faits qu'elle contient : un fait isolé (un vote, une date de mandat) reste librement citable ;
+- l'utilisateur légitime peut extraire et réutiliser des parties non substantielles (art. L342-3, 1°), ce que Poligraph ne peut pas interdire ;
+- les données publiques d'origine restent sous leur propre licence (Licence Ouverte Etalab 2.0 pour l'Assemblée nationale, le Sénat et la HATVP ; CC0 pour Wikidata) et restent réutilisables depuis leur source.
+
+### 8.3 Conditions de réutilisation
+
+Texte public unique dans `src/components/legal/DataReuseTerms.tsx`, affiché sur `/docs/api#licence`, `/mentions-legales` et `/conditions-utilisation`. Les données structurées `Dataset` (JSON-LD) pointent vers la même URL (`DATA_REUSE_TERMS_PATH`).
+
+- Réutilisation autorisée à des fins pédagogiques, journalistiques et de recherche, avec citation de Poligraph et lien vers la page concernée.
+- Extraction ou republication d'une partie substantielle du corpus soumise à accord écrit préalable.
+- Réutilisation commerciale soumise à accord écrit préalable.
+- Un rapprochement mesure-dossier signale un objet commun. Il ne doit pas être présenté comme un vote pour ou contre la promesse.
+
+### 8.4 Historique
+
+Avant décembre 2026, ce document indiquait « Données factuelles : Domaine public » et « Textes éditoriaux : CC BY-SA 4.0 », et le JSON-LD `Dataset` déclarait CC BY-SA 4.0. Une licence Creative Commons est irrévocable pour les contenus déjà obtenus sous ses termes : ces copies restent réutilisables selon CC BY-SA 4.0. Le changement ne vaut que pour la suite.
+
+### 8.5 Crédits obligatoires
 
 - Photos : Sources officielles (AN, Sénat, HATVP)
 - Données : Mentionner data.gouv.fr, HATVP, Wikidata

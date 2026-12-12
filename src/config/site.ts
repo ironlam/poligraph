@@ -3,3 +3,6 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://poligraph.f
 export const SITE_HOSTNAME = new URL(SITE_URL).hostname;
 
 export const USER_AGENT = `Poligraph/1.0 (${SITE_URL})`;
+
+/** Data reuse terms (database producer right). Wording: src/components/legal/DataReuseTerms.tsx. */
+export const DATA_REUSE_TERMS_PATH = "/docs/api#licence";
