@@ -83,8 +83,9 @@ export default function MentionsLegalesPage() {
         <section>
           <h2 className="mb-4 text-xl font-semibold">Droit de réponse et rectification</h2>
           <p className="text-muted-foreground">
-            Conformément à la loi du 29 juillet 1881 sur la liberté de la presse, toute personne
-            nommée ou désignée sur ce site dispose d&apos;un droit de réponse.
+            Toute personne nommée ou désignée sur ce site dispose d&apos;un droit de réponse,
+            conformément à l&apos;article 1-1, III, de la loi du 21 juin 2004 pour la confiance dans
+            l&apos;économie numérique.
           </p>
           <p className="mt-2 text-muted-foreground">
             Pour exercer ce droit ou signaler une erreur factuelle, écrivez à{" "}
@@ -94,9 +95,9 @@ export default function MentionsLegalesPage() {
             .
           </p>
           <p className="mt-2 text-muted-foreground">
-            Nous nous engageons à traiter les demandes de droit de réponse et de rectification dans
-            un délai de 72 heures ouvrées. Cet engagement ne s&apos;étend pas aux autres demandes de
-            support.
+            Le délai légal d&apos;insertion est de trois jours à compter de la réception d&apos;une
+            demande répondant aux conditions applicables. La réponse publiée est accessible depuis
+            le contenu concerné.
           </p>
         </section>
 

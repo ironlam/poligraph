@@ -7,6 +7,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
  */
 
 type TxRecorder = {
+  $queryRaw: ReturnType<typeof vi.fn>;
+  affairReply: { updateMany: ReturnType<typeof vi.fn> };
   affair: {
     findUnique: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
@@ -31,6 +33,8 @@ type TxRecorder = {
 
 const tx: TxRecorder = {
   affair: { findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  $queryRaw: vi.fn(),
+  affairReply: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
   source: { findMany: vi.fn(), update: vi.fn() },
   affairEvent: { findMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
   pressArticleAffair: { findMany: vi.fn(), update: vi.fn() },
@@ -942,4 +946,19 @@ describe("mergeAffairs : la priorité de la version publiée ne dépend pas de l
     });
     expect(result.eventsMoved).toBe(1);
   });
+});
+
+it("moves replies with their stable IDs before deleting the absorbed affair", async () => {
+  stub(affair(), affair({ id: "remove", slug: "ancienne-affaire" }));
+  tx.affairReply.updateMany.mockResolvedValueOnce({ count: 2 });
+
+  await mergeAffairs("keep", "remove");
+
+  expect(tx.affairReply.updateMany).toHaveBeenCalledWith({
+    where: { affairId: "remove" },
+    data: { affairId: "keep" },
+  });
+  expect(tx.affairReply.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+    tx.affair.delete.mock.invocationCallOrder[0]!
+  );
 });
