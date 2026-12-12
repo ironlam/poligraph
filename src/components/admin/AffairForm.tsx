@@ -206,22 +206,26 @@ export function AffairForm({ initialData, initialPoliticianId, parties }: Affair
               required
             />
             {isEditing && (
-              <div className="mt-2 flex items-start gap-2">
-                <input
-                  type="checkbox"
-                  id="regenerateSlug"
-                  checked={formData.regenerateSlug ?? false}
-                  onChange={(e) => updateField("regenerateSlug", e.target.checked)}
-                  aria-describedby="regenerateSlug-help"
-                  className="mt-0.5 h-4 w-4"
-                />
-                <div>
-                  <Label htmlFor="regenerateSlug">Régénérer l&apos;adresse à partir du titre</Label>
-                  <p id="regenerateSlug-help" className="text-xs text-muted-foreground">
-                    Décoché, l&apos;adresse de la page reste la même quand le titre change. Coché,
-                    une nouvelle adresse est créée et l&apos;ancienne redirige vers elle.
-                  </p>
-                </div>
+              <div className="mt-2">
+                {/* The whole label is the touch target: at least 44 px high on mobile. */}
+                <Label
+                  htmlFor="regenerateSlug"
+                  className="-mx-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 py-2 leading-snug"
+                >
+                  <input
+                    type="checkbox"
+                    id="regenerateSlug"
+                    checked={formData.regenerateSlug ?? false}
+                    onChange={(e) => updateField("regenerateSlug", e.target.checked)}
+                    aria-describedby="regenerateSlug-help"
+                    className="h-4 w-4 shrink-0"
+                  />
+                  Régénérer l&apos;adresse à partir du titre
+                </Label>
+                <p id="regenerateSlug-help" className="text-xs text-muted-foreground">
+                  Décoché, l&apos;adresse de la page reste la même quand le titre change. Coché, une
+                  nouvelle adresse est créée et l&apos;ancienne redirige vers elle.
+                </p>
               </div>
             )}
           </div>
