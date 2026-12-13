@@ -4,7 +4,7 @@ import { cacheTag, cacheLife } from "next/cache";
 import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getPublishedAffairReplies } from "@/lib/data/affair-replies";
+import { countPublishedAffairReplies } from "@/lib/data/affair-replies";
 import { getAffairContentDates } from "@/lib/affairs/content-dates";
 import { PUBLIC_EVENT_WHERE } from "@/lib/affairs/events/public";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
@@ -271,7 +271,7 @@ export default async function AffairDetailPage({ params }: PageProps) {
   if (!affair) {
     notFound();
   }
-  const replies = await getPublishedAffairReplies(affair.id);
+  const replyCount = await countPublishedAffairReplies(affair.id);
 
   const { publishedAt, modifiedAt } = getAffairContentDates(affair);
 
@@ -535,13 +535,14 @@ export default async function AffairDetailPage({ params }: PageProps) {
           </CardHeader>
           <CardContent>
             <MarkdownText className="text-muted-foreground">{affair.description}</MarkdownText>
-            {replies.length > 0 && (
-              <a
+            {replyCount > 0 && (
+              <Link
                 className="link-inline mt-2 inline-flex min-h-11 items-center"
-                href="#droits-de-reponse"
+                href={`/affaires/${affair.slug}/droits-de-reponse`}
+                prefetch={false}
               >
-                {replies.length === 1 ? "Lire le droit de réponse" : "Lire les droits de réponse"}
-              </a>
+                {replyCount === 1 ? "Lire le droit de réponse" : "Lire les droits de réponse"}
+              </Link>
             )}
           </CardContent>
         </Card>
@@ -715,46 +716,6 @@ export default async function AffairDetailPage({ params }: PageProps) {
               />
             </CardContent>
           </Card>
-        )}
-
-        {replies.length > 0 && (
-          <section
-            id="droits-de-reponse"
-            aria-labelledby="droits-de-reponse-titre"
-            className="mb-6 scroll-mt-24"
-          >
-            <Card>
-              <CardHeader>
-                <h2 id="droits-de-reponse-titre" className="text-lg font-semibold">
-                  {replies.length === 1 ? "Droit de réponse" : "Droits de réponse"}
-                </h2>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {replies.map((reply) => (
-                  <article
-                    key={reply.id}
-                    id={`droit-de-reponse-${reply.id}`}
-                    className="scroll-mt-24 space-y-3"
-                  >
-                    <header>
-                      <h3 className="font-semibold">{reply.author}</h3>
-                      {reply.publishedAt && (
-                        <p className="text-sm text-muted-foreground">
-                          Publié le{" "}
-                          <time dateTime={reply.publishedAt.toISOString()}>
-                            {formatDate(reply.publishedAt)}
-                          </time>
-                        </p>
-                      )}
-                    </header>
-                    <div className="whitespace-pre-wrap break-words leading-relaxed">
-                      {reply.text}
-                    </div>
-                  </article>
-                ))}
-              </CardContent>
-            </Card>
-          </section>
         )}
 
         {/* Sources */}

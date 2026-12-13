@@ -97,7 +97,7 @@ Toute personne nommée ou désignée dans un service de communication au public 
 
 1. Envoyer la demande de droit de réponse à contact@poligraph.fr.
 2. Le délai légal d'insertion est de trois jours à compter de la réception d'une demande répondant aux conditions applicables.
-3. Depuis la fiche de l'affaire dans le back-office, préparer le texte autorisé et le publier. Le lien vers la réponse signée et datée figure sous la description de l'affaire.
+3. Depuis la fiche de l'affaire dans le back-office, préparer le texte autorisé et le publier. Le lien vers la réponse signée et datée figure sous la description de l'affaire. Le texte est consultable sans compte sur une page dédiée, non destinée à l'indexation.
 4. Corriger la fiche si une erreur factuelle est avérée.
 
 ### 5.3 Cas de retrait
