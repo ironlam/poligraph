@@ -23,6 +23,13 @@ const VERIFIED_AFFAIR_PRESS_EXACT_HOSTS = new Set([
   "moselle.tv",
   "radiomelodie.com",
   "demoisellefm.com",
+  // Admission éditoriale du 14 décembre 2026 après vérification de l’éditeur.
+  // France-Guyane (Presse Antilles Guyane), Journal de Mayotte (BARA),
+  // Le Canard enchaîné (Éditions Maréchal) et Actu-Juridique (Lextenso).
+  "franceguyane.fr",
+  "lejournaldemayotte.yt",
+  "lecanardenchaine.fr",
+  "actu-juridique.fr",
 ]);
 
 /** Sources journalistiques admises pour ajouter un fait judiciaire à une fiche. */
