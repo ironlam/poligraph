@@ -274,6 +274,8 @@ const FACTCHECK_SURFACES = [
 const AFFAIR_SURFACES = [
   // Scoped autocomplete uses the same canonical listing and dossier predicates.
   "src/app/api/search/affaires/route.ts",
+  // Only signed, published replies to public affairs and politicians. Not indexable.
+  "src/app/affaires/[slug]/droits-de-reponse/page.tsx",
   "src/app/affaires/[slug]/opengraph-image.tsx",
   "src/app/affaires/[slug]/page.tsx",
   "src/app/affaires/condamnations/opengraph-image.tsx",

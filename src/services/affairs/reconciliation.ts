@@ -6,6 +6,7 @@
  */
 
 import { db, type DbTransactionClient } from "@/lib/db";
+import { transferRepliesOnMerge } from "@/lib/affairs/replies";
 import { canonicalPair } from "./affair-pair";
 import { buildPairDecisionUpsert, loadPairExclusions } from "./pair-decision";
 import {
@@ -756,6 +757,8 @@ export async function mergeAffairsInTransaction(
       userAgent: options.audit?.userAgent ?? null,
     });
 
+    const repliesMoved = await transferRepliesOnMerge(tx, keepId, removeId);
+
     // Cascades whatever was not transferred above.
     await tx.affair.delete({ where: { id: removeId } });
 
@@ -791,6 +794,7 @@ export async function mergeAffairsInTransaction(
           sourcesMoved,
           sourcesEnriched,
           eventsMoved,
+          repliesMoved,
           articlesMoved,
           decisionLinksMoved,
           decisionLinksDeduplicated,

@@ -857,6 +857,8 @@ model Affair {
   // Timeline events
   events AffairEvent[]
 
+  replies AffairReply[]
+
   // Private editorial follow-up (never exposed publicly)
   monitoring AffairMonitoring?
 
@@ -916,6 +918,22 @@ model Affair {
   @@index([publicationStatus, involvement, severity])
   @@index([publicationStatus, isSlapp])
 }
+
+/// Texte signé publié à la demande de son auteur, distinct des constats de la fiche.
+model AffairReply {
+  id          String    @id @default(cuid())
+  affairId    String
+  affair      Affair    @relation(fields: [affairId], references: [id], onDelete: Cascade)
+  author      String
+  text        String    @db.Text
+  receivedAt  DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  version     Int       @default(0)
+
+  @@index([affairId, publishedAt])
+}
+
 
 /// Dossier commun (#1479) : une même procédure qui vise plusieurs personnes.
 /// Aucun statut de publication propre : le dossier n'est visible que par ses affaires

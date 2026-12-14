@@ -4,6 +4,7 @@ import { cacheTag, cacheLife } from "next/cache";
 import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { countPublishedAffairReplies } from "@/lib/data/affair-replies";
 import { getAffairContentDates } from "@/lib/affairs/content-dates";
 import { PUBLIC_EVENT_WHERE } from "@/lib/affairs/events/public";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
@@ -270,6 +271,7 @@ export default async function AffairDetailPage({ params }: PageProps) {
   if (!affair) {
     notFound();
   }
+  const replyCount = await countPublishedAffairReplies(affair.id);
 
   const { publishedAt, modifiedAt } = getAffairContentDates(affair);
 
@@ -533,6 +535,15 @@ export default async function AffairDetailPage({ params }: PageProps) {
           </CardHeader>
           <CardContent>
             <MarkdownText className="text-muted-foreground">{affair.description}</MarkdownText>
+            {replyCount > 0 && (
+              <Link
+                className="link-inline mt-2 inline-flex min-h-11 items-center"
+                href={`/affaires/${affair.slug}/droits-de-reponse`}
+                prefetch={false}
+              >
+                {replyCount === 1 ? "Lire le droit de réponse" : "Lire les droits de réponse"}
+              </Link>
+            )}
           </CardContent>
         </Card>
 

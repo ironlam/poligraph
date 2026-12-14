@@ -15,6 +15,7 @@ import { AffairMergePanel } from "@/components/admin/AffairMergePanel";
 import type { BlockingDecision as BlockingDecisionPayload } from "@/lib/affairs/blocking-decisions";
 import { PublicationStatus } from "@/generated/prisma";
 import { AffairMonitoringCard } from "@/components/admin/AffairMonitoringCard";
+import { AffairRepliesCard } from "@/components/admin/AffairRepliesCard";
 import { AffairEventsCard } from "@/components/admin/AffairEventsCard";
 import { parisDay } from "@/lib/affairs/monitoring/cadence";
 import { dayKey } from "@/lib/affairs/monitoring/labels";
@@ -33,6 +34,17 @@ async function getAffair(id: string) {
     include: {
       politician: { select: { id: true, fullName: true, slug: true } },
       sources: { orderBy: { publishedAt: "desc" } },
+      replies: {
+        select: {
+          id: true,
+          author: true,
+          text: true,
+          receivedAt: true,
+          publishedAt: true,
+          version: true,
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      },
       case: {
         select: {
           id: true,
@@ -390,6 +402,17 @@ export default async function AdminAffairDetailPage({ params, searchParams }: Pa
           )}
         </CardContent>
       </Card>
+
+      <AffairRepliesCard
+        affairId={affair.id}
+        publicUrl={`/affaires/${affair.slug}`}
+        publicAffair={affair.publicationStatus === PublicationStatus.PUBLISHED}
+        replies={affair.replies.map((reply) => ({
+          ...reply,
+          receivedAt: reply.receivedAt?.toISOString() ?? null,
+          publishedAt: reply.publishedAt?.toISOString() ?? null,
+        }))}
+      />
 
       <AffairMonitoringCard affairId={affair.id} panel={monitoringPanel} minDate={tomorrow} />
 

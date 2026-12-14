@@ -89,16 +89,16 @@ Service de communication publique en ligne édité à titre non professionnel (a
 
 ## 5. Droit de réponse
 
-### 5.1 Cadre légal (Loi du 29 juillet 1881)
+### 5.1 Cadre légal
 
-Toute personne nommée ou désignée dans un service de communication au public en ligne dispose d'un droit de réponse.
+Toute personne nommée ou désignée dans un service de communication au public en ligne dispose d'un droit de réponse (article 1-1, III, de la loi du 21 juin 2004 et décret n° 2007-1527 du 24 octobre 2007).
 
 ### 5.2 Procédure mise en place
 
-1. **Contact** : Email dédié pour les demandes
-2. **Délai de traitement** : 72 heures ouvrées
-3. **Publication** : Réponse publiée à la suite de l'information contestée
-4. **Rectification** : Correction immédiate si erreur factuelle avérée
+1. Envoyer la demande de droit de réponse à contact@poligraph.fr.
+2. Le délai légal d'insertion est de trois jours à compter de la réception d'une demande répondant aux conditions applicables.
+3. Depuis la fiche de l'affaire dans le back-office, préparer le texte autorisé et le publier. Le lien vers la réponse signée et datée figure sous la description de l'affaire. Le texte est consultable sans compte sur une page dédiée, non destinée à l'indexation.
+4. Corriger la fiche si une erreur factuelle est avérée.
 
 ### 5.3 Cas de retrait
 

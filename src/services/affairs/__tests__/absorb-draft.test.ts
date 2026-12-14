@@ -13,6 +13,8 @@ const calls: string[] = [];
 
 const tx = {
   affair: { findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  $queryRaw: vi.fn(),
+  affairReply: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
   source: { findMany: vi.fn(), update: vi.fn() },
   affairEvent: { findMany: vi.fn(), update: vi.fn() },
   pressArticleAffair: { findMany: vi.fn(), update: vi.fn() },
