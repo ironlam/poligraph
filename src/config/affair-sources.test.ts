@@ -5,7 +5,7 @@ import {
 } from "@/config/affair-sources";
 
 describe("sources de presse des événements d’affaire", () => {
-  const regionalHosts = [
+  const exactHosts = [
     "leparisien.fr",
     "sudouest.fr",
     "ouest-france.fr",
@@ -13,6 +13,10 @@ describe("sources de presse des événements d’affaire", () => {
     "moselle.tv",
     "radiomelodie.com",
     "demoisellefm.com",
+    "franceguyane.fr",
+    "lejournaldemayotte.yt",
+    "lecanardenchaine.fr",
+    "actu-juridique.fr",
   ];
 
   const completeSource = {
@@ -55,27 +59,24 @@ describe("sources de presse des événements d’affaire", () => {
     expect(findVerifiedAffairPressEventSource([{ ...completeSource, excerpt: null }])).toBeNull();
   });
 
-  it.each(regionalHosts)("admet le site éditorial %s avec ou sans www", (host) => {
+  it.each(exactHosts)("admet le site éditorial %s avec ou sans www", (host) => {
     expect(isVerifiedAffairPressUrl(`https://${host}/article`)).toBe(true);
     expect(isVerifiedAffairPressUrl(`https://www.${host}/article`)).toBe(true);
   });
 
-  it.each(regionalHosts)(
-    "refuse les imitations et les sous-domaines non vérifiés de %s",
-    (host) => {
-      for (const url of [
-        `https://${host}.example.net/article`,
-        `https://not${host}/article`,
-        `https://${host}@example.net/article`,
-        `https://blogs.${host}/article`,
-        `https://annonceslegales.${host}/article`,
-      ]) {
-        expect(isVerifiedAffairPressUrl(url), url).toBe(false);
-      }
+  it.each(exactHosts)("refuse les imitations et les sous-domaines non vérifiés de %s", (host) => {
+    for (const url of [
+      `https://${host}.example.net/article`,
+      `https://not${host}/article`,
+      `https://${host}@example.net/article`,
+      `https://blogs.${host}/article`,
+      `https://annonceslegales.${host}/article`,
+    ]) {
+      expect(isVerifiedAffairPressUrl(url), url).toBe(false);
     }
-  );
+  });
 
-  it.each(regionalHosts)("garde les exigences de provenance pour %s", (host) => {
+  it.each(exactHosts)("garde les exigences de provenance pour %s", (host) => {
     const source = { ...completeSource, url: `https://${host}/article` };
     expect(findVerifiedAffairPressEventSource([source])).toEqual(source);
     for (const patch of [
