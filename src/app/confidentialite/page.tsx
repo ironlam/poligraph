@@ -294,6 +294,67 @@ export default function ConfidentialitePage() {
           </p>
         </section>
 
+        <section id="personnes-citees" className="scroll-mt-24">
+          <h2 className="mb-4 text-xl font-semibold">
+            Personnes citées dans une affaire judiciaire
+          </h2>
+          <div className="space-y-3 text-muted-foreground">
+            <p>
+              Cette information s{"'"}adresse aux personnes dont le nom figure sur une fiche d{"'"}
+              affaire. Elles ne sont pas prévenues une par une : la loi permet alors de rendre l
+              {"'"}information publique (article 14, paragraphe 5, du RGPD).
+            </p>
+            <ul className="list-disc space-y-2 pl-6">
+              <li>
+                <strong>Responsable :</strong> association Sankofa, éditrice de PoliGraph.
+              </li>
+              <li>
+                <strong>Finalité :</strong> informer le public sur la probité des personnes exerçant
+                ou ayant exercé une fonction politique.
+              </li>
+              <li>
+                <strong>Données :</strong> identité et fonctions publiques, nature de la procédure,
+                son étape, la décision et la peine quand elles sont publiques, rôle de la personne
+                dans la procédure, sources.
+              </li>
+              <li>
+                <strong>Sources :</strong> articles de presse admis, décisions de justice publiées
+                et données ouvertes. Aucune fiche ne repose sur un réseau social ou un forum.
+              </li>
+              <li>
+                <strong>Publication :</strong> toujours après validation humaine, avec au moins une
+                source vérifiable. Aucun rattachement n{"'"}est publié sur un score automatique.
+              </li>
+              <li>
+                <strong>Durée :</strong> tant que l{"'"}information sert l{"'"}information du
+                public. Les fiches anciennes sont réexaminées régulièrement (voir la{" "}
+                <Link href="/methodologie#conservation-et-droits" className="underline">
+                  méthodologie
+                </Link>
+                ).
+              </li>
+              <li>
+                <strong>Vos droits :</strong> accès, rectification, opposition, effacement, droit de
+                réponse. Écrivez à{" "}
+                <a href="mailto:contact@poligraph.fr" className="font-semibold underline">
+                  contact@poligraph.fr
+                </a>{" "}
+                en indiquant la fiche concernée. Nous répondons dans un délai d{"'"}un mois au plus.
+                Vous pouvez aussi saisir la{" "}
+                <a
+                  href="https://www.cnil.fr/fr/adresser-une-plainte"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  CNIL
+                </a>
+                .
+              </li>
+            </ul>
+          </div>
+        </section>
+
         <section>
           <h2 className="mb-4 text-xl font-semibold">
             Données publiques sur les responsables politiques
@@ -318,7 +379,7 @@ export default function ConfidentialitePage() {
         </section>
       </div>
 
-      <p className="mt-12 text-sm text-muted-foreground">Dernière mise à jour : Août 2026</p>
+      <p className="mt-12 text-sm text-muted-foreground">Dernière mise à jour : Décembre 2026</p>
     </main>
   );
 }

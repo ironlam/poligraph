@@ -58,13 +58,24 @@ export async function submitRecentToIndexNow(lookbackHours = 12): Promise<{ subm
   const since = new Date(Date.now() - lookbackHours * 3600_000);
   const urls: string[] = [];
 
-  const [scrutins, affairs, dossiers, politicians] = await Promise.all([
+  const [scrutins, affairs, withdrawnAffairs, dossiers, politicians] = await Promise.all([
     db.scrutin.findMany({
       where: { updatedAt: { gte: since } },
       select: { slug: true },
     }),
     db.affair.findMany({
       where: { updatedAt: { gte: since }, publicationStatus: "PUBLISHED" },
+      select: { slug: true },
+    }),
+    // RGPD art. 10 : une fiche validée puis retirée (repassée en brouillon, archivée,
+    // exclue) répond désormais 404. La signaler accélère sa sortie des index, comme le
+    // prévoit IndexNow pour une URL supprimée. verifiedAt non nul = elle a été publique.
+    db.affair.findMany({
+      where: {
+        updatedAt: { gte: since },
+        publicationStatus: { not: "PUBLISHED" },
+        verifiedAt: { not: null },
+      },
       select: { slug: true },
     }),
     db.legislativeDossier.findMany({
@@ -79,12 +90,13 @@ export async function submitRecentToIndexNow(lookbackHours = 12): Promise<{ subm
 
   urls.push(...scrutins.map((s) => `${SITE_URL}/parlement/votes/${s.slug}`));
   urls.push(...affairs.map((a) => `${SITE_URL}/affaires/${a.slug}`));
+  urls.push(...withdrawnAffairs.map((a) => `${SITE_URL}/affaires/${a.slug}`));
   urls.push(...dossiers.map((d) => `${SITE_URL}/parlement/dossiers/${d.slug}`));
   urls.push(...politicians.map((p) => `${SITE_URL}/politiques/${p.slug}`));
 
   if (urls.length > 0) {
     console.log(
-      `[IndexNow] Submitting ${urls.length} URLs (${scrutins.length} votes, ${affairs.length} affaires, ${dossiers.length} dossiers, ${politicians.length} politiciens)`
+      `[IndexNow] Submitting ${urls.length} URLs (${scrutins.length} votes, ${affairs.length} affaires, ${withdrawnAffairs.length} affaires retirées, ${dossiers.length} dossiers, ${politicians.length} politiciens)`
     );
     await submitToIndexNow(urls);
   } else {

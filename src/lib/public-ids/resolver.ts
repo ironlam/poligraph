@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 import { parsePublicId } from "./format";
 import { type PublicIdEntityType } from "./types";
 
@@ -76,8 +77,9 @@ async function lookupByPublicId(
       return row ? { canonicalPath: `/politiques/${row.slug}` } : null;
     }
     case "affair": {
-      const row = await db.affair.findUnique({
-        where: { publicId },
+      // Invariant I7 : seules les affaires publiées sont résolues.
+      const row = await db.affair.findFirst({
+        where: { publicId, ...getPublishedAffairWhere() },
         select: { slug: true },
       });
       return row ? { canonicalPath: `/affaires/${row.slug}` } : null;

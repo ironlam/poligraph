@@ -9,7 +9,7 @@
  */
 
 import { db } from "@/lib/db";
-import type { Prisma, AffairStatus, AffairCategory } from "@/generated/prisma";
+import type { Prisma, AffairStatus, AffairCategory, PublicationStatus } from "@/generated/prisma";
 import {
   searchBrave,
   buildAffairSearchQuery,
@@ -28,6 +28,16 @@ import { USER_AGENT } from "@/config/site";
 const MODEL = "claude-sonnet-5";
 const MAX_TOKENS = 2000;
 const MAX_SCRAPE_LENGTH = 12_000;
+
+/** Raison renvoyée quand l'affaire n'est pas un brouillon (RGPD art. 10). */
+export const ENRICHMENT_REFUSED_NOT_DRAFT =
+  "Affaire non brouillon : l'enrichissement automatique n'écrit que sur un brouillon. " +
+  "Corriger une fiche publiée passe par l'édition admin ou une proposition revue.";
+
+/** Seul un brouillon peut recevoir un texte produit par le modèle avant relecture. */
+export function isEnrichableStatus(status: PublicationStatus): boolean {
+  return status === "DRAFT";
+}
 
 // ============================================
 // TYPES
@@ -254,6 +264,19 @@ export async function enrichAffair(affairId: string): Promise<EnrichmentResult> 
     };
   }
 
+  // L'enrichissement n'écrit que sur un brouillon ; une fiche publiée se corrige par
+  // l'édition admin ou par une proposition revue.
+  if (!isEnrichableStatus(affair.publicationStatus)) {
+    return {
+      enriched: false,
+      affairId,
+      sourcesFound: 0,
+      sourcesAdded: 0,
+      changes: [],
+      reasoning: ENRICHMENT_REFUSED_NOT_DRAFT,
+    };
+  }
+
   // 2. Search Brave
   const query = buildAffairSearchQuery(affair.politician.fullName, affair.title);
   let searchResults: BraveSearchResult[];
@@ -395,9 +418,8 @@ export async function enrichAffair(affairId: string): Promise<EnrichmentResult> 
     // The firm/suspended split is deliberately NOT emitted by the model, and nothing
     // replaces the boolean that used to be (#576). This function writes with
     // db.affair.update() and only then asks for a review, and its admin route does not
-    // filter on publicationStatus, so an unreviewed model value can sit on a published
-    // fiche about a named person. A human enters the split; the model's reading survives
-    // in the prose it already writes.
+    // filter on publicationStatus. enrichAffair() now refuses any non-DRAFT affair, but a
+    // human still enters the split; the model's reading survives in the prose it writes.
     if (sd.fine_amount != null) {
       affairUpdate.fineAmount = sd.fine_amount;
       changes.push(`Amende: ${sd.fine_amount}€`);
