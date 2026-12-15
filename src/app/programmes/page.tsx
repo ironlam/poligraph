@@ -23,9 +23,9 @@ export const revalidate = 300;
 
 const PRESIDENTIAL_HUB_PATH = `/elections/${PRESIDENTIELLE_2027_SLUG}`;
 
-// "Programmes politiques" and "2027" are the words people search this page with. Without them in
-// the title and the h1, the page lost the first place on "programme politique" and four positions
-// on "programmes politiques 2027", and the hub did not take those searches over.
+// The title and the h1 keep the words people search this page with ("programmes politiques",
+// the election year). A narrower wording, limited to party platforms, cost the page its place on
+// those searches without the presidential hub taking them over.
 const PAGE_TITLE = "Programmes politiques 2027 et programmes des partis";
 const PAGE_HEADING = "Programmes politiques : partis et présidentielle 2027";
 
