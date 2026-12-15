@@ -23,10 +23,16 @@ export const revalidate = 300;
 
 const PRESIDENTIAL_HUB_PATH = `/elections/${PRESIDENTIELLE_2027_SLUG}`;
 
+// The title and the h1 keep the words people search this page with ("programmes politiques",
+// the election year). A narrower wording, limited to party platforms, cost the page its place on
+// those searches without the presidential hub taking them over.
+const PAGE_TITLE = "Programmes politiques 2027 et programmes des partis";
+const PAGE_HEADING = "Programmes politiques : partis et présidentielle 2027";
+
 const baseMetadata: Metadata = {
-  title: "Programmes des partis politiques",
+  title: PAGE_TITLE,
   description:
-    "Les programmes officiels des partis politiques français, axe par axe, avec l'élection de référence. Pour 2027, comparez les mesures des candidats à la présidentielle.",
+    "Les programmes des partis politiques français, axe par axe, avec l'élection de référence. Pour 2027, comparez les programmes politiques des candidats à la présidentielle.",
   alternates: { canonical: "/programmes" },
 };
 
@@ -85,8 +91,8 @@ export default async function ProgrammesPage({}: ProgrammesPageProps) {
   return (
     <div className="container mx-auto px-4 pt-4 pb-8">
       <CollectionPageJsonLd
-        name="Programmes des partis politiques"
-        description="Les derniers programmes officiels documentés des partis politiques français, avec l'élection de référence."
+        name={PAGE_TITLE}
+        description="Les derniers programmes politiques officiels documentés des partis français, avec l'élection de référence, et l'accès aux programmes de la présidentielle 2027."
         url={`${SITE_URL}/programmes`}
         numberOfItems={platforms.length}
       />
@@ -95,11 +101,11 @@ export default async function ProgrammesPage({}: ProgrammesPageProps) {
       <main className="mt-6 space-y-10">
         <header className="max-w-3xl space-y-2">
           <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
-            Programmes des partis politiques
+            {PAGE_HEADING}
           </h1>
           <p className="text-base leading-relaxed text-muted-foreground md:text-lg">
-            Les programmes officiels des partis, axe par axe, tels que documentés par Poligraph.
-            L’élection de référence est indiquée sur chaque programme.
+            Les programmes politiques officiels des partis, axe par axe, tels que documentés par
+            Poligraph. L’élection de référence est indiquée sur chaque programme.
           </p>
           {/* Presidential programmes are compared on the hub; this page covers party platforms
               and only links there, so the two pages answer different searches. */}

@@ -64,7 +64,7 @@ function platformFor(slug: string, shortName: string, sourceUrl: string | null) 
 describe("page programmes", () => {
   it("centre les métadonnées sur les programmes des partis", () => {
     return generateMetadata({}).then((metadata) => {
-      expect(metadata.title).toBe("Programmes des partis politiques");
+      expect(metadata.title).toBe("Programmes politiques 2027 et programmes des partis");
       expect(metadata.description).toContain("partis politiques");
       expect(metadata.alternates?.canonical).toBe("/programmes");
       expect(metadata.robots).toBeUndefined();
@@ -82,7 +82,10 @@ describe("page programmes", () => {
     render(await ProgrammesPage({ searchParams: Promise.resolve({}) }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Programmes des partis politiques" })
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Programmes politiques : partis et présidentielle 2027",
+      })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /comparer les programmes des candidats/ })
