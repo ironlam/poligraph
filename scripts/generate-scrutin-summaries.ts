@@ -30,6 +30,7 @@ async function main() {
   console.log(`Processed: ${result.processed}`);
   console.log(`Generated: ${result.generated}`);
   console.log(`Skipped:   ${result.skipped}`);
+  console.log(`Motions de censure (gabarit): ${result.censureTemplated}`);
   if (result.errors.length > 0) {
     console.log(`Errors (${result.errors.length}):`);
     for (const err of result.errors.slice(0, 10)) console.log(`  - ${err}`);

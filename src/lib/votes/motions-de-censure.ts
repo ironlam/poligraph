@@ -8,6 +8,8 @@
  * "contre" and no abstention on these scrutins.
  */
 
+import type { Prisma } from "@/generated/prisma";
+
 /**
  * True when a search on the votes listing is about censure ("motion de censure", "censure Barnier"):
  * the listing then points to the page that gathers every motion. Any case, any accent.
@@ -23,6 +25,15 @@ export function isCensureSearch(search: string | undefined): boolean {
 
 /** `Scrutin.codeTypeVote` of a motion de censure in the AN open data, both legislatures. */
 export const MOTION_DE_CENSURE_CODE = "MOC";
+
+/**
+ * Every scrutin except the motions de censure, for the generators that call a model: a motion gets
+ * a template summary instead (censure-summary.ts). `codeTypeVote` is null on Sénat scrutins, which
+ * a bare `not` would drop along with the motions.
+ */
+export const NOT_MOTION_DE_CENSURE_WHERE: Prisma.ScrutinWhereInput = {
+  OR: [{ codeTypeVote: null }, { codeTypeVote: { not: MOTION_DE_CENSURE_CODE } }],
+};
 
 export const CONSTITUTION_SOURCE_URL =
   "https://www.conseil-constitutionnel.fr/le-bloc-de-constitutionnalite/texte-integral-de-la-constitution-du-4-octobre-1958-en-vigueur";

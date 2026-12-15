@@ -55,6 +55,58 @@ describe("/parlement/votes/[slug] metadata", () => {
     expect(m.robots).not.toEqual({ index: false, follow: true });
   });
 
+  it("décrit une motion de censure par son résumé au gabarit, avant l'explication du modèle", async () => {
+    const headline =
+      "Motion de censure rejetée à l'Assemblée nationale le 14 décembre 2026 : 125 voix pour, 288 requises (majorité absolue des 574 députés).";
+    findUnique.mockResolvedValue({
+      slug: "motion",
+      externalId: "VTANR5L17V10423",
+      title:
+        "la motion de censure déposée en application de l'article 49, alinéa 3, de la Constitution par Mme Mathilde Panot et 113 députés.",
+      chamber: "AN",
+      type: "MOTION",
+      result: "REJECTED",
+      votingDate: new Date("2026-12-14T00:00:00Z"),
+      votesFor: 125,
+      votesAgainst: 0,
+      votesAbstain: 0,
+      summary: `${headline}\n\nElle a été déposée par Mme Mathilde Panot et 113 députés.`,
+      citizenImpact:
+        "**De quoi s'agit-il ?**\n\nUne motion doit obtenir au moins 289 voix sur 577 députés.",
+      policyTitle: null,
+      importance: null,
+      votes: [],
+      dossierLegislatif: null,
+    });
+
+    expect((await metadataFor("motion")).description).toBe(headline);
+  });
+
+  it("ne promeut pas un ancien résumé de motion écrit par le modèle", async () => {
+    findUnique.mockResolvedValue({
+      slug: "motion",
+      externalId: "VTANR5L17V10423",
+      title: "la motion de censure déposée par Mme Mathilde Panot et 113 députés.",
+      chamber: "AN",
+      type: "MOTION",
+      result: "REJECTED",
+      votingDate: new Date("2026-12-14T00:00:00Z"),
+      votesFor: 125,
+      votesAgainst: 0,
+      votesAbstain: 0,
+      summary: "La motion a été rejetée, aucun député n'ayant voté en sa faveur.",
+      citizenImpact: "**De quoi s'agit-il ?**\n\nLes députés ont examiné une motion de censure.",
+      policyTitle: null,
+      importance: null,
+      votes: [],
+      dossierLegislatif: null,
+    });
+
+    expect((await metadataFor("motion")).description).toBe(
+      "Les députés ont examiné une motion de censure."
+    );
+  });
+
   it("laisse intacte la metadata d'une archive par date, sans requête", async () => {
     const m = await metadataFor("2026-03-04");
 

@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { seatsFilled } from "@/lib/votes/motions-de-censure";
+import { isCensureTemplateSummary } from "@/lib/votes/censure-summary";
 import { MotionsDeCensureCallout } from "@/components/votes/MotionsDeCensureCallout";
 import { BudgetCallout } from "@/components/budget/BudgetCallout";
 import { BUDGET_YEAR, classifyBudgetScrutin } from "@/lib/budget/textes";
@@ -227,7 +228,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   // Prefer the explanation for the description (more user-friendly), headings skipped.
   const summaryFirstLine = scrutin.summary?.split("\n")[0];
+  // A motion de censure is described by its template summary, built from the official figures,
+  // ahead of any explanation a model wrote about it.
+  const censureLine = isCensureTemplateSummary(scrutin.summary) ? summaryFirstLine : null;
   const description =
+    censureLine ||
     scrutinMetaDescription(scrutin.citizenImpact) ||
     summaryFirstLine ||
     `Scrutin du ${formatDate(scrutin.votingDate)} - ${scrutin.result === "ADOPTED" ? "Adopté" : "Rejeté"} avec ${scrutin.votesFor} pour, ${scrutin.votesAgainst} contre et ${scrutin.votesAbstain} abstentions.`;
