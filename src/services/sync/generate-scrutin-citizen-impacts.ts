@@ -30,6 +30,7 @@ import {
   isAmendmentVote,
 } from "@/services/scrutin-substance/amendment-vote-guard";
 import { AI_RATE_LIMIT_MS, AI_429_BACKOFF_MS } from "@/config/rate-limits";
+import { NOT_MOTION_DE_CENSURE_WHERE } from "@/lib/votes/motions-de-censure";
 
 export type CitizenImpactOutcome =
   | "generated"
@@ -319,7 +320,10 @@ export async function generateScrutinCitizenImpacts(options?: {
     whereClause.citizenImpact = null;
   }
   whereClause.summary = { not: null };
-  whereClause.AND = [AMENDMENT_VOTE_LINKED_OR_OTHER_WHERE];
+  // A motion de censure records only the votes for: fed "Contre: 0", the model wrote unanimity,
+  // votes against, and "289 voix sur 577" on days when fewer seats were filled. Its page carries
+  // the template summary and the official figures instead.
+  whereClause.AND = [AMENDMENT_VOTE_LINKED_OR_OTHER_WHERE, NOT_MOTION_DE_CENSURE_WHERE];
 
   const scrutins = await db.scrutin.findMany({
     where: whereClause,

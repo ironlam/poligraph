@@ -4,6 +4,9 @@
  *
  * An amendment vote is summarised from the amendment's official text only
  * (see amendment-vote-guard.ts). Its title alone names a number, not a measure.
+ *
+ * A motion de censure never reaches the model: its summary is a fixed template
+ * over the official figures (see censure-summary.ts).
  */
 
 import { db } from "@/lib/db";
@@ -19,6 +22,13 @@ import {
   isAmendmentVote,
   isArticleVote,
 } from "@/services/scrutin-substance/amendment-vote-guard";
+import { buildCensureSummary } from "@/lib/votes/censure-summary";
+import {
+  governmentAt,
+  MOTION_DE_CENSURE_CODE,
+  NOT_MOTION_DE_CENSURE_WHERE,
+  type GovernmentPeriod,
+} from "@/lib/votes/motions-de-censure";
 
 export interface ScrutinSummariesResult {
   processed: number;
@@ -26,6 +36,8 @@ export interface ScrutinSummariesResult {
   skipped: number;
   /** Amendment votes left without summary: no amendment-level official text. */
   skippedNoSubstance: number;
+  /** Motions de censure whose template summary was written or corrected, no model call. */
+  censureTemplated: number;
   errors: string[];
 }
 
@@ -48,8 +60,16 @@ export async function generateScrutinSummaries(options?: {
     generated: 0,
     skipped: 0,
     skippedNoSubstance: 0,
+    censureTemplated: 0,
     errors: [],
   };
+
+  try {
+    stats.censureTemplated = await refreshCensureSummaries(scrutinIds);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    stats.errors.push(`motions de censure: ${msg.slice(0, 100)}`);
+  }
 
   // `limit` budgets model calls, not rows read: a candidate refused for lack of
   // amendment text keeps its eligibility, so a row budget would select the same
@@ -61,6 +81,7 @@ export async function generateScrutinSummaries(options?: {
     ...(force ? {} : { summary: null }),
     votes: { some: {} },
     ...AMENDMENT_VOTE_LINKED_OR_OTHER_WHERE,
+    AND: [NOT_MOTION_DE_CENSURE_WHERE],
   };
   let modelCalls = 0;
   let cursor: { votingDate: Date; id: string } | null = null;
@@ -87,6 +108,56 @@ export async function generateScrutinSummaries(options?: {
 }
 
 const PAGE_SIZE = 50;
+
+/**
+ * Writes the template summary of every motion de censure whose stored text differs from it: a new
+ * motion, one summarised by the model before 2026-12-15, or one whose group counts arrived after
+ * its first summary. Returns the number of rows written.
+ *
+ * Unbounded on purpose: 63 motions on 2026-12-15, about 15 a year. Revisit past a few hundred.
+ */
+export async function refreshCensureSummaries(scrutinIds?: string[]): Promise<number> {
+  const motions = await db.scrutin.findMany({
+    where: {
+      ...(scrutinIds ? { id: { in: scrutinIds } } : {}),
+      chamber: "AN",
+      codeTypeVote: MOTION_DE_CENSURE_CODE,
+    },
+    select: {
+      id: true,
+      title: true,
+      votingDate: true,
+      result: true,
+      votesFor: true,
+      summary: true,
+      officialGroupCounts: { select: { memberCount: true } },
+    },
+  });
+  if (motions.length === 0) return 0;
+
+  const governments: GovernmentPeriod[] = (
+    await db.government.findMany({
+      where: { publicationStatus: "PUBLISHED" },
+      select: { slug: true, name: true, primeMinisterAppointedAt: true },
+    })
+  ).map((g) => ({ slug: g.slug, name: g.name, appointedAt: g.primeMinisterAppointedAt }));
+
+  let written = 0;
+  for (const m of motions) {
+    const summary = buildCensureSummary({
+      title: m.title,
+      votingDate: m.votingDate,
+      result: m.result,
+      votesFor: m.votesFor,
+      memberCounts: m.officialGroupCounts.map((c) => c.memberCount),
+      governmentName: governmentAt(m.votingDate, governments)?.name ?? null,
+    });
+    if (summary === m.summary) continue;
+    await db.scrutin.update({ where: { id: m.id }, data: { summary } });
+    written++;
+  }
+  return written;
+}
 
 const CANDIDATE_SELECT = {
   id: true,
