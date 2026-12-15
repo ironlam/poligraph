@@ -3,7 +3,11 @@ import { NextRequest } from "next/server";
 
 const create = vi.fn();
 const count = vi.fn();
-vi.mock("@/lib/db", () => ({ db: { visitorFeedback: { create, count } } }));
+const executeRaw = vi.fn();
+const tx = { visitorFeedback: { create, count }, $executeRaw: executeRaw };
+vi.mock("@/lib/db", () => ({
+  db: { $transaction: (run: (client: typeof tx) => Promise<unknown>) => run(tx) },
+}));
 
 const { POST } = await import("../route");
 const { FEEDBACK_GLOBAL_CAP } = await import("@/config/feedback");
@@ -89,10 +93,20 @@ describe("POST /api/feedback", () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it("prend le verrou avant de compter, pour qu'une rafale simultanée ne passe pas en entier", async () => {
+    await POST(request(valid, { origin: "https://poligraph.fr" }), context);
+
+    expect(String(executeRaw.mock.calls[0]?.[0])).toContain("pg_advisory_xact_lock");
+    const lockOrder = executeRaw.mock.invocationCallOrder[0]!;
+    expect(lockOrder).toBeLessThan(count.mock.invocationCallOrder[0]!);
+    expect(count.mock.invocationCallOrder[0]!).toBeLessThan(create.mock.invocationCallOrder[0]!);
+  });
+
   it("ne compte pas les envois piégés ou invalides dans le plafond", async () => {
     await POST(request({ ...valid, website: "http://spam.example" }), context);
     await POST(request({ ...valid, message: "court" }), context);
     expect(count).not.toHaveBeenCalled();
+    expect(executeRaw).not.toHaveBeenCalled();
   });
 
   it("répond 503 quand la table n'existe pas encore", async () => {
