@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const create = vi.fn();
-vi.mock("@/lib/db", () => ({ db: { visitorFeedback: { create } } }));
+const count = vi.fn();
+vi.mock("@/lib/db", () => ({ db: { visitorFeedback: { create, count } } }));
 
 const { POST } = await import("../route");
+const { FEEDBACK_GLOBAL_CAP } = await import("@/config/feedback");
 
 function request(body: unknown, headers: Record<string, string> = {}) {
   return new NextRequest("https://poligraph.fr/api/feedback", {
@@ -27,6 +29,7 @@ describe("POST /api/feedback", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     create.mockResolvedValue({ id: "cfeedback1" });
+    count.mockResolvedValue(0);
   });
 
   it("enregistre le retour avec un chemin sans paramètres de requête", async () => {
@@ -61,7 +64,46 @@ describe("POST /api/feedback", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("refuse l'envoi quand le plafond global de l'heure est atteint", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    count.mockResolvedValue(FEEDBACK_GLOBAL_CAP);
+
+    const response = await POST(request(valid, { origin: "https://poligraph.fr" }), context);
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Retry-After")).toBe("3600");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("accepte encore le dernier envoi sous le plafond, compté sur l'heure écoulée", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-15T12:00:00Z") });
+    count.mockResolvedValue(FEEDBACK_GLOBAL_CAP - 1);
+
+    const response = await POST(request(valid, { origin: "https://poligraph.fr" }), context);
+    vi.useRealTimers();
+
+    expect(response.status).toBe(200);
+    expect(count).toHaveBeenCalledWith({
+      where: { createdAt: { gte: new Date("2026-12-15T11:00:00Z") } },
+    });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("ne compte pas les envois piégés ou invalides dans le plafond", async () => {
+    await POST(request({ ...valid, website: "http://spam.example" }), context);
+    await POST(request({ ...valid, message: "court" }), context);
+    expect(count).not.toHaveBeenCalled();
+  });
+
   it("répond 503 quand la table n'existe pas encore", async () => {
+    count.mockRejectedValue({
+      meta: { driverAdapterError: { cause: { kind: "TableDoesNotExist" } } },
+    });
+    const response = await POST(request(valid), context);
+    expect(response.status).toBe(503);
+  });
+
+  it("répond 503 quand la table disparaît entre le comptage et l'écriture", async () => {
     create.mockRejectedValue({
       meta: { driverAdapterError: { cause: { kind: "TableDoesNotExist" } } },
     });
