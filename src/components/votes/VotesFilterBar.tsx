@@ -332,7 +332,7 @@ export function VotesFilterBar({ current, options }: VotesFilterBarProps) {
             placeholder="Toutes les législatures"
             className="min-w-[220px]"
           />
-          <VotesSearchInput value={current.search ?? ""} mode="replace" />
+          <VotesSearchInput id="search-votes" value={current.search ?? ""} />
         </div>
 
         <ActiveFilterChips filters={activeFilters} onRemove={removeFilter} onClearAll={clearAll} />
@@ -422,7 +422,12 @@ export function VotesFilterBar({ current, options }: VotesFilterBarProps) {
                   placeholder="Toutes les législatures"
                 />
 
-                <VotesSearchInput value={current.search ?? ""} mode="replace" />
+                <VotesSearchInput
+                  id="search-votes-sheet"
+                  formId="search-votes-sheet-form"
+                  value={current.search ?? ""}
+                  onSubmitted={() => setSheetOpen(false)}
+                />
 
                 {activeFilters.length > 0 && (
                   <button type="button" onClick={clearAll} className="text-sm link-inline">
@@ -431,9 +436,11 @@ export function VotesFilterBar({ current, options }: VotesFilterBarProps) {
                 )}
               </div>
 
+              {/* Submits the sheet's search form, which applies the typed search then closes the
+                  sheet: other controls apply on change, the search only on submit. */}
               <button
-                type="button"
-                onClick={() => setSheetOpen(false)}
+                type="submit"
+                form="search-votes-sheet-form"
                 className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 Appliquer

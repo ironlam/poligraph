@@ -109,4 +109,23 @@ describe("VotesFilterBar", () => {
       expect(group).toHaveTextContent("Hors amendements");
     }
   });
+
+  it("applique la recherche saisie dans le panneau quand on touche « Appliquer »", () => {
+    render(<VotesFilterBar {...baseProps()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Filtres/ }));
+    const dialog = screen.getByRole("dialog");
+    const input = dialog.querySelector<HTMLInputElement>("#search-votes-sheet")!;
+    fireEvent.change(input, { target: { value: "retraites" } });
+    fireEvent.click(screen.getByRole("button", { name: "Appliquer" }));
+    expect(mockUpdateParams).toHaveBeenCalledWith({ search: "retraites" }, { mode: "replace" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("ferme le panneau sans naviguer si la recherche n'a pas changé", () => {
+    render(<VotesFilterBar {...baseProps({ current: { sort: "recent", search: "budget" } })} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Filtres/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Appliquer" }));
+    expect(mockUpdateParams).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });

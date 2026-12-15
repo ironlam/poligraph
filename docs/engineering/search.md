@@ -147,6 +147,16 @@ Deux familles, dans le périmètre des filtres actifs (`source`, `verdict`, `pol
 
 Une personne choisie ouvre l'onglet Patrimoine de sa fiche (`/politiques/<slug>?tab=patrimoine`). Le détail affiche le parti actuel quand il existe et l'année de la dernière déclaration publiée, ce qui distingue les homonymes sans rien ajouter aux données. Sans choix, Entrée ou le bouton filtrent le listing en gardant parti et tri. La réponse n'est jamais mise en cache.
 
+## Suggestions du listing des votes
+
+`/api/search/votes` alimente la recherche de `/parlement/votes`, dans la barre de filtres et dans le panneau mobile, avec le même `SearchSuggestionsInput`. Sans choix, Entrée ou le bouton appliquent la recherche libre en gardant filtres et tri. Elle ne s'applique plus pendant la frappe.
+
+`searchScrutinSuggestions` propose 5 scrutins au plus, dans le périmètre des filtres du listing (`chamber`, `result`, `theme`, `legislature`, `type`, `filter=expliques`). Les amendements sont exclus par défaut et réintégrés dans les votes expliqués, comme dans `queryScrutins`. Le libellé est le titre public de la carte et de la page (titre explicatif approuvé, sinon titre officiel). Le détail donne la chambre et la date, ce qui sépare les lectures successives d'un même texte.
+
+- **Correspondance** : passe lexicale du moteur commun sur le titre officiel (index `Scrutin_title_search_trgm_idx`), sans passe approchante. Le listing n'est pas encore sur le moteur commun : il cherche chaque mot par regex dans le titre, le résumé, l'impact citoyen et le titre du dossier. La suggestion exige aussi ce test sur le titre, sinon « 49.3 » (lu « 49 3 » par le moteur) ou « oeuvre » (« œ » déplié) proposeraient des scrutins absents des résultats de la même saisie validée. À retirer quand le listing passera au moteur commun.
+- **Classement** : rang lexical, puis date, parmi les 200 correspondances les plus récentes. Classer toutes les correspondances d'un mot fréquent coûtait 200 à 500 ms (« loi » : 9 500 scrutins) ; avec ce plafond, moins de 200 ms au pire, 30 ms pour un mot court (mesuré le 2026-12-08).
+- **Quota** : palier `autocomplete`, comme Territoires. La recherche libre du listing reste sur `search`.
+
 ## Ajouter une recherche à une page
 
 1. **Le champ existe dans `SEARCH_FIELDS` ?** Utilise-le. Sinon, ajoute-le. Sur une table de plus de quelques milliers de lignes, crée l'index GIN trigramme dans une migration, avec la même expression caractère pour caractère :

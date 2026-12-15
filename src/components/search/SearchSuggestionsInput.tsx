@@ -140,7 +140,11 @@ export function SearchSuggestionsInput<T>({
           if (e.nativeEvent.isComposing) return;
           if (e.key === "Escape") {
             dismissedRef.current = true;
-            if (expanded) e.stopPropagation();
+            // Chrome empties a search field on Escape: closing the list must keep the query.
+            if (expanded) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
             setOpen(false);
             setActive(-1);
           } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && options.length > 0) {
