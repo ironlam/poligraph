@@ -29,8 +29,21 @@ export const VOTES_SUGGESTION_FILTER_KEYS = [
 /**
  * Free-text search of the votes listing with suggestions, scoped to the active filters. A scrutin
  * opens its page; Enter without a choice, or the button, submits the search.
+ *
+ * `formId` lets a button outside the form submit it (the filter sheet's « Appliquer »), and
+ * `onSubmitted` runs after every submit, so the sheet closes without losing the typed search.
  */
-export function VotesSearchInput({ id, value }: { id: string; value: string }) {
+export function VotesSearchInput({
+  id,
+  value,
+  formId,
+  onSubmitted,
+}: {
+  id: string;
+  value: string;
+  formId?: string;
+  onSubmitted?: () => void;
+}) {
   const { searchParams, updateParams } = useFilterParams();
   const filters = new URLSearchParams();
   for (const key of VOTES_SUGGESTION_FILTER_KEYS) {
@@ -57,13 +70,16 @@ export function VotesSearchInput({ id, value }: { id: string; value: string }) {
 
   return (
     <form
+      id={formId}
       action={ROUTES.votes}
       method="get"
       className="min-w-0 flex-1 md:min-w-[260px]"
       onSubmit={(e) => {
         e.preventDefault();
         const search = String(new FormData(e.currentTarget).get("search") ?? "").trim();
-        updateParams({ search }, { mode: "replace" });
+        // An unchanged search needs no navigation: « Appliquer » submits on every close.
+        if (search !== value) updateParams({ search }, { mode: "replace" });
+        onSubmitted?.();
       }}
     >
       <label htmlFor={id} className="mb-1 block text-xs font-medium text-muted-foreground">
