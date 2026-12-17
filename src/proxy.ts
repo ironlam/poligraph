@@ -12,6 +12,7 @@ import {
 } from "@/lib/ratelimit/degraded-mode";
 import { getUpstashCredentials } from "@/lib/ratelimit/upstash-credentials";
 import { recordApiCall } from "@/lib/api/usage-stats";
+import { adminLoginUrl } from "@/lib/admin-redirect";
 import { buildVotesListingRedirect } from "@/lib/parlement-votes-redirect";
 import { buildFactchecksPoliticianRedirect } from "@/lib/factchecks-politician-redirect";
 import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/auth-token";
@@ -490,12 +491,9 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // Protect admin pages.
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
     if (!hasValidAdminSession(request)) {
-      const login = new URL("/admin/login", request.url);
-      // The OAuth consent screen must survive the login detour: its query is the whole request.
-      if (pathname.startsWith("/admin/oauth/")) {
-        login.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
-      }
-      return NextResponse.redirect(login);
+      // Every admin page survives the login detour, not only the OAuth consent screen: a link
+      // sent in a report has to land on the page it names.
+      return NextResponse.redirect(adminLoginUrl(pathname, request.nextUrl.search, request.url));
     }
   }
 
