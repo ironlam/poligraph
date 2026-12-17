@@ -282,42 +282,29 @@ export async function generateCandidateSynthesis(
 
   let validationDetail = "la réponse ne respecte pas le format attendu";
   let previousResponseText: string | undefined;
-  let expectedClaimCount: number | undefined;
-  const preservedClaims = new Map<number, CandidateProgrammeClaim>();
   let lastGenerationError: string | undefined;
-  let pendingCorrectedOutput:
-    | { career: string; programmeClaims: CandidateProgrammeClaim[] }
-    | undefined;
-  let lastProvider: string = MISTRAL_LARGE_MODEL;
   let accepted:
     | { text: string; provider: string; programmeClaims: CandidateProgrammeClaim[] }
     | undefined;
   let bestProposal: { text: string; provider: string } | undefined;
 
-  // Three generations, plus one verification pass when the last check proposed a correction:
-  // without it, a correction offered on the third attempt was dropped unverified.
-  for (
-    let attemptIndex = 0;
-    attemptIndex < 3 || (attemptIndex === 3 && pendingCorrectedOutput !== undefined);
-    attemptIndex += 1
-  ) {
+  // Generation is retried only for a response the mechanical screen refuses (format, style,
+  // length). The grounding check never triggers a new generation: it corrects or drops the claims
+  // it refuses, and the result stands if enough claims remain.
+  for (let attemptIndex = 0; attemptIndex < 3; attemptIndex += 1) {
     const messages = previousResponseText
       ? [
           { role: "user" as const, content: prompt },
           { role: "assistant" as const, content: previousResponseText.slice(0, 10_000) },
           {
             role: "user" as const,
-            content: `Cette réponse a été refusée : ${validationDetail.replace(/[<>"\n\r]/g, " ").slice(0, 1_500)}. Corrige uniquement les affirmations signalées. Conserve exactement le même nombre d'affirmations, dans le même ordre. Pour chaque axe, garde seulement 2 à 4 références qui soutiennent réellement un élément concret du texte. Produis une synthèse en axes sans juxtaposer les mesures. Les codes M1, M2 et suivants doivent apparaître uniquement dans measureRefs. Réponds uniquement avec l'objet JSON complet.`,
+            content: `Cette réponse a été refusée : ${validationDetail.replace(/[<>"\n\r]/g, " ").slice(0, 1_500)}. Corrige uniquement ce qui est signalé. Pour chaque axe, garde seulement 2 à 4 références qui soutiennent réellement un élément concret du texte. Produis une synthèse en axes sans juxtaposer les mesures. Les codes M1, M2 et suivants doivent apparaître uniquement dans measureRefs. Réponds uniquement avec l'objet JSON complet.`,
           },
         ]
       : [{ role: "user" as const, content: prompt }];
 
     try {
-      const attempt = pendingCorrectedOutput
-        ? { text: JSON.stringify(pendingCorrectedOutput), provider: lastProvider }
-        : await generate(system, messages);
-      pendingCorrectedOutput = undefined;
-      lastProvider = attempt.provider;
+      const attempt = await generate(system, messages);
       previousResponseText = attempt.text;
       const parsed = parseMistralJSON<unknown>(attempt.text);
       const candidateOutput =
@@ -326,94 +313,54 @@ export async function generateCandidateSynthesis(
           : parsed;
       const proposal = formatCandidateSynthesisProposal(candidateOutput, input);
       if (proposal) bestProposal = { text: proposal, provider: attempt.provider };
-      let screened = screenCandidateSynthesis(candidateOutput, input);
+      const screened = screenCandidateSynthesis(candidateOutput, input);
       if (!screened.ok) {
         validationDetail = screened.detail;
         continue;
       }
       bestProposal = { text: screened.text, provider: attempt.provider };
 
-      const parsedOutput = candidateOutput as {
-        career: string;
-        programmeClaims: CandidateProgrammeClaim[];
-      };
-      if (
-        expectedClaimCount !== undefined &&
-        parsedOutput.programmeClaims.length !== expectedClaimCount
-      ) {
-        validationDetail = `le nombre d'affirmations doit rester égal à ${expectedClaimCount}`;
-        continue;
-      }
-      if (preservedClaims.size > 0) {
-        const restoredClaims = [...parsedOutput.programmeClaims];
-        for (const [index, claim] of preservedClaims) restoredClaims[index] = claim;
-        screened = screenCandidateSynthesis(
-          { career: parsedOutput.career, programmeClaims: restoredClaims },
-          input
-        );
-        if (!screened.ok) {
-          validationDetail = screened.detail;
-          continue;
-        }
+      const claims = screened.programmeClaims ?? [];
+      if (claims.length === 0) {
+        accepted = { text: screened.text, provider: attempt.provider, programmeClaims: claims };
+        break;
       }
 
-      const claims = screened.programmeClaims ?? [];
-      expectedClaimCount ??= claims.length;
-      if (claims.length > 0) {
-        const verification = await generate(
-          "Tu contrôles strictement l'étayage d'une synthèse politique. N'utilise aucune connaissance extérieure.",
-          [{ role: "user", content: buildCandidateSynthesisGroundingPrompt(claims, input) }],
-          1_800,
-          GROUNDING_RESPONSE_FORMAT
-        );
-        const grounding = screenCandidateSynthesisGrounding(
-          parseMistralJSON<unknown>(verification.text),
-          claims.length
-        );
-        if (!grounding.ok) {
-          for (const index of grounding.supportedIndexes) {
-            const claim = claims[index];
-            if (claim) preservedClaims.set(index, claim);
-          }
-          validationDetail = `contrôle d'étayage refusé : ${grounding.detail}`;
-          if (grounding.corrections.size > 0) {
-            const correctedClaims = claims.map((claim, index) => ({
-              ...claim,
-              text: grounding.corrections.get(index) ?? claim.text,
-            }));
-            const corrected = {
-              career: buildCanonicalCareer(input),
-              programmeClaims: correctedClaims,
-            };
-            const correctedScreen = screenCandidateSynthesis(corrected, input);
-            if (correctedScreen.ok) pendingCorrectedOutput = corrected;
-          }
-          // Last resort, keep only the supported claims. A pending correction gets its own pass
-          // first, because a full corrected synthesis beats a subset of it.
-          const lastPass = attemptIndex === 3 || (attemptIndex === 2 && !pendingCorrectedOutput);
-          if (lastPass && grounding.supportedIndexes.length > 0) {
-            const supportedOnly = {
-              career: buildCanonicalCareer(input),
-              programmeClaims: grounding.supportedIndexes.flatMap((index) => {
-                const claim = claims[index];
-                return claim ? [claim] : [];
-              }),
-            };
-            const supportedScreen = screenCandidateSynthesis(supportedOnly, input);
-            if (supportedScreen.ok) {
-              accepted = {
-                text: supportedScreen.text,
-                provider: attempt.provider,
-                programmeClaims: supportedScreen.programmeClaims ?? [],
-              };
-              break;
-            }
-          }
-          continue;
-        }
+      const verification = await generate(
+        "Tu contrôles strictement l'étayage d'une synthèse politique. N'utilise aucune connaissance extérieure.",
+        [{ role: "user", content: buildCandidateSynthesisGroundingPrompt(claims, input) }],
+        1_800,
+        GROUNDING_RESPONSE_FORMAT
+      );
+      const grounding = screenCandidateSynthesisGrounding(
+        parseMistralJSON<unknown>(verification.text),
+        claims.length
+      );
+      if (grounding.ok) {
+        accepted = { text: screened.text, provider: attempt.provider, programmeClaims: claims };
+        break;
       }
-      accepted = { text: screened.text, provider: attempt.provider, programmeClaims: claims };
-      break;
+
+      // A refused claim takes the verifier's correction, or leaves the synthesis.
+      const supported = new Set(grounding.supportedIndexes);
+      const kept = claims.flatMap((claim, index) => {
+        if (supported.has(index)) return [claim];
+        const correction = grounding.corrections.get(index);
+        return correction ? [{ ...claim, text: correction }] : [];
+      });
+      const corrected = screenCandidateSynthesis(
+        { career: buildCanonicalCareer(input), programmeClaims: kept },
+        input
+      );
+      if (corrected.ok) {
+        accepted = {
+          text: corrected.text,
+          provider: attempt.provider,
+          programmeClaims: corrected.programmeClaims ?? [],
+        };
+        break;
+      }
+      validationDetail = `contrôle d'étayage refusé : ${grounding.detail} ; après correction : ${corrected.detail}`;
     } catch (error) {
       if (error instanceof SyntaxError) {
         validationDetail = "la réponse JSON est invalide";

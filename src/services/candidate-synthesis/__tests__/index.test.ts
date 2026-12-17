@@ -60,6 +60,8 @@ async function service() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Queued one-shot answers survive clearAllMocks and would leak into the next test.
+  callMistralMock.mockReset();
   dbMock.candidacy.findUnique.mockResolvedValue(CANDIDACY);
   dbMock.mandate.findMany.mockResolvedValue([]);
   dbMock.vote.count.mockResolvedValue(0);
@@ -235,7 +237,7 @@ describe("generateCandidateSynthesis", () => {
     expect(retryMessages.at(-1)?.content).toContain("contrôle d'étayage refusé");
   });
 
-  it("recontrôle une correction proposée à partir des mêmes preuves", async () => {
+  it("applique la correction du vérificateur sans relancer la génération", async () => {
     const corrected =
       "Les mesures associent la réouverture de maternités de proximité au rétablissement de trains de nuit sur six lignes.";
     callMistralMock
@@ -243,88 +245,48 @@ describe("generateCandidateSynthesis", () => {
       .mockResolvedValueOnce({
         text: groundingOutput(false, corrected),
         model: "mistral-large-latest",
-      })
-      .mockResolvedValueOnce({ text: groundingOutput(true), model: "mistral-large-latest" });
+      });
     const { generateCandidateSynthesis } = await service();
     const result = await generateCandidateSynthesis("cand-1", { persist: false });
 
     expect(result).toMatchObject({ ok: true });
     expect(result.ok && result.text).toContain(corrected);
-    expect(callMistralMock).toHaveBeenCalledTimes(3);
+    expect(result.ok && result.text).not.toContain(PROGRAMME_AXIS);
+    expect(callMistralMock).toHaveBeenCalledTimes(2);
   });
 
-  it("vérifie une correction proposée au dernier essai au lieu de la perdre", async () => {
-    const corrected =
-      "Les mesures associent la réouverture de maternités de proximité au rétablissement de trains de nuit sur six lignes.";
-    callMistralMock
-      .mockResolvedValueOnce({ text: "pas du json", model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: "pas du json", model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: providerOutput(), model: "mistral-large-latest" })
-      .mockResolvedValueOnce({
-        text: groundingOutput(false, corrected),
-        model: "mistral-large-latest",
-      })
-      .mockResolvedValueOnce({ text: groundingOutput(true), model: "mistral-large-latest" });
-    const { generateCandidateSynthesis } = await service();
-    const result = await generateCandidateSynthesis("cand-1", { persist: false });
-
-    expect(result).toMatchObject({ ok: true });
-    expect(result.ok && result.text).toContain(corrected);
-    expect(callMistralMock).toHaveBeenCalledTimes(5);
-  });
-
-  it("refuse une correction du dernier essai que la vérification rejette encore", async () => {
-    const corrected =
-      "Les mesures associent la réouverture de maternités de proximité au rétablissement de trains de nuit sur six lignes.";
-    callMistralMock
-      .mockResolvedValueOnce({ text: "pas du json", model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: "pas du json", model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: providerOutput(), model: "mistral-large-latest" })
-      .mockResolvedValueOnce({
-        text: groundingOutput(false, corrected),
-        model: "mistral-large-latest",
-      })
-      .mockResolvedValueOnce({ text: groundingOutput(false), model: "mistral-large-latest" });
-    const { generateCandidateSynthesis } = await service();
-    const result = await generateCandidateSynthesis("cand-1", { persist: true });
-
-    expect(result).toMatchObject({ ok: false, reason: "refuse" });
-    expect(callMistralMock).toHaveBeenCalledTimes(5);
-    expect(dbMock.candidacyPresidential.update).not.toHaveBeenCalled();
-  });
-
-  it("conserve en dernier recours les axes effectivement étayés", async () => {
+  it("retire un axe refusé sans correction et garde les axes étayés", async () => {
     const supported =
       "Le programme rouvre des maternités pour rapprocher les soins des habitants dans les territoires concernés par leur fermeture.";
     const unsupported =
       "Les mesures rétabliraient les trains de nuit afin de supprimer toutes les difficultés de déplacement sur le territoire.";
-    const generated = JSON.stringify({
-      career: `${CAREER}.`,
-      programmeClaims: [
-        { text: supported, measureRefs: ["M1"] },
-        { text: unsupported, measureRefs: ["M2"] },
-      ],
-    });
-    const checked = JSON.stringify({
-      claims: [
-        { index: 0, supported: true, reason: "Étayer par M1.", correctedText: "" },
-        { index: 1, supported: false, reason: "Effet absent.", correctedText: "" },
-      ],
-    });
     callMistralMock
-      .mockResolvedValueOnce({ text: generated, model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: checked, model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: generated, model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: checked, model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: generated, model: "mistral-large-latest" })
-      .mockResolvedValueOnce({ text: checked, model: "mistral-large-latest" });
-
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          career: `${CAREER}.`,
+          programmeClaims: [
+            { text: supported, measureRefs: ["M1"] },
+            { text: unsupported, measureRefs: ["M2"] },
+          ],
+        }),
+        model: "mistral-large-latest",
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          claims: [
+            { index: 0, supported: true, reason: "Étayer par M1." },
+            { index: 1, supported: false, reason: "Effet absent." },
+          ],
+        }),
+        model: "mistral-large-latest",
+      });
     const { generateCandidateSynthesis } = await service();
     const result = await generateCandidateSynthesis("cand-1", { persist: false });
 
     expect(result).toMatchObject({ ok: true });
     expect(result.ok && result.text).toContain(supported);
     expect(result.ok && result.text).not.toContain(unsupported);
+    expect(callMistralMock).toHaveBeenCalledTimes(2);
   });
 
   it("ne stocke rien quand deux réponses sont refusées", async () => {
