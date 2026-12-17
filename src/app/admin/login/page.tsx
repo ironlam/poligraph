@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Lock } from "lucide-react";
-import { safeAdminRedirect } from "@/lib/admin-redirect";
+import { safeAdminRedirect, withAdminFragment } from "@/lib/admin-redirect";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -30,7 +30,8 @@ export default function AdminLoginPage() {
       if (response.ok) {
         // Read at submit time rather than through useSearchParams, which would need a Suspense
         // boundary for a page that only cares about the value once.
-        router.push(safeAdminRedirect(new URLSearchParams(window.location.search).get("next")));
+        const target = safeAdminRedirect(new URLSearchParams(window.location.search).get("next"));
+        router.push(withAdminFragment(target, window.location.hash));
         router.refresh();
       } else {
         const data = await response.json();

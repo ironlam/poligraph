@@ -15,6 +15,7 @@ import { recordApiCall } from "@/lib/api/usage-stats";
 import { buildVotesListingRedirect } from "@/lib/parlement-votes-redirect";
 import { buildFactchecksPoliticianRedirect } from "@/lib/factchecks-politician-redirect";
 import { ADMIN_COOKIE_NAME, verifySessionToken } from "@/lib/auth-token";
+import { adminLoginNext } from "@/lib/admin-redirect";
 import { getLegacyMeasureId } from "@/lib/presidentielle/measure-route";
 import { departementCommunesRewritePath } from "@/lib/territoires/departement-communes";
 import { legacyCommunePath, TERRITOIRES_SEARCH_PATH } from "@/lib/territoires/paths";
@@ -491,10 +492,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
     if (!hasValidAdminSession(request)) {
       const login = new URL("/admin/login", request.url);
-      // The OAuth consent screen must survive the login detour: its query is the whole request.
-      if (pathname.startsWith("/admin/oauth/")) {
-        login.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
-      }
+      // The page asked for survives the login detour, query included: a link from a report lands
+      // where it points, and the OAuth consent screen keeps the query that is its whole request.
+      const next = adminLoginNext(pathname, request.nextUrl.search);
+      if (next) login.searchParams.set("next", next);
       return NextResponse.redirect(login);
     }
   }
