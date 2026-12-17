@@ -757,7 +757,9 @@ const groundingResponseSchema = z
           index: z.number().int().nonnegative(),
           supported: z.boolean(),
           reason: z.string().trim().min(1).max(800),
-          correctedText: z.string().trim().max(900),
+          // Optional on the provider side (GROUNDING_RESPONSE_FORMAT): a supported claim has nothing
+          // to correct, and requiring it here threw away whole valid verdicts.
+          correctedText: z.string().trim().max(900).optional(),
         })
         .strict()
     ),

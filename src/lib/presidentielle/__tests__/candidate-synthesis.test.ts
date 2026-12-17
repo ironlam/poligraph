@@ -7,6 +7,7 @@ import {
   formatCandidateSynthesisProposal,
   isSynthesisContradictedByMeasures,
   screenCandidateSynthesis,
+  screenCandidateSynthesisGrounding,
   screenSynthesis as screenSynthesisSegments,
   synthesisFloor,
   synthesisMaterial,
@@ -564,6 +565,20 @@ describe("screenCandidateSynthesis", () => {
       BASE
     );
     expect(prompt).toContain(tail);
+  });
+
+  it("lit un contrôle d'étayage dont une affirmation acceptée n'a pas de correction", () => {
+    const screened = screenCandidateSynthesisGrounding(
+      {
+        claims: [
+          { index: 0, supported: true, reason: "Étayée par M1." },
+          { index: 1, supported: false, reason: "Ajout absent.", correctedText: "Texte corrigé." },
+        ],
+      },
+      2
+    );
+    expect(screened).toMatchObject({ ok: false, supportedIndexes: [0] });
+    expect(screened.corrections.get(1)).toBe("Texte corrigé.");
   });
 
   it("refuse une structure JSON incomplète", () => {

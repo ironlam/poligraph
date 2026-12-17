@@ -294,7 +294,13 @@ export async function generateCandidateSynthesis(
     | undefined;
   let bestProposal: { text: string; provider: string } | undefined;
 
-  for (let attemptIndex = 0; attemptIndex < 3; attemptIndex += 1) {
+  // Three generations, plus one verification pass when the last check proposed a correction:
+  // without it, a correction offered on the third attempt was dropped unverified.
+  for (
+    let attemptIndex = 0;
+    attemptIndex < 3 || (attemptIndex === 3 && pendingCorrectedOutput !== undefined);
+    attemptIndex += 1
+  ) {
     const messages = previousResponseText
       ? [
           { role: "user" as const, content: prompt },
@@ -382,7 +388,10 @@ export async function generateCandidateSynthesis(
             const correctedScreen = screenCandidateSynthesis(corrected, input);
             if (correctedScreen.ok) pendingCorrectedOutput = corrected;
           }
-          if (attemptIndex === 2 && grounding.supportedIndexes.length > 0) {
+          // Last resort, keep only the supported claims. A pending correction gets its own pass
+          // first, because a full corrected synthesis beats a subset of it.
+          const lastPass = attemptIndex === 3 || (attemptIndex === 2 && !pendingCorrectedOutput);
+          if (lastPass && grounding.supportedIndexes.length > 0) {
             const supportedOnly = {
               career: buildCanonicalCareer(input),
               programmeClaims: grounding.supportedIndexes.flatMap((index) => {

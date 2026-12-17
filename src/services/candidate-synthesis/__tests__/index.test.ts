@@ -253,6 +253,46 @@ describe("generateCandidateSynthesis", () => {
     expect(callMistralMock).toHaveBeenCalledTimes(3);
   });
 
+  it("vérifie une correction proposée au dernier essai au lieu de la perdre", async () => {
+    const corrected =
+      "Les mesures associent la réouverture de maternités de proximité au rétablissement de trains de nuit sur six lignes.";
+    callMistralMock
+      .mockResolvedValueOnce({ text: "pas du json", model: "mistral-large-latest" })
+      .mockResolvedValueOnce({ text: "pas du json", model: "mistral-large-latest" })
+      .mockResolvedValueOnce({ text: providerOutput(), model: "mistral-large-latest" })
+      .mockResolvedValueOnce({
+        text: groundingOutput(false, corrected),
+        model: "mistral-large-latest",
+      })
+      .mockResolvedValueOnce({ text: groundingOutput(true), model: "mistral-large-latest" });
+    const { generateCandidateSynthesis } = await service();
+    const result = await generateCandidateSynthesis("cand-1", { persist: false });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(result.ok && result.text).toContain(corrected);
+    expect(callMistralMock).toHaveBeenCalledTimes(5);
+  });
+
+  it("refuse une correction du dernier essai que la vérification rejette encore", async () => {
+    const corrected =
+      "Les mesures associent la réouverture de maternités de proximité au rétablissement de trains de nuit sur six lignes.";
+    callMistralMock
+      .mockResolvedValueOnce({ text: "pas du json", model: "mistral-large-latest" })
+      .mockResolvedValueOnce({ text: "pas du json", model: "mistral-large-latest" })
+      .mockResolvedValueOnce({ text: providerOutput(), model: "mistral-large-latest" })
+      .mockResolvedValueOnce({
+        text: groundingOutput(false, corrected),
+        model: "mistral-large-latest",
+      })
+      .mockResolvedValueOnce({ text: groundingOutput(false), model: "mistral-large-latest" });
+    const { generateCandidateSynthesis } = await service();
+    const result = await generateCandidateSynthesis("cand-1", { persist: true });
+
+    expect(result).toMatchObject({ ok: false, reason: "refuse" });
+    expect(callMistralMock).toHaveBeenCalledTimes(5);
+    expect(dbMock.candidacyPresidential.update).not.toHaveBeenCalled();
+  });
+
   it("conserve en dernier recours les axes effectivement étayés", async () => {
     const supported =
       "Le programme rouvre des maternités pour rapprocher les soins des habitants dans les territoires concernés par leur fermeture.";
