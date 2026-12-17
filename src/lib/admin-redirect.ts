@@ -1,13 +1,38 @@
+const PARSE_BASE = "https://admin.invalid";
+const FALLBACK = "/admin";
+
 /**
  * Where the admin login sends the browser after success. Only same-origin admin paths pass:
  * `//evil.example` and `/\evil.example` are protocol-relative in browsers and would leave the site.
+ * The value is resolved the way a browser would (dot segments, encoded dots, stripped control
+ * characters) and the resulting path is checked again, so `/admin/../x` cannot leave `/admin`.
  */
 export function safeAdminRedirect(next: string | null | undefined): string {
   if (!next || !next.startsWith("/admin/") || next.startsWith("//") || next.includes("\\")) {
-    return "/admin";
+    return FALLBACK;
   }
-  if (next.startsWith("/admin/login")) return "/admin";
-  return next;
+  if (hasControlCharacter(next)) return FALLBACK;
+
+  let url: URL;
+  try {
+    url = new URL(next, PARSE_BASE);
+  } catch {
+    return FALLBACK;
+  }
+  if (url.origin !== PARSE_BASE) return FALLBACK;
+
+  const { pathname, search } = url;
+  if (!pathname.startsWith("/admin/")) return FALLBACK;
+  if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) return FALLBACK;
+  return `${pathname}${search}`;
+}
+
+function hasControlCharacter(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
 }
 
 /**

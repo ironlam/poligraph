@@ -3,23 +3,46 @@ import { adminLoginNext, safeAdminRedirect, withAdminFragment } from "../admin-r
 
 describe("safeAdminRedirect", () => {
   it("keeps admin paths with their query", () => {
-    expect(safeAdminRedirect("/admin/oauth/autoriser?client_id=x")).toBe(
-      "/admin/oauth/autoriser?client_id=x"
-    );
+    for (const next of [
+      "/admin/oauth/autoriser?client_id=x",
+      "/admin/affaires/echeances",
+      "/admin/affaires/cm1abc/edit",
+      "/admin/affaires?statut=ENQUETE&page=2",
+    ]) {
+      expect(safeAdminRedirect(next)).toBe(next);
+    }
   });
 
   it("falls back to /admin for anything that could leave the site or loop", () => {
     for (const next of [
       null,
+      undefined,
       "",
       "/",
+      "/admin",
+      "admin/affaires",
       "https://evil.example",
+      "https://evil.example/admin/affaires",
       "//evil.example",
+      "///evil.example",
       "/admin/\\evil",
+      "/\\evil.example",
       "/admin/login",
+      "/admin/login?next=/admin/affaires",
+      "/admin/../politiques",
+      "/admin/%2e%2e/politiques",
+      "/admin/%2E%2E/%2E%2E/evil",
+      "/admin/./../login",
+      "/admin/\t/evil",
+      "/admin/\n//evil.example",
+      "javascript:alert(1)",
     ]) {
-      expect(safeAdminRedirect(next)).toBe("/admin");
+      expect(safeAdminRedirect(next), String(next)).toBe("/admin");
     }
+  });
+
+  it("drops the fragment, which the server never sees anyway", () => {
+    expect(safeAdminRedirect("/admin/affaires#x")).toBe("/admin/affaires");
   });
 });
 
