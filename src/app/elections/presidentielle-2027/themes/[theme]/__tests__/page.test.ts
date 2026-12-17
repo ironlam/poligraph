@@ -11,6 +11,12 @@ vi.mock("@/components/elections/ParliamentThemeBridgeLoader", () => ({
 vi.mock("@/lib/data/subject-page", () => ({ getSubjectPageData: vi.fn() }));
 
 import { getSubjectPageData } from "@/lib/data/subject-page";
+import {
+  HISTORICAL_THEMES,
+  parseThemeSlug,
+  THEMES_IN_ORDER,
+  themeToSlug,
+} from "@/lib/presidentielle/themes";
 import { generateMetadata } from "../page";
 
 const mockGet = vi.mocked(getSubjectPageData);
@@ -48,5 +54,22 @@ describe("generateMetadata de la page thème", () => {
     mockGet.mockResolvedValue(null);
     const meta = await generateMetadata(props("sante"));
     expect(meta.robots).toEqual({ index: false, follow: true });
+  });
+
+  // #1569: the theme pages shipped without a canonical, unlike the index above them.
+  it("porte un canonical propre vers la page thème", async () => {
+    mockGet.mockResolvedValue({ publishable: true } as never);
+    const meta = await generateMetadata(props("retraites"));
+    expect(meta.alternates?.canonical).toBe("/elections/presidentielle-2027/themes/retraites");
+  });
+
+  it("chaque thème routable a un canonical qui ramène à la même page", async () => {
+    mockGet.mockResolvedValue({ publishable: true } as never);
+    for (const theme of [...THEMES_IN_ORDER, ...HISTORICAL_THEMES]) {
+      const meta = await generateMetadata(props(themeToSlug(theme)));
+      const canonical = String(meta.alternates?.canonical);
+      const slug = canonical.replace("/elections/presidentielle-2027/themes/", "");
+      expect(parseThemeSlug(slug), canonical).toBe(theme);
+    }
   });
 });
