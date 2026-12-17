@@ -1,7 +1,6 @@
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 import type { NormalizedAmendment } from "@/services/sync/amendments-an/types";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
 
 type Writer = typeof import("@/services/sync/amendments-an/writer");
 let db: typeof import("@/lib/db").db;
@@ -28,7 +27,7 @@ const base = (over: Partial<NormalizedAmendment>): NormalizedAmendment => ({
   ...over,
 });
 
-describeIfDb("amendments-an writer", () => {
+describeIfLocalDb("amendments-an writer", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ writeAmendmentBatch, resolveParents, resolveIdenticalGroups, computeIdenticalGroupKey } =

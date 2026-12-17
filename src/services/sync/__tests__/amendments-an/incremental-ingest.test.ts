@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { it, expect, beforeAll, afterAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 import { mkdtempSync, writeFileSync, rmSync } from "fs";
 import os from "os";
 import path from "path";
 import yazl from "yazl";
 
 // DB-backed: run via `npm run test:db:477 -- <this file>`. Skipped (and the file
-// stays loadable) when DATABASE_URL is unset — db-touching modules are imported
-// dynamically in beforeAll, exactly like writer.test.ts.
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
+// stays loadable) unless DATABASE_URL names a local database: db-touching modules
+// are imported dynamically in beforeAll, exactly like writer.test.ts.
 
 let db: typeof import("@/lib/db").db;
 let syncAmendmentsAN: typeof import("@/services/sync/amendments-an").syncAmendmentsAN;
@@ -55,7 +55,7 @@ async function buildZip(name: string, entries: [string, string][]): Promise<stri
 
 const entryPath = (dlr: string, uid: string) => `json/${dlr}/PIONANR5L17B1432/${uid}.json`;
 
-describeIfDb("syncAmendmentsAN incremental ingestion", () => {
+describeIfLocalDb("syncAmendmentsAN incremental ingestion", () => {
   const USED_LEGISLATURES = [91, 92, 93, 95, 96, 97];
 
   beforeAll(async () => {

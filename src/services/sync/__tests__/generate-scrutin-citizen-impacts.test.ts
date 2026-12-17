@@ -1,4 +1,5 @@
-import { describe, it, expect, afterAll, beforeAll, beforeEach, vi } from "vitest";
+import { it, expect, afterAll, beforeAll, beforeEach, vi } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 // Mock the Mistral client BEFORE importing the orchestrator.
 const mockCall = vi.fn();
@@ -6,8 +7,6 @@ vi.mock("@/lib/api/mistral", async (orig) => {
   const actual = await orig<typeof import("@/lib/api/mistral")>();
   return { ...actual, callMistral: (...a: unknown[]) => mockCall(...a) };
 });
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
 
 let db: typeof import("@/lib/db").db;
 let generateScrutinCitizenImpacts: typeof import("@/services/sync/generate-scrutin-citizen-impacts").generateScrutinCitizenImpacts;
@@ -41,7 +40,7 @@ async function resetImpact() {
   await db.scrutin.update({ where: { id: scrutinId }, data: { citizenImpact: null } });
 }
 
-describeIfDb("generateScrutinCitizenImpacts — amendment substance contract", () => {
+describeIfLocalDb("generateScrutinCitizenImpacts — amendment substance contract", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ generateScrutinCitizenImpacts } =
@@ -193,7 +192,7 @@ const NEONIC_IMPACT =
 const DRIFT_IMPACT =
   "**Ce qui était proposé**\n\nIl proposait d'obliger les coopératives agricoles à publier la répartition de leurs revenus entre filiales et associés.";
 
-describeIfDb("generateScrutinCitizenImpacts — guard without resolved substance", () => {
+describeIfLocalDb("generateScrutinCitizenImpacts — guard without resolved substance", () => {
   let noRefScrutinId: string;
   let ptDriftScrutinId: string;
   let ptOkScrutinId: string;
@@ -334,7 +333,7 @@ describeIfDb("generateScrutinCitizenImpacts — guard without resolved substance
 // digital-data tax amendment. Such a vote must never reach the model.
 const PFX3 = "TEST_CIU_";
 
-describeIfDb("generateScrutinCitizenImpacts — unlinked amendment vote", () => {
+describeIfLocalDb("generateScrutinCitizenImpacts — unlinked amendment vote", () => {
   let typedId: string;
   let untypedId: string;
   let groundedId: string;

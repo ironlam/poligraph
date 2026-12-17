@@ -1,7 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
+import { it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 import { toPublicTitleView } from "@/lib/votes/to-public-title-view";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
 
 const PFX = "TEST_ACT_";
 
@@ -148,7 +147,7 @@ async function cleanup() {
   await db.scrutin.deleteMany({ where: { externalId: { startsWith: PFX } } });
 }
 
-describeIfDb("policy-title server actions", () => {
+describeIfLocalDb("policy-title server actions", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     actions = await import("../actions");

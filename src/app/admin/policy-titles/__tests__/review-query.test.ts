@@ -1,6 +1,5 @@
-import { describe, it, expect, afterAll, beforeAll } from "vitest";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
+import { it, expect, afterAll, beforeAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 const PFX = "TEST_RV_";
 
@@ -15,7 +14,7 @@ let amendmentId: string;
 
 const SUMMARY = "Le sous-amendement supprime une dérogation aux seuils de qualité de l'eau.";
 
-describeIfDb("loadReview (policy-title per-row review)", () => {
+describeIfLocalDb("loadReview (policy-title per-row review)", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ loadReview } = await import("../_data/review-query"));

@@ -1,6 +1,5 @@
-import { describe, it, expect, afterAll, beforeAll } from "vitest";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
+import { it, expect, afterAll, beforeAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 let db: typeof import("@/lib/db").db;
 let detectStalePolicyTitles: typeof import("@/services/sync/detect-stale-policy-titles").detectStalePolicyTitles;
@@ -85,7 +84,7 @@ async function createPolicyTitleRow(
   });
 }
 
-describeIfDb("detectStalePolicyTitles", () => {
+describeIfLocalDb("detectStalePolicyTitles", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ detectStalePolicyTitles, recomputeInputHashForScrutin } =

@@ -1,6 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-
-const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
+import { it, expect, beforeAll, afterAll } from "vitest";
+import { describeIfLocalDb } from "@/test/db-guard";
 
 let db: typeof import("@/lib/db").db;
 let linkScrutinsToAmendments: typeof import("@/services/sync/link-scrutins-to-amendments").linkScrutinsToAmendments;
@@ -11,7 +10,7 @@ const SCRUTIN_EXT = "TEST_ORCH_S_1";
 
 let scrutinId: string;
 
-describeIfDb("linkScrutinsToAmendments (orchestrator)", () => {
+describeIfLocalDb("linkScrutinsToAmendments (orchestrator)", () => {
   beforeAll(async () => {
     ({ db } = await import("@/lib/db"));
     ({ linkScrutinsToAmendments } = await import("@/services/sync/link-scrutins-to-amendments"));
