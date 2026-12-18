@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/config/site";
 import { Prisma } from "@/generated/prisma";
 import type { InputJsonValue } from "@/generated/prisma/runtime/client";
 import { db } from "@/lib/db";
@@ -39,7 +40,7 @@ export async function markJobCompleted(jobId: string, result?: InputJsonValue) {
       duration: formatDuration(job.startedAt, job.completedAt),
       stats: { processed: job.processed, total: job.total },
       timestamp: new Date().toISOString(),
-      url: `${process.env.NEXT_PUBLIC_BASE_URL || "https://poligraph.fr"}/admin/syncs`,
+      url: `${SITE_URL}/admin/syncs`,
     }).catch(() => {});
   }
 }
@@ -64,7 +65,7 @@ export async function markJobFailed(jobId: string, error: string) {
       error: error.slice(0, 500),
       stats: { processed: job.processed, total: job.total },
       timestamp: new Date().toISOString(),
-      url: `${process.env.NEXT_PUBLIC_BASE_URL || "https://poligraph.fr"}/admin/syncs`,
+      url: `${SITE_URL}/admin/syncs`,
     }).catch(() => {});
   }
 }

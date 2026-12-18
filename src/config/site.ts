@@ -1,4 +1,6 @@
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://poligraph.fr";
+import { clientEnv } from "./env/client";
+
+export const SITE_URL = clientEnv.NEXT_PUBLIC_SITE_URL || "https://poligraph.fr";
 
 export const SITE_HOSTNAME = new URL(SITE_URL).hostname;
 

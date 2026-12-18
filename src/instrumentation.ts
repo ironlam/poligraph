@@ -1,8 +1,10 @@
+import { env } from "@/config/env/server";
+import { clientEnv } from "@/config/env/client";
 import * as Sentry from "@sentry/nextjs";
 import { createPoolExhaustionFilter } from "@/lib/telemetry/pool-exhaustion";
 
-const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN ?? process.env.SENTRY_DSN;
-const SENTRY_ENABLED = Boolean(SENTRY_DSN) && process.env.NEXT_PUBLIC_SENTRY_ENABLED !== "false";
+const SENTRY_DSN = clientEnv.NEXT_PUBLIC_SENTRY_DSN ?? env.SENTRY_DSN;
+const SENTRY_ENABLED = Boolean(SENTRY_DSN) && clientEnv.NEXT_PUBLIC_SENTRY_ENABLED !== "false";
 
 export async function register() {
   if (!SENTRY_ENABLED) return;

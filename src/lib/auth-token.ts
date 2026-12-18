@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { createHmac, timingSafeEqual } from "crypto";
 
 export const ADMIN_COOKIE_NAME = "admin_session";
@@ -46,18 +47,18 @@ function parseKeyId(value: string | undefined): string {
 }
 
 function readSessionConfig(): SessionConfig {
-  const epoch = parseEpoch(process.env.ADMIN_SESSION_EPOCH);
+  const epoch = parseEpoch(env.ADMIN_SESSION_EPOCH);
   if (epoch < highestObservedEpoch) throw new Error("Session epoch rollback detected");
   highestObservedEpoch = epoch;
 
   const current = {
-    id: parseKeyId(process.env.ADMIN_SESSION_KEY_ID),
-    secret: parseSecret(process.env.ADMIN_SESSION_SECRET),
+    id: parseKeyId(env.ADMIN_SESSION_KEY_ID),
+    secret: parseSecret(env.ADMIN_SESSION_SECRET),
   };
   const previousValues = [
-    process.env.ADMIN_SESSION_PREVIOUS_KEY_ID,
-    process.env.ADMIN_SESSION_PREVIOUS_SECRET,
-    process.env.ADMIN_SESSION_PREVIOUS_ISSUED_BEFORE,
+    env.ADMIN_SESSION_PREVIOUS_KEY_ID,
+    env.ADMIN_SESSION_PREVIOUS_SECRET,
+    env.ADMIN_SESSION_PREVIOUS_ISSUED_BEFORE,
   ];
   const configuredPreviousValues = previousValues.filter(Boolean).length;
   if (configuredPreviousValues === 0) return { epoch, current };
@@ -65,9 +66,9 @@ function readSessionConfig(): SessionConfig {
     throw new Error("Incomplete previous session key configuration");
   }
 
-  const previousId = parseKeyId(process.env.ADMIN_SESSION_PREVIOUS_KEY_ID);
+  const previousId = parseKeyId(env.ADMIN_SESSION_PREVIOUS_KEY_ID);
   if (previousId === current.id) throw new Error("Session key ids must be distinct");
-  const issuedBefore = Date.parse(process.env.ADMIN_SESSION_PREVIOUS_ISSUED_BEFORE!);
+  const issuedBefore = Date.parse(env.ADMIN_SESSION_PREVIOUS_ISSUED_BEFORE!);
   if (!Number.isFinite(issuedBefore)) throw new Error("Invalid previous session key cutoff");
 
   return {
@@ -75,7 +76,7 @@ function readSessionConfig(): SessionConfig {
     current,
     previous: {
       id: previousId,
-      secret: parseSecret(process.env.ADMIN_SESSION_PREVIOUS_SECRET),
+      secret: parseSecret(env.ADMIN_SESSION_PREVIOUS_SECRET),
       issuedBefore,
     },
   };

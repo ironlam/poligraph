@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { NextResponse } from "next/server";
 import { withMachineAuth } from "@/lib/api/with-machine-auth";
 import { getRequestMeta } from "@/lib/security/audit";
@@ -16,7 +17,7 @@ const REFUS = {
  * DRAFT event; publication is a separate, human action in the admin.
  */
 export const POST = withMachineAuth(
-  () => process.env.VEILLE_TOKEN,
+  () => env.VEILLE_TOKEN,
   withValidation(veilleBrouillonSchema, async (request, _context, body) => {
     const resultat = await creerBrouillonVeille(body, getRequestMeta(request));
     if (resultat.statut === "CREE" || resultat.statut === "DEJA_CONNU") {

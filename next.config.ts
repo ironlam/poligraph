@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 import { SITE_URL, SITE_HOSTNAME } from "./src/config/site";
+import { assertProductionEnv } from "./src/config/env/schema";
 import { OG_IMAGE_NOINDEX_HEADERS } from "./src/lib/seo/og-image-robots";
 import { API_NOINDEX_HEADERS } from "./src/lib/seo/api-robots";
 import { NEXT_STATIC_NOINDEX_HEADERS } from "./src/lib/seo/next-static-robots";
@@ -9,6 +10,10 @@ import {
   COMMUNE_CDN_CACHE_HEADERS,
 } from "./src/lib/cache/cdn-cache-headers";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
+
+// A production build that lacks a variable the site cannot run without stops here, so the previous
+// deployment stays live. Every other build (preview, CI, local) goes on with whatever it has.
+if (process.env.VERCEL_ENV === "production") assertProductionEnv(process.env);
 
 const LEGACY_STATS_REDIRECTS = [
   ["factchecks", "/statistiques/factchecks"],

@@ -1,3 +1,5 @@
+import { env } from "@/config/env/server";
+
 export const SOCIAL_CATEGORIES = [
   "affaires",
   "votes",
@@ -33,7 +35,7 @@ export function requiresAdminApproval(category: string): boolean {
 
 /** Kill switch — set SOCIAL_AUTO_POST=false to disable posting */
 export function isAutoPostEnabled(): boolean {
-  return process.env.SOCIAL_AUTO_POST !== "false";
+  return env.SOCIAL_AUTO_POST !== "false";
 }
 
 /** Category priority order (index = priority, lower = higher priority) */
@@ -51,5 +53,5 @@ export const CATEGORY_PRIORITY: SocialCategory[] = [
 /** Methodo posts limited to 1 per week */
 export const METHODO_COOLDOWN_DAYS = 7;
 
-export const SLACK_SOCIAL_WEBHOOK_URL = process.env.SLACK_SOCIAL_WEBHOOK_URL;
+export const SLACK_SOCIAL_WEBHOOK_URL = env.SLACK_SOCIAL_WEBHOOK_URL;
 export { SITE_URL } from "@/config/site";

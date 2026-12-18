@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { PrismaClient } from "@/generated/prisma";
 import {
   POOL_IDLE_TIMEOUT_MS,
@@ -20,7 +21,7 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function buildExtendedClient() {
-  const connectionString = process.env.DATABASE_URL;
+  const connectionString = env.DATABASE_URL;
 
   if (!connectionString) {
     throw new Error("DATABASE_URL environment variable is not set");
@@ -31,13 +32,13 @@ function buildExtendedClient() {
   // SSL: on by default (production/staging on Supabase are unchanged). Set
   // DATABASE_SSL=false ONLY for a local, non-TLS Postgres such as the disposable
   // Docker test database. The variable must be the exact string "false" to disable.
-  const useSsl = process.env.DATABASE_SSL !== "false";
+  const useSsl = env.DATABASE_SSL !== "false";
   const pool = new ObservedPool({
     connectionString,
     // Sized in @/config/database, which records the measurements. It is not one request per
     // instance: several cold renders share a pool, and a pool too small becomes their queue
     // rather than a safeguard. DATABASE_POOL_MAX is the lever if the pooler reports pressure.
-    max: resolvePoolMax(process.env),
+    max: resolvePoolMax(env),
     idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS,
     // Short on the request path, generous for jobs and scripts: the same pool serves both, and
     // only one of them has a visitor waiting.

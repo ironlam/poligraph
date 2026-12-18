@@ -1,10 +1,13 @@
+import { env } from "./env/server";
+import type { ServerEnv } from "./env/schema";
+
 /**
  * Tunables for the daily policy-title pipeline steps in sync-daily.
  * All values are env-overridable; the defaults are sane for a 3×/day cron over
  * the incremental delta of new AN votes.
  */
-function intEnv(name: string, fallback: number): number {
-  const raw = process.env[name];
+function intEnv(name: `POLICY_TITLE_${string}` & keyof ServerEnv, fallback: number): number {
+  const raw = env[name];
   if (!raw) return fallback;
   const n = Number.parseInt(raw, 10);
   return Number.isFinite(n) && n >= 0 ? n : fallback;

@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { SITE_URL } from "@/config/site";
 import { db } from "@/lib/db";
 
@@ -14,7 +15,7 @@ const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
  * @see https://www.indexnow.org/documentation
  */
 export async function submitToIndexNow(urls: string[]): Promise<void> {
-  const key = process.env.INDEXNOW_KEY;
+  const key = env.INDEXNOW_KEY;
   if (!key || urls.length === 0) return;
 
   const host = new URL(SITE_URL).host;
@@ -49,7 +50,7 @@ export async function submitToIndexNow(urls: string[]): Promise<void> {
  * Designed to run as the last step of sync:daily (3x/day).
  */
 export async function submitRecentToIndexNow(lookbackHours = 12): Promise<{ submitted: number }> {
-  const key = process.env.INDEXNOW_KEY;
+  const key = env.INDEXNOW_KEY;
   if (!key) {
     console.log("[IndexNow] INDEXNOW_KEY not set, skipping");
     return { submitted: 0 };

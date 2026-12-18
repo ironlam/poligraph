@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { NextResponse } from "next/server";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { sendTestWebhook } from "@/services/notifications";
@@ -21,7 +22,7 @@ export const POST = withAdminAuth(async () => {
  * Check if webhook is configured (does not reveal the URL).
  */
 export const GET = withAdminAuth(async () => {
-  const url = process.env.ADMIN_WEBHOOK_URL;
+  const url = env.ADMIN_WEBHOOK_URL;
   return NextResponse.json({
     configured: !!url,
     hint: url ? `${url.slice(0, 30)}...` : null,

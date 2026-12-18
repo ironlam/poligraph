@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { NextRequest, NextResponse } from "next/server";
 import { safeJsonParse } from "@/lib/api/safe-json";
 import { withPublicRoute } from "@/lib/api/with-public-route";
@@ -11,7 +12,7 @@ interface MailjetEvent {
 }
 
 export const POST = withPublicRoute(async (request: NextRequest) => {
-  const secret = process.env.MAILJET_WEBHOOK_SECRET;
+  const secret = env.MAILJET_WEBHOOK_SECRET;
   if (!secret) {
     console.error("[Newsletter] MAILJET_WEBHOOK_SECRET is not configured");
     return NextResponse.json({ error: "Server misconfigured" }, { status: 500 });

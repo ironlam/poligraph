@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { inngest } from "../client";
 
 export const syncEngagement = inngest.createFunction(
@@ -9,7 +10,7 @@ export const syncEngagement = inngest.createFunction(
   { cron: "0 12 * * 1" },
   async ({ step }) => {
     const enabled = await step.run("check-enabled", async () => {
-      return process.env.NEWSLETTER_ENABLED === "true";
+      return env.NEWSLETTER_ENABLED === "true";
     });
     if (!enabled) {
       return { status: "skipped", reason: "NEWSLETTER_ENABLED is not true" };

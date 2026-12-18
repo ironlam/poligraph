@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { getUpstashCredentials } from "@/lib/ratelimit/upstash-credentials";
@@ -77,12 +78,9 @@ function buildBudget(): PresidentialSemanticSearchBudget {
   }
 
   const redis = new Redis(credentials);
-  const dailyLimit = positiveInteger(
-    process.env.PRESIDENTIAL_SEARCH_DAILY_EMBEDDING_LIMIT,
-    DAILY_LIMIT
-  );
+  const dailyLimit = positiveInteger(env.PRESIDENTIAL_SEARCH_DAILY_EMBEDDING_LIMIT, DAILY_LIMIT);
   const monthlyLimit = positiveInteger(
-    process.env.PRESIDENTIAL_SEARCH_MONTHLY_EMBEDDING_LIMIT,
+    env.PRESIDENTIAL_SEARCH_MONTHLY_EMBEDDING_LIMIT,
     MONTHLY_LIMIT
   );
   return new PresidentialSemanticSearchBudget(

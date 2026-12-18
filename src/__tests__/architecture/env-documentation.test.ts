@@ -11,6 +11,9 @@
  *   environment as a parameter so it stays testable (`resolvePoolMax` in src/config/database.ts).
  *   Before that second shape was matched, a variable read through a parameter was invisible here
  *   and could drift out of `.env.example` without any test failing.
+ * - Seen too: every key of `serverEnvSchema` and `clientEnvSchema` (src/config/env/schema.ts),
+ *   which is where application code now declares what it reads. A key added there without a
+ *   line in `.env.example` fails here, whether or not anything reads it yet.
  * - Limit: a name built at runtime is not guessed, and neither is `process.env` destructuring,
  *   which the codebase does not currently use. Test files are excluded on purpose. Several guards feed themselves secret-shaped
  *   names as fixtures (`NEXT_PUBLIC_PRIVATE_KEY`, `SUPABASE_URL`) precisely to prove those names
@@ -23,6 +26,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { clientEnvSchema, serverEnvSchema } from "@/config/env/schema";
 
 const ROOT = process.cwd();
 const ENV_EXAMPLE = path.join(ROOT, ".env.example");
@@ -184,6 +188,23 @@ describe("L-02 environment documentation contract", () => {
         report.join("\n") +
         "\nAdd each one under the section that matches its feature, with a one-line comment " +
         "saying what it does and whether it is required."
+    ).toEqual([]);
+  });
+
+  it("declares every variable of the environment schema", () => {
+    const schemaNames = [
+      ...Object.keys(serverEnvSchema.shape),
+      ...Object.keys(clientEnvSchema.shape),
+    ];
+    // A schema emptied by mistake would make the assertion below pass while checking nothing.
+    expect(schemaNames.length).toBeGreaterThan(60);
+
+    const undocumented = schemaNames.filter((name) => !DECLARED.has(name)).sort();
+
+    expect(
+      undocumented,
+      "These variables are declared in src/config/env/schema.ts but absent from .env.example:\n" +
+        undocumented.join("\n")
     ).toEqual([]);
   });
 

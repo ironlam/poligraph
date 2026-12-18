@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { describeRequest } from "./with-public-route";
@@ -28,7 +29,7 @@ export function withMachineAuth(
     const header = request.headers.get("authorization") ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     const configured =
-      !!secret && secret.length >= MIN_SECRET_LENGTH && secret !== process.env.ADMIN_PASSWORD;
+      !!secret && secret.length >= MIN_SECRET_LENGTH && secret !== env.ADMIN_PASSWORD;
     // Compared as digests: equal lengths for timingSafeEqual, whatever the caller sent.
     if (!configured || !timingSafeEqual(digest(token), digest(secret))) {
       return NextResponse.json({ error: "Non autorisé" }, { status: 401 });

@@ -1,12 +1,13 @@
+import { env } from "@/config/env/server";
 import Mailjet from "node-mailjet";
 
 const mailjet = new Mailjet({
-  apiKey: process.env.MAILJET_API_KEY!,
-  apiSecret: process.env.MAILJET_SECRET_KEY!,
+  apiKey: env.MAILJET_API_KEY!,
+  apiSecret: env.MAILJET_SECRET_KEY!,
 });
 
 function getListId(): number {
-  const raw = process.env.MAILJET_LIST_ID;
+  const raw = env.MAILJET_LIST_ID;
   const n = Number(raw);
   if (!raw || !Number.isFinite(n) || n <= 0) {
     throw new Error("MAILJET_LIST_ID is not configured");
@@ -109,8 +110,8 @@ export async function sendTransactional({
     Messages: [
       {
         From: {
-          Email: process.env.MAILJET_SENDER_EMAIL || "newsletter@poligraph.fr",
-          Name: process.env.MAILJET_SENDER_NAME || "Poligraph",
+          Email: env.MAILJET_SENDER_EMAIL || "newsletter@poligraph.fr",
+          Name: env.MAILJET_SENDER_NAME || "Poligraph",
         },
         To: [{ Email: to }],
         Subject: subject,
@@ -138,8 +139,8 @@ export async function sendBatch(messages: BatchMessage[]): Promise<{ sent: numbe
   await mailjet.post("send", { version: "v3.1" }).request({
     Messages: messages.map((m) => ({
       From: {
-        Email: process.env.MAILJET_SENDER_EMAIL || "newsletter@poligraph.fr",
-        Name: process.env.MAILJET_SENDER_NAME || "Poligraph",
+        Email: env.MAILJET_SENDER_EMAIL || "newsletter@poligraph.fr",
+        Name: env.MAILJET_SENDER_NAME || "Poligraph",
       },
       To: [{ Email: m.to }],
       Subject: m.subject,

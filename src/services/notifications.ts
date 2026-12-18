@@ -1,5 +1,7 @@
 // src/services/notifications.ts
 
+import { SITE_URL } from "@/config/site";
+import { env } from "@/config/env/server";
 import { db } from "@/lib/db";
 
 export interface WebhookPayload {
@@ -18,7 +20,7 @@ export interface WebhookPayload {
  * No-op if the env var is not set. Logs to audit on every attempt.
  */
 export async function sendWebhook(payload: WebhookPayload): Promise<boolean> {
-  const url = process.env.ADMIN_WEBHOOK_URL;
+  const url = env.ADMIN_WEBHOOK_URL;
   if (!url) return false;
 
   let success = false;
@@ -68,7 +70,7 @@ export async function sendTestWebhook(): Promise<{
   success: boolean;
   error?: string;
 }> {
-  const url = process.env.ADMIN_WEBHOOK_URL;
+  const url = env.ADMIN_WEBHOOK_URL;
   if (!url) return { success: false, error: "ADMIN_WEBHOOK_URL non configuré" };
 
   try {
@@ -79,7 +81,7 @@ export async function sendTestWebhook(): Promise<{
         event: "test",
         message: "Test de connectivité webhook Poligraph",
         timestamp: new Date().toISOString(),
-        url: `${process.env.NEXT_PUBLIC_BASE_URL || "https://poligraph.fr"}/admin/syncs`,
+        url: `${SITE_URL}/admin/syncs`,
       }),
       signal: AbortSignal.timeout(5000),
     });

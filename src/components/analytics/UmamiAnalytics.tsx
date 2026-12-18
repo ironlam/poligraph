@@ -1,3 +1,5 @@
+import { env } from "@/config/env/server";
+import { clientEnv } from "@/config/env/client";
 import Script from "next/script";
 import {
   UMAMI_BEFORE_SEND_HANDLER,
@@ -8,14 +10,14 @@ import {
 } from "@/lib/umami-bot-filter";
 
 export function UmamiAnalytics() {
-  const websiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
-  const umamiUrl = process.env.NEXT_PUBLIC_UMAMI_URL;
+  const websiteId = clientEnv.NEXT_PUBLIC_UMAMI_WEBSITE_ID;
+  const umamiUrl = clientEnv.NEXT_PUBLIC_UMAMI_URL;
 
   if (!websiteId || !umamiUrl) {
     return null;
   }
 
-  const excludeSignature = parseExcludeSignature(process.env.UMAMI_EXCLUDE_SIGNATURE);
+  const excludeSignature = parseExcludeSignature(env.UMAMI_EXCLUDE_SIGNATURE);
 
   return (
     <>

@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { inngest } from "../client";
 
 /** Impacts regenerated per run when the environment does not say otherwise. */
@@ -13,7 +14,7 @@ const CHUNK = 10;
 const STEP_TIME_BUDGET_MS = 150_000;
 
 /** `IMPACT_REGEN_PER_RUN`: unset gives the default, 0 switches the job off. */
-export function readPerRun(raw: string | undefined = process.env.IMPACT_REGEN_PER_RUN): number {
+export function readPerRun(raw: string | undefined = env.IMPACT_REGEN_PER_RUN): number {
   if (raw === undefined || raw.trim() === "") return DEFAULT_PER_RUN;
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 0) return DEFAULT_PER_RUN;
