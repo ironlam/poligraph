@@ -214,6 +214,7 @@ Two ratchets carry the debt that predates the rule, both frozen lists in the gua
 - **Public routes**: `withPublicRoute()` from `@/lib/api/with-public-route` (try-catch, 500 handler).
 - **Admin routes**: `withAdminAuth()` from `@/lib/api/with-admin-auth`. Never write inline `isAuthenticated()`. CI blocks admin routes without it.
 - **Admin mutations**: always wrap with `withValidation(schema)` from `@/lib/security/validate` and write to `db.auditLog` on every mutation.
+- **Admin server actions**: in a `"use server"` file under `src/app/admin`, every export is `export const name = adminAction(schema, handler)` from `@/lib/admin/action` (`adminActionArgs` for positional arguments). The wrapper checks the session, then validates the arguments with zod: they arrive as `unknown`, whatever the caller's types say. ESLint refuses any other export. Pass `onInvalid` when the screen expects a returned error rather than a thrown one.
 - **Pagination**: `parsePagination()` from `@/lib/api/pagination` — never inline `parseInt(searchParams.get("page"))`.
 - **v1 public API**: CORS `*`, tiered `withCache()` (`static` 1h, `daily` 5 min, `stats` 15 min).
 - **CSV exports**: `stripMarkdownForCSV()` from `@/lib/csv`, max 50k rows, `poligraphId` is the primary stable join key.

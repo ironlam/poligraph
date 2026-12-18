@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { isAuthenticated } from "@/lib/auth";
+import { z } from "zod";
+import { adminActionArgs } from "@/lib/admin/action";
 import {
   approveGuard,
   computeCurrentWarnings,
@@ -34,9 +35,33 @@ import type { Prisma, ScrutinPolicyTitle } from "@/generated/prisma";
  */
 const ACTOR = "admin";
 
-async function assertAuthenticated(): Promise<void> {
-  if (!(await isAuthenticated())) throw new Error("Non autorisé");
-}
+/**
+ * The schemas fix the shape of what each action receives. An empty reason or an unknown scrutin
+ * keeps the sentence its action already had, so those stay plain strings here.
+ */
+const scrutinIdSchema = z.string();
+const scrutinIdsSchema = z.array(z.string());
+const titleEditSchema = z.object({
+  policyTitle: z.string().nullable(),
+  policySubtitle: z.string().nullable(),
+});
+const queueFiltersSchema = z.object({
+  status: z.array(z.string()).optional(),
+  confidence: z.array(z.enum(["HIGH", "MEDIUM", "LOW"])).optional(),
+  generationSource: z.array(z.string()).optional(),
+  warningCode: z.string().optional(),
+  severity: z.enum(["blocker", "warn", "clean"]).optional(),
+  substanceDepth: z.array(z.string()).optional(),
+  titleLengthMin: z.number().optional(),
+  titleLengthMax: z.number().optional(),
+  nullTitle: z.boolean().optional(),
+  subAmendmentOnly: z.boolean().optional(),
+  q: z.string().optional(),
+  sort: z.enum(["votingDate", "confidence", "generatedAt"]).optional(),
+  sample: z.number().optional(),
+  take: z.number().optional(),
+  skip: z.number().optional(),
+}) satisfies z.ZodType<QueueFilters>;
 
 // Approval context recompute, the batch-eligibility guard, and persistence live
 // in the shared service so the cron applies the EXACT same rules. See
@@ -52,130 +77,130 @@ function revalidate(scrutinId: string): void {
  * recomputes and persists currentWarnings, and writes an "edited" revision whose
  * snapshot carries the PREVIOUS title/subtitle. Never changes status.
  */
-export async function editScrutinPolicyTitle(
-  scrutinId: string,
-  { policyTitle, policySubtitle }: { policyTitle: string | null; policySubtitle: string | null }
-): Promise<void> {
-  await assertAuthenticated();
+export const editScrutinPolicyTitle = adminActionArgs(
+  z.tuple([scrutinIdSchema, titleEditSchema]),
+  async (scrutinId, { policyTitle, policySubtitle }): Promise<void> => {
+    const ctx = await recomputeApprovalContext(scrutinId);
+    const { row, blocks } = ctx;
 
-  const ctx = await recomputeApprovalContext(scrutinId);
-  const { row, blocks } = ctx;
+    const evidenceQuotes = (row.evidenceQuotes ?? []) as unknown as EvidenceQuote[];
+    const newWarnings = computeCurrentWarnings(
+      policyTitle,
+      policySubtitle,
+      evidenceQuotes,
+      blocks,
+      ctx.scrutin.title
+    );
 
-  const evidenceQuotes = (row.evidenceQuotes ?? []) as unknown as EvidenceQuote[];
-  const newWarnings = computeCurrentWarnings(
-    policyTitle,
-    policySubtitle,
-    evidenceQuotes,
-    blocks,
-    ctx.scrutin.title
-  );
-
-  await db.$transaction(async (tx) => {
-    await tx.scrutinPolicyTitleRevision.create({
-      data: {
-        policyTitleId: row.id,
-        snapshot: {
-          ...(snapshot(row) as object),
-          previousPolicyTitle: row.policyTitle,
-          previousPolicySubtitle: row.policySubtitle,
-        } as Prisma.InputJsonValue,
-        action: "edited",
-        actorId: ACTOR,
-      },
+    await db.$transaction(async (tx) => {
+      await tx.scrutinPolicyTitleRevision.create({
+        data: {
+          policyTitleId: row.id,
+          snapshot: {
+            ...(snapshot(row) as object),
+            previousPolicyTitle: row.policyTitle,
+            previousPolicySubtitle: row.policySubtitle,
+          } as Prisma.InputJsonValue,
+          action: "edited",
+          actorId: ACTOR,
+        },
+      });
+      await tx.scrutinPolicyTitle.update({
+        where: { id: row.id },
+        data: {
+          policyTitle,
+          policySubtitle,
+          editedFromGenerated: true,
+          currentWarnings: asJson(newWarnings),
+        },
+      });
     });
-    await tx.scrutinPolicyTitle.update({
-      where: { id: row.id },
-      data: {
-        policyTitle,
-        policySubtitle,
-        editedFromGenerated: true,
-        currentWarnings: asJson(newWarnings),
-      },
-    });
-  });
 
-  revalidate(scrutinId);
-  // An edit to an APPROVED row changes what the public sees.
-  if (row.status === "APPROVED") {
-    await revalidatePublicPathsForScrutin(scrutinId);
-    updateTags(["votes"]);
-    await requestProfileRefresh({ scrutinIds: [scrutinId] }, "admin:titre-scrutin-modifié");
+    revalidate(scrutinId);
+    // An edit to an APPROVED row changes what the public sees.
+    if (row.status === "APPROVED") {
+      await revalidatePublicPathsForScrutin(scrutinId);
+      updateTags(["votes"]);
+      await requestProfileRefresh({ scrutinIds: [scrutinId] }, "admin:titre-scrutin-modifié");
+    }
   }
-}
+);
 
 /**
  * Approves a clean row. Order: REJECTED-not-revised check, then approveGuard in
  * single mode. On INPUT_DRIFT the row is flipped to STALE (with a revision) before
  * throwing. Hard blockers and warnings both throw ApproveBlockedError.
  */
-export async function approveScrutinPolicyTitle(scrutinId: string): Promise<void> {
-  await assertAuthenticated();
+export const approveScrutinPolicyTitle = adminActionArgs(
+  z.tuple([scrutinIdSchema]),
+  async (scrutinId): Promise<void> => {
+    const ctx = await recomputeApprovalContext(scrutinId);
+    const { row, currentInputHash, currentWarnings, evidenceDrift } = ctx;
 
-  const ctx = await recomputeApprovalContext(scrutinId);
-  const { row, currentInputHash, currentWarnings, evidenceDrift } = ctx;
+    if (await isRejectedNotRevised(row)) {
+      throw new ApproveBlockedError(["REJECTED_NOT_REVISED"]);
+    }
 
-  if (await isRejectedNotRevised(row)) {
-    throw new ApproveBlockedError(["REJECTED_NOT_REVISED"]);
+    const result = approveGuard({
+      row,
+      currentInputHash,
+      currentWarnings,
+      evidenceDrift,
+      mode: "single",
+    });
+
+    if (!result.ok) {
+      await handleGuardFailure(row, scrutinId, result.hardBlockers);
+    }
+
+    await persistApproval(ctx, { actor: ACTOR });
+    revalidate(scrutinId);
+    await revalidatePublicPathsForScrutin(scrutinId);
+    updateTags(["votes"]);
+    await requestProfileRefresh({ scrutinIds: [scrutinId] }, "admin:titre-scrutin-approuvé");
   }
-
-  const result = approveGuard({
-    row,
-    currentInputHash,
-    currentWarnings,
-    evidenceDrift,
-    mode: "single",
-  });
-
-  if (!result.ok) {
-    await handleGuardFailure(row, scrutinId, result.hardBlockers);
-  }
-
-  await persistApproval(ctx, { actor: ACTOR });
-  revalidate(scrutinId);
-  await revalidatePublicPathsForScrutin(scrutinId);
-  updateTags(["votes"]);
-  await requestProfileRefresh({ scrutinIds: [scrutinId] }, "admin:titre-scrutin-approuvé");
-}
+);
 
 /**
  * Approves a row with a reviewer override reason, clearing overridable warnings.
  * Hard blockers still throw. The "approved" revision snapshot records the override.
  */
-export async function approveWithOverrideScrutinPolicyTitle(
-  scrutinId: string,
-  reason: string
-): Promise<void> {
-  await assertAuthenticated();
+export const approveWithOverrideScrutinPolicyTitle = adminActionArgs(
+  z.tuple([scrutinIdSchema, z.string().nullish()]),
+  async (scrutinId, reason): Promise<void> => {
+    const trimmed = reason?.trim();
+    if (!trimmed) throw new Error("Un motif est requis pour forcer l'approbation");
 
-  const trimmed = reason?.trim();
-  if (!trimmed) throw new Error("Un motif est requis pour forcer l'approbation");
+    const ctx = await recomputeApprovalContext(scrutinId);
+    const { row, currentInputHash, currentWarnings, evidenceDrift } = ctx;
 
-  const ctx = await recomputeApprovalContext(scrutinId);
-  const { row, currentInputHash, currentWarnings, evidenceDrift } = ctx;
+    if (await isRejectedNotRevised(row)) {
+      throw new ApproveBlockedError(["REJECTED_NOT_REVISED"]);
+    }
 
-  if (await isRejectedNotRevised(row)) {
-    throw new ApproveBlockedError(["REJECTED_NOT_REVISED"]);
+    const result = approveGuard({
+      row,
+      currentInputHash,
+      currentWarnings,
+      evidenceDrift,
+      mode: "single",
+      override: { reason: trimmed, actor: ACTOR },
+    });
+
+    if (!result.ok) {
+      await handleGuardFailure(row, scrutinId, result.hardBlockers);
+    }
+
+    await persistApproval(ctx, {
+      actor: ACTOR,
+      approvalOverride: { reason: trimmed, actor: ACTOR },
+    });
+    revalidate(scrutinId);
+    await revalidatePublicPathsForScrutin(scrutinId);
+    updateTags(["votes"]);
+    await requestProfileRefresh({ scrutinIds: [scrutinId] }, "admin:titre-scrutin-approuvé");
   }
-
-  const result = approveGuard({
-    row,
-    currentInputHash,
-    currentWarnings,
-    evidenceDrift,
-    mode: "single",
-    override: { reason: trimmed, actor: ACTOR },
-  });
-
-  if (!result.ok) {
-    await handleGuardFailure(row, scrutinId, result.hardBlockers);
-  }
-
-  await persistApproval(ctx, { actor: ACTOR, approvalOverride: { reason: trimmed, actor: ACTOR } });
-  revalidate(scrutinId);
-  await revalidatePublicPathsForScrutin(scrutinId);
-  updateTags(["votes"]);
-  await requestProfileRefresh({ scrutinIds: [scrutinId] }, "admin:titre-scrutin-approuvé");
-}
+);
 
 /**
  * Shared failure path for the two approve actions. On INPUT_DRIFT, the row is no
@@ -213,40 +238,41 @@ async function handleGuardFailure(
  * Rejects a row. A HIGH-confidence row requires a non-empty reason. Writes a
  * "rejected" revision carrying the reason in its snapshot. Never APPROVED.
  */
-export async function rejectScrutinPolicyTitle(scrutinId: string, reason: string): Promise<void> {
-  await assertAuthenticated();
+export const rejectScrutinPolicyTitle = adminActionArgs(
+  z.tuple([scrutinIdSchema, z.string().nullish()]),
+  async (scrutinId, reason): Promise<void> => {
+    const row = await db.scrutinPolicyTitle.findUnique({ where: { scrutinId } });
+    if (!row) throw new Error(`Aucun titre public pour le scrutin ${scrutinId}`);
 
-  const row = await db.scrutinPolicyTitle.findUnique({ where: { scrutinId } });
-  if (!row) throw new Error(`Aucun titre public pour le scrutin ${scrutinId}`);
+    const trimmed = reason?.trim() ?? "";
+    if (row.confidence === "HIGH" && !trimmed) {
+      throw new Error("Un motif est requis pour rejeter un titre de confiance élevée");
+    }
 
-  const trimmed = reason?.trim() ?? "";
-  if (row.confidence === "HIGH" && !trimmed) {
-    throw new Error("Un motif est requis pour rejeter un titre de confiance élevée");
-  }
-
-  await db.$transaction(async (tx) => {
-    await tx.scrutinPolicyTitleRevision.create({
-      data: {
-        policyTitleId: row.id,
-        snapshot: { ...(snapshot(row) as object), reason: trimmed } as Prisma.InputJsonValue,
-        action: "rejected",
-        actorId: ACTOR,
-      },
+    await db.$transaction(async (tx) => {
+      await tx.scrutinPolicyTitleRevision.create({
+        data: {
+          policyTitleId: row.id,
+          snapshot: { ...(snapshot(row) as object), reason: trimmed } as Prisma.InputJsonValue,
+          action: "rejected",
+          actorId: ACTOR,
+        },
+      });
+      await tx.scrutinPolicyTitle.update({
+        where: { id: row.id },
+        data: { status: "REJECTED" },
+      });
     });
-    await tx.scrutinPolicyTitle.update({
-      where: { id: row.id },
-      data: { status: "REJECTED" },
-    });
-  });
 
-  revalidate(scrutinId);
-  // A reject can hide a previously-approved title.
-  if (row.status === "APPROVED") {
-    await revalidatePublicPathsForScrutin(scrutinId);
-    updateTags(["votes"]);
-    await requestProfileRefresh({ scrutinIds: [scrutinId] }, "admin:titre-scrutin-rejeté");
+    revalidate(scrutinId);
+    // A reject can hide a previously-approved title.
+    if (row.status === "APPROVED") {
+      await revalidatePublicPathsForScrutin(scrutinId);
+      updateTags(["votes"]);
+      await requestProfileRefresh({ scrutinIds: [scrutinId] }, "admin:titre-scrutin-rejeté");
+    }
   }
-}
+);
 
 /**
  * Regenerates the title via the generator (which has its own APPROVED guard and
@@ -254,9 +280,7 @@ export async function rejectScrutinPolicyTitle(scrutinId: string, reason: string
  * marker + a "regenerate_requested" revision first, then resets to idle on
  * success or "failed" with the error on throw. Never results in APPROVED.
  */
-export async function regenerateScrutinPolicyTitle(scrutinId: string): Promise<void> {
-  await assertAuthenticated();
-
+async function regenerateOne(scrutinId: string): Promise<void> {
   const row = await db.scrutinPolicyTitle.findUnique({ where: { scrutinId } });
   if (!row) throw new Error(`Aucun titre public pour le scrutin ${scrutinId}`);
   // Regeneration cannot leave a row APPROVED; if it WAS approved, the public title
@@ -302,6 +326,11 @@ export async function regenerateScrutinPolicyTitle(scrutinId: string): Promise<v
   }
 }
 
+export const regenerateScrutinPolicyTitle = adminActionArgs(
+  z.tuple([scrutinIdSchema]),
+  regenerateOne
+);
+
 // ──────────────────────────────────────────────────────────────────────────
 // BATCH ACTIONS (Plan 5.8) — safety-first. batchApprove is all-or-nothing and
 // extra conservative; batchRegenerate is capped; CSV exports are lean by default.
@@ -325,45 +354,46 @@ export interface BatchApproveResult {
  * approved via the same persistApproval path as the single approve action. There
  * is no override path in batch mode.
  */
-export async function batchApprove(scrutinIds: string[]): Promise<BatchApproveResult> {
-  await assertAuthenticated();
+export const batchApprove = adminActionArgs(
+  z.tuple([scrutinIdsSchema]),
+  async (scrutinIds): Promise<BatchApproveResult> => {
+    const ids = Array.from(new Set(scrutinIds)).filter((id) => id.length > 0);
+    if (ids.length === 0) return { approved: 0, failures: [] };
 
-  const ids = Array.from(new Set(scrutinIds)).filter((id) => id.length > 0);
-  if (ids.length === 0) return { approved: 0, failures: [] };
+    const failures: BatchApproveFailure[] = [];
+    const contexts: ApprovalContext[] = [];
 
-  const failures: BatchApproveFailure[] = [];
-  const contexts: ApprovalContext[] = [];
-
-  for (const scrutinId of ids) {
-    const ctx = await recomputeApprovalContext(scrutinId);
-    const reasons = await evaluateBatchEligibility(ctx);
-    if (reasons.length > 0) {
-      failures.push({ scrutinId, reasons });
-    } else {
-      contexts.push(ctx);
+    for (const scrutinId of ids) {
+      const ctx = await recomputeApprovalContext(scrutinId);
+      const reasons = await evaluateBatchEligibility(ctx);
+      if (reasons.length > 0) {
+        failures.push({ scrutinId, reasons });
+      } else {
+        contexts.push(ctx);
+      }
     }
-  }
 
-  // ALL-OR-NOTHING: if any id failed, approve none.
-  if (failures.length > 0) {
-    return { approved: 0, failures };
-  }
+    // ALL-OR-NOTHING: if any id failed, approve none.
+    if (failures.length > 0) {
+      return { approved: 0, failures };
+    }
 
-  for (const ctx of contexts) {
-    await persistApproval(ctx, { actor: ACTOR });
-    revalidate(ctx.scrutin.id);
-    await revalidatePublicPathsForScrutin(ctx.scrutin.id);
-  }
-  if (contexts.length > 0) {
-    updateTags(["votes"]);
-    await requestProfileRefresh(
-      { scrutinIds: contexts.map((ctx) => ctx.scrutin.id) },
-      "admin:titres-scrutin-approuvés"
-    );
-  }
+    for (const ctx of contexts) {
+      await persistApproval(ctx, { actor: ACTOR });
+      revalidate(ctx.scrutin.id);
+      await revalidatePublicPathsForScrutin(ctx.scrutin.id);
+    }
+    if (contexts.length > 0) {
+      updateTags(["votes"]);
+      await requestProfileRefresh(
+        { scrutinIds: contexts.map((ctx) => ctx.scrutin.id) },
+        "admin:titres-scrutin-approuvés"
+      );
+    }
 
-  return { approved: contexts.length, failures: [] };
-}
+    return { approved: contexts.length, failures: [] };
+  }
+);
 
 export interface BatchRegenerateResult {
   queued: number;
@@ -381,30 +411,31 @@ const BATCH_REGEN_INLINE_CAP = 10;
  * the offline script. At or below the cap, each row goes through the existing
  * single regenerate path inline. Never writes APPROVED.
  */
-export async function batchRegenerate(scrutinIds: string[]): Promise<BatchRegenerateResult> {
-  await assertAuthenticated();
+export const batchRegenerate = adminActionArgs(
+  z.tuple([scrutinIdsSchema]),
+  async (scrutinIds): Promise<BatchRegenerateResult> => {
+    const ids = Array.from(new Set(scrutinIds)).filter((id) => id.length > 0);
+    if (ids.length === 0) return { queued: 0, ran: 0 };
 
-  const ids = Array.from(new Set(scrutinIds)).filter((id) => id.length > 0);
-  if (ids.length === 0) return { queued: 0, ran: 0 };
+    if (ids.length > BATCH_REGEN_INLINE_CAP) {
+      await db.scrutinPolicyTitle.updateMany({
+        where: { scrutinId: { in: ids } },
+        data: { regenerationStatus: "queued", regenerationError: null },
+      });
+      for (const id of ids) revalidate(id);
+      return {
+        queued: ids.length,
+        ran: 0,
+        note: "exceeds inline cap; run via script generateScrutinPolicyTitles({force})",
+      };
+    }
 
-  if (ids.length > BATCH_REGEN_INLINE_CAP) {
-    await db.scrutinPolicyTitle.updateMany({
-      where: { scrutinId: { in: ids } },
-      data: { regenerationStatus: "queued", regenerationError: null },
-    });
-    for (const id of ids) revalidate(id);
-    return {
-      queued: ids.length,
-      ran: 0,
-      note: "exceeds inline cap; run via script generateScrutinPolicyTitles({force})",
-    };
+    for (const id of ids) {
+      await regenerateOne(id);
+    }
+    return { queued: 0, ran: ids.length };
   }
-
-  for (const id of ids) {
-    await regenerateScrutinPolicyTitle(id);
-  }
-  return { queued: 0, ran: ids.length };
-}
+);
 
 // ── CSV export ─────────────────────────────────────────────────────────────
 
@@ -508,31 +539,32 @@ function leanCells(r: CsvExportRow): string[] {
  * NEVER includes evidenceQuotes, source/amendment text, or the inputs/sources
  * blobs. `warningCodes` joins the currentWarnings codes. Returns a CSV string.
  */
-export async function exportPolicyTitlesCsv(filters: QueueFilters = {}): Promise<string> {
-  await assertAuthenticated();
-  const rows = await loadExportRows(filters);
-  const lines = [CSV_LEAN_HEADER.join(","), ...rows.map((r) => leanCells(r).join(","))];
-  return lines.join("\n");
-}
+export const exportPolicyTitlesCsv = adminActionArgs(
+  z.tuple([queueFiltersSchema.optional()]),
+  async (filters = {}): Promise<string> => {
+    const rows = await loadExportRows(filters);
+    const lines = [CSV_LEAN_HEADER.join(","), ...rows.map((r) => leanCells(r).join(","))];
+    return lines.join("\n");
+  }
+);
 
 /**
  * FULL CSV: the lean columns plus a JSON-stringified evidenceQuotes column. This
  * can be large, so it requires an explicit `confirmed: true`. Still excludes the
  * raw source/amendment text and the inputs/sources blobs.
  */
-export async function exportPolicyTitlesCsvFull(
-  filters: QueueFilters = {},
-  { confirmed }: { confirmed: boolean }
-): Promise<string> {
-  await assertAuthenticated();
-  if (!confirmed) {
-    throw new Error("Export complet non confirmé : passez { confirmed: true } pour l'autoriser");
+export const exportPolicyTitlesCsvFull = adminActionArgs(
+  z.tuple([queueFiltersSchema.optional(), z.object({ confirmed: z.boolean() })]),
+  async (filters = {}, { confirmed }): Promise<string> => {
+    if (!confirmed) {
+      throw new Error("Export complet non confirmé : passez { confirmed: true } pour l'autoriser");
+    }
+    const rows = await loadExportRows(filters);
+    const header = [...CSV_LEAN_HEADER, "evidenceQuotes"].join(",");
+    const lines = [
+      header,
+      ...rows.map((r) => [...leanCells(r), csvField(JSON.stringify(r.evidenceQuotes))].join(",")),
+    ];
+    return lines.join("\n");
   }
-  const rows = await loadExportRows(filters);
-  const header = [...CSV_LEAN_HEADER, "evidenceQuotes"].join(",");
-  const lines = [
-    header,
-    ...rows.map((r) => [...leanCells(r), csvField(JSON.stringify(r.evidenceQuotes))].join(",")),
-  ];
-  return lines.join("\n");
-}
+);
