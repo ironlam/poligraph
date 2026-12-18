@@ -297,11 +297,7 @@ export class JudilibreClient {
  * Returns null if env vars are not configured.
  */
 export function createJudilibreClient(): JudilibreClient | null {
-  if (
-    !env.JUDILIBRE_CLIENT_ID ||
-    !env.JUDILIBRE_CLIENT_SECRET ||
-    !env.JUDILIBRE_API_KEY
-  ) {
+  if (!env.JUDILIBRE_CLIENT_ID || !env.JUDILIBRE_CLIENT_SECRET || !env.JUDILIBRE_API_KEY) {
     return null;
   }
   return new JudilibreClient();

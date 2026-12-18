@@ -78,10 +78,7 @@ function buildBudget(): PresidentialSemanticSearchBudget {
   }
 
   const redis = new Redis(credentials);
-  const dailyLimit = positiveInteger(
-    env.PRESIDENTIAL_SEARCH_DAILY_EMBEDDING_LIMIT,
-    DAILY_LIMIT
-  );
+  const dailyLimit = positiveInteger(env.PRESIDENTIAL_SEARCH_DAILY_EMBEDDING_LIMIT, DAILY_LIMIT);
   const monthlyLimit = positiveInteger(
     env.PRESIDENTIAL_SEARCH_MONTHLY_EMBEDDING_LIMIT,
     MONTHLY_LIMIT

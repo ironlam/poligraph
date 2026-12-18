@@ -58,10 +58,7 @@ const { storage } = state;
 
 export function executionContext(hint?: ExecutionContext): ExecutionContext {
   // NODE_ENV=production also applies to prerendering. Only explicit execution evidence counts.
-  if (
-    process.env.NEXT_PHASE === "phase-production-build" ||
-    env.DB_READ_CONTEXT === "build"
-  ) {
+  if (process.env.NEXT_PHASE === "phase-production-build" || env.DB_READ_CONTEXT === "build") {
     return "build";
   }
   const configured = env.DB_READ_CONTEXT;
@@ -119,11 +116,9 @@ export async function observeRead<T>(
   work: () => Promise<T>,
   hint?: ExecutionContext
 ): Promise<T> {
-  if (env.DB_READ_TELEMETRY !== "true" || !READ_OPERATIONS.includes(operation))
-    return work();
+  if (env.DB_READ_TELEMETRY !== "true" || !READ_OPERATIONS.includes(operation)) return work();
   const parent = storage.getStore();
-  const probability =
-    parent?.probability ?? boundedNumber(env.DB_READ_SAMPLE_RATE, 0.1, 0, 1);
+  const probability = parent?.probability ?? boundedNumber(env.DB_READ_SAMPLE_RATE, 0.1, 0, 1);
   const collector: Collector = {
     operation,
     parent: parent?.operation ?? null,
