@@ -438,7 +438,8 @@ async function fetchOfficialDecision(
     };
     const response = options.fetchImpl
       ? await options.fetchImpl(current.url, requestInit)
-      : await fetch(current.url, {
+      : // eslint-disable-next-line guards/lib-network -- frozen exception: one step of a domain routine, not a reusable client
+        await fetch(current.url, {
           ...requestInit,
           headers: { accept: "text/html,application/xhtml+xml", "User-Agent": USER_AGENT },
         });

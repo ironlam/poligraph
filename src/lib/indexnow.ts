@@ -25,6 +25,7 @@ export async function submitToIndexNow(urls: string[]): Promise<void> {
   for (let i = 0; i < urls.length; i += BATCH_SIZE) {
     const batch = urls.slice(i, i + BATCH_SIZE);
     try {
+      // eslint-disable-next-line guards/lib-network -- frozen exception: an outbound client that belongs in src/lib/api, moving it is a separate change
       const response = await fetch(INDEXNOW_ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -200,6 +200,7 @@ export async function loadOgPortrait(url: string | null | undefined): Promise<st
   if (!httpsUrl.startsWith("https://")) return null;
 
   try {
+    // eslint-disable-next-line guards/lib-network -- frozen exception: the bounded portrait download is the point of the function
     const response = await fetch(httpsUrl, { signal: AbortSignal.timeout(5000) });
     if (!response.ok) return null;
 
