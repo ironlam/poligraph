@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { PoliticianAvatar } from "./PoliticianAvatar";
 import { ensureContrast } from "@/lib/contrast";
 import { useIsMounted } from "@/hooks/useIsMounted";
+import { useLatestRequest } from "@/hooks/useRemoteSearch";
 import { cn } from "@/lib/utils";
 import { territoireCommunePath } from "@/lib/territoires/paths";
 
@@ -170,6 +171,8 @@ export function PostalCodeSearch() {
   const [isGeolocating, setIsGeolocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  // One search at a time: a new one cancels the previous, whose late answer is then ignored.
+  const beginRequest = useLatestRequest();
 
   // Close commune picker on click outside
   useEffect(() => {
@@ -184,6 +187,7 @@ export function PostalCodeSearch() {
 
   const fetchRepresentatives = useCallback(
     async (params: { inseeCode?: string; lat?: number; lon?: number }) => {
+      const signal = beginRequest();
       setError(null);
       setResult(null);
       setIsSearching(true);
@@ -194,7 +198,7 @@ export function PostalCodeSearch() {
           ? `inseeCode=${params.inseeCode}`
           : `lat=${params.lat}&lon=${params.lon}`;
 
-        const response = await fetch(`/api/deputies/by-commune?${query}`);
+        const response = await fetch(`/api/deputies/by-commune?${query}`, { signal });
 
         if (!response.ok) {
           const data = await response.json().catch(() => null);
@@ -202,8 +206,10 @@ export function PostalCodeSearch() {
         }
 
         const data: SearchResult = await response.json();
+        if (signal.aborted) return;
         setResult(data);
       } catch (err) {
+        if (signal.aborted) return;
         const message = err instanceof Error ? err.message : "";
         const isFrench =
           message.startsWith("Erreur") ||
@@ -215,10 +221,10 @@ export function PostalCodeSearch() {
           isFrench ? message : "Une erreur est survenue. Vérifiez votre connexion et réessayez."
         );
       } finally {
-        setIsSearching(false);
+        if (!signal.aborted) setIsSearching(false);
       }
     },
-    []
+    [beginRequest]
   );
 
   const handlePostalCodeSearch = useCallback(async () => {
@@ -227,6 +233,7 @@ export function PostalCodeSearch() {
       return;
     }
 
+    const signal = beginRequest();
     setError(null);
     setResult(null);
     setIsSearching(true);
@@ -234,7 +241,8 @@ export function PostalCodeSearch() {
     try {
       // Resolve postal code → commune(s) via geo.api.gouv.fr
       const geoResponse = await fetch(
-        `https://geo.api.gouv.fr/communes?codePostal=${postalCode}&fields=nom,code,codeDepartement,population`
+        `https://geo.api.gouv.fr/communes?codePostal=${postalCode}&fields=nom,code,codeDepartement,population`,
+        { signal }
       );
 
       if (!geoResponse.ok) {
@@ -242,6 +250,7 @@ export function PostalCodeSearch() {
       }
 
       const geoCommunes: GeoCommune[] = await geoResponse.json();
+      if (signal.aborted) return;
 
       if (geoCommunes.length === 0) {
         setError("Code postal non trouvé. Vérifiez votre saisie.");
@@ -259,6 +268,7 @@ export function PostalCodeSearch() {
         setIsSearching(false);
       }
     } catch (err) {
+      if (signal.aborted) return;
       const message = err instanceof Error ? err.message : "";
       const isFrench = message.startsWith("Erreur");
       setError(
@@ -266,7 +276,7 @@ export function PostalCodeSearch() {
       );
       setIsSearching(false);
     }
-  }, [postalCode, fetchRepresentatives]);
+  }, [postalCode, fetchRepresentatives, beginRequest]);
 
   const handleCommuneSelect = useCallback(
     (commune: GeoCommune) => {

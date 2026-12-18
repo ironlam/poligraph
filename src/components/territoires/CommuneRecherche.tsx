@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { useRemoteSearch } from "@/hooks/useRemoteSearch";
 import { TERRITOIRES_SEARCH_PATH } from "@/lib/territoires/paths";
 import { cn } from "@/lib/utils";
 
@@ -46,28 +47,19 @@ export function CommuneRecherche({
   const [active, setActive] = useState(-1);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const url = `/api/search/communes?departement=${encodeURIComponent(departmentCode)}&q=${encodeURIComponent(q)}`;
-        const res = await fetch(url, { signal: controller.signal });
-        if (!res.ok) return;
-        setOptions((await res.json()) as Suggestion[]);
-        setSearched(true);
-        setActive(-1);
-        setOpen(true);
-      } catch {
-        // Aborted by the next keystroke, or offline: the form still submits.
-      }
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query, departmentCode]);
+  // No `onError`: offline or rate-limited, the form still submits.
+  useRemoteSearch<Suggestion[]>({
+    query,
+    trim: true,
+    buildUrl: (q) =>
+      `/api/search/communes?departement=${encodeURIComponent(departmentCode)}&q=${encodeURIComponent(q)}`,
+    onSuccess: (data) => {
+      setOptions(data);
+      setSearched(true);
+      setActive(-1);
+      setOpen(true);
+    },
+  });
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Escape") {

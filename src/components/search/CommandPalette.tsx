@@ -228,6 +228,8 @@ export function CommandPalette() {
           return;
         }
         const data = (await res.json()) as GlobalSearchResponse;
+        // An answer still being decoded when the next keystroke lands belongs to an older query.
+        if (controller.signal.aborted) return;
         const categories = categorizeResults(data, query);
         serverAnsweredRef.current = query;
         setResults(categories);
@@ -242,7 +244,8 @@ export function CommandPalette() {
           setResults([]);
         }
       } finally {
-        setIsLoading(false);
+        // A cancelled request has a successor: the spinner is its to stop.
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     }, DEBOUNCE_MS);
 

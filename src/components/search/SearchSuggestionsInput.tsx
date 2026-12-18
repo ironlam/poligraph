@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useRemoteSearch } from "@/hooks/useRemoteSearch";
 import { cn } from "@/lib/utils";
 
 export interface SearchSuggestionGroup {
@@ -52,32 +53,18 @@ export function SearchSuggestionsInput<T>({
   const options = groups.flatMap((g) => g.options);
   const expanded = focused && open && options.length > 0;
 
-  useEffect(() => {
-    const q = query.trim();
-    if (!focused || q.length < 2) return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const separator = endpoint.includes("?") ? "&" : "?";
-        const response = await fetch(`${endpoint}${separator}q=${encodeURIComponent(q)}`, {
-          signal: controller.signal,
-        });
-        if (!response.ok) return;
-        const data = (await response.json()) as T;
-        // Cancellation must also cover a response whose JSON is still being decoded.
-        if (controller.signal.aborted) return;
-        setResult({ key, groups: mapSuggestions(data) });
-        setActive(-1);
-        setOpen(!dismissedRef.current);
-      } catch {
-        // Offline, rate-limited or cancelled: free-text submit remains available.
-      }
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [query, focused, endpoint, key, mapSuggestions]);
+  // No `onError`: offline or rate-limited, free-text submit remains available.
+  useRemoteSearch<T>({
+    query,
+    trim: true,
+    enabled: focused,
+    buildUrl: (q) => `${endpoint}${endpoint.includes("?") ? "&" : "?"}q=${encodeURIComponent(q)}`,
+    onSuccess: (data) => {
+      setResult({ key, groups: mapSuggestions(data) });
+      setActive(-1);
+      setOpen(!dismissedRef.current);
+    },
+  });
 
   useEffect(() => {
     if (expanded && active >= 0) {
