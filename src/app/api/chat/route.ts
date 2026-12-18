@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { anthropic } from "@ai-sdk/anthropic";
 import { streamText } from "ai";
 import { headers } from "next/headers";
@@ -29,8 +30,8 @@ let ratelimit: Ratelimit | null = null;
 function getRatelimit(): Ratelimit | null {
   if (ratelimit) return ratelimit;
 
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const redisUrl = env.UPSTASH_REDIS_REST_URL;
+  const redisToken = env.UPSTASH_REDIS_REST_TOKEN;
 
   if (!redisUrl || !redisToken) {
     console.warn("Upstash Redis not configured, rate limiting disabled");
@@ -417,7 +418,7 @@ export async function POST(request: Request) {
     let context = await matchPattern(userQuery);
 
     // PRIORITY 1: Semantic RAG search with Voyage AI embeddings + reranking
-    if (!context && process.env.VOYAGE_API_KEY) {
+    if (!context && env.VOYAGE_API_KEY) {
       try {
         const searchResults = await searchSimilar({
           query: userQuery,
@@ -451,7 +452,7 @@ export async function POST(request: Request) {
     }
 
     // Check for Anthropic API key
-    if (!process.env.ANTHROPIC_API_KEY) {
+    if (!env.ANTHROPIC_API_KEY) {
       return new Response(
         JSON.stringify({
           error: "Service temporairement indisponible. Veuillez réessayer plus tard.",
@@ -517,9 +518,9 @@ export async function POST(request: Request) {
 // ─── Health check ───────────────────────────────────────────────
 
 export async function GET() {
-  const hasAnthropic = !!process.env.ANTHROPIC_API_KEY;
-  const hasVoyage = !!process.env.VOYAGE_API_KEY;
-  const hasUpstash = !!process.env.UPSTASH_REDIS_REST_URL && !!process.env.UPSTASH_REDIS_REST_TOKEN;
+  const hasAnthropic = !!env.ANTHROPIC_API_KEY;
+  const hasVoyage = !!env.VOYAGE_API_KEY;
+  const hasUpstash = !!env.UPSTASH_REDIS_REST_URL && !!env.UPSTASH_REDIS_REST_TOKEN;
 
   return new Response(
     JSON.stringify({

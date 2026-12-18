@@ -45,6 +45,35 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
     },
   },
+  // Environment variables go through src/config/env, which types them and documents them once.
+  // The names left out are injected by the platform, and Next replaces some of them at build time.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/config/env/**",
+      "src/test/**",
+      "src/**/__tests__/**",
+      "src/**/__e2e__/**",
+      "src/**/*.{test,spec,stories}.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env']:not([computed=false][property.name=/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL|VERCEL_[A-Z_]+|NEXT_PUBLIC_VERCEL_[A-Z_]+|GITHUB_SHA|GITHUB_EVENT_NAME)$/])",
+          message:
+            "Lire cette variable via `env` (@/config/env/server) ou `clientEnv` (@/config/env/client), après l'avoir déclarée dans src/config/env/schema.ts.",
+        },
+        {
+          selector:
+            "Program:has(> ExpressionStatement[directive='use client']) ImportDeclaration[source.value=/config\\/env\\/server$/]",
+          message:
+            "Un composant client ne lit pas l'environnement serveur. Utiliser `clientEnv` (@/config/env/client), ou passer la valeur en prop depuis le serveur.",
+        },
+      ],
+    },
+  },
   // Allow console in server-side code (API routes, sync services, CLI utilities)
   {
     files: [

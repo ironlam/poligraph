@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { MISTRAL_LARGE_MODEL } from "@/config/mistral-models";
 import { safeJsonParseOrThrow } from "@/lib/api/safe-json";
 
@@ -5,7 +6,7 @@ const MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions";
 const MISTRAL_EMBEDDINGS_API_URL = "https://api.mistral.ai/v1/embeddings";
 
 function getApiKey(): string {
-  const apiKey = process.env.MISTRAL_API_KEY;
+  const apiKey = env.MISTRAL_API_KEY;
   if (!apiKey) throw new Error("MISTRAL_API_KEY environment variable is not set");
   return apiKey;
 }

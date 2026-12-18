@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { inngest } from "../client";
 
 export const pipelineDigest = inngest.createFunction(
@@ -10,7 +11,7 @@ export const pipelineDigest = inngest.createFunction(
   async ({ step }) => {
     // Guard: check env var
     const adminEmail = await step.run("check-config", async () => {
-      return process.env.PIPELINE_DIGEST_EMAIL || null;
+      return env.PIPELINE_DIGEST_EMAIL || null;
     });
     if (!adminEmail) {
       return { status: "skipped", reason: "PIPELINE_DIGEST_EMAIL not configured" };
@@ -51,15 +52,15 @@ export const pipelineDigest = inngest.createFunction(
     await step.run("send-email", async () => {
       const Mailjet = (await import("node-mailjet")).default;
       const mailjet = new Mailjet({
-        apiKey: process.env.MAILJET_API_KEY!,
-        apiSecret: process.env.MAILJET_SECRET_KEY!,
+        apiKey: env.MAILJET_API_KEY!,
+        apiSecret: env.MAILJET_SECRET_KEY!,
       });
 
       await mailjet.post("send", { version: "v3.1" }).request({
         Messages: [
           {
             From: {
-              Email: process.env.MAILJET_SENDER_EMAIL || "newsletter@poligraph.fr",
+              Email: env.MAILJET_SENDER_EMAIL || "newsletter@poligraph.fr",
               Name: "Poligraph Pipelines",
             },
             To: [{ Email: adminEmail }],

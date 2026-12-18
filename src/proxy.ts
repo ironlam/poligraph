@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
@@ -389,7 +390,7 @@ export function hasEncodedBackslash(pathname: string): boolean {
 }
 
 function isStagingPassword(password: string | undefined): boolean {
-  const expected = process.env.ADMIN_PASSWORD;
+  const expected = env.ADMIN_PASSWORD;
   if (!password || !expected) return false;
   // Same comparison as the session signature in auth-token.ts: no digest of the password, and
   // timingSafeEqual only runs on buffers of equal length (it throws otherwise).
@@ -434,7 +435,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
       let authorized = false;
 
       // No configured password, no access: an unset variable must never match an absent password.
-      if (auth && process.env.ADMIN_PASSWORD) {
+      if (auth && env.ADMIN_PASSWORD) {
         const [scheme, encoded] = auth.split(" ");
         // HTTP authentication schemes are case-insensitive (RFC 9110, section 11.1).
         if (scheme?.toLowerCase() === "basic" && encoded) {

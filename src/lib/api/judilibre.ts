@@ -5,6 +5,7 @@
  * Uses HTTPClient for API calls with retry and rate limiting.
  */
 
+import { env } from "@/config/env/server";
 import { HTTPClient, HTTPError } from "./http-client";
 import { foldJudicialReference } from "@/lib/affairs/judicial-reference";
 import { JUDILIBRE_RATE_LIMIT_MS } from "@/config/rate-limits";
@@ -107,11 +108,11 @@ export class JudilibreClient {
   private taxonomyCache = new Map<JudilibreTaxonomyId, JudilibreTaxonomy>();
 
   constructor() {
-    const baseUrl = process.env.JUDILIBRE_BASE_URL;
-    const oauthUrl = process.env.JUDILIBRE_OAUTH_URL;
-    const clientId = process.env.JUDILIBRE_CLIENT_ID;
-    const clientSecret = process.env.JUDILIBRE_CLIENT_SECRET;
-    const apiKey = process.env.JUDILIBRE_API_KEY;
+    const baseUrl = env.JUDILIBRE_BASE_URL;
+    const oauthUrl = env.JUDILIBRE_OAUTH_URL;
+    const clientId = env.JUDILIBRE_CLIENT_ID;
+    const clientSecret = env.JUDILIBRE_CLIENT_SECRET;
+    const apiKey = env.JUDILIBRE_API_KEY;
 
     if (!baseUrl || !oauthUrl || !clientId || !clientSecret || !apiKey) {
       throw new Error(
@@ -297,9 +298,9 @@ export class JudilibreClient {
  */
 export function createJudilibreClient(): JudilibreClient | null {
   if (
-    !process.env.JUDILIBRE_CLIENT_ID ||
-    !process.env.JUDILIBRE_CLIENT_SECRET ||
-    !process.env.JUDILIBRE_API_KEY
+    !env.JUDILIBRE_CLIENT_ID ||
+    !env.JUDILIBRE_CLIENT_SECRET ||
+    !env.JUDILIBRE_API_KEY
   ) {
     return null;
   }

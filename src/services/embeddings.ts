@@ -7,6 +7,7 @@
  * Can be upgraded to pgvector for better performance.
  */
 
+import { env } from "@/config/env/server";
 import { VoyageAIClient } from "voyageai";
 import { db } from "@/lib/db";
 import type { EmbeddingType, Prisma } from "@/generated/prisma";
@@ -71,7 +72,7 @@ const RERANK_MODEL = "rerank-2.5-lite";
 
 // Initialize Voyage AI client
 function getVoyageClient(): VoyageAIClient {
-  const apiKey = process.env.VOYAGE_API_KEY;
+  const apiKey = env.VOYAGE_API_KEY;
   if (!apiKey) {
     throw new Error("VOYAGE_API_KEY environment variable is not set");
   }

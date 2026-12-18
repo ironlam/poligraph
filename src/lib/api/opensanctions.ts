@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { HTTPClient } from "./http-client";
 
 const BASE_URL = "https://api.opensanctions.org";
@@ -117,7 +118,7 @@ export class OpenSanctionsClient {
 }
 
 export function createOpenSanctionsClient(): OpenSanctionsClient | null {
-  const apiKey = process.env.OPENSANCTIONS_API_KEY;
+  const apiKey = env.OPENSANCTIONS_API_KEY;
   if (!apiKey) return null;
   return new OpenSanctionsClient(apiKey);
 }

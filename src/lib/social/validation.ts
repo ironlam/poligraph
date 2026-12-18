@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { RichText } from "@atproto/api";
 
 export const BLUESKY_MAX_GRAPHEMES = 300;
@@ -14,7 +15,7 @@ const X_LINK_PATTERN =
 const DOUBLE_WEIGHT_PATTERN = /[\p{Extended_Pictographic}ᄀ-ᅟ⺀-꓏가-힣]/u;
 
 export function getXMaxChars(): number {
-  const configured = Number(process.env.SOCIAL_X_MAX_CHARS);
+  const configured = Number(env.SOCIAL_X_MAX_CHARS);
   if (Number.isInteger(configured) && configured > 0) return configured;
   return DEFAULT_X_MAX_CHARS;
 }

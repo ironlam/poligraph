@@ -1,9 +1,10 @@
+import { env } from "@/config/env/server";
 import { safeJsonParse, safeJsonParseOrThrow } from "@/lib/api/safe-json";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 
 function getApiKey(): string {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY environment variable is not set");
   return apiKey;
 }

@@ -5,6 +5,7 @@
  * API docs: https://developers.google.com/fact-check/tools/api/reference/rest
  */
 
+import { env } from "@/config/env/server";
 import { FACTCHECK_RATE_LIMIT_MS } from "@/config/rate-limits";
 import { HTTPClient } from "@/lib/api/http-client";
 import { decodeHtmlEntities } from "@/lib/parsing/html-utils";
@@ -75,7 +76,7 @@ export async function searchClaims(
   query: string,
   options: SearchClaimsOptions = {}
 ): Promise<FactCheckClaim[]> {
-  const apiKey = process.env.GOOGLE_FACTCHECK_API_KEY;
+  const apiKey = env.GOOGLE_FACTCHECK_API_KEY;
   if (!apiKey) {
     throw new Error("GOOGLE_FACTCHECK_API_KEY is not set");
   }

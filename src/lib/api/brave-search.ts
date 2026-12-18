@@ -5,6 +5,8 @@
  * Free tier: 2000 requests/month, 1 request/second.
  */
 
+import { env } from "@/config/env/server";
+
 const BRAVE_SEARCH_URL = "https://api.search.brave.com/res/v1/web/search";
 
 /** Whitelist of trusted French press publishers (domain → display name). */
@@ -96,7 +98,7 @@ export function isBraveQuotaError(err: unknown): boolean {
 let quotaAlertEmitted = false;
 
 export async function searchBrave(query: string): Promise<BraveSearchResult[]> {
-  const apiKey = process.env.BRAVE_API_KEY;
+  const apiKey = env.BRAVE_API_KEY;
   if (!apiKey) {
     throw new Error("BRAVE_API_KEY environment variable is not set");
   }

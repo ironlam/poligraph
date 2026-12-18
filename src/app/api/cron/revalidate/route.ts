@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { revalidateAll, revalidateTags } from "@/lib/cache";
@@ -49,7 +50,7 @@ const EXPIRE_NOW_TAGS: readonly string[] = ["gouvernements", "historical-group-p
  * Such a body purges nothing.
  */
 export async function POST(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
+  const secret = env.CRON_SECRET;
 
   // Verify authorization
   const authHeader = request.headers.get("authorization");

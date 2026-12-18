@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { db } from "@/lib/db";
 import { DataSource, MandateType } from "@/generated/prisma";
 import { HTTPClient } from "@/lib/api/http-client";
@@ -64,7 +65,7 @@ async function copyToBlob(
   } catch (error) {
     // With a token, a failed upload is an outage or an expired token: abort rather than store
     // photos without their copy. Without one (a local run), keep the photo and skip the copy.
-    if (process.env.BLOB_READ_WRITE_TOKEN) throw error;
+    if (env.BLOB_READ_WRITE_TOKEN) throw error;
     return null;
   }
 }

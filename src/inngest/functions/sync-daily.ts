@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { inngest } from "../client";
 import { POLICY_TITLE_CRON } from "@/config/policy-titles";
 import { syncMetadata } from "@/lib/sync/sync-metadata";
@@ -200,7 +201,7 @@ const DAILY_STEPS: DailyStep[] = [
   {
     name: "generate-policy-titles",
     run: async () => {
-      if (!process.env.MISTRAL_API_KEY) return { skipped: "no MISTRAL_API_KEY" };
+      if (!env.MISTRAL_API_KEY) return { skipped: "no MISTRAL_API_KEY" };
       const { generateScrutinPolicyTitles } =
         await import("@/services/sync/generate-scrutin-policy-titles");
       const stats = await generateScrutinPolicyTitles({ limit: POLICY_TITLE_CRON.generateLimit });
@@ -301,7 +302,7 @@ const DAILY_STEPS: DailyStep[] = [
   {
     name: "generate-citizen-impacts",
     run: async () => {
-      if (!process.env.MISTRAL_API_KEY) return { skipped: "no MISTRAL_API_KEY" };
+      if (!env.MISTRAL_API_KEY) return { skipped: "no MISTRAL_API_KEY" };
       const { generateScrutinCitizenImpacts } =
         await import("@/services/sync/generate-scrutin-citizen-impacts");
       return generateScrutinCitizenImpacts({ limit: 30 });
@@ -310,7 +311,7 @@ const DAILY_STEPS: DailyStep[] = [
   {
     name: "generate-scrutin-analysis",
     run: async () => {
-      if (!process.env.MISTRAL_API_KEY) return { skipped: "no MISTRAL_API_KEY" };
+      if (!env.MISTRAL_API_KEY) return { skipped: "no MISTRAL_API_KEY" };
       const { generateScrutinAnalysis } = await import("@/services/sync/scrutin-analysis");
       const result = await generateScrutinAnalysis({ limit: 5 });
       if (result.generatedScrutinIds.length > 0)
@@ -335,7 +336,7 @@ const DAILY_STEPS: DailyStep[] = [
   {
     name: "opensanctions-incremental",
     run: async () => {
-      if (!process.env.OPENSANCTIONS_API_KEY) return { skipped: "no API key" };
+      if (!env.OPENSANCTIONS_API_KEY) return { skipped: "no API key" };
       const { syncOpenSanctionsIncremental } = await import("@/services/sync/opensanctions");
       return syncOpenSanctionsIncremental({ limit: 100 });
     },

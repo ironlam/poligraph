@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { cookies } from "next/headers";
 import { timingSafeEqual } from "crypto";
 import {
@@ -16,7 +17,7 @@ export { verifySessionToken } from "@/lib/auth-token";
  * Uses timing-safe comparison to prevent timing attacks
  */
 export async function verifyPassword(password: string): Promise<boolean> {
-  const adminPassword = process.env.ADMIN_PASSWORD;
+  const adminPassword = env.ADMIN_PASSWORD;
   if (!adminPassword) {
     console.error("ADMIN_PASSWORD not set in environment");
     return false;

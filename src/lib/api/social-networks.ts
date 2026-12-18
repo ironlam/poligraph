@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { AtpAgent, RichText } from "@atproto/api";
 import { TwitterApi } from "twitter-api-v2";
 import { MissingSocialConfigError } from "@/lib/social/diagnostic";
@@ -24,8 +25,8 @@ interface XConfig {
 }
 
 function readBlueskyConfig(): BlueskyConfig {
-  const handle = process.env.BLUESKY_HANDLE;
-  const appPassword = process.env.BLUESKY_APP_PASSWORD;
+  const handle = env.BLUESKY_HANDLE;
+  const appPassword = env.BLUESKY_APP_PASSWORD;
   const missing = [
     handle ? null : "BLUESKY_HANDLE",
     appPassword ? null : "BLUESKY_APP_PASSWORD",
@@ -36,10 +37,10 @@ function readBlueskyConfig(): BlueskyConfig {
 
 function readXConfig(): XConfig {
   const values = {
-    TWITTER_API_KEY: process.env.TWITTER_API_KEY,
-    TWITTER_API_SECRET: process.env.TWITTER_API_SECRET,
-    TWITTER_ACCESS_TOKEN: process.env.TWITTER_ACCESS_TOKEN,
-    TWITTER_ACCESS_TOKEN_SECRET: process.env.TWITTER_ACCESS_TOKEN_SECRET,
+    TWITTER_API_KEY: env.TWITTER_API_KEY,
+    TWITTER_API_SECRET: env.TWITTER_API_SECRET,
+    TWITTER_ACCESS_TOKEN: env.TWITTER_ACCESS_TOKEN,
+    TWITTER_ACCESS_TOKEN_SECRET: env.TWITTER_ACCESS_TOKEN_SECRET,
   };
   const missing = Object.entries(values)
     .filter(([, value]) => !value)
@@ -50,7 +51,7 @@ function readXConfig(): XConfig {
     appSecret: values.TWITTER_API_SECRET!,
     accessToken: values.TWITTER_ACCESS_TOKEN!,
     accessSecret: values.TWITTER_ACCESS_TOKEN_SECRET!,
-    handle: process.env.TWITTER_HANDLE || DEFAULT_X_HANDLE,
+    handle: env.TWITTER_HANDLE || DEFAULT_X_HANDLE,
   };
 }
 

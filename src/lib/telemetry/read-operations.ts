@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /** Closed vocabulary: never add caller input to an operation name. */
@@ -59,11 +60,11 @@ export function executionContext(hint?: ExecutionContext): ExecutionContext {
   // NODE_ENV=production also applies to prerendering. Only explicit execution evidence counts.
   if (
     process.env.NEXT_PHASE === "phase-production-build" ||
-    process.env.DB_READ_CONTEXT === "build"
+    env.DB_READ_CONTEXT === "build"
   ) {
     return "build";
   }
-  const configured = process.env.DB_READ_CONTEXT;
+  const configured = env.DB_READ_CONTEXT;
   if (["web", "scheduled", "script", "unknown"].includes(configured ?? "")) {
     return configured as ExecutionContext;
   }
@@ -81,8 +82,8 @@ const MAX_EVENT_BYTES = 2048;
 function emit(summary: Record<string, unknown>) {
   try {
     const now = Date.now();
-    const windowMs = boundedNumber(process.env.DB_READ_WINDOW_MS, 60_000, 1000, 3_600_000);
-    const limit = Math.floor(boundedNumber(process.env.DB_READ_MAX_EVENTS, 60, 1, 10_000));
+    const windowMs = boundedNumber(env.DB_READ_WINDOW_MS, 60_000, 1000, 3_600_000);
+    const limit = Math.floor(boundedNumber(env.DB_READ_MAX_EVENTS, 60, 1, 10_000));
     if (now - state.windowStart >= windowMs) {
       state.windowStart = now;
       state.emitted = 0;
@@ -118,11 +119,11 @@ export async function observeRead<T>(
   work: () => Promise<T>,
   hint?: ExecutionContext
 ): Promise<T> {
-  if (process.env.DB_READ_TELEMETRY !== "true" || !READ_OPERATIONS.includes(operation))
+  if (env.DB_READ_TELEMETRY !== "true" || !READ_OPERATIONS.includes(operation))
     return work();
   const parent = storage.getStore();
   const probability =
-    parent?.probability ?? boundedNumber(process.env.DB_READ_SAMPLE_RATE, 0.1, 0, 1);
+    parent?.probability ?? boundedNumber(env.DB_READ_SAMPLE_RATE, 0.1, 0, 1);
   const collector: Collector = {
     operation,
     parent: parent?.operation ?? null,
@@ -148,7 +149,7 @@ export async function observeRead<T>(
     collector.closed = true;
     if (collector.sampled) {
       const release = process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA;
-      const environment = process.env.DB_READ_ENVIRONMENT ?? process.env.VERCEL_ENV;
+      const environment = env.DB_READ_ENVIRONMENT ?? process.env.VERCEL_ENV;
       emit({
         event: "db.read.operation",
         schemaVersion: 1,

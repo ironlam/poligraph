@@ -1,3 +1,5 @@
+import { SITE_URL } from "@/config/site";
+import { env } from "@/config/env/server";
 import type { Jsonify } from "inngest/types";
 import { inngest } from "../client";
 import { computeWeeklyConcordance } from "@/lib/newsletter/concordance";
@@ -8,7 +10,6 @@ import { VOTE_RECENT_FIRST } from "@/lib/votes/scrutin-order";
 import type { WeeklyRecapData } from "@/lib/data/recap";
 
 const BATCH_SIZE = 50;
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://poligraph.fr";
 
 type Position = "POUR" | "CONTRE" | "ABSTENTION";
 
@@ -79,14 +80,14 @@ export const sendNewsletter = inngest.createFunction(
   async ({ step }) => {
     // Guard: feature flag
     const enabled = await step.run("check-enabled", async () => {
-      return process.env.NEWSLETTER_ENABLED === "true";
+      return env.NEWSLETTER_ENABLED === "true";
     });
     if (!enabled) {
       return { status: "skipped", reason: "NEWSLETTER_ENABLED is not true" };
     }
 
     const dryRun = await step.run("check-dry-run", async () => {
-      return process.env.NEWSLETTER_DRY_RUN === "true";
+      return env.NEWSLETTER_DRY_RUN === "true";
     });
 
     // Step 1: Fetch recap data for last week
@@ -277,7 +278,7 @@ export const sendNewsletter = inngest.createFunction(
     const rehydratedRecap = rehydrateWeeklyRecap(recap);
 
     // Step 6: Sample test to admin first (safety net)
-    const testEmail = process.env.NEWSLETTER_TEST_EMAIL;
+    const testEmail = env.NEWSLETTER_TEST_EMAIL;
     if (testEmail && !dryRun) {
       await step.run("send-sample-to-admin", async () => {
         const { renderNewsletterHtml } = await import("@/lib/email/render-recap");

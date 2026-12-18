@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/config/site";
 import type { PressStory, WeeklyRecapData } from "@/lib/data/recap";
 import { getISOWeekNumber } from "@/lib/data/recap";
 import { CERTAINTY_LABELS } from "@/config/certainty";
@@ -39,7 +40,6 @@ export interface RenderInput {
 // Constants
 // ---------------------------------------------------------------------------
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://poligraph.fr";
 const DEFAULT_PHOTO = `${SITE_URL}/images/placeholder-politician.png`;
 
 const CERTAINTY_EMAIL_COLORS: Record<string, string> = {

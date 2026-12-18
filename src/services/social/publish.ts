@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma";
 import {
@@ -37,7 +38,7 @@ export interface PublishOptions {
 }
 
 export function getDailyCap(): number {
-  const configured = Number(process.env.SOCIAL_DAILY_CAP);
+  const configured = Number(env.SOCIAL_DAILY_CAP);
   if (Number.isInteger(configured) && configured >= 0) return configured;
   return DEFAULT_DAILY_CAP;
 }

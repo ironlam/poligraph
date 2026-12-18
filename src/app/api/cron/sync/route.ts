@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -13,7 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(request: NextRequest) {
   // Verify authorization
   const authHeader = request.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = env.CRON_SECRET;
 
   if (!cronSecret) {
     return NextResponse.json({ error: "CRON_SECRET not configured" }, { status: 500 });

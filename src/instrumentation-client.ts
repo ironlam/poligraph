@@ -1,7 +1,8 @@
+import { clientEnv } from "@/config/env/client";
 import * as Sentry from "@sentry/nextjs";
 
-const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN;
-const SENTRY_ENABLED = Boolean(SENTRY_DSN) && process.env.NEXT_PUBLIC_SENTRY_ENABLED !== "false";
+const SENTRY_DSN = clientEnv.NEXT_PUBLIC_SENTRY_DSN;
+const SENTRY_ENABLED = Boolean(SENTRY_DSN) && clientEnv.NEXT_PUBLIC_SENTRY_ENABLED !== "false";
 
 // Session replay records page text verbatim (`maskAllText: false`), which is the
 // whole point on the public site: an error there is diagnosable from the

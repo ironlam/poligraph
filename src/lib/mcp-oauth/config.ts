@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { SITE_URL } from "@/config/site";
 
 /**
@@ -34,7 +35,7 @@ export function getProtectedResourceMetadataUrl(): string {
 }
 
 export function getSigningSecret(): string {
-  const secret = process.env.MCP_OAUTH_SECRET;
+  const secret = env.MCP_OAUTH_SECRET;
   if (!secret || Buffer.byteLength(secret, "utf8") < MIN_SECRET_BYTES) {
     throw new OAuthConfigError("MCP_OAUTH_SECRET absent ou trop court (32 octets minimum).");
   }
@@ -43,7 +44,7 @@ export function getSigningSecret(): string {
 
 /** Bumping the epoch revokes every access and refresh token at once. */
 export function getEpoch(): number {
-  const raw = process.env.MCP_OAUTH_EPOCH;
+  const raw = env.MCP_OAUTH_EPOCH;
   if (!raw) return 0;
   if (!/^(0|[1-9][0-9]*)$/.test(raw)) throw new OAuthConfigError("MCP_OAUTH_EPOCH invalide.");
   return Number(raw);
@@ -54,7 +55,7 @@ export function getEpoch(): number {
  * request decided by the caller, so the allowlist is what keeps it from becoming an SSRF vector.
  */
 export function getAllowedClientHosts(): string[] {
-  const raw = process.env.MCP_OAUTH_CLIENT_HOSTS;
+  const raw = env.MCP_OAUTH_CLIENT_HOSTS;
   if (!raw) return DEFAULT_CLIENT_HOSTS;
   return raw
     .split(",")

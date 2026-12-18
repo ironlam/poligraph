@@ -1,3 +1,4 @@
+import { env } from "@/config/env/server";
 import { inngest } from "../client";
 import { db } from "@/lib/db";
 
@@ -17,8 +18,8 @@ export const syncPlatformUpdates = inngest.createFunction(
       const res = await fetch(url, {
         headers: {
           Accept: "application/vnd.github.v3+json",
-          ...(process.env.GITHUB_TOKEN && {
-            Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+          ...(env.GITHUB_TOKEN && {
+            Authorization: `Bearer ${env.GITHUB_TOKEN}`,
           }),
         },
       });
