@@ -20,7 +20,7 @@ import {
   type SyncHandler,
   type SyncResult,
 } from "../src/lib/sync";
-import { WikidataService, POLITICAL_POSITIONS } from "../src/lib/api";
+import { WikidataService } from "../src/lib/api";
 import { db } from "../src/lib/db";
 import { WIKIDATA_RATE_LIMIT_MS } from "../src/config/rate-limits";
 import { DataSource } from "../src/generated/prisma";

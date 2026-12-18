@@ -33,12 +33,11 @@ async function main() {
   const limit = limitArg ? Number(limitArg) : 20;
 
   const stats = await syncAmendmentsAN({ limit, dryRun, verbose, zipPath });
-  // eslint-disable-next-line no-console
+
   console.log(JSON.stringify(stats, null, 2));
 }
 
 main().catch((e) => {
-  // eslint-disable-next-line no-console
   console.error(e);
   process.exit(1);
 });

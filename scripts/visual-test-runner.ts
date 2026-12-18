@@ -16,7 +16,6 @@ import { join } from "path";
 
 const REPORT_DIR = "tests/visual/playwright-report";
 const SNAPSHOTS_DIR = "tests/visual/snapshots";
-const RESULTS_DIR = "tests/visual/test-results";
 
 // Colors for terminal output
 const colors = {

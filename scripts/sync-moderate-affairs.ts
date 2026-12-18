@@ -364,15 +364,13 @@ async function phaseAIModeration(): Promise<ModerationStats> {
         existingAffairTitles: existingTitlesByPolitician.get(affair!.politicianId) ?? [],
       };
 
-      let result: ModerationResult;
-
       if (isDryRun) {
         console.log(`  [DRY-RUN] Appel moderateAffair() ignore`);
         stats.analyzed++;
         continue;
       }
 
-      result = await moderateAffair(input);
+      const result: ModerationResult = await moderateAffair(input);
       stats.analyzed++;
 
       // Track recommendation

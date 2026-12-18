@@ -18,7 +18,6 @@ function arg(name: string): string | undefined {
   return process.argv[i + 1];
 }
 function log(line = ""): void {
-  // eslint-disable-next-line no-console
   console.log(line);
 }
 
@@ -50,7 +49,6 @@ async function main(): Promise<void> {
 
 main()
   .catch((e) => {
-    // eslint-disable-next-line no-console
     console.error(e);
     process.exit(1);
   })

@@ -33,8 +33,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated files:
     "src/generated/**",
-    // Scripts (not part of the app):
-    "scripts/**",
+    // Local one-off scripts, gitignored:
+    "scripts/.local/**",
     // Git worktrees (contain their own .next/build artifacts):
     ".worktrees/**",
     ".claude/worktrees/**",
@@ -140,6 +140,19 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
+    },
+  },
+  // Scripts are command-line tools: they print. Everything else of the base config applies.
+  {
+    files: ["scripts/**/*.{js,mjs,cjs,ts,mts,tsx}"],
+    rules: {
+      "no-console": "off",
+    },
+  },
+  {
+    files: ["scripts/**/*.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
     },
   },
   // Allow console in server-side code (API routes, sync services, CLI utilities)

@@ -214,7 +214,7 @@ async function runTest(
   test: TestCase,
   apiUrl: string,
   baseUrl: string,
-  verbose: boolean
+  _verbose: boolean
 ): Promise<TestResult> {
   const result: TestResult = {
     id: test.id,
