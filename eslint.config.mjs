@@ -3,6 +3,23 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import eslintConfigPrettier from "eslint-config-prettier";
 
+// Shared by two blocks below: ESLint replaces a rule's options from one block to the next, it does
+// not merge them.
+const ENV_RESTRICTIONS = [
+  {
+    selector:
+      "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env']:not([computed=false][property.name=/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL|VERCEL_[A-Z_]+|NEXT_PUBLIC_VERCEL_[A-Z_]+|GITHUB_SHA|GITHUB_EVENT_NAME)$/])",
+    message:
+      "Lire cette variable via `env` (@/config/env/server) ou `clientEnv` (@/config/env/client), après l'avoir déclarée dans src/config/env/schema.ts.",
+  },
+  {
+    selector:
+      "Program:has(> ExpressionStatement[directive='use client']) ImportDeclaration[source.value=/config\\/env\\/server$/]",
+    message:
+      "Un composant client ne lit pas l'environnement serveur. Utiliser `clientEnv` (@/config/env/client), ou passer la valeur en prop depuis le serveur.",
+  },
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -57,19 +74,30 @@ const eslintConfig = defineConfig([
       "src/**/*.{test,spec,stories}.{ts,tsx}",
     ],
     rules: {
+      "no-restricted-syntax": ["error", ...ENV_RESTRICTIONS],
+    },
+  },
+  // An admin server action is a network endpoint. Every export of a "use server" file under
+  // src/app/admin goes through adminAction or adminActionArgs (src/lib/admin/action.ts), which
+  // check the session and validate the arguments before the handler runs.
+  {
+    files: ["src/app/admin/**/*.{ts,tsx}"],
+    ignores: ["src/**/__tests__/**", "src/**/*.{test,spec,stories}.{ts,tsx}"],
+    rules: {
       "no-restricted-syntax": [
         "error",
+        ...ENV_RESTRICTIONS,
         {
           selector:
-            "MemberExpression[object.type='MemberExpression'][object.object.name='process'][object.property.name='env']:not([computed=false][property.name=/^(NODE_ENV|NEXT_RUNTIME|NEXT_PHASE|VERCEL|VERCEL_[A-Z_]+|NEXT_PUBLIC_VERCEL_[A-Z_]+|GITHUB_SHA|GITHUB_EVENT_NAME)$/])",
+            "Program:has(> ExpressionStatement[directive='use server']) > ExportNamedDeclaration > FunctionDeclaration, Program:has(> ExpressionStatement[directive='use server']) > ExportDefaultDeclaration, Program:has(> ExpressionStatement[directive='use server']) > ExportAllDeclaration, Program:has(> ExpressionStatement[directive='use server']) > ExportNamedDeclaration[exportKind!='type'] > ExportSpecifier[exportKind!='type']",
           message:
-            "Lire cette variable via `env` (@/config/env/server) ou `clientEnv` (@/config/env/client), après l'avoir déclarée dans src/config/env/schema.ts.",
+            "Une server action admin s'écrit `export const nom = adminAction(schema, handler)` (@/lib/admin/action).",
         },
         {
           selector:
-            "Program:has(> ExpressionStatement[directive='use client']) ImportDeclaration[source.value=/config\\/env\\/server$/]",
+            "Program:has(> ExpressionStatement[directive='use server']) > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator:not([init.type='CallExpression'][init.callee.name=/^adminAction(Args)?$/])",
           message:
-            "Un composant client ne lit pas l'environnement serveur. Utiliser `clientEnv` (@/config/env/client), ou passer la valeur en prop depuis le serveur.",
+            "Une server action admin s'écrit `export const nom = adminAction(schema, handler)` (@/lib/admin/action).",
         },
       ],
     },
