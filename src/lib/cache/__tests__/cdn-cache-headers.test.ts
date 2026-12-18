@@ -1,6 +1,13 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { COMMUNE_CDN_CACHE_HEADERS, COMMUNE_PAGE_SOURCE } from "../cdn-cache-headers";
+import { HTML_LIMITED_BOTS } from "../../../../next.config";
+import {
+  BLOCKING_METADATA_UA_MARKER,
+  COMMUNE_CDN_CACHE_HEADERS,
+  COMMUNE_PAGE_SOURCE,
+  isCdnCachedPage,
+  withBlockingMetadataMarker,
+} from "../cdn-cache-headers";
 
 // Same matcher as Next's custom routes, so the test reflects production matching.
 const require = createRequire(import.meta.url);
@@ -37,5 +44,27 @@ describe("cache CDN des pages communes", () => {
     "/elections/municipales-2026/communes/29019",
   ])("laisse %s en dehors", (path) => {
     expect(source.test(path)).toBe(false);
+  });
+});
+
+describe("une seule copie pour tous les visiteurs", () => {
+  it("reconnaît la page commune et elle seule", () => {
+    expect(isCdnCachedPage("/territoires/communes/brest-29019")).toBe(true);
+    expect(isCdnCachedPage("/territoires/communes/brest-29019/")).toBe(true);
+    expect(isCdnCachedPage("/territoires/communes/brest-29019/elections")).toBe(false);
+    expect(isCdnCachedPage("/territoires/communes")).toBe(false);
+  });
+
+  it("marque le user agent, même absent", () => {
+    expect(withBlockingMetadataMarker("Mozilla/5.0 Chrome/131")).toBe(
+      `Mozilla/5.0 Chrome/131 ${BLOCKING_METADATA_UA_MARKER}`
+    );
+    expect(withBlockingMetadataMarker(null)).toBe(BLOCKING_METADATA_UA_MARKER);
+  });
+
+  // A browser and a crawler must get the same HTML, metadata in <head>.
+  it("donne au navigateur marqué les métadonnées dans <head>, comme aux robots", () => {
+    expect(HTML_LIMITED_BOTS.test(withBlockingMetadataMarker("Mozilla/5.0 Chrome/131"))).toBe(true);
+    expect(HTML_LIMITED_BOTS.test(withBlockingMetadataMarker(null))).toBe(true);
   });
 });

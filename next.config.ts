@@ -4,7 +4,10 @@ import { SITE_URL, SITE_HOSTNAME } from "./src/config/site";
 import { OG_IMAGE_NOINDEX_HEADERS } from "./src/lib/seo/og-image-robots";
 import { API_NOINDEX_HEADERS } from "./src/lib/seo/api-robots";
 import { NEXT_STATIC_NOINDEX_HEADERS } from "./src/lib/seo/next-static-robots";
-import { COMMUNE_CDN_CACHE_HEADERS } from "./src/lib/cache/cdn-cache-headers";
+import {
+  BLOCKING_METADATA_UA_MARKER,
+  COMMUNE_CDN_CACHE_HEADERS,
+} from "./src/lib/cache/cdn-cache-headers";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
 
 const LEGACY_STATS_REDIRECTS = [
@@ -13,8 +16,16 @@ const LEGACY_STATS_REDIRECTS = [
   ["participation", "/statistiques/participation"],
 ] as const;
 
-export const HTML_LIMITED_BOTS =
-  /Googlebot|Google-InspectionTool|Storebot-Google|GoogleOther|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i;
+export const HTML_LIMITED_BOTS = new RegExp(
+  [
+    /Googlebot|Google-InspectionTool|Storebot-Google|GoogleOther|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/
+      .source,
+    // Pages kept in the CDN cache serve one copy to everyone: the proxy marks their requests so
+    // that browsers get the same <head> metadata as crawlers. See cdn-cache-headers.ts.
+    BLOCKING_METADATA_UA_MARKER,
+  ].join("|"),
+  "i"
+);
 
 const nextConfig: NextConfig = {
   // Next 16 streams the metadata of dynamic pages into <body> for every user agent outside this

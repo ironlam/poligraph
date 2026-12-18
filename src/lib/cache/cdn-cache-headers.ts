@@ -12,6 +12,13 @@
  * to browsers or other caches. Next.js keeps HTML and RSC responses apart with its `Vary`
  * header and the `_rsc` query parameter, both part of the CDN cache key.
  *
+ * One copy serves every visitor, so the page must not vary with the user agent. Next.js puts
+ * the metadata (title, description, canonical) in `<head>` for the crawlers listed in
+ * `htmlLimitedBots` and streams it into `<body>` for everyone else. The proxy therefore appends
+ * `BLOCKING_METADATA_UA_MARKER` to the user agent of these pages, a token that
+ * `htmlLimitedBots` matches: every render, browser or crawler, puts the metadata in `<head>`,
+ * as the ISR copy of the page did.
+ *
  * Freshness: `revalidateTag` does not purge this cache. A page may lag the database by up to
  * `max-age`, then is served stale for at most `stale-while-revalidate` while it re-renders in
  * the background. The data behind communes changes once a day at most.
@@ -33,3 +40,18 @@ export const COMMUNE_CDN_CACHE_HEADERS: NextHeaderRule[] = [
     headers: [{ key: "Vercel-CDN-Cache-Control", value: COMMUNE_CDN_CACHE_CONTROL }],
   },
 ];
+
+const COMMUNE_PAGE_PATH = /^\/territoires\/communes\/[^/]+\/?$/;
+
+/** The pages served from the CDN cache: one copy for every visitor. */
+export function isCdnCachedPage(pathname: string): boolean {
+  return COMMUNE_PAGE_PATH.test(pathname);
+}
+
+/** Matched by `htmlLimitedBots` in next.config.ts. */
+export const BLOCKING_METADATA_UA_MARKER = "poligraph-blocking-metadata";
+
+/** The user agent Next.js reads for a CDN-cached page: always the HTML-limited form. */
+export function withBlockingMetadataMarker(userAgent: string | null): string {
+  return userAgent ? `${userAgent} ${BLOCKING_METADATA_UA_MARKER}` : BLOCKING_METADATA_UA_MARKER;
+}
