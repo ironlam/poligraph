@@ -22,6 +22,7 @@ import { extractZip } from "@/lib/parsing/unzip";
 import { parseDossierJson, buildDossierMaps, type ParsedDossier, type ResolverMaps } from "./maps";
 import { resolveScrutinDossier, titleScore } from "./resolve";
 import { TITLE_MATCH_MIN_MARGIN, TITLE_MATCH_MIN_SCORE } from "./types";
+import { classifyBudgetDossier, isCensure49_3Title } from "@/lib/budget/textes";
 import { safeJsonParseOrThrow } from "@/lib/api/safe-json";
 import type {
   ReconcileOptions,
@@ -94,6 +95,33 @@ export interface ScrutinRow {
   officialDossierRef?: string | null;
 }
 
+const ENGAGEMENT_RE = /^engagement de la responsabilité du gouvernement/i;
+const BILL_RE = /^projet de loi/i;
+
+/**
+ * A 49-3 censure motion whose official dossier is an "engagement de la responsabilité" dossier
+ * (never imported) belongs to the budget text that dossier's title names. The text must be the
+ * only held dossier carrying that title, or nothing is returned: the motion stays unlinked.
+ */
+export function budgetTextOfCensureMotion(
+  title: string,
+  officialDossierRef: string | null,
+  maps: ResolverMaps,
+  dossierIdByExt: Map<string, string>
+): string | null {
+  if (!officialDossierRef || !isCensure49_3Title(title)) return null;
+  const engagementTitle = maps.dossierTitles.get(officialDossierRef);
+  if (!engagementTitle || !ENGAGEMENT_RE.test(engagementTitle)) return null;
+  const kind = classifyBudgetDossier(engagementTitle);
+  if (!kind) return null;
+  const targets = [...maps.dossierTitles].filter(([ext, t]) => {
+    if (!dossierIdByExt.has(ext) || !BILL_RE.test(t)) return false;
+    const k = classifyBudgetDossier(t);
+    return k?.texte === kind.texte && k.year === kind.year;
+  });
+  return targets.length === 1 ? targets[0]![0] : null;
+}
+
 /** Pure: turn resolver outcomes + current state + policy into transitions. */
 export function computeTransitions(
   scrutins: ScrutinRow[],
@@ -140,6 +168,16 @@ export function computeTransitions(
         officialScore - currentScore >= TITLE_MATCH_MIN_MARGIN
       ) {
         resolvedExt = official;
+        resolution = "OFFICIAL_DOSSIER_REF";
+      }
+    }
+
+    // The engagement dossier carries no voteRef: without this, the motion of a 49-3 on a
+    // budget text stays unlinked. A voteRef to a held dossier still wins.
+    if (!(resolution === "VOTE_REF" && resolvedExt && dossierIdByExt.has(resolvedExt))) {
+      const budgetText = budgetTextOfCensureMotion(s.title, official, maps, dossierIdByExt);
+      if (budgetText) {
+        resolvedExt = budgetText;
         resolution = "OFFICIAL_DOSSIER_REF";
       }
     }

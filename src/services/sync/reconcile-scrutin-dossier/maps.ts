@@ -19,6 +19,8 @@ export interface ResolverMaps {
   reunionToDossiers: Map<string, string[]>;
   voteRefToDossiers: Map<string, Set<string>>;
   dossierAliases: Map<string, Set<string>[]>;
+  /** Official title of each dossier, as published in the AN file. */
+  dossierTitles: Map<string, string>;
 }
 
 /** A slug like "contre_fraudes_aides" tokenized by splitting on "_". */
@@ -30,6 +32,7 @@ export function buildDossierMaps(dossiers: ParsedDossier[]): ResolverMaps {
   const reunionToDossiers = new Map<string, string[]>();
   const voteRefToDossiers = new Map<string, Set<string>>();
   const dossierAliases = new Map<string, Set<string>[]>();
+  const dossierTitles = new Map<string, string>();
 
   for (const d of dossiers) {
     for (const r of d.reunionRefs) {
@@ -48,8 +51,9 @@ export function buildDossierMaps(dossiers: ParsedDossier[]): ResolverMaps {
       slugTokens(d.senatChemin),
     ].filter((s) => s.size > 0);
     dossierAliases.set(d.externalId, aliases);
+    dossierTitles.set(d.externalId, d.titre);
   }
-  return { reunionToDossiers, voteRefToDossiers, dossierAliases };
+  return { reunionToDossiers, voteRefToDossiers, dossierAliases, dossierTitles };
 }
 
 interface ANActe {

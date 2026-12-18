@@ -23,6 +23,7 @@ function row(over: Partial<Row> & Pick<Row, "id" | "title">): Row {
     sourceUrl: null,
     dossierSlug: null,
     dossierTitle: null,
+    dossierOfficialTitle: null,
     dossierStatus: null,
     ...over,
   };
@@ -31,7 +32,38 @@ function row(over: Partial<Row> & Pick<Row, "id" | "title">): Row {
 const PLF_PART = "la première partie du projet de loi de finances pour 2027 (première lecture).";
 const PLFSS_ALL = "sur l'ensemble du projet de loi de financement de la sécurité sociale pour 2027";
 
+const CENSURE_49_3 =
+  "la motion de censure déposée en application de l'article 49, alinéa 3, de la Constitution par M. Boris Vallaud et 68 membres.";
+
 describe("buildBudgetData", () => {
+  it("range une motion de censure du 49.3 sous le texte de son dossier", () => {
+    const data = buildBudgetData(
+      [
+        row({
+          id: "m",
+          title: CENSURE_49_3,
+          votesFor: 271,
+          votesAgainst: 0,
+          dossierSlug: "plfss-2027",
+          dossierTitle: "PLFSS 2027",
+          dossierOfficialTitle: "Projet de loi de financement de la sécurité sociale pour 2027",
+          dossierStatus: "EN_COURS",
+        }),
+        row({
+          id: "n",
+          title: CENSURE_49_3,
+          dossierOfficialTitle: "Projet de loi de finances pour 2026",
+        }),
+      ],
+      2027
+    );
+
+    expect(data.total).toBe(1);
+    const [plf, plfss] = data.textes;
+    expect(plf?.decisions).toEqual([]);
+    expect(plfss?.decisions.map((d) => [d.id, d.etape])).toEqual([["m", "CENSURE_49_3"]]);
+  });
+
   it("range chaque vote sous son texte et écarte ce que la règle ne retient pas", () => {
     const data = buildBudgetData(
       [
@@ -111,6 +143,22 @@ describe("buildPoliticianBudgetVotes", () => {
     expect(
       buildPoliticianBudgetVotes(decisions, new Map(), [left]).map((r) => r.decision.id)
     ).toEqual(["an-oct"]);
+  });
+
+  it("ne montre une motion de censure qu'à qui l'a votée", () => {
+    const censure = {
+      ...decision("moc", "AN", "2026-12-16T00:00:00Z"),
+      etape: "CENSURE_49_3" as const,
+    };
+    expect(
+      buildPoliticianBudgetVotes([censure], new Map(), [depute]).map((r) => r.decision.id)
+    ).toEqual([]);
+    expect(
+      buildPoliticianBudgetVotes([censure], new Map([["moc", "POUR"]]), [depute]).map((r) => [
+        r.decision.id,
+        r.position,
+      ])
+    ).toEqual([["moc", "POUR"]]);
   });
 
   it("garde toujours un vote enregistré et ne rend rien sans mandat parlementaire", () => {

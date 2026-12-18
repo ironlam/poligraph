@@ -339,3 +339,125 @@ describe("computeTransitions, conflicts found on 2026-12-04", () => {
     expect(t.appliedDossierId).toBe(`db-${VIE_CHERE.externalId}`);
   });
 });
+
+// Shapes from the AN open data of 2026-12-18: an "engagement de la responsabilité" dossier names
+// the budget text in its title, carries no voteRef, and is never imported.
+describe("computeTransitions, 49-3 censure motions on a budget text", () => {
+  const PLF_2027: ParsedDossier = {
+    externalId: "DLR5L17N54629",
+    titre: "Projet de loi de finances pour 2027",
+    reunionRefs: [],
+    voteRefs: [],
+  };
+  const PLFSS_2027: ParsedDossier = {
+    externalId: "DLR5L17N54951",
+    titre: "Projet de loi de financement de la sécurité sociale pour 2027",
+    reunionRefs: [],
+    voteRefs: [],
+  };
+  const ENGAGEMENT_PLF: ParsedDossier = {
+    externalId: "DLR5L17N55398",
+    titre:
+      "Engagement de la responsabilité du Gouvernement sur la première partie du projet de loi de finances pour 2027",
+    reunionRefs: [],
+    voteRefs: [],
+  };
+  const ENGAGEMENT_PLFSS: ParsedDossier = {
+    externalId: "DLR5L17N55396",
+    titre:
+      "Engagement de la responsabilité du Gouvernement sur la deuxième partie et l'article liminaire du projet de loi de financement  de la sécurité sociale pour 2027 de M. le Premier ministre",
+    reunionRefs: [],
+    voteRefs: [],
+  };
+  const MOTION_49_2: ParsedDossier = {
+    externalId: "DLR5L17N54613",
+    titre: "Motion de censure déposée en application de l'article 49, alinéa 2, de la Constitution",
+    reunionRefs: [],
+    voteRefs: [],
+  };
+  const maps = buildDossierMaps([
+    PLF_2027,
+    PLFSS_2027,
+    ENGAGEMENT_PLF,
+    ENGAGEMENT_PLFSS,
+    MOTION_49_2,
+  ]);
+  const held = new Map([
+    [PLF_2027.externalId, "db-plf"],
+    [PLFSS_2027.externalId, "db-plfss"],
+  ]);
+  const CENSURE_49_3 =
+    "la motion de censure déposée en application de l'article 49, alinéa 3, de la Constitution par M. Boris Vallaud et 68 membres.";
+  const run = (title: string, officialDossierRef: string | null, previous: string | null = null) =>
+    computeTransitions(
+      [
+        {
+          scrutinId: "s",
+          externalId: "VTANR5L17V10424",
+          seanceRef: null,
+          title,
+          previousDossierId: previous,
+          officialDossierRef,
+        },
+      ],
+      maps,
+      held,
+      { applyClears: false, repairRunId: "run" }
+    )[0]!;
+
+  it("rattache la motion au PLF que nomme le dossier d'engagement", () => {
+    const t = run(CENSURE_49_3, ENGAGEMENT_PLF.externalId);
+    expect(t.resolution).toBe("OFFICIAL_DOSSIER_REF");
+    expect(t.action).toBe("NEW_LINK");
+    expect(t.appliedDossierId).toBe("db-plf");
+  });
+
+  it("rattache la motion au PLFSS quand le dossier d'engagement le nomme", () => {
+    expect(run(CENSURE_49_3, ENGAGEMENT_PLFSS.externalId).appliedDossierId).toBe("db-plfss");
+  });
+
+  it("laisse seule une motion sans référence officielle", () => {
+    const t = run(CENSURE_49_3, null);
+    expect(t.action).toBe("NOOP");
+    expect(t.appliedDossierId).toBeNull();
+  });
+
+  it("laisse seule une motion dont le dossier d'engagement manque au fichier de l'AN", () => {
+    const t = run(CENSURE_49_3, "DLR5L17N55411");
+    expect(t.action).toBe("NOOP");
+    expect(t.appliedDossierId).toBeNull();
+  });
+
+  it("ne rattache pas une motion du 49.2, même avec une référence officielle", () => {
+    const t = run(
+      "la motion de censure déposée en application de l'article 49, alinéa 2, de la Constitution par Mmes Cyrielle Chatelain.",
+      MOTION_49_2.externalId
+    );
+    expect(t.appliedDossierId).toBeNull();
+  });
+
+  it("ne devine pas quand deux dossiers détenus portent le même texte", () => {
+    const twice = new Map([...held, ["DLR5L17N99999", "db-other"]]);
+    const dupMaps = buildDossierMaps([
+      PLF_2027,
+      { ...PLF_2027, externalId: "DLR5L17N99999" },
+      ENGAGEMENT_PLF,
+    ]);
+    const t = computeTransitions(
+      [
+        {
+          scrutinId: "s",
+          externalId: "V",
+          seanceRef: null,
+          title: CENSURE_49_3,
+          previousDossierId: null,
+          officialDossierRef: ENGAGEMENT_PLF.externalId,
+        },
+      ],
+      dupMaps,
+      twice,
+      { applyClears: false, repairRunId: "run" }
+    )[0]!;
+    expect(t.appliedDossierId).toBeNull();
+  });
+});

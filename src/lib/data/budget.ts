@@ -2,9 +2,10 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
 import type { Chamber, DossierStatus, VotePosition, VotingResult } from "@/generated/prisma";
+import { MOTION_DE_CENSURE_CODE } from "@/lib/votes/motions-de-censure";
 import {
   BUDGET_TITLE_FRAGMENTS,
-  classifyBudgetScrutin,
+  classifyBudgetScrutinInDossier,
   type BudgetEtape,
   type BudgetTexte,
 } from "@/lib/budget/textes";
@@ -64,14 +65,17 @@ interface DecisionRow {
   sourceUrl: string | null;
   dossierSlug: string | null;
   dossierTitle: string | null;
+  /** Official title of the dossier, which names the text when the scrutin title does not. */
+  dossierOfficialTitle: string | null;
   dossierStatus: DossierStatus | null;
 }
 
 const TEXTE_ORDER: BudgetTexte[] = ["PLF", "PLFSS"];
 
 /**
- * The SQL only narrows the read to a few dozen rows (two scrutin types, the year in the title);
- * `classifyBudgetScrutin` then gives the verdict, so the rule lives in one place.
+ * The SQL only narrows the read to a few dozen rows (two scrutin types, the year in the title, or
+ * a censure motion attached to the year's dossiers); `classifyBudgetScrutinInDossier` then gives
+ * the verdict, so the rule lives in one place.
  */
 async function queryDecisionRows(year: number): Promise<DecisionRow[]> {
   const plf = `%${BUDGET_TITLE_FRAGMENTS.PLF} ${year}%`;
@@ -82,12 +86,16 @@ async function queryDecisionRows(year: number): Promise<DecisionRow[]> {
            s."sourceUrl",
            d."slug" AS "dossierSlug",
            COALESCE(d."shortTitle", d."title") AS "dossierTitle",
+           d."title" AS "dossierOfficialTitle",
            d."status"::text AS "dossierStatus"
     FROM "Scrutin" s
     LEFT JOIN "LegislativeDossier" d ON d."id" = s."dossierLegislatifId"
-    WHERE s."type" IN ('FINAL', 'MOTION')
-      AND s."slug" IS NOT NULL
-      AND (s."title" ILIKE ${plf} OR s."title" ILIKE ${plfss})
+    WHERE s."slug" IS NOT NULL
+      AND (
+        (s."type" IN ('FINAL', 'MOTION') AND (s."title" ILIKE ${plf} OR s."title" ILIKE ${plfss}))
+        OR (s."codeTypeVote" = ${MOTION_DE_CENSURE_CODE}
+            AND (d."title" ILIKE ${plf} OR d."title" ILIKE ${plfss}))
+      )
     ORDER BY s."votingDate" ASC, s."sequence" ASC
   `);
 }
@@ -100,7 +108,7 @@ export function buildBudgetData(rows: DecisionRow[], year: number): BudgetData {
   let total = 0;
 
   for (const row of rows) {
-    const kind = classifyBudgetScrutin(row.title);
+    const kind = classifyBudgetScrutinInDossier(row.title, row.dossierOfficialTitle);
     if (!kind || kind.year !== year) continue;
     const entry = textes.get(kind.texte);
     if (!entry) continue;
@@ -176,7 +184,7 @@ function satIn(chamber: Chamber, date: Date, mandates: MandatePeriod[]): boolean
  * The decisions a person could vote on: those of their chamber, taken while they held the mandate.
  * A decision of the other chamber, or taken before they arrived or after they left, is left out
  * rather than shown as a missing vote. A recorded vote is always kept, whatever the mandate dates
- * say. Pure, exported for the tests.
+ * say. A censure motion is shown only to those who voted for it. Pure, exported for the tests.
  */
 export function buildPoliticianBudgetVotes(
   decisions: BudgetDecision[],
@@ -186,6 +194,8 @@ export function buildPoliticianBudgetVotes(
   const rows: PoliticianBudgetVote[] = [];
   for (const decision of decisions) {
     const position = positions.get(decision.id) ?? null;
+    // A censure motion records only the votes for it: no position there is not a missing vote.
+    if (position === null && decision.etape === "CENSURE_49_3") continue;
     if (position === null && !satIn(decision.chamber, decision.votingDate, mandates)) continue;
     rows.push({ decision, position });
   }
