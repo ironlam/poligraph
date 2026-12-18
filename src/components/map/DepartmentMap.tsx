@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
-import type { MapDepartmentData } from "@/app/api/carte/route";
+import type { MapDepartmentData } from "@/types/election-map";
 import { POSITION_COLORS, NO_DATA_COLOR_LIGHT, NO_DATA_COLOR_DARK } from "./constants";
 
 // DOM-TOM codes for separate display

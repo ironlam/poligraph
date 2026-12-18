@@ -5,14 +5,7 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type {
-  AffairEventStatus,
-  AffairEventType,
-  DatePrecision,
-  EventOccurrence,
-  EventOutcome,
-  EventSourceKind,
-} from "@/generated/prisma";
+import type { AffairEventStatus, EventOutcome, EventSourceKind } from "@/generated/prisma";
 import {
   AFFAIR_EVENT_TYPE_LABELS,
   EVENT_OUTCOME_LABELS,
@@ -28,27 +21,9 @@ import {
   isDecision,
   needsCorroboration,
 } from "@/components/admin/AffairEventForm";
+import type { SerializedAffairEvent } from "@/types/affair-events";
 
-/** Étape telle que la page la passe au client : dates en chaînes ISO. */
-export type SerializedAffairEvent = {
-  id: string;
-  type: AffairEventType;
-  status: AffairEventStatus;
-  date: string;
-  datePrecision: DatePrecision;
-  dateEnd: string | null;
-  occurrence: EventOccurrence;
-  outcome: EventOutcome | null;
-  title: string;
-  court: string | null;
-  description: string | null;
-  sourceUrl: string | null;
-  sourceTitle: string | null;
-  sourceKind: EventSourceKind | null;
-  incidental: boolean;
-  corroborationUrl: string | null;
-  retractionReason: string | null;
-};
+export type { SerializedAffairEvent } from "@/types/affair-events";
 
 // Same bound as RETRACTION_REASON_MAX in the service, which imports the database client.
 const RETRACTION_REASON_MAX = 280;

@@ -20,7 +20,9 @@ import type { ReactNode } from "react";
  * Weights are 400 and 700 and nothing else, because the body face (Atkinson Hyperlegible) publishes
  * exactly those two. `font-medium` was rendering at 400, which is why a filled pill looked soft.
  */
-export type MeasureBadgeTier = "verdict" | "qualification" | "verification";
+import type { MeasureBadgeTier } from "@/types/measures";
+
+export type { MeasureBadgeTier } from "@/types/measures";
 
 const TIER_CLASS: Record<MeasureBadgeTier, string> = {
   verdict: "font-bold",

@@ -1,6 +1,6 @@
 "use client";
 
-import type { MapDepartmentData } from "@/app/api/carte/route";
+import type { MapDepartmentData } from "@/types/election-map";
 import { DisplayMode } from "./MapFilters";
 import { POSITION_COLORS, POSITION_LABELS } from "./constants";
 

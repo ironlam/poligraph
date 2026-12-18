@@ -12,7 +12,7 @@ import {
   MobileMapView,
 } from "@/components/map";
 import type { DisplayMode } from "@/components/map";
-import type { MapDepartmentData } from "@/app/api/carte/route";
+import type { MapDepartmentData } from "@/types/election-map";
 import { Card, CardContent } from "@/components/ui/card";
 
 // Dynamic import for map to avoid SSR issues

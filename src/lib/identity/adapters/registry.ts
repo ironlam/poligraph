@@ -1,4 +1,4 @@
-import type { CountryAdapter } from "./types";
+import type { CountryAdapter } from "../signals/types";
 import { FrenchAdapter } from "./fr";
 
 const adapters = new Map<string, CountryAdapter>();

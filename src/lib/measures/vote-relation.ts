@@ -12,6 +12,10 @@
  * independent of the order of the links.
  */
 
+import type { VoteRelation } from "@/types/measures";
+
+export type { VoteRelation } from "@/types/measures";
+
 export type MeasureVotePosition = "FAVORABLE" | "DEFAVORABLE" | "ABSTENTION" | "ABSENCE";
 export type MeasureVoteLinkKind = "SAME_OBJECT" | "BROADER_TEXT" | "NO_VOTE_IDENTIFIED";
 
@@ -21,17 +25,6 @@ export type VoteRelationLink = {
   /** Resolved at write time for a SAME_OBJECT link tied to a scrutin; null otherwise. */
   position: MeasureVotePosition | null;
 };
-
-export type VoteRelation =
-  | "FAVORABLE_SAME_OBJECT"
-  | "DEFAVORABLE_SAME_OBJECT"
-  | "ABSTENTION_SAME_OBJECT"
-  | "ABSENCE_SAME_OBJECT"
-  | "DIFFERENT_POSITIONS"
-  | "BROADER_TEXT"
-  | "NOT_RECHECKED_SINCE_REFORMULATION"
-  | "NO_VOTE_IN_SCOPE"
-  | "SEARCH_NOT_DONE";
 
 const POSITION_STATE: Record<MeasureVotePosition, VoteRelation> = {
   FAVORABLE: "FAVORABLE_SAME_OBJECT",

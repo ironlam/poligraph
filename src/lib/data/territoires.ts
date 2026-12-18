@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { Prisma, type DataSource } from "@/generated/prisma";
 import { db } from "@/lib/db";
+import type { SourceRef } from "@/types/territoires";
 import { parseSearchQuery, searchWithFallback, SEARCH_FIELDS } from "@/lib/search/engine";
 import { functionRank } from "@/lib/territoires/executif";
 import {
@@ -82,10 +83,7 @@ import {
  * establish the fact), ABSENT (nothing in the base). */
 export type BlockState = "DISPONIBLE" | "NON_ETABLI" | "ABSENT";
 
-export interface SourceRef {
-  label: string;
-  url: string | null;
-}
+export type { SourceRef } from "@/types/territoires";
 
 export interface PersonRef {
   slug: string;

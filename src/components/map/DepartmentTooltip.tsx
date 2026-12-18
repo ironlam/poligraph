@@ -1,6 +1,6 @@
 "use client";
 
-import type { MapDepartmentData } from "@/app/api/carte/route";
+import type { MapDepartmentData } from "@/types/election-map";
 
 interface DepartmentTooltipProps {
   department: MapDepartmentData;
