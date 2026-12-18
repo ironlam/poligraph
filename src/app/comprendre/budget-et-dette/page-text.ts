@@ -95,7 +95,9 @@ function decisionSentence(d: BudgetDecision, year: number): string {
 
 /**
  * Where each text stands, from the base only: the dossier status when it says the text was
- * adopted, otherwise the last structuring vote recorded. Null when the base holds nothing yet.
+ * adopted, otherwise the last structuring vote recorded. EN_COURS does not prove the text is not
+ * adopted (the dossier sync keeps it after a definitive reading, until promulgation), so that
+ * branch states the step and nothing else. Null when the base holds nothing yet.
  */
 function adoptionAnswer(data: BudgetData): string | null {
   const sentences: string[] = [];
@@ -110,9 +112,7 @@ function adoptionAnswer(data: BudgetData): string | null {
         `${label} : adopté par le Parlement, en attente de la décision du Conseil constitutionnel.`
       );
     } else if (last) {
-      sentences.push(
-        `${label} : pas encore adopté définitivement. Dernière étape enregistrée : ${stepSentence(last)}`
-      );
+      sentences.push(`${label} : dernière étape enregistrée, ${stepSentence(last)}`);
     }
   }
   return sentences.length > 0 ? sentences.join(" ") : null;

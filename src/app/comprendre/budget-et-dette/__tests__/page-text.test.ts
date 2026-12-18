@@ -57,14 +57,16 @@ describe("budgetFaq, question sur l'adoption", () => {
     );
   });
 
-  it("donne la dernière étape quand le texte est en cours, motion de censure comprise", () => {
+  it("donne la dernière étape sans affirmer la non-adoption quand le statut ne tranche pas", () => {
     const text = answer(
       data("EN_COURS", [
         decision({ etape: "PARTIE_1" }),
         decision({ etape: "CENSURE_49_3", result: "REJECTED", votesFor: 271, votesAgainst: 0 }),
       ])
     );
-    expect(text).toMatch(/^Budget de l'État 2031 : pas encore adopté définitivement\./);
+    expect(text).toMatch(/^Budget de l'État 2031 : dernière étape enregistrée, motion de censure/);
+    // EN_COURS survives a definitive reading: the answer must not assert non-adoption.
+    expect(text).not.toMatch(/pas encore adopté/);
     expect(text).toMatch(
       /motion de censure \(49\.3\), Assemblée nationale, .*2030, motion rejetée \(271 voix pour\)\./
     );
