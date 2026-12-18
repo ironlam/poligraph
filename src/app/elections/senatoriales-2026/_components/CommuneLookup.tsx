@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { MissingData } from "@/components/ui/MissingData";
 import { SourceLine } from "@/components/ui/SourceLine";
 import { getDepartmentLocative } from "@/config/department-prepositions";
+import { useLatestRequest } from "@/hooks/useRemoteSearch";
 import type { CommuneCollege } from "@/lib/senatoriales/college";
 import type { DepartmentRenewal, SittingSenator } from "@/lib/data/senatoriales";
 import type { ElectedSenator } from "@/lib/senatoriales/results-summary";
@@ -129,6 +130,8 @@ export function CommuneLookup({
   const [postalCode, setPostalCode] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
   const answerHeadingRef = useRef<HTMLHeadingElement>(null);
+  // One lookup at a time: a new one cancels the previous, whose late answer is then ignored.
+  const beginRequest = useLatestRequest();
 
   // A chosen commune replaces the buttons the focus was on, which dropped it to <body>
   // (measured in production): move it to the answer's heading instead.
@@ -137,14 +140,16 @@ export function CommuneLookup({
   }, [state]);
 
   async function lookupPostalCode(code: string) {
+    const signal = beginRequest();
     setState({ kind: "loading" });
     try {
-      const response = await fetch(`${API}?cp=${encodeURIComponent(code)}`);
+      const response = await fetch(`${API}?cp=${encodeURIComponent(code)}`, { signal });
       if (!response.ok) {
         setState({ kind: "error", message: "Code postal à cinq chiffres attendu." });
         return;
       }
       const data = (await response.json()) as { communes: CommuneStub[] };
+      if (signal.aborted) return;
       if (data.communes.length === 0) {
         setState({ kind: "error", message: `Aucune commune trouvée pour le code ${code}.` });
         return;
@@ -155,20 +160,25 @@ export function CommuneLookup({
       }
       setState({ kind: "choose", postalCode: code, communes: data.communes });
     } catch {
+      if (signal.aborted) return;
       setState({ kind: "error", message: "La recherche a échoué. Réessayez dans un instant." });
     }
   }
 
   async function lookupCommune(inseeCode: string) {
+    const signal = beginRequest();
     setState({ kind: "loading" });
     try {
-      const response = await fetch(`${API}?insee=${encodeURIComponent(inseeCode)}`);
+      const response = await fetch(`${API}?insee=${encodeURIComponent(inseeCode)}`, { signal });
       if (!response.ok) {
         setState({ kind: "error", message: "Cette commune n'a pas pu être chargée." });
         return;
       }
-      setState({ kind: "answer", answer: (await response.json()) as CommuneAnswer });
+      const answer = (await response.json()) as CommuneAnswer;
+      if (signal.aborted) return;
+      setState({ kind: "answer", answer });
     } catch {
+      if (signal.aborted) return;
       setState({ kind: "error", message: "La recherche a échoué. Réessayez dans un instant." });
     }
   }

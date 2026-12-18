@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { MANDATE_TYPE_LABELS } from "@/config/labels";
+import { useRemoteSearch } from "@/hooks/useRemoteSearch";
 import { cn, normalizeImageUrl } from "@/lib/utils";
 
 interface SearchResult {
@@ -82,37 +83,26 @@ export function SearchAutocomplete({
   const [query, setQuery] = useState(defaultValue);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  // Debounced search
-  useEffect(() => {
-    if (query.length < 2) {
+  const { isLoading } = useRemoteSearch<SearchResult[]>({
+    query,
+    debounceMs: 200,
+    buildUrl: (q) => `/api/search/politicians?q=${encodeURIComponent(q)}`,
+    onSuccess: (data) => {
+      setResults(data);
+      setIsOpen(data.length > 0);
+      setSelectedIndex(-1);
+    },
+    onError: () => setResults([]),
+    onIdle: () => {
       setResults([]);
       setIsOpen(false);
-      return;
-    }
-
-    const timeoutId = setTimeout(async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch(`/api/search/politicians?q=${encodeURIComponent(query)}`);
-        const data = await response.json();
-        setResults(data);
-        setIsOpen(data.length > 0);
-        setSelectedIndex(-1);
-      } catch {
-        setResults([]);
-      } finally {
-        setIsLoading(false);
-      }
-    }, 200);
-
-    return () => clearTimeout(timeoutId);
-  }, [query]);
+    },
+  });
 
   // Click outside to close
   useEffect(() => {

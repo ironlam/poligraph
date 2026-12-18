@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useIsMounted } from "@/hooks/useIsMounted";
+import { useRemoteSearch } from "@/hooks/useRemoteSearch";
 
 interface CommuneResult {
   id: string;
@@ -73,7 +74,6 @@ export function CommuneSearch({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CommuneResult[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [isGeolocating, setIsGeolocating] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -82,42 +82,27 @@ export function CommuneSearch({
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  // Debounced text search
-  useEffect(() => {
-    if (query.length < 2) {
-      setResults([]);
-      setIsOpen(false);
-      return;
-    }
-
-    setIsLoading(true);
-
-    const timeoutId = setTimeout(async () => {
-      try {
-        const deptParam = departmentFilter ? `&dept=${encodeURIComponent(departmentFilter)}` : "";
-        const resultatsParam = resultatsOnly ? "&resultats=1" : "";
-        const response = await fetch(
-          `/api${basePath}/communes?q=${encodeURIComponent(query)}${deptParam}${resultatsParam}`
-        );
-        if (!response.ok) throw new Error("Erreur réseau");
-        const data: CommuneResult[] = await response.json();
-        const limited = data.slice(0, 8);
-        setResults(limited);
-        setIsOpen(limited.length > 0);
-        setSelectedIndex(-1);
-      } catch {
-        setResults([]);
-        setIsOpen(false);
-      } finally {
-        setIsLoading(false);
-      }
-    }, 300);
-
-    return () => {
-      clearTimeout(timeoutId);
-      setIsLoading(false);
-    };
-  }, [query, basePath, departmentFilter, resultatsOnly]);
+  const closeEmpty = () => {
+    setResults([]);
+    setIsOpen(false);
+  };
+  const { isLoading } = useRemoteSearch<CommuneResult[]>({
+    query,
+    debounceMs: 300,
+    buildUrl: (q) => {
+      const deptParam = departmentFilter ? `&dept=${encodeURIComponent(departmentFilter)}` : "";
+      const resultatsParam = resultatsOnly ? "&resultats=1" : "";
+      return `/api${basePath}/communes?q=${encodeURIComponent(q)}${deptParam}${resultatsParam}`;
+    },
+    onSuccess: (data) => {
+      const limited = data.slice(0, 8);
+      setResults(limited);
+      setIsOpen(limited.length > 0);
+      setSelectedIndex(-1);
+    },
+    onError: closeEmpty,
+    onIdle: closeEmpty,
+  });
 
   // Click outside to close
   useEffect(() => {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, Plus, Check, Building2, Loader2 } from "lucide-react";
+import { useRemoteSearch } from "@/hooks/useRemoteSearch";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { Button } from "@/components/ui/button";
@@ -35,50 +36,21 @@ export function WatchlistSearch() {
   const { toggle, isFollowing } = useWatchlist();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults | null>(null);
-  const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Autofocus on mount + cleanup debounce timer
   useEffect(() => {
     inputRef.current?.focus();
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
   }, []);
 
-  const fetchResults = useCallback(async (q: string) => {
-    if (q.length < 2) {
-      setResults(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/search/watchlist?q=${encodeURIComponent(q)}`);
-      if (!res.ok) throw new Error("Erreur serveur");
-      const data: SearchResults = await res.json();
-      setResults(data);
-    } catch {
-      setResults(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const handleChange = (value: string) => {
-    setQuery(value);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (value.trim().length < 2) {
-      setResults(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    timerRef.current = setTimeout(() => {
-      fetchResults(value.trim());
-    }, 300);
-  };
+  const { isLoading: loading } = useRemoteSearch<SearchResults>({
+    query,
+    trim: true,
+    debounceMs: 300,
+    buildUrl: (q) => `/api/search/watchlist?q=${encodeURIComponent(q)}`,
+    onSuccess: setResults,
+    onError: () => setResults(null),
+    onIdle: () => setResults(null),
+  });
 
   const hasResults = results && (results.politicians.length > 0 || results.parties.length > 0);
   const showEmpty = results && !hasResults && query.length >= 2 && !loading;
@@ -92,7 +64,7 @@ export function WatchlistSearch() {
           ref={inputRef}
           type="text"
           value={query}
-          onChange={(e) => handleChange(e.target.value)}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="Rechercher un politique ou un parti..."
           className="w-full pl-10 pr-4 py-2.5 rounded-lg border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
         />
