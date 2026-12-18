@@ -61,6 +61,7 @@ export default async function IntercommunaliteBudgetPage({ params }: PageProps) 
     <BudgetPage
       retour={{ label: data.name, href: territoireIntercommunalitePath(data.siren, data.name) }}
       titre={`Les comptes de l'intercommunalité : ${data.name}`}
+      buyerCode={data.siren}
       comptes={data.comptes}
       scale="EPCI"
     />

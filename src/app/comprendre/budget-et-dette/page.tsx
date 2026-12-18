@@ -238,6 +238,11 @@ export default async function BudgetEtDettePage() {
             ` Cette page suit les ${decisionCountLabel(data.total)} du budget ${BUDGET_YEAR} : qui a voté quoi à l'Assemblée nationale et au Sénat, et le vote des candidats à la présidentielle 2027 qui siègent au Parlement.`}
         </p>
       </div>
+      <div className="container mx-auto max-w-4xl px-4">
+        <ActionLink href="/budget-et-dette">
+          Explorer les dépenses et les comptes publics
+        </ActionLink>
+      </div>
       {/* Direct child of the page: a wrapper of its own height would stop it from sticking. */}
       <TerritoireOnglets onglets={ONGLETS} />
       <div className="container mx-auto px-4 pb-8 max-w-4xl">

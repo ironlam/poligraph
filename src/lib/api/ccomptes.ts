@@ -48,6 +48,15 @@ export class CcomptesError extends Error {
   }
 }
 
+export class CcomptesHttpError extends CcomptesError {
+  constructor(
+    public status: number,
+    url: string
+  ) {
+    super("RESEAU", `${url} : HTTP ${status}.`);
+  }
+}
+
 /** The address of a report page, normalised, or null when it is anything else. */
 export function publicationUrl(raw: string): string | null {
   let url: URL;
@@ -154,7 +163,7 @@ async function telecharger(
       headers: { "User-Agent": USER_AGENT, Accept: accept },
     });
     if (!response.ok) {
-      throw new CcomptesError("RESEAU", `${url} : HTTP ${response.status}.`);
+      throw new CcomptesHttpError(response.status, url);
     }
     if (!typeAttendu.test(response.headers.get("content-type") ?? "")) {
       throw new CcomptesError("REPONSE", `${url} : type de réponse inattendu.`);
@@ -195,4 +204,30 @@ export async function fetchPagePublication(
   const sure = publicationUrl(url);
   if (!sure) throw new CcomptesError("REQUETE", "Adresse hors des pages de publication.");
   return telecharger(sure, "text/html", /text\/html/i, options.maxBytes ?? CCOMPTES_MAX_BYTES);
+}
+
+export async function fetchFluxCour(allPublications = false): Promise<FluxCcomptes> {
+  return parseFluxCcomptes(
+    await telecharger(
+      CCOMPTES_ORIGIN + (allPublications ? "/fr/rss/publications" : "/fr/rss/juridiction/98"),
+      "application/rss+xml, application/xml",
+      /xml/i,
+      CCOMPTES_MAX_BYTES
+    )
+  );
+}
+
+export function arretsIndexUrl(page: number) {
+  if (!Number.isSafeInteger(page) || page < 0) throw new RangeError("Page invalide");
+  const params = new URLSearchParams({
+    "f[0]": "publications_type_de_document:1",
+    "f[1]": "publications_type_de_document:411",
+    "f[2]": "publications_type_de_document:16261",
+    page: String(page),
+  });
+  return CCOMPTES_ORIGIN + "/fr/publications?" + params;
+}
+
+export function fetchIndexArrets(page: number) {
+  return telecharger(arretsIndexUrl(page), "text/html", /text\/html/i, CCOMPTES_MAX_BYTES);
 }

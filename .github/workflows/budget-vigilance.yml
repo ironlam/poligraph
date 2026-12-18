@@ -1,0 +1,53 @@
+name: Actualiser les publications des juridictions financières
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: publish-budget-vigilance-v1
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Préparer la branche du registre
+        run: |
+          set -euo pipefail
+          branch=budget-vigilance-v1
+          if git ls-remote --exit-code origin "refs/heads/$branch"; then
+            git fetch --depth=1 origin "refs/heads/$branch"
+            git worktree add --detach ../registre FETCH_HEAD
+          else
+            status=$?
+            test "$status" = 2
+            git worktree add --detach ../registre HEAD
+          fi
+      - name: Vérifier les publications et préparer la relecture
+        run: |
+          set -euo pipefail
+          node_modules/.bin/tsx scripts/budget/collect-court.ts ../registre/src/data/budget/court-register.json "$RUNNER_TEMP/relecture.md"
+          cat "$RUNNER_TEMP/relecture.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le registre et son relevé
+        working-directory: ../registre
+        run: |
+          set -euo pipefail
+          mkdir -p relectures
+          report="relectures/$(date -u +%F).md"
+          cp "$RUNNER_TEMP/relecture.md" "$report"
+          git add -- src/data/budget/court-register.json "$report"
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "data(budget): vérifier les publications financières"
+          fi
+          git push origin HEAD:refs/heads/budget-vigilance-v1

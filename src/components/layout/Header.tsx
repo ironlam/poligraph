@@ -9,6 +9,7 @@ import {
   Users,
   Scale,
   Vote,
+  Wallet,
   Landmark,
   BookOpen,
   Compass,
@@ -25,6 +26,7 @@ const PRIMARY_ICONS: Record<string, LucideIcon> = {
   scale: Scale,
   vote: Vote,
   landmark: Landmark,
+  wallet: Wallet,
   bookOpen: BookOpen,
   compass: Compass,
   mapPin: MapPin,
@@ -71,9 +73,9 @@ export async function Header() {
             <Logo
               size={40}
               withWordmark
-              // Between lg and xl the six sections and the election pill need the room; the mark
+              // Between lg and 2xl the sections and the election pill need the room; the mark
               // stays, and the link keeps its accessible name.
-              wordmarkClassName="lg:max-xl:hidden"
+              wordmarkClassName="lg:max-2xl:hidden"
               priority
               className="group-hover:scale-105 transition-transform duration-300"
             />
@@ -96,7 +98,12 @@ export async function Header() {
                       : "flex items-center gap-1 whitespace-nowrap px-1 py-2 text-xs font-semibold min-[1100px]:text-[13px] 2xl:gap-1.5 xl:px-1.5 2xl:px-2.5 xl:text-sm text-foreground/80 hover:text-primary rounded-lg hover:bg-muted/50 transition-colors"
                   }
                 >
-                  {Icon && <Icon className="h-3.5 w-3.5 xl:h-4 xl:w-4" aria-hidden="true" />}
+                  {Icon && (
+                    <Icon
+                      className="hidden min-[1200px]:block h-3.5 w-3.5 xl:h-4 xl:w-4"
+                      aria-hidden="true"
+                    />
+                  )}
                   {item.label}
                 </Link>
               );
