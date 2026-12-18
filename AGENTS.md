@@ -318,6 +318,17 @@ When unsure: if the noun is specific to French politics, law, or administration,
 - Comments explain a non-obvious invariant or constraint. Do not narrate the diff, the former
   implementation, or code that is already self-explanatory.
 
+### Writing method
+
+Six principles, for any change, human or AI. They come from the debt most often found in this repository: the same mechanism rewritten file by file, a check present in one place and missing in the next.
+
+1. **Reuse before you write.** Search for an existing hook, wrapper or helper before adding one. If it does not fit, extend it with its tests; never fork it. Two implementations of one mechanism will diverge.
+2. **Shared code owns the mechanism, the caller owns the policy.** A shared module handles timing, cancellation, authentication, validation or error shape. What to fetch, filter and display stays with the caller.
+3. **Distrust every boundary.** Anything arriving from outside the process (request, server action argument, external response, file, environment) is `unknown` until a schema has parsed it. A TypeScript type is not a runtime check.
+4. **Design async code for reordering and failure.** Assume the previous request can answer last and the network can fail. Only the latest answer may change state, and loading, error and empty states are part of the feature.
+5. **Keep dependencies one-way and responsibilities single.** Lower layers never import upper ones, types live with their domain rather than where they were first needed, and a file that does several jobs gets split.
+6. **Fix the class, not the instance.** When you fix a bug, look for the same pattern elsewhere and fix it or list it in the PR. When a rule must be enforced, prefer the lightest standard tool (ESLint, import graph) over a bespoke test.
+
 ### Language rules for user-facing text
 
 - French for all UI and content, English for code.
