@@ -3,18 +3,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Les étapes d'une affaire ne s'écrivent que par le service de chronologie (garde de publication,
- * audit) ou par la fusion d'affaires. Les lectures publiques ne voient que les étapes publiées.
+ * Les lectures publiques ne voient que les étapes publiées. L'autre moitié de la règle (les étapes
+ * ne s'écrivent que par le service de chronologie ou par la fusion d'affaires) est la règle ESLint
+ * `guards/affair-event-writes` de `eslint.config.mjs`.
  */
-
-const WRITE_PATTERN =
-  /\baffairEvent\s*\.\s*(create|update|upsert|delete|createMany|updateMany|deleteMany)\b/;
-
-const ALLOWED_PREFIXES = [
-  "src/lib/affairs/events/",
-  "src/services/affairs/reconciliation.ts",
-  "src/generated/",
-];
 
 /** Lecteurs publics : tout `src/app` hors admin, et les chargeurs de `src/lib/data`. */
 const PUBLIC_READ_ROOTS = ["src/app", "src/lib/data"];
@@ -38,8 +30,6 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const files = walk("src");
-
 const publicReaders = PUBLIC_READ_ROOTS.flatMap((root) => walk(root)).filter(
   (file) => !PRIVATE_PREFIXES.some((prefix) => file.startsWith(prefix))
 );
@@ -60,24 +50,7 @@ function unfilteredEventIncludes(file: string, source: string): string[] {
   });
 }
 
-describe("étapes d'affaire : écritures et lectures publiques", () => {
-  it("ne sont écrites que par le service de chronologie et la fusion", () => {
-    const offenders = files
-      .filter((file) => !ALLOWED_PREFIXES.some((prefix) => file.startsWith(prefix)))
-      .flatMap((file) =>
-        readFileSync(file, "utf8")
-          .split("\n")
-          .flatMap((line, index) => (WRITE_PATTERN.test(line) ? [`${file}:${index + 1}`] : []))
-      );
-    expect(offenders).toEqual([]);
-  });
-
-  it("contrôle positif : le scanner lit bien le service d'écriture", () => {
-    const file = "src/lib/affairs/events/service.ts";
-    expect(files).toContain(file);
-    expect(WRITE_PATTERN.test(readFileSync(file, "utf8"))).toBe(true);
-  });
-
+describe("étapes d'affaire : lectures publiques", () => {
   it("chaque lecture publique des étapes passe par PUBLIC_EVENT_WHERE", () => {
     const offenders = publicReaders
       .flatMap((file) => unfilteredEventIncludes(file, readFileSync(file, "utf8")))

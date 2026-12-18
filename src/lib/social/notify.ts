@@ -68,6 +68,7 @@ export async function notifySlackReview(draft: ReviewDraft): Promise<boolean> {
   };
 
   try {
+    // eslint-disable-next-line guards/lib-network -- frozen exception: an outbound client that belongs in src/lib/api, moving it is a separate change
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -196,7 +196,7 @@ Pages import and render. Data modules query and cache. Business logic sits in se
 
 ### Where does my code go?
 
-The sentence above leaves one box unnamed, and the codebase filled it in three different ways. Four homes, one question each. Enforced by `src/__tests__/architecture/layering-guards.test.ts`.
+The sentence above leaves one box unnamed, and the codebase filled it in three different ways. Four homes, one question each. Enforced by ESLint (`guards/read-layer-writes`, `guards/lib-network` in `eslint.config.mjs`) and, for the pages, by `src/__tests__/architecture/layering-guards.test.ts`.
 
 | Ask                                     | Home                       | Rule                                                |
 | --------------------------------------- | -------------------------- | --------------------------------------------------- |
@@ -207,7 +207,7 @@ The sentence above leaves one box unnamed, and the codebase filled it in three d
 
 Read it as a decision, not a taxonomy: `publish-guard.ts` writes to the DB and is an invariant, so it is `src/lib/affairs/`. `discover-affairs.ts` calls the press, resolves, and writes in bulk, so it is `src/services/sync/`. `getPoliticianProfile()` renders a page, so it is `src/lib/data/`.
 
-Two ratchets carry the debt that predates the rule, both frozen lists in the guard file: `NETWORK_EXCEPTIONS` (four `src/lib/` modules that fetch) and `PAGE_DB_DEBT` (nineteen public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
+Two ratchets carry the debt that predates the rule, both frozen: four `src/lib/` modules that fetch, each under an `eslint-disable-next-line guards/lib-network` that states its reason, and `PAGE_DB_DEBT` in the guard file (nineteen public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
 
 ### Import direction
 
