@@ -48,10 +48,9 @@ import { getComptesTerritoire, getEchellesComptesPubliees } from "@/lib/data/ter
 
 /**
  * Rendered per request and kept in Vercel's CDN cache (see `COMMUNE_CDN_CACHE_HEADERS` in
- * next.config.ts), not in the ISR cache. Robots visit most of the 35 000 communes once a month
- * or less: as ISR pages, each such visit wrote about 140 KB (HTML, RSC and segment files) to the
- * billed ISR cache, a third of all ISR writes. The CDN cache is free to write and to read. The
- * data readers keep their "use cache" boundaries unchanged.
+ * next.config.ts), not in the ISR cache. Most communes are read rarely, mostly by robots: as ISR
+ * pages, almost every visit wrote the whole page again (HTML, RSC and segment files) to the
+ * durable cache. See cdn-cache-headers.ts. The data readers keep their "use cache" boundaries.
  */
 export const dynamic = "force-dynamic";
 

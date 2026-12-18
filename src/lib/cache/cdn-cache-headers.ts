@@ -1,10 +1,9 @@
 /**
  * Pages rendered per request whose response Vercel's CDN may keep, instead of the ISR cache.
  *
- * Why: an ISR entry is billed on every write (8 KB units for the HTML, the RSC payload and the
+ * Why: an ISR entry is written to durable storage on every render (HTML, RSC payload and
  * segment files), and the long tail of commune pages is written again on almost every robot
- * visit, since most communes are read less than once a month. The CDN cache is free to write
- * and to read. It is best effort (minutes to hours, per region), which suits pages that are
+ * visit, since most communes are read rarely. The CDN cache keeps no durable copy. It is best effort (minutes to hours, per region), which suits pages that are
  * read rarely: a missed entry costs one render, like an ISR miss, but no write.
  *
  * `Vercel-CDN-Cache-Control` is read by Vercel's CDN only, takes precedence over the
