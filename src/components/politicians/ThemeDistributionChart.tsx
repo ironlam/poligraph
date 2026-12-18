@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import type { PoliticianThemeDistribution } from "@/services/voteStats";
+import type { PoliticianThemeDistribution } from "@/types/vote-stats";
 
 interface ThemeDistributionChartProps {
   themes: PoliticianThemeDistribution[];

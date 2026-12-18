@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Info } from "lucide-react";
-import type { PoliticianParliamentaryCardData } from "@/services/voteStats";
+import type { PoliticianParliamentaryCardData } from "@/types/vote-stats";
 
 interface ParliamentaryCardProps {
   data: PoliticianParliamentaryCardData;

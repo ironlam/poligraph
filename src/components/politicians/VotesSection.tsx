@@ -12,9 +12,9 @@ import {
   type PolicyForView,
 } from "@/lib/votes/to-public-title-view";
 import type { VotingResult } from "@/generated/prisma";
-import type { PoliticianVotingStats } from "@/services/voteStats";
-import type { PoliticianParliamentaryCardData } from "@/services/voteStats";
-import type { PoliticianThemeDistribution } from "@/services/voteStats";
+import type { PoliticianVotingStats } from "@/types/vote-stats";
+import type { PoliticianParliamentaryCardData } from "@/types/vote-stats";
+import type { PoliticianThemeDistribution } from "@/types/vote-stats";
 import type { VotePosition } from "@/types";
 import { ThemeDistributionChart } from "./ThemeDistributionChart";
 

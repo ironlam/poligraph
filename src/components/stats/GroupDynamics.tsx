@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GOVERNMENT_GROUP_CODE, SENATE_GOVERNMENT_GROUP_CODE } from "@/config/scrutin-importance";
 import { isGroupStatsPublishable } from "@/lib/votes/group-attribution";
-import type { GroupDynamicsStats } from "@/services/voteStats";
+import type { GroupDynamicsStats } from "@/types/vote-stats";
 import type { Chamber } from "@/generated/prisma";
 
 interface GroupDynamicsProps {

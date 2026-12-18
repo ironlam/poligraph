@@ -10,59 +10,50 @@ import {
   resolveCurrentParliamentaryMandate,
   resolveParticipationStatus,
   roundParticipationRate,
-  type ParticipationStatus,
 } from "@/lib/votes/participation-publication";
 import { computeTargetedPoliticianDissidence } from "@/services/politician-dissidence";
+import type {
+  PartyVoteStats,
+  DivisiveScrutin,
+  VoteStatsResult,
+  PoliticianVotingStats,
+  ParticipationRankingResult,
+  PartyParticipationStats,
+  GroupParticipationStats,
+  LegislativeKpi,
+  ThemeDistribution,
+  PipelineRow,
+  KeyVote,
+  LegislativeStatsResult,
+  PoliticianParliamentaryCardData,
+  PoliticianThemeDistribution,
+  GroupDissidenceStats,
+  GroupDynamicsStats,
+} from "@/types/vote-stats";
+
+export type {
+  PartyVoteStats,
+  DivisiveScrutin,
+  VoteStatsResult,
+  PoliticianVotingStats,
+  ParticipationRankingEntry,
+  ParticipationRankingResult,
+  PartyParticipationStats,
+  GroupParticipationStats,
+  LegislativeKpi,
+  ThemeDistribution,
+  PipelineRow,
+  KeyVote,
+  LegislativeStatsResult,
+  PoliticianParliamentaryCardData,
+  PoliticianThemeDistribution,
+  GroupDissidenceStats,
+  GroupDynamicsStats,
+} from "@/types/vote-stats";
 
 // ============================================
 // Types
 // ============================================
-
-export interface PartyVoteStats {
-  partyId: string;
-  partyName: string;
-  partyShortName: string;
-  partyColor: string | null;
-  partySlug: string | null;
-  totalVotes: number;
-  pour: number;
-  contre: number;
-  abstention: number;
-  nonVotant: number;
-  absentVoteRows: number;
-  cohesionRate: number;
-  participationRate: number | null;
-  participationStatus: ParticipationStatus;
-}
-
-export interface DivisiveScrutin {
-  id: string;
-  slug: string | null;
-  title: string;
-  votingDate: Date;
-  chamber: Chamber;
-  votesFor: number;
-  votesAgainst: number;
-  votesAbstain: number;
-  divisionScore: number;
-}
-
-export interface VoteStatsResult {
-  global: {
-    totalScrutins: number;
-    totalVotesFor: number;
-    totalVotesAgainst: number;
-    totalVotesAbstain: number;
-    participationRate: number | null;
-    participationStatus: ParticipationStatus;
-    anScrutins: number;
-    senatScrutins: number;
-    adoptes: number;
-    rejetes: number;
-  };
-  parties: PartyVoteStats[];
-  divisiveScrutins: DivisiveScrutin[];
-}
 
 // ============================================
 // Service
@@ -319,18 +310,6 @@ async function getChamberCounts(chamber?: Chamber) {
 // Per-politician voting stats
 // ============================================
 
-export interface PoliticianVotingStats {
-  total: number;
-  pour: number;
-  contre: number;
-  abstention: number;
-  nonVotant: number;
-  eligibleScrutins: number | null;
-  scrutinsSansVoteEnregistre: number | null;
-  participationRate: number | null;
-  participationStatus: ParticipationStatus;
-}
-
 /**
  * Compute voting stats for a single politician.
  * Shared by politician profile, votes subpage, and API route.
@@ -531,31 +510,6 @@ export async function getPoliticianVoteChamberCoverage(politicianId: string): Pr
 // Participation ranking
 // ============================================
 
-export interface ParticipationRankingEntry {
-  politicianId: string;
-  firstName: string;
-  lastName: string;
-  slug: string;
-  photoUrl: string | null;
-  partyId: string | null;
-  partyShortName: string | null;
-  partyColor: string | null;
-  partySlug: string | null;
-  groupCode: string | null;
-  groupName: string | null;
-  groupColor: string | null;
-  mandateType: string;
-  votesCount: number;
-  eligibleScrutins: number;
-  participationRate: number;
-  dissidenceRate: number | null;
-}
-
-export interface ParticipationRankingResult {
-  entries: ParticipationRankingEntry[];
-  total: number;
-}
-
 /** Fail closed until persisted rows carry a trusted computation version. */
 async function getParticipationRanking(
   _chamber?: Chamber,
@@ -573,16 +527,6 @@ async function getParticipationRanking(
 // Party participation stats
 // ============================================
 
-export interface PartyParticipationStats {
-  partyId: string;
-  partyName: string;
-  partyShortName: string;
-  partyColor: string | null;
-  partySlug: string | null;
-  avgParticipationRate: number;
-  memberCount: number;
-}
-
 /** Fail closed until snapshots carry a trusted computation version. */
 async function getPartyParticipationStats(_chamber?: Chamber): Promise<PartyParticipationStats[]> {
   // Snapshots are unversioned and may contain the former participation definition.
@@ -593,68 +537,9 @@ async function getPartyParticipationStats(_chamber?: Chamber): Promise<PartyPart
 // Group participation stats (by parliamentary group)
 // ============================================
 
-export interface GroupParticipationStats {
-  groupId: string;
-  groupName: string;
-  groupCode: string;
-  groupColor: string | null;
-  groupChamber: string;
-  avgParticipationRate: number;
-  memberCount: number;
-}
-
 // ============================================
 // Legislative stats types
 // ============================================
-
-export interface LegislativeKpi {
-  scrutinsAnalyses: number;
-  dossiersEnDiscussion: number;
-  textesAdoptes: number;
-}
-
-export interface ThemeDistribution {
-  theme: string;
-  label: string;
-  icon: string;
-  count: number;
-}
-
-export interface PipelineRow {
-  theme: string;
-  label: string;
-  icon: string;
-  depose: number;
-  enCommission: number;
-  enCours: number;
-  adopte: number;
-  rejete: number;
-  total: number;
-}
-
-export interface KeyVote {
-  id: string;
-  slug: string | null;
-  title: string;
-  votingDate: string;
-  theme: string | null;
-  themeLabel: string | null;
-  themeIcon: string | null;
-  votesFor: number;
-  votesAgainst: number;
-  votesAbstain: number;
-  result: string;
-  contestationScore: number;
-}
-
-export interface LegislativeStatsResult {
-  kpi: LegislativeKpi;
-  themesAN: ThemeDistribution[];
-  themesSENAT: ThemeDistribution[];
-  pipeline: PipelineRow[];
-  keyVotesAN: KeyVote[];
-  keyVotesSENAT: KeyVote[];
-}
 
 /** Fail closed until snapshots carry a trusted computation version. */
 async function getGroupParticipationStats(_chamber?: Chamber): Promise<GroupParticipationStats[]> {
@@ -665,20 +550,6 @@ async function getGroupParticipationStats(_chamber?: Chamber): Promise<GroupPart
 // ============================================
 // Per-politician participation card data
 // ============================================
-
-export interface PoliticianParliamentaryCardData {
-  chamber: "AN" | "SENAT";
-  mandateType: "DEPUTE" | "SENATEUR";
-  votesCount: number;
-  eligibleScrutins: number | null;
-  participationRate: number | null;
-  participationStatus: ParticipationStatus;
-  rank: number | null;
-  totalPeers: number | null;
-  dissidenceRate: number | null;
-  dissidenceCount: number | null;
-  dissidenceTotal: number | null;
-}
 
 /**
  * Assemble the individual card from the chamber-bounded publication policy.
@@ -759,16 +630,6 @@ async function getLegislativeStats(): Promise<LegislativeStatsResult> {
 // Per-politician theme distribution
 // ============================================
 
-export interface PoliticianThemeDistribution {
-  theme: string;
-  label: string;
-  icon: string;
-  pour: number;
-  contre: number;
-  abstention: number;
-  total: number;
-}
-
 export async function getPoliticianThemeDistribution(
   politicianId: string
 ): Promise<PoliticianThemeDistribution[]> {
@@ -803,16 +664,6 @@ export async function getPoliticianThemeDistribution(
 // Group dissidence stats
 // ============================================
 
-export interface GroupDissidenceStats {
-  groupId: string;
-  groupCode: string;
-  groupName: string;
-  groupColor: string | null;
-  groupChamber: string;
-  avgDissidenceRate: number;
-  memberCount: number;
-}
-
 async function getGroupDissidenceStats(chamber: "AN" | "SENAT"): Promise<GroupDissidenceStats[]> {
   const key = `group-dissidence-${chamber}`;
   const snapshot = await db.statsSnapshot.findUnique({ where: { key } });
@@ -823,18 +674,6 @@ async function getGroupDissidenceStats(chamber: "AN" | "SENAT"): Promise<GroupDi
 // ============================================
 // Group dynamics (alignment + cohesion from ParliamentaryGroupStats)
 // ============================================
-
-export interface GroupDynamicsStats {
-  groupId: string;
-  groupCode: string;
-  groupName: string;
-  groupColor: string | null;
-  groupSlug: string | null;
-  chamber: string;
-  cohesionPct: number;
-  governmentAlignmentPct: number;
-  averageParticipationPct: number | null;
-}
 
 async function getGroupDynamicsStats(chamber: "AN" | "SENAT"): Promise<GroupDynamicsStats[]> {
   // Statistiques AN persistées calculées avec des positions d'autres législatures :

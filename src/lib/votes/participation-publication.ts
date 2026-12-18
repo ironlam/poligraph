@@ -1,3 +1,4 @@
+import type { ParticipationStatus } from "@/types/vote-stats";
 import type { Chamber, MandateType } from "@/generated/prisma";
 
 export const PARTICIPATION_METHOD_VERSION = "public-scrutins-v2";
@@ -6,10 +7,7 @@ export const PARTICIPATION_SOURCE_INSUFFICIENT = "SOURCE_INSUFFICIENT" as const;
 export const PARTICIPATION_AVAILABLE = "AVAILABLE" as const;
 export const PARTICIPATION_COMPUTATION_INCOMPLETE = "COMPUTATION_INCOMPLETE" as const;
 
-export type ParticipationStatus =
-  | typeof PARTICIPATION_AVAILABLE
-  | typeof PARTICIPATION_SOURCE_INSUFFICIENT
-  | typeof PARTICIPATION_COMPUTATION_INCOMPLETE;
+export type { ParticipationStatus } from "@/types/vote-stats";
 
 export interface ParticipationPublicationContext {
   chamber?: Chamber | null;
