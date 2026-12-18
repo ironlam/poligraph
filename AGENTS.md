@@ -209,6 +209,16 @@ Read it as a decision, not a taxonomy: `publish-guard.ts` writes to the DB and i
 
 Two ratchets carry the debt that predates the rule, both frozen lists in the guard file: `NETWORK_EXCEPTIONS` (four `src/lib/` modules that fetch) and `PAGE_DB_DEBT` (nineteen public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
 
+### Import direction
+
+No import cycle in `src`, type-only imports included. CI runs `npx madge@8.0.0 --circular --extensions ts,tsx --ts-config tsconfig.json --exclude 'generated|__tests__|\.test\.' src` (job `Import cycles`); run it before pushing when you move a type.
+
+- A type read by two layers lives in `src/types/`. A file there holds types and imports nothing but `@/generated/prisma` (`moderation-preflight.ts`, with its zod schemas and its import of a service, predates the rule).
+- `src/config` imports `src/config`, `src/types`, `@/generated/prisma` and `@/lib/utils`, nothing else. A vocabulary whose type is derived from an array (`(typeof CODES)[number]`) lives in `src/config` with its array; the `src/lib` module that owns the rules re-exports it.
+- A component never imports `src/services`: it types its props from `src/types`.
+
+ESLint enforces the last two (`no-restricted-imports` in `eslint.config.mjs`).
+
 ### API route patterns
 
 - **Public routes**: `withPublicRoute()` from `@/lib/api/with-public-route` (try-catch, 500 handler).

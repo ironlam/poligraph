@@ -1,8 +1,10 @@
 import type { ThemeCategory } from "@/generated/prisma";
 import { THEME_CATEGORY_LABELS } from "@/config/labels";
+import { THEMES_IN_ORDER } from "@/config/presidential-themes";
 import { themeFromSlug, themeToSlug } from "@/lib/theme-utils";
 
 export { themeToSlug } from "@/lib/theme-utils";
+export { THEMES_IN_ORDER } from "@/config/presidential-themes";
 
 export const PRESIDENTIELLE_2027_SLUG = "presidentielle-2027";
 
@@ -11,28 +13,6 @@ export const PRESIDENTIELLE_2027_SLUG = "presidentielle-2027";
  * the tag the read sets and the tag `invalidateEntity("election", slug)` purges cannot drift apart.
  */
 export const PRESIDENTIAL_ELECTION_ID_TAG = `election-id:${PRESIDENTIELLE_2027_SLUG}`;
-
-/** Taxonomie des nouvelles mesures présidentielles 2027. */
-export const THEMES_IN_ORDER = [
-  "LOGEMENT_URBANISME",
-  "SANTE",
-  "EMPLOI_TRAVAIL",
-  "RETRAITES",
-  "SOLIDARITES_PROTECTION_SOCIALE",
-  "ECONOMIE_BUDGET",
-  "ENVIRONNEMENT_ENERGIE",
-  "SECURITE_JUSTICE",
-  "SOCIETE_DROITS_LIBERTES",
-  "EDUCATION_RECHERCHE",
-  "CULTURE",
-  "SPORT_JEUNESSE",
-  "IMMIGRATION",
-  "TRANSPORTS",
-  "AGRICULTURE_ALIMENTATION",
-  "NUMERIQUE_TECH",
-  "AFFAIRES_ETRANGERES_DEFENSE",
-  "INSTITUTIONS",
-] as const satisfies readonly ThemeCategory[];
 
 export type PresidentialThemeCategory = (typeof THEMES_IN_ORDER)[number];
 export const HISTORICAL_THEMES = ["SOCIAL_TRAVAIL", "EDUCATION_CULTURE"] as const;

@@ -6,7 +6,7 @@ import { ChevronRight, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
-import type { MapDepartmentData } from "@/app/api/carte/route";
+import type { MapDepartmentData } from "@/types/election-map";
 import { getDepartmentSlug } from "@/config/departments";
 import { territoireDepartementPath } from "@/lib/territoires/paths";
 

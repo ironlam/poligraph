@@ -7,7 +7,7 @@ import {
   DATASET_LABELS,
   coverageToStatus,
 } from "@/lib/parlement/legislature-labels";
-import type { DatasetCoverage, LegislatureCoverage } from "@/lib/parlement/legislature-types";
+import type { DatasetCoverage, LegislatureCoverage } from "@/types/legislature";
 import { DataStatus } from "./DataStatus";
 
 interface CoverageTableProps {

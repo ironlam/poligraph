@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { getElectionIdBySlug } from "@/lib/elections/election-id";
 import { DEPARTMENTS } from "@/config/departments";
-import type { MapDepartmentData } from "@/app/api/carte/route";
+import type { MapDepartmentData } from "@/types/election-map";
 
 export async function getElectionMapData(electionSlug = "legislatives-2024"): Promise<{
   departments: MapDepartmentData[];

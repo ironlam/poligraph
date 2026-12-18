@@ -1,8 +1,15 @@
 import type { VotePosition } from "@/generated/prisma";
 import { PARTICIPATION_METHOD_VERSION } from "@/lib/votes/participation-publication";
 
-export const SENATE_VOTE_SOURCE_CODES = ["p", "c", "a", "n"] as const;
-export type SenateVoteSourceCode = (typeof SENATE_VOTE_SOURCE_CODES)[number];
+import {
+  SENATE_VOTE_SOURCE_CODES,
+  type SenateVoteSourceCode,
+} from "@/config/senate-vote-corrections";
+
+export {
+  SENATE_VOTE_SOURCE_CODES,
+  type SenateVoteSourceCode,
+} from "@/config/senate-vote-corrections";
 
 export interface SenateSourceVote {
   matricule: string;

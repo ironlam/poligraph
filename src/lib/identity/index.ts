@@ -25,8 +25,8 @@ export type {
 export { SignalTier } from "./signals/types";
 
 // v2 adapter interfaces
+export type { CountryAdapter } from "./signals/types";
 export type {
-  CountryAdapter,
   NameNormalizer,
   PhoneticEncoder,
   VariantResolver,

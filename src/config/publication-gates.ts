@@ -11,6 +11,7 @@
  * as a judgement on the candidate rather than on our coverage. The measure threshold below still
  * decides what the fiche SHOWS; it no longer decides whether the fiche exists.
  */
+import { THEMES_IN_ORDER } from "@/config/presidential-themes";
 
 export const PUBLICATION_GATES = {
   /** Fiche candidat : a sourced status opens the page, measures fill it. */
@@ -151,4 +152,3 @@ export function isPrioritesPublishable(params: {
     params.segmentationDoctrinePublished
   );
 }
-import { THEMES_IN_ORDER } from "@/lib/presidentielle/themes";

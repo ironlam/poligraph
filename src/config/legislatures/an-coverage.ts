@@ -1,8 +1,4 @@
-import type {
-  DatasetCoverage,
-  DatasetKey,
-  LegislatureCoverage,
-} from "@/lib/parlement/legislature-types";
+import type { DatasetCoverage, DatasetKey, LegislatureCoverage } from "@/types/legislature";
 
 /**
  * Couverture MESURÉE des données de l'Assemblée nationale dans PoliGraph.

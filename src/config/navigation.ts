@@ -1,12 +1,12 @@
 // Navigation configuration: primary sections, election block, icon tool rail
 
+import { YOUTUBE_CHANNEL_URL } from "@/config/youtube";
 import {
+  ROUTES,
   TERRITOIRES_PATH,
   TERRITOIRES_REGIONS_ANCHOR,
   TERRITOIRES_DEPARTEMENTS_PATH,
-} from "@/lib/territoires/paths";
-import { YOUTUBE_CHANNEL_URL } from "@/config/youtube";
-import { ROUTES } from "@/config/routes";
+} from "@/config/routes";
 
 export interface NavItem {
   href: string;

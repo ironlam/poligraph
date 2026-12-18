@@ -1,4 +1,4 @@
-import type { InstitutionalSource } from "@/lib/parlement/legislature-types";
+import type { InstitutionalSource } from "@/types/legislature";
 
 /**
  * Sources des faits institutionnels des législatures de l'Assemblée nationale.

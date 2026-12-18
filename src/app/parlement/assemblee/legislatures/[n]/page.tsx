@@ -10,7 +10,7 @@ import {
   LegislatureSelector,
 } from "@/components/parlement/legislature";
 import { ROUTES } from "@/config/routes";
-import type { LegislatureFacts } from "@/lib/parlement/legislature-types";
+import type { LegislatureFacts } from "@/types/legislature";
 import { legislatureRobotsMetadata } from "@/lib/seo/legislature-robots";
 import { staleDatasets } from "@/lib/parlement/legislature-config";
 import { formatIsoDateFr } from "@/lib/parlement/format-iso-date";

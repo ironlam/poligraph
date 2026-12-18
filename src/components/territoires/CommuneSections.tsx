@@ -12,6 +12,7 @@ import { CompositionConseil } from "@/components/territoires/CompositionConseil"
 import { ConseilMembres } from "@/components/territoires/ConseilMembres";
 import { Executif } from "@/components/territoires/Executif";
 import { LigneSource } from "@/components/territoires/LigneSource";
+import { SectionCard } from "@/components/territoires/SectionCard";
 import { PresidentielleAgregatNote } from "@/components/territoires/CommunePresidentielle";
 import { ScrutinLine } from "@/components/territoires/CommuneElections";
 import type { CommuneDossier, ParlementaireRef } from "@/lib/data/territoires";
@@ -57,37 +58,14 @@ const LINK = LIEN;
 const TAP = "inline-flex min-h-11 items-center";
 const RNE_URL = DATA_SOURCE_URLS.RNE;
 
+export { SectionCard } from "@/components/territoires/SectionCard";
+
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={LINK}>
       {children}
       <span className="sr-only"> (nouvel onglet)</span>
     </a>
-  );
-}
-
-export function SectionCard({
-  id,
-  title,
-  action,
-  children,
-}: {
-  id?: string;
-  title: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  const headingId = id ? `${id}-titre` : undefined;
-  return (
-    <section id={id} aria-labelledby={headingId} className={SECTION}>
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id={headingId} className={SECTION_TITRE}>
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
   );
 }
 

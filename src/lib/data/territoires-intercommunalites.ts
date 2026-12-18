@@ -6,7 +6,7 @@ import {
   INTERCOMMUNALITES_PAGE_URL,
   INTERCOMMUNALITES_SYNC_KEY,
 } from "@/config/intercommunalites";
-import type { SourceRef } from "@/lib/data/territoires";
+import type { SourceRef } from "@/types/territoires";
 
 /**
  * Intercommunality block of the commune dossier (#1052, lot 1.8). Uncached on its own: it is read

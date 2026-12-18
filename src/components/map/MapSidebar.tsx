@@ -5,7 +5,7 @@ import { X, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { MapDepartmentData } from "@/app/api/carte/route";
+import type { MapDepartmentData } from "@/types/election-map";
 import { getDepartmentSlug } from "@/config/departments";
 import { territoireDepartementPath } from "@/lib/territoires/paths";
 

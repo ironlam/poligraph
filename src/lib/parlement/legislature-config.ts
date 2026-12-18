@@ -4,7 +4,7 @@ import type {
   IsoDate,
   LegislatureCoverage,
   LegislatureFacts,
-} from "./legislature-types";
+} from "@/types/legislature";
 
 export function isIsoDate(value: string): value is IsoDate {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

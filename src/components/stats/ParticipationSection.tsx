@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HorizontalBars } from "./HorizontalBars";
 import { MethodologyDisclaimer } from "./MethodologyDisclaimer";
 import { ParliamentaryWorkCallout } from "./ParliamentaryWorkCallout";
-import type { GroupDissidenceStats } from "@/services/voteStats";
+import type { GroupDissidenceStats } from "@/types/vote-stats";
 import type { Chamber } from "@/generated/prisma";
 
 interface ParticipationSectionProps {

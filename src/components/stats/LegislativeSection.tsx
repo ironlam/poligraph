@@ -16,7 +16,7 @@ import type {
   ThemeDistribution,
   KeyVote,
   GroupDynamicsStats,
-} from "@/services/voteStats";
+} from "@/types/vote-stats";
 
 interface LegislativeSectionProps {
   stats: LegislativeStatsResult;

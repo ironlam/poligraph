@@ -1,4 +1,4 @@
-import type { CountryAdapter } from "../types";
+import type { CountryAdapter } from "../../signals/types";
 import type { SignalEvaluator } from "../../signals/types";
 import { FrenchNormalizer } from "./normalizer";
 import { FrenchPhoneticEncoder } from "./phonetic";

@@ -3,8 +3,6 @@
  * Language-agnostic — no French-specific code in this file.
  */
 
-import type { SignalEvaluator } from "../signals/types";
-
 export interface NormalizedName {
   /** Fully normalized string (lowercase, no diacritics, no particles) */
   normalized: string;
@@ -53,24 +51,4 @@ export interface BlockingKeyGenerator {
     lastName: string;
     normalizedLastName: string;
   }): string[];
-}
-
-export interface CountryAdapter {
-  /** ISO 3166-1 alpha-2 country code */
-  readonly countryCode: string;
-  /** Human-readable name */
-  readonly name: string;
-  readonly normalizer: NameNormalizer;
-  readonly phoneticEncoder: PhoneticEncoder;
-  readonly variantResolver: VariantResolver;
-  /**
-   * Country-specific signals added to the pipeline.
-   * These are ADDED to the universal signals, not replacing them.
-   */
-  readonly additionalSignals: SignalEvaluator[];
-  /**
-   * Country-specific blocking key generators.
-   * Added to universal blocking (exact + trigram + phonetic).
-   */
-  readonly additionalBlockingKeys: BlockingKeyGenerator[];
 }

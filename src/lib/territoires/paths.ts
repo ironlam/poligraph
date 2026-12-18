@@ -1,8 +1,13 @@
 // Public URLs of the Territoires section (#1052). Departments moved from /departements to
 // /territoires/departements: next.config.ts redirects the old URLs (308, query string kept).
 
-export const TERRITOIRES_PATH = "/territoires";
-export const TERRITOIRES_REGIONS_ANCHOR = "/territoires#regions";
+import { TERRITOIRES_DEPARTEMENTS_PATH } from "@/config/routes";
+
+export {
+  TERRITOIRES_PATH,
+  TERRITOIRES_REGIONS_ANCHOR,
+  TERRITOIRES_DEPARTEMENTS_PATH,
+} from "@/config/routes";
 /** Server-rendered search results: dynamic, so kept off the cached entry page. */
 export const TERRITOIRES_SEARCH_PATH = "/territoires/recherche";
 
@@ -68,8 +73,6 @@ export function legacyCommunePath(
   if (!match) return null;
   return { code: match[1]!, suite: (match[2] ?? "") as "" | "/elections" | "/decisions" };
 }
-
-export const TERRITOIRES_DEPARTEMENTS_PATH = "/territoires/departements";
 
 export function territoireDepartementPath(slug: string): string {
   return `${TERRITOIRES_DEPARTEMENTS_PATH}/${encodeURIComponent(slug)}`;

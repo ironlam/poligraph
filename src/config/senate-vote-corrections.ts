@@ -1,4 +1,6 @@
-import type { SenateVoteSourceCode } from "@/lib/votes/senate-participation";
+/** Vote codes of the Senate nominative file: pour, contre, abstention, non-votant. */
+export const SENATE_VOTE_SOURCE_CODES = ["p", "c", "a", "n"] as const;
+export type SenateVoteSourceCode = (typeof SENATE_VOTE_SOURCE_CODES)[number];
 
 /**
  * Corrections of the nominative file published by the Senate, read from the official page of

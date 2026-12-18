@@ -1,4 +1,4 @@
-import type { LegislatureFacts } from "@/lib/parlement/legislature-types";
+import type { LegislatureFacts } from "@/types/legislature";
 
 /**
  * Faits institutionnels des 15e, 16e et 17e législatures de l'Assemblée nationale.

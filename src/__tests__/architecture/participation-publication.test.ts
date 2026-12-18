@@ -116,7 +116,7 @@ describe("architecture de publication de la participation", () => {
     const counts = sourceSection(
       source,
       "async function getChamberCounts",
-      "export interface PoliticianVotingStats"
+      "export async function getPoliticianVotingStats"
     );
 
     expect(counts).not.toBe("");

@@ -4,7 +4,12 @@
  */
 
 import type { MatchMethod } from "@/generated/prisma";
-import type { CountryAdapter } from "../adapters/types";
+import type {
+  BlockingKeyGenerator,
+  NameNormalizer,
+  PhoneticEncoder,
+  VariantResolver,
+} from "../adapters/types";
 
 export enum SignalTier {
   /** Deterministic — can produce SAME alone (ExternalId, exact birthdate+name) */
@@ -90,4 +95,28 @@ export interface SignalScoringContext {
   totalRecords?: number;
   /** Unique last name count (Phase 2 - for Laplace smoothing) */
   uniqueNames?: number;
+}
+
+/**
+ * Declared here and not with the other adapter interfaces: an adapter lists signal evaluators and
+ * the scoring context carries the adapter, so the two must share a module.
+ */
+export interface CountryAdapter {
+  /** ISO 3166-1 alpha-2 country code */
+  readonly countryCode: string;
+  /** Human-readable name */
+  readonly name: string;
+  readonly normalizer: NameNormalizer;
+  readonly phoneticEncoder: PhoneticEncoder;
+  readonly variantResolver: VariantResolver;
+  /**
+   * Country-specific signals added to the pipeline.
+   * These are ADDED to the universal signals, not replacing them.
+   */
+  readonly additionalSignals: SignalEvaluator[];
+  /**
+   * Country-specific blocking key generators.
+   * Added to universal blocking (exact + trigram + phonetic).
+   */
+  readonly additionalBlockingKeys: BlockingKeyGenerator[];
 }

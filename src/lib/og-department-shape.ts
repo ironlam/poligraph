@@ -1,6 +1,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
-import { DEPARTMENT_OUTLINES, projectInDepartment } from "@/config/territoires-shapes";
+import { DEPARTMENT_OUTLINES } from "@/config/territoires-shapes";
+import { projectInDepartment } from "@/lib/territoires/department-projection";
 
 interface GeoJsonFeature {
   type: "Feature";

@@ -1,5 +1,13 @@
 import type { Prisma, PublicationStatus } from "@/generated/prisma";
 import type { MeasureWithdrawal } from "@/lib/data/measures";
+import type { ModerationAnomalyCode, VisibilityBlocker } from "@/config/measure-moderation";
+import type { PublicationState } from "@/types/measures";
+
+// The two vocabularies live in config so that the labels can type themselves without importing
+// this module. Re-exported here, where their rules are.
+export { MODERATION_ANOMALY_CODES, VISIBILITY_BLOCKERS } from "@/config/measure-moderation";
+export type { ModerationAnomalyCode, VisibilityBlocker } from "@/config/measure-moderation";
+export type { PublicationState } from "@/types/measures";
 
 /**
  * What a moderator needs to know about a measure, derived from the measure and its
@@ -15,37 +23,6 @@ import type { MeasureWithdrawal } from "@/lib/data/measures";
  * Type-only imports on purpose: this module must stay loadable without DATABASE_URL, and
  * `@/lib/data/measures` imports the Prisma client as a value.
  */
-
-/** The stage of the editorial cycle, as opposed to the raw column value. */
-export type PublicationState = "EMPTY" | "DRAFT" | "REVIEWED" | "PUBLISHED" | "DEPUBLISHED";
-
-/**
- * The anomaly vocabulary is the audit's vocabulary, deliberately: same strings as the rules
- * of `src/lib/measures/audit.ts`, so the queue and the command name the same defect the same
- * way. A test asserts every code below appears literally in that file.
- *
- * These fourteen are the rules derivable from a measure and its revisions. The audit's other
- * rules cross other tables (candidacy, programme edition, search index, qualifications,
- * assessments); recomputing them here would duplicate the audit inside a page.
- */
-export const MODERATION_ANOMALY_CODES = [
-  "published_revision_foreign",
-  "published_revision_unreviewed",
-  "published_revision_unpublished",
-  "published_revision_superseded",
-  "published_revision_without_source",
-  "published_revision_discarded",
-  "published_without_revision",
-  "depublished_without_reason",
-  "multiple_published_revisions",
-  "orphan_active_draft",
-  "latest_revision_foreign",
-  "latest_revision_discarded",
-  "withdrawn_without_source",
-  "withdrawal_source_without_date",
-] as const;
-
-export type ModerationAnomalyCode = (typeof MODERATION_ANOMALY_CODES)[number];
 
 export type ModerationAnomaly = {
   code: ModerationAnomalyCode;
@@ -176,29 +153,6 @@ function findRevision(row: ModerationMeasureRow, id: string | null): ModerationR
   if (id === null) return null;
   return row.revisions.find((r) => r.id === id) ?? null;
 }
-
-/**
- * Every reason the public read would leave this measure out, one entry per unmet condition
- * of PUBLIC_MEASURE_WHERE in `src/lib/data/measures.ts`.
- *
- * Reasons rather than a boolean, because "published but invisible" is useless to a moderator
- * without the why. And they are NOT the anomaly list: an anomaly is data that should not
- * exist, a blocker is a condition that is not met. A depublished measure has a blocker and
- * no anomaly; a published revision carrying `discardedAt` has a blocker that the audit has
- * no rule for at all.
- */
-export const VISIBILITY_BLOCKERS = [
-  "status_not_published",
-  "no_published_pointer",
-  "pointer_not_found",
-  "revision_unreviewed",
-  "revision_never_published",
-  "revision_superseded",
-  "revision_discarded",
-  "revision_without_source",
-] as const;
-
-export type VisibilityBlocker = (typeof VISIBILITY_BLOCKERS)[number];
 
 /**
  * Echoes PUBLIC_MEASURE_WHERE condition by condition. That file is the authority on what the

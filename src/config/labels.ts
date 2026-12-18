@@ -49,13 +49,8 @@ import type {
   SourceTier,
   ChangelogType,
 } from "@/generated/prisma";
-import type {
-  ModerationAnomalyCode,
-  PublicationState,
-  VisibilityBlocker,
-} from "@/lib/measures/moderation-state";
-import type { VoteRelation } from "@/lib/measures/vote-relation";
-import type { MeasureBadgeTier } from "@/components/measures/MeasureBadge";
+import type { ModerationAnomalyCode, VisibilityBlocker } from "@/config/measure-moderation";
+import type { MeasureBadgeTier, PublicationState, VoteRelation } from "@/types/measures";
 
 // Nombre de sièges à l'Assemblée nationale (XVIIe législature)
 export const AN_SEAT_COUNT = 577;

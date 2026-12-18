@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { PARTY_ROLE_LABELS } from "@/config/labels";
-import type { AffiliationMode, Party } from "./EditablePartyCard";
+import type { AffiliationMode, Party } from "@/types/party-affiliations";
 
 /**
  * The form that adds one party affiliation to a politician's history.

@@ -102,6 +102,46 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Layers. src/config and src/types are leaves: a label or a constant that imports a lib module
+  // is how the import cycles formed. @/lib/utils stays allowed in config, it imports no project file.
+  {
+    files: ["src/config/**/*.{ts,tsx}"],
+    ignores: ["src/**/__tests__/**", "src/**/*.{test,spec}.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@/(?!config/|types(/|$)|generated/prisma|lib/utils$)",
+              message:
+                "src/config n'importe que src/config, src/types et @/generated/prisma. Un type partagé va dans src/types.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // A component types its props from src/types: importing a service pulls the database client
+  // into the graph of a file that may ship to the browser.
+  {
+    files: ["src/components/**/*.{ts,tsx}"],
+    ignores: ["src/**/__tests__/**", "src/**/*.{test,spec,stories}.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@/services(/|$)",
+              message:
+                "Un composant n'importe pas src/services. Les types de retour d'un service vivent dans src/types.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Allow console in server-side code (API routes, sync services, CLI utilities)
   {
     files: [

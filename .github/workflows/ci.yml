@@ -42,6 +42,25 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+  import-cycles:
+    name: Import cycles
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # No install: madge reads the sources and tsconfig.json only. A type-only import counts,
+      # a type shared by two layers belongs in src/types.
+      - name: No circular import in src
+        run: npx --yes madge@8.0.0 --circular --extensions ts,tsx --ts-config tsconfig.json --exclude 'generated|__tests__|\.test\.' src
+
   typecheck:
     name: TypeScript
     runs-on: ubuntu-latest

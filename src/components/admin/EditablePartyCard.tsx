@@ -13,13 +13,7 @@ import { ensureContrast } from "@/lib/contrast";
 import { formatDateForInput } from "@/lib/utils";
 import { PARTY_ROLE_LABELS } from "@/config/labels";
 import { AddAffiliationForm } from "@/components/admin/AddAffiliationForm";
-
-export interface Party {
-  id: string;
-  name: string;
-  shortName: string;
-  color: string | null;
-}
+import type { AffiliationMode, Party } from "@/types/party-affiliations";
 
 interface PartyMembership {
   id: string;
@@ -55,8 +49,6 @@ interface OverlapWarning {
   startDate: string | null;
   endDate: string | null;
 }
-
-export type AffiliationMode = "closed" | "succeeds" | "parallel";
 
 const EMPTY_ADD_FORM = {
   partyId: "",

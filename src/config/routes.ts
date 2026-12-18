@@ -25,6 +25,12 @@ export const ROUTES = {
   budgetEtDette: "/comprendre/budget-et-dette",
 } as const;
 
+// Entry points of the Territoires section, read by the navigation. The other territory URLs are
+// built in `src/lib/territoires/paths.ts`, which re-exports these three.
+export const TERRITOIRES_PATH = "/territoires";
+export const TERRITOIRES_REGIONS_ANCHOR = "/territoires#regions";
+export const TERRITOIRES_DEPARTEMENTS_PATH = "/territoires/departements";
+
 /** Stable URLs keep each statistics section server-rendered and indexable. */
 export const STATS_SECTIONS = {
   judiciaire: { path: "/statistiques", label: "Judiciaire", shortLabel: "Justice" },

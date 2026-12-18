@@ -9,7 +9,9 @@
  * generated outline, mapping projected units to that frame's viewBox.
  */
 
-export type FrameTransform = readonly [scale: number, translateX: number, translateY: number];
+import type { FrameTransform } from "@/types/territoires";
+
+export type { FrameTransform } from "@/types/territoires";
 
 const DEG = Math.PI / 180;
 

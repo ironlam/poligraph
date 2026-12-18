@@ -9,7 +9,7 @@ import type {
   InstitutionalSource,
   LegislatureCoverage,
   LegislatureFacts,
-} from "./legislature-types";
+} from "@/types/legislature";
 
 /** Dates affichables, dans l'ordre d'affichage. Les autres natures restent internes. */
 export const PUBLIC_DATE_ORDER: DateKind[] = [

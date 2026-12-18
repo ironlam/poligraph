@@ -10,7 +10,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { SectionCard } from "@/components/territoires/CommuneSections";
+import { SectionCard } from "@/components/territoires/SectionCard";
 import { LigneSource, type LigneSourceItem } from "@/components/territoires/LigneSource";
 import {
   AGE_BANDS,

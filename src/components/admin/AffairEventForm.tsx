@@ -17,7 +17,7 @@ import {
 } from "@/config/labels";
 import { ALLOWED_OUTCOMES, DECISION_EVENT_TYPES } from "@/lib/affairs/events/guard";
 import { EVENT_TYPE_PHASE, PHASE_LABELS, type Phase } from "@/lib/affairs/events/phases";
-import type { SerializedAffairEvent } from "@/components/admin/AffairEventsCard";
+import type { SerializedAffairEvent } from "@/types/affair-events";
 import type { EventPrefill } from "@/lib/affairs/events/prefill";
 
 export const FIELD_CLASS = "min-h-11 w-full rounded-md border bg-background px-3 text-sm";
