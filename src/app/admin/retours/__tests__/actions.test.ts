@@ -69,7 +69,7 @@ describe("closeFeedback", () => {
   });
 
   it("refuse un statut hors DONE et REJECTED", async () => {
-    // @ts-expect-error: un client malveillant peut envoyer n'importe quelle valeur
+    // Une action serveur reçoit ce que le réseau lui envoie, pas ce que le type promet.
     await expect(closeFeedback("c1", "NEW")).rejects.toThrow("Statut invalide");
     expect($transaction).not.toHaveBeenCalled();
   });

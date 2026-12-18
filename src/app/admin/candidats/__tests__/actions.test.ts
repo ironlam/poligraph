@@ -239,7 +239,7 @@ describe("actions de publication des candidatures", () => {
 
     const result = await a.setProgramEditionPublicationAction({
       programEditionId: "ed-1",
-      // @ts-expect-error une action serveur reçoit ce que le réseau lui envoie
+      // Une action serveur reçoit ce que le réseau lui envoie, pas ce que le type promet.
       status: "EN_LIGNE",
     });
 
