@@ -19,7 +19,7 @@
  * Sans contour : TAAF (984) et Clipperton (989), qui n'ont pas de page département.
  */
 
-import { projectInFrame, type FrameTransform } from "@/lib/territoires/shape-projection";
+import type { FrameTransform } from "@/types/territoires";
 
 export interface TerritoryOutline {
   viewBox: string;
@@ -1057,13 +1057,3 @@ export const FRANCE_MINI_OUTLINE: TerritoryGroupOutline & {
     "94": [123.7, 59.9],
   },
 };
-
-/** Position of a point (a commune) in a department's viewBox, or null without an outline. */
-export function projectInDepartment(
-  code: string,
-  lon: number,
-  lat: number
-): [number, number] | null {
-  const outline = Object.hasOwn(DEPARTMENT_OUTLINES, code) ? DEPARTMENT_OUTLINES[code] : undefined;
-  return outline ? projectInFrame(outline.transform, lon, lat) : null;
-}

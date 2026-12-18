@@ -6,9 +6,9 @@ import {
   FRANCE_MINI_OUTLINE,
   FRANCE_OUTLINE,
   REGION_OUTLINES,
-  projectInDepartment,
   type TerritoryGroupOutline,
 } from "@/config/territoires-shapes";
+import { projectInDepartment } from "@/lib/territoires/department-projection";
 import { cn } from "@/lib/utils";
 
 /**

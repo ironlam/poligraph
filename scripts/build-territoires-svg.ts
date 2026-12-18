@@ -392,7 +392,7 @@ async function main() {
 
   const source = `${header}
 
-import { projectInFrame, type FrameTransform } from "@/lib/territoires/shape-projection";
+import type { FrameTransform } from "@/types/territoires";
 
 export interface TerritoryOutline {
   viewBox: string;
@@ -432,16 +432,6 @@ export const FRANCE_DROM_INSETS: {
 export const FRANCE_MINI_OUTLINE: TerritoryGroupOutline & {
   smallAnchors: Readonly<Record<string, readonly [number, number]>>;
 } = ${JSON.stringify(franceMini)};
-
-/** Position of a point (a commune) in a department's viewBox, or null without an outline. */
-export function projectInDepartment(
-  code: string,
-  lon: number,
-  lat: number
-): [number, number] | null {
-  const outline = Object.hasOwn(DEPARTMENT_OUTLINES, code) ? DEPARTMENT_OUTLINES[code] : undefined;
-  return outline ? projectInFrame(outline.transform, lon, lat) : null;
-}
 `;
 
   const config = await resolveConfig(OUTPUT);

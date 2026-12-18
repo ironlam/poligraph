@@ -10,8 +10,8 @@ import {
   FRANCE_MINI_OUTLINE,
   FRANCE_OUTLINE,
   REGION_OUTLINES,
-  projectInDepartment,
 } from "@/config/territoires-shapes";
+import { projectInDepartment } from "@/lib/territoires/department-projection";
 import { TerritoryShape } from "../TerritoryShape";
 
 const ROOT = process.cwd();

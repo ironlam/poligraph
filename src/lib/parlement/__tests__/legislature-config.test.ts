@@ -7,7 +7,7 @@ import {
   validateLegislatureCoverage,
   validateLegislatureFacts,
 } from "../legislature-config";
-import type { LegislatureCoverage, LegislatureFacts } from "../legislature-types";
+import type { LegislatureCoverage, LegislatureFacts } from "@/types/legislature";
 
 const clone = <T>(value: T): T => structuredClone(value);
 const numbers = AN_LEGISLATURE_FACTS.map((l) => l.number);

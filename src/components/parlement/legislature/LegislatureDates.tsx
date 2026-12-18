@@ -1,6 +1,6 @@
 import { formatIsoDateFr } from "@/lib/parlement/format-iso-date";
 import { DATE_KIND_LABELS } from "@/lib/parlement/legislature-labels";
-import type { InstitutionalDate } from "@/lib/parlement/legislature-types";
+import type { InstitutionalDate } from "@/types/legislature";
 
 interface LegislatureDatesProps {
   dates: InstitutionalDate[];

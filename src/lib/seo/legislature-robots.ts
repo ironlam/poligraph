@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AN_LEGISLATURE_COVERAGE } from "@/config/legislatures";
-import type { LegislatureCoverage } from "@/lib/parlement/legislature-types";
+import type { LegislatureCoverage } from "@/types/legislature";
 import { hasVotesData } from "@/lib/parlement/legislature-labels";
 
 /**
