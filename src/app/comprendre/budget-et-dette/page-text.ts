@@ -79,8 +79,43 @@ function termDefinition(term: string, id: string): string {
   return `${term} : ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 }
 
+/** The step, chamber, date and outcome of a vote, without the text it belongs to. */
+function stepSentence(d: BudgetDecision): string {
+  const head = `${budgetEtapeLabel(d).toLowerCase()}, ${CHAMBER_LABELS[d.chamber]}, ${formatDate(d.votingDate)}`;
+  // A censure motion only records the votes for it: "0 contre" would read as a count.
+  if (d.etape === "CENSURE_49_3") {
+    return `${head}, motion ${d.result === "ADOPTED" ? "adoptée" : "rejetée"} (${d.votesFor.toLocaleString("fr-FR")} voix pour).`;
+  }
+  return `${head}, ${VOTING_RESULT_LABELS[d.result].toLowerCase()} (${d.votesFor.toLocaleString("fr-FR")} pour, ${d.votesAgainst.toLocaleString("fr-FR")} contre).`;
+}
+
 function decisionSentence(d: BudgetDecision, year: number): string {
-  return `${BUDGET_TEXTE_LABELS[d.texte]} ${year} : ${budgetEtapeLabel(d).toLowerCase()}, ${CHAMBER_LABELS[d.chamber]}, ${formatDate(d.votingDate)}, ${VOTING_RESULT_LABELS[d.result].toLowerCase()} (${d.votesFor.toLocaleString("fr-FR")} pour, ${d.votesAgainst.toLocaleString("fr-FR")} contre).`;
+  return `${BUDGET_TEXTE_LABELS[d.texte]} ${year} : ${stepSentence(d)}`;
+}
+
+/**
+ * Where each text stands, from the base only: the dossier status when it says the text was
+ * adopted, otherwise the last structuring vote recorded. Null when the base holds nothing yet.
+ */
+function adoptionAnswer(data: BudgetData): string | null {
+  const sentences: string[] = [];
+  for (const t of data.textes) {
+    const label = `${BUDGET_TEXTE_LABELS[t.texte]} ${data.year}`;
+    const status = t.dossier?.status;
+    const last = t.decisions.at(-1);
+    if (status === "ADOPTE") {
+      sentences.push(`${label} : adopté définitivement.`);
+    } else if (status === "CONSEIL_CONSTITUTIONNEL") {
+      sentences.push(
+        `${label} : adopté par le Parlement, en attente de la décision du Conseil constitutionnel.`
+      );
+    } else if (last) {
+      sentences.push(
+        `${label} : pas encore adopté définitivement. Dernière étape enregistrée : ${stepSentence(last)}`
+      );
+    }
+  }
+  return sentences.length > 0 ? sentences.join(" ") : null;
 }
 
 /**
@@ -90,6 +125,12 @@ function decisionSentence(d: BudgetDecision, year: number): string {
  */
 export function budgetFaq(data: BudgetData, candidates: BudgetCandidate[]): FaqEntry[] {
   const faq: FaqEntry[] = [];
+
+  const adoption = adoptionAnswer(data);
+  if (adoption) {
+    faq.push({ question: `Le budget ${data.year} a-t-il été adopté ?`, answer: adoption });
+  }
+
   const etat = PUBLIC_DEBT_COMPONENTS.find((c) => c.id === "etat");
 
   faq.push({

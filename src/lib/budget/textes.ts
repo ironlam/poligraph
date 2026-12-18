@@ -11,7 +11,13 @@ import { classifyScrutinTitle } from "@/lib/scrutin-type";
  */
 
 export type BudgetTexte = "PLF" | "PLFSS";
-export type BudgetEtape = "MOTION" | "PARTIE_1" | "PARTIE_2" | "PARTIE_3" | "ENSEMBLE";
+export type BudgetEtape =
+  | "MOTION"
+  | "CENSURE_49_3"
+  | "PARTIE_1"
+  | "PARTIE_2"
+  | "PARTIE_3"
+  | "ENSEMBLE";
 
 export interface BudgetScrutinKind {
   texte: BudgetTexte;
@@ -29,9 +35,13 @@ export const BUDGET_TITLE_FRAGMENTS: Record<BudgetTexte, string> = {
   PLFSS: "projet de loi de financement de la sécurité sociale pour",
 };
 
+// "\s+" rather than a space: the AN writes "financement  de la sécurité sociale" in some titles.
 const TEXTE_PATTERNS: Array<[BudgetTexte, RegExp]> = [
-  ["PLF", /projet de loi de finances pour (\d{4})/i],
-  ["PLFSS", /projet de loi de financement de la sécurité sociale pour (\d{4})/i],
+  ["PLF", /projet\s+de\s+loi\s+de\s+finances\s+pour\s+(\d{4})/i],
+  [
+    "PLFSS",
+    /projet\s+de\s+loi\s+de\s+financement\s+de\s+la\s+sécurité\s+sociale\s+pour\s+(\d{4})/i,
+  ],
 ];
 
 function etapeOf(title: string, type: "MOTION" | "FINAL"): BudgetEtape {
@@ -56,6 +66,29 @@ export function classifyBudgetScrutin(title: string): BudgetScrutinKind | null {
     if (match) return { texte, year: Number(match[1]), etape: etapeOf(title, type) };
   }
   return null;
+}
+
+const CENSURE_49_3_RE = /motion de censure.*article 49, alinéa 3/i;
+
+/** A censure motion filed after the Government engaged its responsibility (article 49.3). */
+export function isCensure49_3Title(title: string): boolean {
+  return CENSURE_49_3_RE.test(title);
+}
+
+/**
+ * Same rule as `classifyBudgetScrutin`, plus the 49-3 censure motions: their title never names
+ * the text, so the dossier they are attached to gives it. No other scrutin is classified from its
+ * dossier, which keeps the amendment and article votes out.
+ */
+export function classifyBudgetScrutinInDossier(
+  title: string,
+  dossierTitle: string | null
+): BudgetScrutinKind | null {
+  const byTitle = classifyBudgetScrutin(title);
+  if (byTitle) return byTitle;
+  if (!dossierTitle || !isCensure49_3Title(title)) return null;
+  const dossier = classifyBudgetDossier(dossierTitle);
+  return dossier ? { ...dossier, etape: "CENSURE_49_3" } : null;
 }
 
 /**
@@ -90,6 +123,7 @@ export const BUDGET_TEXTE_OFFICIAL_LABELS: Record<BudgetTexte, string> = {
 const ETAPE_LABELS: Record<BudgetTexte, Record<BudgetEtape, string>> = {
   PLF: {
     MOTION: "Motion de procédure",
+    CENSURE_49_3: "Motion de censure (49.3)",
     PARTIE_1: "Première partie : les recettes",
     PARTIE_2: "Seconde partie : les dépenses",
     PARTIE_3: "Troisième partie",
@@ -97,6 +131,7 @@ const ETAPE_LABELS: Record<BudgetTexte, Record<BudgetEtape, string>> = {
   },
   PLFSS: {
     MOTION: "Motion de procédure",
+    CENSURE_49_3: "Motion de censure (49.3)",
     PARTIE_1: "Première partie : l'année en cours",
     PARTIE_2: "Deuxième partie : les recettes",
     PARTIE_3: "Troisième partie : les dépenses",
@@ -104,10 +139,14 @@ const ETAPE_LABELS: Record<BudgetTexte, Record<BudgetEtape, string>> = {
   },
 };
 
+const CENSURE_49_3_EXPLANATION =
+  "Quand le Gouvernement engage sa responsabilité (article 49.3 de la Constitution), les députés peuvent déposer une motion de censure. Si elle est rejetée, le texte, ou la partie du texte sur laquelle le Gouvernement a engagé sa responsabilité, est considéré comme adopté sans vote. Pour être adoptée, elle doit réunir la majorité absolue des membres de l'Assemblée nationale.";
+
 const ETAPE_EXPLANATIONS: Record<BudgetTexte, Record<BudgetEtape, string>> = {
   PLF: {
     MOTION:
       "Une motion de procédure propose d'écarter le texte avant d'en débattre. Si elle est adoptée, l'examen s'arrête dans cette chambre.",
+    CENSURE_49_3: CENSURE_49_3_EXPLANATION,
     PARTIE_1:
       "La première partie d'une loi de finances autorise la perception des impôts et fixe l'équilibre général du budget de l'État. Elle doit être adoptée avant que les dépenses soient discutées.",
     PARTIE_2:
@@ -119,6 +158,7 @@ const ETAPE_EXPLANATIONS: Record<BudgetTexte, Record<BudgetEtape, string>> = {
   PLFSS: {
     MOTION:
       "Une motion de procédure propose d'écarter le texte avant d'en débattre. Si elle est adoptée, l'examen s'arrête dans cette chambre.",
+    CENSURE_49_3: CENSURE_49_3_EXPLANATION,
     PARTIE_1:
       "La première partie d'une loi de financement de la sécurité sociale corrige les prévisions de l'année en cours.",
     PARTIE_2:
