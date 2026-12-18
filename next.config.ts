@@ -4,6 +4,7 @@ import { SITE_URL, SITE_HOSTNAME } from "./src/config/site";
 import { OG_IMAGE_NOINDEX_HEADERS } from "./src/lib/seo/og-image-robots";
 import { API_NOINDEX_HEADERS } from "./src/lib/seo/api-robots";
 import { NEXT_STATIC_NOINDEX_HEADERS } from "./src/lib/seo/next-static-robots";
+import { COMMUNE_CDN_CACHE_HEADERS } from "./src/lib/cache/cdn-cache-headers";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
 
 const LEGACY_STATS_REDIRECTS = [
@@ -113,6 +114,8 @@ const nextConfig: NextConfig = {
       // rules above. Does not touch Next's own immutable Cache-Control on these
       // files: different header key, so both are sent together.
       ...NEXT_STATIC_NOINDEX_HEADERS,
+      // Commune pages are rendered per request and cached by the CDN, not by ISR.
+      ...COMMUNE_CDN_CACHE_HEADERS,
     ];
   },
   async redirects() {

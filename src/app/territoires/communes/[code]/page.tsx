@@ -46,13 +46,14 @@ import { openGraph } from "@/lib/seo/open-graph";
 import { BudgetResume } from "@/components/territoires/BudgetResume";
 import { getComptesTerritoire, getEchellesComptesPubliees } from "@/lib/data/territoire-comptes";
 
-// ISR: 24 h backstop; freshness comes from the reader's cache tags.
-export const revalidate = 86400;
-
-/** Never prerender the 35 000 communes at build time: every page is rendered on first visit. */
-export function generateStaticParams() {
-  return [];
-}
+/**
+ * Rendered per request and kept in Vercel's CDN cache (see `COMMUNE_CDN_CACHE_HEADERS` in
+ * next.config.ts), not in the ISR cache. Robots visit most of the 35 000 communes once a month
+ * or less: as ISR pages, each such visit wrote about 140 KB (HTML, RSC and segment files) to the
+ * billed ISR cache, a third of all ISR writes. The CDN cache is free to write and to read. The
+ * data readers keep their "use cache" boundaries unchanged.
+ */
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ code: string }>;
