@@ -56,16 +56,6 @@ function extractEntityId(
   return undefined;
 }
 
-function extractTime(
-  claim: { mainsnak?: { datavalue?: { value?: { time?: string } } } } | undefined
-): string | undefined {
-  const val = claim?.mainsnak?.datavalue?.value;
-  if (val && typeof val === "object" && "time" in val) {
-    return (val.time as string).replace(/^\+/, "").split("T")[0];
-  }
-  return undefined;
-}
-
 function extractQualifier(
   qualifiers:
     | Record<string, Array<{ datavalue?: { value?: { id?: string; time?: string } } }>>

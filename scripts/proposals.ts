@@ -87,6 +87,8 @@ function isEventProposal(raw: unknown): boolean {
  * Next.js, revalidatePath/revalidateTag lèvent : on l'annonce sans échouer, le
  * cache retombera sur son backstop.
  */
+// Not called today. Left as is: cache invalidation is handled apart.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function invalidate(affairSlug: string, politicianSlug: string): string {
   try {
     invalidateEntity("affair", affairSlug);

@@ -38,7 +38,7 @@ async function main() {
     dryRun,
     verbose,
   });
-  // eslint-disable-next-line no-console
+
   console.log(JSON.stringify(stats, null, 2));
 
   if (sampleAmbiguous) {
@@ -49,17 +49,15 @@ async function main() {
       "TARGET_SUB_AMENDMENT_NOT_FOUND",
     ]);
     const sample = stats.warnings.filter((w) => codes.has(w.code)).slice(0, 10);
-    // eslint-disable-next-line no-console
+
     console.log("\n--- sample ambiguous/unresolved ---");
     for (const w of sample) {
-      // eslint-disable-next-line no-console
       console.log(`${w.scrutinId}  ${w.code}  ${w.message}`);
     }
   }
 }
 
 main().catch((e) => {
-  // eslint-disable-next-line no-console
   console.error(e);
   process.exit(1);
 });

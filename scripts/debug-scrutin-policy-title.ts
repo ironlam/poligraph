@@ -26,7 +26,6 @@ function flag(name: string): boolean {
 }
 
 function log(line = ""): void {
-  // eslint-disable-next-line no-console
   console.log(line);
 }
 
@@ -106,7 +105,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  // eslint-disable-next-line no-console
   console.error(e);
   process.exit(1);
 });

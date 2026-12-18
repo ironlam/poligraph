@@ -39,7 +39,6 @@ function flag(name: string): boolean {
   return process.argv.some((a) => a === `--${name}`);
 }
 function log(line = ""): void {
-  // eslint-disable-next-line no-console
   console.log(line);
 }
 
@@ -123,7 +122,6 @@ async function main(): Promise<void> {
 
 main()
   .catch((e) => {
-    // eslint-disable-next-line no-console
     console.error(e);
     process.exit(1);
   })

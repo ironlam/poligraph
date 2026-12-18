@@ -97,7 +97,7 @@ for (const file of xmlFiles(dir)) {
     sourceUrl: seance.sourceUrl,
   });
 }
-// eslint-disable-next-line no-console
+
 console.log(
   JSON.stringify({ scope: "XML-only, bounded candidates; not production coverage", rows }, null, 2)
 );

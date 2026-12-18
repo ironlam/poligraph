@@ -23,7 +23,6 @@ import {
   type GroupMembershipRow,
   type HashedRecord,
   type OfficialOrganRow,
-  type RecordKind,
   type RowOf,
   type ScrutinAttestationRow,
   type SeatMandateRow,

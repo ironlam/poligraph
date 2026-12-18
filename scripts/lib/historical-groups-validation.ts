@@ -6,7 +6,6 @@
  * Aggregates only: no name, no identifier of a person, no path of the machine it ran on.
  */
 import {
-  classifyGroupOrgans,
   parseActeur,
   parseOrgane,
   type ActorParse,

@@ -222,7 +222,7 @@ Options:
     });
 
     // Fetch labels for unknown parties (for better logging)
-    let partyLabels = new Map<string, string>();
+    const partyLabels = new Map<string, string>();
     if (unknownPartyIds.size > 0) {
       console.log(`Fetching labels for ${unknownPartyIds.size} unknown parties...`);
       const labelEntities = await wikidata.getEntities(Array.from(unknownPartyIds), ["labels"]);
