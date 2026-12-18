@@ -144,6 +144,7 @@ export function CommuneLookup({
     setState({ kind: "loading" });
     try {
       const response = await fetch(`${API}?cp=${encodeURIComponent(code)}`, { signal });
+      if (signal.aborted) return;
       if (!response.ok) {
         setState({ kind: "error", message: "Code postal à cinq chiffres attendu." });
         return;
@@ -170,6 +171,7 @@ export function CommuneLookup({
     setState({ kind: "loading" });
     try {
       const response = await fetch(`${API}?insee=${encodeURIComponent(inseeCode)}`, { signal });
+      if (signal.aborted) return;
       if (!response.ok) {
         setState({ kind: "error", message: "Cette commune n'a pas pu être chargée." });
         return;
