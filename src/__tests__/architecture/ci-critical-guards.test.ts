@@ -47,7 +47,11 @@
  * - Forbidden: hardcoded/computed values, header aliases, spreads, Headers mutations or
  *   constructors, and Request objects that carry User-Agent.
  * - Limit: fetch calls without an explicit User-Agent and incoming/audit fields named userAgent are
- *   outside this contract. HTTPClient internals are the only exact implementation exemption.
+ *   outside this contract. HTTPClient internals are an exact implementation exemption. The other
+ *   exact exemption is inbound, not outbound: in `src/proxy.ts`, `headers.set("user-agent", …)`
+ *   whose value is a direct call to `withBlockingMetadataMarker` from
+ *   `@/lib/cache/cdn-cache-headers`. It marks the incoming request handed to Next.js so that a
+ *   CDN-cached page renders one HTML for every visitor; no outbound request carries it.
  *
  * NEXT_PUBLIC secrets
  * - Guarantee: every statically determined name in non-test source and `.env.example` is rejected
@@ -90,6 +94,9 @@ const CREATE_DRAFT_SERVICE = "src/services/affairs/create-draft.ts";
 const JSON_LD_MODULE = "src/components/seo/JsonLd.tsx";
 const SITE_CONFIG_MODULE = "@/config/site";
 const HTTP_CLIENT_MODULE = "src/lib/api/http-client.ts";
+const PROXY_MODULE = "src/proxy.ts";
+const CDN_CACHE_MODULE = "@/lib/cache/cdn-cache-headers";
+const BLOCKING_METADATA_MARKER_FN = "withBlockingMetadataMarker";
 const LOCAL_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts"];
 
 interface Violation {
@@ -1351,24 +1358,48 @@ function analyzeImporterGraph(model: ProjectModel, entries: Iterable<string>): V
 }
 
 function canonicalUserAgentSymbols(model: ProjectModel, sourceFile: ts.SourceFile): Set<ts.Symbol> {
+  return importedSymbols(model, sourceFile, SITE_CONFIG_MODULE, "USER_AGENT");
+}
+
+function importedSymbols(
+  model: ProjectModel,
+  sourceFile: ts.SourceFile,
+  moduleSpecifier: string,
+  exportName: string
+): Set<ts.Symbol> {
   const symbols = new Set<ts.Symbol>();
   for (const statement of sourceFile.statements) {
     if (
       !ts.isImportDeclaration(statement) ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      statement.moduleSpecifier.text !== SITE_CONFIG_MODULE ||
+      statement.moduleSpecifier.text !== moduleSpecifier ||
       !statement.importClause?.namedBindings ||
       !ts.isNamedImports(statement.importClause.namedBindings)
     ) {
       continue;
     }
     for (const element of statement.importClause.namedBindings.elements) {
-      if ((element.propertyName?.text ?? element.name.text) !== "USER_AGENT") continue;
+      if ((element.propertyName?.text ?? element.name.text) !== exportName) continue;
       const symbol = model.checker.getSymbolAtLocation(element.name);
       if (symbol) symbols.add(symbol);
     }
   }
   return symbols;
+}
+
+/** The one inbound rewrite allowed: the proxy marks the request handed to Next.js. */
+function isProxyBlockingMetadataMarker(
+  call: ts.CallExpression,
+  model: ProjectModel,
+  markerSymbols: Set<ts.Symbol>
+): boolean {
+  if (memberName(call.expression, model) !== "set" || call.arguments.length !== 2) return false;
+  const value = unwrap(call.arguments[1]!);
+  if (!ts.isCallExpression(value)) return false;
+  const callee = unwrap(value.expression);
+  if (!ts.isIdentifier(callee)) return false;
+  const symbol = model.checker.getSymbolAtLocation(callee);
+  return !!symbol && markerSymbols.has(symbol);
 }
 
 function isCanonicalFetchUserAgent(
@@ -1415,6 +1446,10 @@ function analyzeNetworkIdentity(model: ProjectModel, sourceUnit: SourceUnit): Vi
   const violations: Violation[] = [];
   const canonicalSymbols = canonicalUserAgentSymbols(model, sourceUnit.sourceFile);
   const userAgentMessage = "direct fetch User-Agent must use inline USER_AGENT from @/config/site";
+  const markerSymbols =
+    sourceUnit.file === PROXY_MODULE
+      ? importedSymbols(model, sourceUnit.sourceFile, CDN_CACHE_MODULE, BLOCKING_METADATA_MARKER_FN)
+      : new Set<ts.Symbol>();
   walk(sourceUnit.sourceFile, (node) => {
     if (ts.isIdentifier(node) && ["MEDIAPART_EMAIL", "MEDIAPART_PASSWORD"].includes(node.text)) {
       violations.push(problem(sourceUnit, node, "publisher credential reference"));
@@ -1435,7 +1470,10 @@ function analyzeNetworkIdentity(model: ProjectModel, sourceUnit: SourceUnit): Vi
       ["set", "append"].includes(memberName(node.expression, model) ?? "")
     ) {
       const name = node.arguments[0] ? staticString(node.arguments[0], model) : null;
-      if (name?.toLowerCase() === "user-agent") {
+      if (
+        name?.toLowerCase() === "user-agent" &&
+        !isProxyBlockingMetadataMarker(node, model, markerSymbols)
+      ) {
         violations.push(problem(sourceUnit, node, userAgentMessage));
       }
     }
@@ -2094,6 +2132,36 @@ describe("CI-01 outbound identity contract", () => {
     'const computedValue="Poligraph/1.0"; fetch(url,{headers:{"User-Agent":computedValue}})',
   ])("rejects non-canonical explicit User-Agent syntax: %s", (source) => {
     expect(messages(analyze(source))).toContain(diagnostic);
+  });
+
+  describe("inbound exemption for the CDN-cached pages", () => {
+    const marker =
+      'import {withBlockingMetadataMarker} from "@/lib/cache/cdn-cache-headers"; declare const request:any; const headers=new Headers(request.headers); ';
+    const inFile = (file: string, source: string): Violation[] => {
+      const model = fixtureModel({ [file]: source });
+      return analyzeNetworkIdentity(model, unit(model, file));
+    };
+
+    it("accepts the proxy marking the incoming user agent", () => {
+      expect(
+        inFile(
+          "src/proxy.ts",
+          `${marker}headers.set("user-agent", withBlockingMetadataMarker(request.headers.get("user-agent")))`
+        )
+      ).toEqual([]);
+    });
+
+    it.each([
+      ["src/demo.ts", `${marker}headers.set("user-agent", withBlockingMetadataMarker(null))`],
+      ["src/proxy.ts", `${marker}headers.append("user-agent", withBlockingMetadataMarker(null))`],
+      ["src/proxy.ts", `${marker}headers.set("user-agent", "Mozilla/5.0")`],
+      [
+        "src/proxy.ts",
+        'declare const headers:any; declare function withBlockingMetadataMarker(x:unknown):string; headers.set("user-agent", withBlockingMetadataMarker(null))',
+      ],
+    ])("rejects any other form (%s): %s", (file, source) => {
+      expect(messages(inFile(file, source))).toContain(diagnostic);
+    });
   });
 
   it.each([

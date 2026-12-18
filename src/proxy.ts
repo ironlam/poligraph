@@ -19,6 +19,7 @@ import { adminLoginNext } from "@/lib/admin-redirect";
 import { getLegacyMeasureId } from "@/lib/presidentielle/measure-route";
 import { departementCommunesRewritePath } from "@/lib/territoires/departement-communes";
 import { legacyCommunePath, TERRITOIRES_SEARCH_PATH } from "@/lib/territoires/paths";
+import { isCdnCachedPage, withBlockingMetadataMarker } from "@/lib/cache/cdn-cache-headers";
 
 // ─── Rate limit tiers ────────────────────────────────────────────
 
@@ -513,6 +514,14 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // Per-IP rate limiting for /api routes.
   const rateLimited = await applyApiRateLimit(request, event);
   if (rateLimited) return rateLimited;
+
+  // A CDN-cached page is one copy for every visitor: render it the same way for all of them,
+  // metadata in <head>. See cdn-cache-headers.ts.
+  if (isCdnCachedPage(pathname)) {
+    const headers = new Headers(request.headers);
+    headers.set("user-agent", withBlockingMetadataMarker(request.headers.get("user-agent")));
+    return NextResponse.next({ request: { headers } });
+  }
 
   return NextResponse.next();
 }

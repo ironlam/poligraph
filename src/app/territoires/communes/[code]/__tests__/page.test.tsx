@@ -45,7 +45,7 @@ vi.mock("@/lib/data/territoire-elections", () => ({
   getCommuneElections: () => Promise.resolve(null),
 }));
 
-import Page, { generateMetadata, generateStaticParams } from "../page";
+import Page, { dynamic, generateMetadata } from "../page";
 
 const BANDEAU = 'section[aria-labelledby="commune-titre"]';
 
@@ -65,8 +65,8 @@ const metadataFor = async (data: CommuneDossier | null, code = "35238") => {
 beforeEach(() => vi.clearAllMocks());
 
 describe("/territoires/communes/[code]", () => {
-  it("ne génère aucune commune au build", () => {
-    expect(generateStaticParams()).toEqual([]);
+  it("rend la commune à la requête, sans écriture dans le cache ISR", () => {
+    expect(dynamic).toBe("force-dynamic");
   });
 
   it("ne lie aucune page de décisions tant qu'aucune n'est publiée", async () => {
