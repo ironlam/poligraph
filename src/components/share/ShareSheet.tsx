@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "radix-ui/dialog";
 import { Check, Copy, Download, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { SHARE_PLATFORMS } from "@/components/ui/share-platforms";

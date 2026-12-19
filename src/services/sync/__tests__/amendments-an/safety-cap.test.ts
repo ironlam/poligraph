@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { mkdtempSync, writeFileSync, rmSync } from "fs";
 import os from "os";
 import path from "path";
-import yazl from "yazl";
+import AdmZip from "adm-zip";
 
 // syncAmendmentsAN statically imports the writer/feed-state modules, which in
 // turn import @/lib/db. dryRun never touches the DB, but the module import
@@ -46,26 +46,16 @@ describe("syncAmendmentsAN safety cap", () => {
     tmpDir = mkdtempSync(path.join(os.tmpdir(), "safety-cap-"));
     zipPath = path.join(tmpDir, "fixture.zip");
 
-    const zf = new yazl.ZipFile();
+    const zf = new AdmZip();
     for (let i = 0; i < FIXTURE_ENTRY_COUNT; i++) {
       const uid = `AMANR_TEST_${i}`;
       const numero = String(i + 1);
-      zf.addBuffer(
-        Buffer.from(JSON.stringify(buildFixtureAmendment(uid, numero))),
-        `json/DLR5L17N54083/PIONANR5L17B1432/${uid}.json`
+      zf.addFile(
+        `json/DLR5L17N54083/PIONANR5L17B1432/${uid}.json`,
+        Buffer.from(JSON.stringify(buildFixtureAmendment(uid, numero)))
       );
     }
-    zf.end();
-
-    await new Promise<void>((resolve, reject) => {
-      const chunks: Buffer[] = [];
-      zf.outputStream.on("data", (c) => chunks.push(c as Buffer));
-      zf.outputStream.on("end", () => {
-        writeFileSync(zipPath, Buffer.concat(chunks));
-        resolve();
-      });
-      zf.outputStream.on("error", reject);
-    });
+    writeFileSync(zipPath, zf.toBuffer());
   });
 
   afterAll(() => {

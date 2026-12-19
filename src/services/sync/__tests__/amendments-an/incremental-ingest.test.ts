@@ -3,7 +3,7 @@ import { describeIfLocalDb } from "@/test/db-guard";
 import { mkdtempSync, writeFileSync, rmSync } from "fs";
 import os from "os";
 import path from "path";
-import yazl from "yazl";
+import AdmZip from "adm-zip";
 
 // DB-backed: run via `npm run test:db:477 -- <this file>`. Skipped (and the file
 // stays loadable) unless DATABASE_URL names a local database: db-touching modules
@@ -38,18 +38,9 @@ let tmpDir: string;
 /** Writes a ZIP from [entryPath, content] pairs. */
 async function buildZip(name: string, entries: [string, string][]): Promise<string> {
   const zp = path.join(tmpDir, name);
-  const zf = new yazl.ZipFile();
-  for (const [entryPath, content] of entries) zf.addBuffer(Buffer.from(content), entryPath);
-  zf.end();
-  await new Promise<void>((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    zf.outputStream.on("data", (c) => chunks.push(c as Buffer));
-    zf.outputStream.on("end", () => {
-      writeFileSync(zp, Buffer.concat(chunks));
-      resolve();
-    });
-    zf.outputStream.on("error", reject);
-  });
+  const zf = new AdmZip();
+  for (const [entryPath, content] of entries) zf.addFile(entryPath, Buffer.from(content));
+  writeFileSync(zp, zf.toBuffer());
   return zp;
 }
 

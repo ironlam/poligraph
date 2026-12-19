@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "radix-ui/dialog";
 import { X } from "lucide-react";
 import { buildDonationWidgetUrl, HELLOASSO_FORM_URL } from "@/config/donation";
 import { trackUmami } from "@/lib/umami";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "radix-ui/dialog";
 import { ArrowLeft, ArrowRight, Loader2, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 

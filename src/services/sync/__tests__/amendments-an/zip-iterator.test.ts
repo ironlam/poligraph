@@ -27,28 +27,18 @@ describe("iterateZipJsonEntries", () => {
   });
 
   it("invokes onWarning on unparseable JSON entries instead of silently skipping", async () => {
-    const yazl = await import("yazl");
+    const { default: AdmZip } = await import("adm-zip");
     const { mkdtempSync, writeFileSync } = await import("fs");
     const tmp = mkdtempSync("/tmp/itzip-");
     const zp = `${tmp}/mixed.zip`;
 
-    const zf = new yazl.ZipFile();
-    zf.addBuffer(
-      Buffer.from('{"amendement":{"uid":"OK","identification":{"numeroLong":"1"}}}'),
-      "json/DLR_X/PIONANR_Y/OK.json"
+    const zf = new AdmZip();
+    zf.addFile(
+      "json/DLR_X/PIONANR_Y/OK.json",
+      Buffer.from('{"amendement":{"uid":"OK","identification":{"numeroLong":"1"}}}')
     );
-    zf.addBuffer(Buffer.from("not-json"), "json/DLR_X/PIONANR_Y/BAD.json");
-    zf.end();
-
-    await new Promise<void>((res, rej) => {
-      const chunks: Buffer[] = [];
-      zf.outputStream.on("data", (c) => chunks.push(c as Buffer));
-      zf.outputStream.on("end", () => {
-        writeFileSync(zp, Buffer.concat(chunks));
-        res();
-      });
-      zf.outputStream.on("error", rej);
-    });
+    zf.addFile("json/DLR_X/PIONANR_Y/BAD.json", Buffer.from("not-json"));
+    writeFileSync(zp, zf.toBuffer());
 
     const warnings: { entryPath: string; error: string }[] = [];
     let ok = 0;
@@ -59,24 +49,14 @@ describe("iterateZipJsonEntries", () => {
   });
 
   it("throws when onWarning is not provided and an entry is unparseable", async () => {
-    const yazl = await import("yazl");
+    const { default: AdmZip } = await import("adm-zip");
     const { mkdtempSync, writeFileSync } = await import("fs");
     const tmp = mkdtempSync("/tmp/itzip-");
     const zp = `${tmp}/bad.zip`;
 
-    const zf = new yazl.ZipFile();
-    zf.addBuffer(Buffer.from("not-json"), "json/DLR_X/PIONANR_Y/BAD.json");
-    zf.end();
-
-    await new Promise<void>((res, rej) => {
-      const chunks: Buffer[] = [];
-      zf.outputStream.on("data", (c) => chunks.push(c as Buffer));
-      zf.outputStream.on("end", () => {
-        writeFileSync(zp, Buffer.concat(chunks));
-        res();
-      });
-      zf.outputStream.on("error", rej);
-    });
+    const zf = new AdmZip();
+    zf.addFile("json/DLR_X/PIONANR_Y/BAD.json", Buffer.from("not-json"));
+    writeFileSync(zp, zf.toBuffer());
 
     await expect(async () => {
       for await (const _ of iterateZipJsonEntries(zp)) {

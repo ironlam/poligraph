@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "radix-ui/dialog";
 import { SlidersHorizontal, X } from "lucide-react";
 import { useFilterParams } from "@/hooks/useFilterParams";
 import { ToggleGroup, type ToggleGroupOption } from "@/components/ui/ToggleGroup";
