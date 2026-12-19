@@ -2,6 +2,7 @@
  * Sources admises pour une étape de procédure publique. Listes blanches : un domaine absent est
  * refusé. Un domaine couvre ses sous-domaines (`france3-regions.franceinfo.fr`), sauf un
  * sous-domaine de blog hébergé chez un média (`france3-regions.blog.francetvinfo.fr`).
+ * Les domaines déclarés exacts ne couvrent que le site éditorial (avec ou sans www).
  *
  * Critère : une rédaction professionnelle identifiable, quelle que soit sa ligne éditoriale.
  * Ce qui est refusé n'est pas de la presse : agrégateurs, blogs, encyclopédies, réseaux sociaux,
@@ -27,6 +28,9 @@ export const OFFICIAL_SOURCE_HOSTS: readonly string[] = [
   "curia.europa.eu",
   "echr.coe.int",
 ];
+
+// Sites éditoriaux réunionnais vérifiés, sans admission de leurs sous-domaines commerciaux.
+const PRESS_EXACT_SOURCE_HOSTS: readonly string[] = ["zinfos974.com", "imazpress.com"];
 
 /** Médias d'information admis en « presse ». */
 export const PRESS_SOURCE_HOSTS: readonly string[] = [
@@ -142,6 +146,7 @@ export const PRESS_SOURCE_HOSTS: readonly string[] = [
   "lnc.nc",
   "outremers360.com",
   "lejournaldemayotte.yt",
+  ...PRESS_EXACT_SOURCE_HOSTS,
   // Presse étrangère de référence
   "lesoir.be",
   "lalibre.be",
@@ -171,11 +176,16 @@ function hostnameOf(url: string): string | null {
   }
 }
 
-function matchesList(url: string, list: readonly string[]): boolean {
+function matchesList(
+  url: string,
+  list: readonly string[],
+  exactHosts: readonly string[] = []
+): boolean {
   const host = hostnameOf(url);
   if (!host) return false;
   const labels = host.split(".");
   return list.some((allowed) => {
+    if (exactHosts.includes(allowed)) return host === allowed || host === `www.${allowed}`;
     if (host !== allowed && !host.endsWith(`.${allowed}`)) return false;
     // Labels in front of the media domain: a blog hosted under it is not the newsroom.
     const prefix = labels.slice(0, labels.length - allowed.split(".").length);
@@ -188,5 +198,5 @@ export function isOfficialSourceUrl(url: string): boolean {
 }
 
 export function isAcceptedPressUrl(url: string): boolean {
-  return matchesList(url, PRESS_SOURCE_HOSTS);
+  return matchesList(url, PRESS_SOURCE_HOSTS, PRESS_EXACT_SOURCE_HOSTS);
 }
