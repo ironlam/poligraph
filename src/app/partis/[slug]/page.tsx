@@ -4,7 +4,13 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { isFeatureEnabled } from "@/lib/feature-flags";
-import { getParty, getPartyLeadership, getPartyRoles, getPartySeatCounts } from "@/lib/data/partis";
+import {
+  getParty,
+  getPartyLeadership,
+  getPartyRoles,
+  getPartySeatCounts,
+  getPrebuiltPartySlugs,
+} from "@/lib/data/partis";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { getPartyPlatform } from "@/lib/data/platforms";
 import { ProgrammeCTA, ProgrammeCTAEmpty } from "@/components/programmes/ProgrammeCTA";
@@ -21,7 +27,6 @@ import { OrganizationJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { ensureContrast } from "@/lib/contrast";
 import { SITE_URL } from "@/config/site";
-import { getPrebuiltPartySlugs } from "@/lib/data/static-params";
 import { FollowButton } from "@/components/politicians/FollowButton";
 import { PartyAffairsCard } from "./_components/PartyAffairsCard";
 import { PartySidebar } from "./_components/PartySidebar";

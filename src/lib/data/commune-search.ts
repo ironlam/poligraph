@@ -199,3 +199,16 @@ export async function listCommunesByDepartment(
 
   return withStats(communes, scope);
 }
+
+/**
+ * INSEE codes of the municipal pages prebuilt at build time, the most populated communes first;
+ * the others render on their first request.
+ */
+export async function getPrebuiltCommuneCodes(): Promise<string[]> {
+  const communes = await db.commune.findMany({
+    select: { id: true },
+    orderBy: { population: "desc" },
+    take: 50,
+  });
+  return communes.map((c) => c.id);
+}

@@ -13,7 +13,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const findMany = vi.fn();
 vi.mock("@/lib/db", () => ({ db: { party: { findMany: (args: unknown) => findMany(args) } } }));
-vi.mock("@/lib/data/partis", () => ({
+// getPrebuiltPartySlugs stays real: the query and its slug filter moved there from the page.
+vi.mock("@/lib/data/partis", async (importOriginal) => ({
+  getPrebuiltPartySlugs: (await importOriginal<typeof import("@/lib/data/partis")>())
+    .getPrebuiltPartySlugs,
   getParty: vi.fn(),
   getPartyLeadership: vi.fn(async () => []),
   getPartyRoles: vi.fn(async () => []),

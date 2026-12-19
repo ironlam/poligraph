@@ -19,7 +19,7 @@ import { CommuneTerritoireLink } from "@/components/elections/municipales/Commun
 import { EventJsonLd, GovernmentOrganizationJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { SITE_URL } from "@/config/site";
-import { getPrebuiltCommuneCodes } from "@/lib/data/static-params";
+import { getPrebuiltCommuneCodes } from "@/lib/data/commune-search";
 import { communeRobotsMetadata } from "@/lib/seo/commune-robots";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
