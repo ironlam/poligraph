@@ -370,3 +370,19 @@ export async function getPartiesStats() {
     affaires: Number(counts.affaires),
   };
 }
+
+/**
+ * Slugs of the party pages prebuilt at build time; the others render on their first request.
+ * `Party.slug` is nullable and a slugless party has no URL, so it cannot be a static param: Next
+ * rejects `{ slug: null }` and fails the whole build. Same filter as the sitemap and
+ * `/affaires/parti/[slug]`.
+ */
+export async function getPrebuiltPartySlugs(): Promise<string[]> {
+  const parties = await db.party.findMany({
+    where: PUBLIC_PARTY_WHERE,
+    select: { slug: true },
+    orderBy: { name: "asc" },
+    take: 50,
+  });
+  return parties.flatMap((p) => (p.slug ? [p.slug] : []));
+}

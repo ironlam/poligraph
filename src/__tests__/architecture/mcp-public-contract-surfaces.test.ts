@@ -435,7 +435,6 @@ describe("MCP-01 public contract surfaces", () => {
   const electionDetailData = readSource("src/lib/data/election-details.ts");
   const partyData = readSource("src/lib/data/partis.ts");
   const partyPage = readSource("src/app/partis/[slug]/page.tsx");
-  const staticParamsData = readSource("src/lib/data/static-params.ts");
   const partyOgImage = readSource("src/app/partis/[slug]/opengraph-image.tsx");
   const factcheckOgImage = readSource("src/app/factchecks/[slug]/opengraph-image.tsx");
   const recapData = readSource("src/lib/data/recap.ts");
@@ -527,14 +526,14 @@ describe("MCP-01 public contract surfaces", () => {
     );
     const compareIndexLoader = executionBlock(compareSearchIndex, "async function getPartyIndex");
     const partyLoader = executionBlock(partyData, "export const getParty = cache");
-    // The query left the page for src/lib/data/static-params.ts: the page must call it, and the
+    // The query left the page for src/lib/data/partis.ts: the page must call it, and the
     // public filter is checked where the query now lives.
     const partyPageStaticParams = executionBlock(
       partyPage,
       "export async function generateStaticParams"
     );
     const partyStaticParams = executionBlock(
-      staticParamsData,
+      partyData,
       "export async function getPrebuiltPartySlugs"
     );
     const partyPageHandler = partyPage.slice(

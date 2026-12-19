@@ -1,9 +1,8 @@
 import { ActionLink } from "@/components/ui/ActionLink";
-import { cache } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
+import { getThemeScrutinListing, getThemeTypeChamberCounts } from "@/lib/data/vote-themes";
 import { getAllLegacyThemeSlugs, legacyThemeFromSlug, themeToSlug } from "@/lib/theme-utils";
 import {
   buildThemeTitle,
@@ -12,7 +11,6 @@ import {
   buildThemeIntro,
   type ThemeChamberCoverage,
 } from "@/lib/seo/theme-metadata";
-import type { ThemeCategory } from "@/generated/prisma";
 import { VoteCard } from "@/components/votes";
 import { ScrutinTypeTabs } from "@/components/votes/ScrutinTypeTabs";
 import { Vote } from "lucide-react";
@@ -27,7 +25,6 @@ import type { Prisma } from "@/generated/prisma";
 import { listingRobotsMetadata, hasActiveListingFilter } from "@/lib/seo/listing-robots";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { parsePageParam } from "@/lib/data/query-params";
-import { SCRUTIN_RECENT_FIRST } from "@/lib/votes/scrutin-order";
 
 export const revalidate = 3600;
 
@@ -41,25 +38,6 @@ const TYPE_TAB_MAP: Record<string, { type?: ScrutinType; excludeType?: ScrutinTy
 export async function generateStaticParams() {
   return getAllLegacyThemeSlugs().map((theme) => ({ theme }));
 }
-
-/**
- * Scrutin counts for the whole theme, split by type AND chamber.
- *
- * Replaces the previous `by: ["type"]` groupBy at the same query cost: the
- * chamber breakdown is what lets the title, the description and the intro name
- * only the chambers this theme actually covers, instead of promising Senate
- * scrutins that may not exist here. React `cache` dedupes the call between
- * generateMetadata and the render of the same request, so metadata adds no query.
- */
-const getThemeTypeChamberCounts = cache(async function getThemeTypeChamberCounts(
-  theme: ThemeCategory
-) {
-  return db.scrutin.groupBy({
-    by: ["type", "chamber"],
-    where: { theme },
-    _count: true,
-  });
-});
 
 function coverageOf(
   counts: ReadonlyArray<{ chamber: string; _count: number }>
@@ -117,36 +95,8 @@ export default async function ThemePage({
     ...(typeFilter.excludeType && { type: { not: typeFilter.excludeType } }),
   };
 
-  const [scrutins, total, resultStats, lastScrutin, typeCounts] = await Promise.all([
-    db.scrutin.findMany({
-      where,
-      orderBy: SCRUTIN_RECENT_FIRST,
-      skip,
-      take: PAGE_SIZE,
-      include: {
-        // Plan 6: public policy title (shown only when APPROVED + valid).
-        policyTitle: {
-          select: {
-            status: true,
-            policyTitle: true,
-            policySubtitle: true,
-            officialSourceUrl: true,
-            proceduralLabel: true,
-          },
-        },
-      },
-    }),
-    db.scrutin.count({ where }),
-    db.scrutin.groupBy({
-      by: ["result"],
-      where,
-      _count: true,
-    }),
-    db.scrutin.findFirst({
-      where,
-      orderBy: { votingDate: "desc" },
-      select: { votingDate: true },
-    }),
+  const [[scrutins, total, resultStats, lastScrutin], typeCounts] = await Promise.all([
+    getThemeScrutinListing(where, skip, PAGE_SIZE),
     getThemeTypeChamberCounts(theme),
   ]);
 

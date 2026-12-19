@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { getThemeScrutinCounts } from "@/lib/data/vote-themes";
 import { themeToSlug } from "@/lib/theme-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { VotesBandeau } from "@/components/votes/VotesBandeau";
@@ -19,18 +19,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ThemesListingPage() {
-  const [themeCounts, themeAdoptedCounts] = await Promise.all([
-    db.scrutin.groupBy({
-      by: ["theme"],
-      where: { theme: { not: null } },
-      _count: true,
-    }),
-    db.scrutin.groupBy({
-      by: ["theme"],
-      where: { theme: { not: null }, result: "ADOPTED" },
-      _count: true,
-    }),
-  ]);
+  const [themeCounts, themeAdoptedCounts] = await getThemeScrutinCounts();
 
   const adoptedMap = new Map(
     themeAdoptedCounts

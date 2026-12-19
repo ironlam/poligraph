@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPrebuiltPoliticianSlugs } from "@/lib/data/static-params";
+import { getPrebuiltPoliticianSlugs } from "@/lib/data/politician-static-params";
 import { getPoliticianBasic } from "@/lib/data/politician-relations";
 import { RelationsClient } from "./RelationsClient";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";

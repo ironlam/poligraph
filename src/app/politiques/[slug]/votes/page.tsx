@@ -1,9 +1,9 @@
-import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SimplePagination } from "@/components/ui/SimplePagination";
-import { db } from "@/lib/db";
+import { getPrebuiltPoliticianSlugs } from "@/lib/data/politician-static-params";
+import { getPoliticianForVotesPage, getPoliticianVotesPage } from "@/lib/data/politician-votes";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toPublicTitleView, displayTitleOf } from "@/lib/votes/to-public-title-view";
@@ -17,11 +17,7 @@ import { formatDate } from "@/lib/utils";
 import { ArrowLeft, ExternalLink, Info } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { feminizeRole, SCRUTIN_TYPE_LABELS, SCRUTIN_TYPE_COLORS } from "@/config/labels";
-import {
-  getPoliticianVotingStats,
-  getPoliticianVoteTabCounts,
-  getPoliticianVoteChamberCoverage,
-} from "@/services/voteStats";
+import { getPoliticianVoteChamberCoverage } from "@/services/voteStats";
 import { politicianRobotsMetadata } from "@/lib/seo/politician-robots";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { getPoliticianIndexSignals } from "@/lib/seo/politician-index-signals";
@@ -32,15 +28,10 @@ import {
   buildPoliticianVotesIntro,
 } from "@/lib/seo/politician-votes-metadata";
 import type { ScrutinType } from "@/generated/prisma";
-import type { Prisma } from "@/generated/prisma";
 import { parsePageParam } from "@/lib/data/query-params";
 import { formatLegislature } from "@/lib/votes/legislature";
 import { resolveLegislatureSelection } from "@/lib/votes/legislature-perimeter";
-import { VOTE_RECENT_FIRST } from "@/lib/votes/scrutin-order";
-import {
-  getPoliticianAnLegislatures,
-  getPoliticianLegislatureVotes,
-} from "@/services/politician-legislature-votes";
+import { getPoliticianAnLegislatures } from "@/services/politician-legislature-votes";
 
 export const revalidate = 86400; // ISR: 24h backstop; real changes propagate on-demand via revalidateTag (pagination is client-side)
 
@@ -50,12 +41,7 @@ const TYPE_TAB_MAP: Record<string, { type?: ScrutinType; excludeType?: ScrutinTy
 };
 
 export async function generateStaticParams() {
-  const politicians = await db.politician.findMany({
-    select: { slug: true },
-    orderBy: { prominenceScore: "desc" },
-    take: 50,
-  });
-  return politicians.map((p) => ({ slug: p.slug }));
+  return (await getPrebuiltPoliticianSlugs()).map((slug) => ({ slug }));
 }
 
 interface PageProps {
@@ -63,119 +49,10 @@ interface PageProps {
   searchParams: Promise<{ page?: string; type?: string; legislature?: string }>;
 }
 
-const getPolitician = cache(async function getPolitician(slug: string) {
-  return db.politician.findUnique({
-    where: { slug },
-    select: {
-      id: true,
-      slug: true,
-      fullName: true,
-      firstName: true,
-      lastName: true,
-      photoUrl: true,
-      blobPhotoUrl: true,
-      civility: true,
-      currentParty: true,
-      mandates: {
-        where: { isCurrent: true, role: { not: null } },
-        select: { role: true, type: true, isCurrent: true },
-      },
-    },
-  });
-});
-
-async function getVotes(
-  politicianId: string,
-  page: number,
-  limit: number,
-  typeFilter: { type?: ScrutinType; excludeType?: ScrutinType },
-  legislature: number | null
-) {
-  const skip = (page - 1) * limit;
-
-  // Filter the denormalized Vote.scrutinType directly (Issue #377) instead of
-  // `scrutin: { type }`, which forced a JOIN on Scrutin for every paginated page.
-  const where: Prisma.VoteWhereInput = {
-    politicianId,
-    ...(typeFilter.type && { scrutinType: typeFilter.type }),
-    ...(typeFilter.excludeType && { scrutinType: { not: typeFilter.excludeType } }),
-    // Same perimeter as the counts and statistics read from getPoliticianLegislatureVotes.
-    ...(legislature !== null && { scrutin: { legislature, chamber: "AN" as const } }),
-  };
-
-  // The per-page list is the only query that varies by page/tab, so it stays live.
-  // Counts + stats are per-politician (identical across pages/tabs) and come from
-  // cached helpers, so navigating pages/tabs no longer re-counts (those counts +
-  // the stats groupBy were the dominant DB cost). The active tab's `total` is
-  // derived from the cached counts instead of a fresh count query.
-  const listQuery = db.vote.findMany({
-    where,
-    include: {
-      scrutin: {
-        include: {
-          // Plan 6: public policy title (shown only when APPROVED + valid).
-          policyTitle: {
-            select: {
-              status: true,
-              policyTitle: true,
-              policySubtitle: true,
-              officialSourceUrl: true,
-              proceduralLabel: true,
-            },
-          },
-        },
-      },
-    },
-    orderBy: VOTE_RECENT_FIRST,
-    skip,
-    take: limit,
-  });
-
-  // With a legislature selected, list, tab counts and statistics all come from the same
-  // perimeter. Without one (Sénat, mixed or empty corpus) the career-wide helpers apply.
-  const [votes, scoped] = await Promise.all([
-    listQuery,
-    legislature !== null
-      ? getPoliticianLegislatureVotes(politicianId, legislature).then((view) => ({
-          stats: view.stats,
-          counts: {
-            totalAll: view.counts.total,
-            amendmentCount: view.counts.amendments,
-            nonAmendmentCount: view.counts.nonAmendments,
-          },
-          perimeter: view.perimeter,
-        }))
-      : Promise.all([
-          getPoliticianVotingStats(politicianId),
-          getPoliticianVoteTabCounts(politicianId),
-        ]).then(([stats, counts]) => ({ stats, counts, perimeter: null })),
-  ]);
-  const { stats, counts, perimeter } = scoped;
-
-  const { totalAll, amendmentCount, nonAmendmentCount } = counts;
-  const total =
-    typeFilter.type === "AMENDEMENT"
-      ? amendmentCount
-      : typeFilter.excludeType === "AMENDEMENT"
-        ? nonAmendmentCount
-        : totalAll;
-
-  return {
-    votes,
-    total,
-    totalPages: Math.ceil(total / limit),
-    stats,
-    perimeter,
-    totalAll,
-    amendmentCount,
-    nonAmendmentCount,
-  };
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const [politician, signals] = await Promise.all([
-    getPolitician(slug),
+    getPoliticianForVotesPage(slug),
     getPoliticianIndexSignals(slug),
   ]);
 
@@ -205,7 +82,7 @@ export default async function PoliticianVotesPage({ params, searchParams }: Page
   const limit = 20;
   const typeTab = sp.type || "votes";
 
-  const politician = await getPolitician(slug);
+  const politician = await getPoliticianForVotesPage(slug);
 
   if (!politician) {
     notFound();
@@ -225,7 +102,13 @@ export default async function PoliticianVotesPage({ params, searchParams }: Page
   );
   const defaultLegislature = legislatureOptions[0]?.legislature ?? null;
 
-  const voteData = await getVotes(politician.id, page, limit, typeFilter, legislature);
+  const voteData = await getPoliticianVotesPage(
+    politician.id,
+    page,
+    limit,
+    typeFilter,
+    legislature
+  );
   // First page only: the block is the same on every page and tab, and `?page=` is crawl-blocked.
   const budgetVotes = page === 1 ? await getPoliticianBudgetVotes(politician.id, BUDGET_YEAR) : [];
   const {
