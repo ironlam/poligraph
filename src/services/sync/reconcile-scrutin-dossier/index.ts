@@ -45,6 +45,7 @@ interface ANScrutinMinimal {
   scrutin: {
     uid: string;
     seanceRef?: string | null;
+    objet?: { dossierLegislatif?: { libelle?: string | null } | null } | null;
   };
 }
 
@@ -93,6 +94,8 @@ export interface ScrutinRow {
   title: string;
   previousDossierId: string | null;
   officialDossierRef?: string | null;
+  /** Title the scrutin's own file gives to `officialDossierRef` (objet.dossierLegislatif.libelle). */
+  officialDossierTitle?: string | null;
 }
 
 const ENGAGEMENT_RE = /^engagement de la responsabilité du gouvernement/i;
@@ -102,15 +105,20 @@ const BILL_RE = /^projet de loi/i;
  * A 49-3 censure motion whose official dossier is an "engagement de la responsabilité" dossier
  * (never imported) belongs to the budget text that dossier's title names. The text must be the
  * only held dossier carrying that title, or nothing is returned: the motion stays unlinked.
+ *
+ * The AN publishes the vote before the engagement dossier: on 2026-12-19 the dossier file held
+ * none of the four engagements of 16 and 18 December, while each scrutin file already named its
+ * own. The title the scrutin carries is therefore read when the dossier file has none.
  */
 export function budgetTextOfCensureMotion(
   title: string,
   officialDossierRef: string | null,
   maps: ResolverMaps,
-  dossierIdByExt: Map<string, string>
+  dossierIdByExt: Map<string, string>,
+  officialDossierTitle: string | null = null
 ): string | null {
   if (!officialDossierRef || !isCensure49_3Title(title)) return null;
-  const engagementTitle = maps.dossierTitles.get(officialDossierRef);
+  const engagementTitle = maps.dossierTitles.get(officialDossierRef) ?? officialDossierTitle;
   if (!engagementTitle || !ENGAGEMENT_RE.test(engagementTitle)) return null;
   const kind = classifyBudgetDossier(engagementTitle);
   if (!kind) return null;
@@ -137,6 +145,17 @@ export function computeTransitions(
     );
     let resolvedExt = r.resolvedDossierExternalId;
     let resolution = r.resolution;
+
+    // The title of a 49-3 censure motion names no text, so the sitting says nothing about it:
+    // on 2026-12-18 the four motions on the budget shared theirs with the housing bill and were
+    // linked to it. Only a voteRef or the engagement dossier may link such a motion.
+    if (
+      isCensure49_3Title(s.title) &&
+      (resolution === "SINGLE_SESSION" || resolution === "TITLE_MATCH")
+    ) {
+      resolvedExt = null;
+      resolution = "UNMATCHED";
+    }
 
     // A 49-3 censure motion carries its voteRef in two dossiers: the text the
     // Government engaged its responsibility on, and an "engagement de la
@@ -175,7 +194,13 @@ export function computeTransitions(
     // The engagement dossier carries no voteRef: without this, the motion of a 49-3 on a
     // budget text stays unlinked. A voteRef to a held dossier still wins.
     if (!(resolution === "VOTE_REF" && resolvedExt && dossierIdByExt.has(resolvedExt))) {
-      const budgetText = budgetTextOfCensureMotion(s.title, official, maps, dossierIdByExt);
+      const budgetText = budgetTextOfCensureMotion(
+        s.title,
+        official,
+        maps,
+        dossierIdByExt,
+        s.officialDossierTitle ?? null
+      );
       if (budgetText) {
         resolvedExt = budgetText;
         resolution = "OFFICIAL_DOSSIER_REF";
@@ -285,6 +310,7 @@ export async function reconcileScrutinDossier(
     // 5. Build scrutinExternalId → seanceRef map from the AN scrutin ZIP
     console.log("[reconcile] Reading scrutin seanceRefs...");
     const seanceRefByExtId = new Map<string, string | null>();
+    const dossierTitleByExtId = new Map<string, string>();
     const scrutinDir = `${TEMP_DIR}/scrutins/json`;
     const scrutinFiles = readdirSync(scrutinDir).filter((f) => f.endsWith(".json"));
     for (const file of scrutinFiles) {
@@ -294,6 +320,8 @@ export async function reconcileScrutinDossier(
         const uid = data.scrutin?.uid;
         if (!uid) continue;
         seanceRefByExtId.set(uid, data.scrutin?.seanceRef ?? null);
+        const libelle = data.scrutin?.objet?.dossierLegislatif?.libelle?.trim();
+        if (libelle) dossierTitleByExtId.set(uid, libelle);
       } catch {
         // Skip malformed files
       }
@@ -328,6 +356,7 @@ export async function reconcileScrutinDossier(
       title: s.title,
       previousDossierId: s.dossierLegislatifId,
       officialDossierRef: s.officialDossierRef,
+      officialDossierTitle: dossierTitleByExtId.get(s.externalId) ?? null,
     }));
 
     const transitions = computeTransitions(rows, maps, dossierIdByExt, opts);

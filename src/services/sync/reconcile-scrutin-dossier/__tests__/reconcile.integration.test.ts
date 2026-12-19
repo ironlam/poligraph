@@ -428,6 +428,102 @@ describe("computeTransitions, 49-3 censure motions on a budget text", () => {
     expect(t.appliedDossierId).toBeNull();
   });
 
+  // AN open data of 2026-12-19: the dossier file holds none of the engagements of 16 and 18
+  // December, each scrutin file names its own, and the sitting of the 18th is also the housing
+  // bill's, the only dossier that lists it.
+  describe("dossier d'engagement absent du fichier des dossiers", () => {
+    const LOGEMENT: ParsedDossier = {
+      externalId: "DLR5L17N54608",
+      titre: "La relance et la décentralisation du logement",
+      reunionRefs: ["RUANR5L17S2027IDS31135"],
+      voteRefs: [],
+    };
+    const mapsWithSitting = buildDossierMaps([PLF_2027, PLFSS_2027, LOGEMENT]);
+    const heldWithSitting = new Map([...held, [LOGEMENT.externalId, "db-logement"]]);
+    const motion = (
+      externalId: string,
+      officialDossierRef: string,
+      officialDossierTitle: string | null,
+      seanceRef: string | null,
+      previousDossierId: string | null
+    ) =>
+      computeTransitions(
+        [
+          {
+            scrutinId: "s",
+            externalId,
+            seanceRef,
+            title: CENSURE_49_3,
+            previousDossierId,
+            officialDossierRef,
+            officialDossierTitle,
+          },
+        ],
+        mapsWithSitting,
+        heldWithSitting,
+        { applyClears: false, repairRunId: "run" }
+      )[0]!;
+
+    it.each([
+      [
+        "VTANR5L17V10503",
+        "DLR5L17N55446",
+        "Engagement de la responsabilité du Gouvernement sur le vote en lecture définitive du projet de loi de financement de la sécurité sociale pour 2027",
+        "db-plfss",
+      ],
+      [
+        "VTANR5L17V10505",
+        "DLR5L17N55447",
+        "Engagement de la responsabilité du Gouvernement sur le vote en lecture définitive du projet de loi de finances pour 2027",
+        "db-plf",
+      ],
+    ])(
+      "détache %s du texte de la même séance et le rattache au budget",
+      (uid, ref, libelle, to) => {
+        const t = motion(uid, ref, libelle, "RUANR5L17S2027IDS31135", "db-logement");
+        expect(t.action).toBe("REPOINT");
+        expect(t.resolution).toBe("OFFICIAL_DOSSIER_REF");
+        expect(t.appliedDossierId).toBe(to);
+      }
+    );
+
+    it.each([
+      [
+        "VTANR5L17V10460",
+        "DLR5L17N55411",
+        "Engagement de la responsabilité du Gouvernement sur la troisième partie et l'ensemble du projet de loi de financement de la sécurité sociale pour 2027",
+        "db-plfss",
+      ],
+      [
+        "VTANR5L17V10462",
+        "DLR5L17N55412",
+        "Engagement de la responsabilité du Gouvernement sur la seconde partie du projet de loi de finances pour 2027",
+        "db-plf",
+      ],
+    ])("rattache %s, resté sans dossier, au budget", (uid, ref, libelle, to) => {
+      const t = motion(uid, ref, libelle, null, null);
+      expect(t.action).toBe("NEW_LINK");
+      expect(t.appliedDossierId).toBe(to);
+    });
+
+    it("ne rattache pas une motion du 49.3 au seul texte de sa séance", () => {
+      const t = motion("VTANR5L17V10503", "DLR5L17N55446", null, "RUANR5L17S2027IDS31135", null);
+      expect(t.action).toBe("NOOP");
+      expect(t.appliedDossierId).toBeNull();
+    });
+
+    it("ne lit pas un libellé qui n'est pas un engagement de responsabilité", () => {
+      const t = motion(
+        "VTANR5L17V10505",
+        "DLR5L17N55447",
+        "Projet de loi de finances pour 2027",
+        null,
+        null
+      );
+      expect(t.appliedDossierId).toBeNull();
+    });
+  });
+
   it("ne rattache pas une motion du 49.2, même avec une référence officielle", () => {
     const t = run(
       "la motion de censure déposée en application de l'article 49, alinéa 2, de la Constitution par Mmes Cyrielle Chatelain.",
