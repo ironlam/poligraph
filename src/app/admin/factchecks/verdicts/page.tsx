@@ -18,12 +18,17 @@ import { updateFactcheckStatus } from "../actions";
  * is published. An article that is not a verification of a politician's statement is rejected
  * with the status select, which also keeps the sync from bringing it back.
  *
- * Order and filter follow where the backlog is, see `orderVerdictQueue`: the whole queue is read
- * once with its links (a few dozen rows, it only holds drafts without a verdict), ordered here,
- * and the rows of the page are then read by id.
+ * Order and filter follow where the backlog is, see `orderVerdictQueue`: the queue is read once
+ * with its links, ordered here, and the rows of the page are then read by id.
+ *
+ * Supported volume: `QUEUE_CEILING` drafts (50 were waiting on 2026-12-19). The read is bounded
+ * to the oldest ones, so a backlog that outgrows the ceiling costs no more per request; the page
+ * then says that the newest articles are not ranked yet, and they enter as the oldest are
+ * handled. Beyond that volume the per-person count belongs in SQL.
  */
 
 const PAGE_SIZE = 20;
+const QUEUE_CEILING = 500;
 /** People offered as a filter: those with the largest backlog, from two articles up. */
 const PEOPLE_SHOWN = 8;
 const QUEUE_WHERE = { ...PENDING_VERDICT_WHERE, publicationStatus: "DRAFT" } as const;
@@ -47,8 +52,11 @@ function queueHref(page: number, politician: string | undefined): string {
 
 export default async function FactcheckVerdictsPage({ searchParams }: PageProps) {
   const params = await searchParams;
+  const total = await db.factCheck.count({ where: QUEUE_WHERE });
   const queue = await db.factCheck.findMany({
     where: QUEUE_WHERE,
+    orderBy: [{ publishedAt: "asc" }, { id: "asc" }],
+    take: QUEUE_CEILING,
     select: {
       id: true,
       publishedAt: true,
@@ -81,7 +89,6 @@ export default async function FactcheckVerdictsPage({ searchParams }: PageProps)
     politician ? entries.filter((e) => e.slugs.includes(politician)) : entries,
     counts
   );
-  const total = queue.length;
   const page = clampPage(parsePageParam(params.page), ordered.length, PAGE_SIZE);
   const totalPages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
   const pageIds = ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((e) => e.id);
@@ -125,6 +132,12 @@ export default async function FactcheckVerdictsPage({ searchParams }: PageProps)
           « auteur » si la déclaration vérifiée est la sienne, « Délier » si l{"'"}article ne fait
           que la citer.
         </p>
+        {total > queue.length && (
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            Seuls les {queue.length} articles les plus anciens sont classés ici. Les suivants
+            entreront dans la file à mesure que ceux-ci seront traités.
+          </p>
+        )}
         {people.length > 0 && (
           <nav aria-label="Filtrer par personne" className="mt-2 flex flex-wrap gap-2 text-sm">
             {politician && (
