@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { mkdtempSync, writeFileSync, rmSync } from "fs";
 import os from "os";
 import path from "path";
-import yazl from "yazl";
+import AdmZip from "adm-zip";
 import {
   readDossierSignatures,
   scanCentralDirectory,
@@ -11,18 +11,9 @@ import {
 /** Writes a ZIP from [entryPath, content] pairs, added in the given order. */
 async function buildZip(dir: string, name: string, entries: [string, string][]): Promise<string> {
   const zp = path.join(dir, name);
-  const zf = new yazl.ZipFile();
-  for (const [entryPath, content] of entries) zf.addBuffer(Buffer.from(content), entryPath);
-  zf.end();
-  await new Promise<void>((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    zf.outputStream.on("data", (c) => chunks.push(c as Buffer));
-    zf.outputStream.on("end", () => {
-      writeFileSync(zp, Buffer.concat(chunks));
-      resolve();
-    });
-    zf.outputStream.on("error", reject);
-  });
+  const zf = new AdmZip();
+  for (const [entryPath, content] of entries) zf.addFile(entryPath, Buffer.from(content));
+  writeFileSync(zp, zf.toBuffer());
   return zp;
 }
 

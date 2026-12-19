@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "radix-ui/dialog";
 import { ArrowLeft, ArrowRight, Loader2, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -140,7 +140,7 @@ function CategoryIcon({ categoryKey }: { categoryKey: string }) {
 }
 
 export function CommandPalette() {
-  const { isOpen, hasBack, close, dismiss } = useCommandPalette();
+  const { isOpen, hasBack, close, dismiss, startedBeforeOpening } = useCommandPalette();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -338,6 +338,11 @@ export function CommandPalette() {
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
           )}
           onKeyDown={handleKeyDown}
+          onPointerDownOutside={(event) => {
+            // The dialog reports an outside press at the click that follows it. Reopened while it
+            // was still fading out, it would take the very click that opened it for a dismissal.
+            if (startedBeforeOpening(event.detail.originalEvent.timeStamp)) event.preventDefault();
+          }}
         >
           <Dialog.Title className="sr-only">Recherche globale</Dialog.Title>
 
