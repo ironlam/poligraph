@@ -19,6 +19,9 @@ import { classifyDossierOrigin } from "@/lib/legislation/origine";
 import { resolveFilingDate } from "@/lib/legislation/dossier-dates";
 import { rejectionStatus } from "@/lib/legislation/dossier-decision";
 import { extractDossierVoteRefs } from "@/lib/legislation/timeline-vote-refs";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("legislation");
 
 const DEFAULT_LEGISLATURE = 17;
 // Each run extracts into its own directory: a fixed path let one run delete the
@@ -335,17 +338,17 @@ export async function syncLegislation(options?: {
 
   try {
     // Download ZIP
-    console.log("Downloading dossiers ZIP...");
+    log.info("Downloading dossiers ZIP...");
     const zipUrl = ZIP_URL_TEMPLATE.replace("{leg}", String(legislature));
     const zipPath = path.join(tempDir, "dossiers.zip");
 
     await downloadFileWithRetry(zipUrl, zipPath);
     const sourceFetchedAt = new Date();
-    console.log("Downloaded ZIP file");
+    log.info("Downloaded ZIP file");
 
     // Extract ZIP (system tool, not Node.js script spawn)
     extractZip(zipPath, tempDir);
-    console.log("Extracted ZIP file");
+    log.info("Extracted ZIP file");
 
     // List JSON files
     const jsonDir = path.join(tempDir, "json", "dossierParlementaire");
@@ -356,7 +359,7 @@ export async function syncLegislation(options?: {
     const jsonFiles = readdirSync(jsonDir).filter((f) => f.endsWith(".json"));
     let eligibleDossiers = 0;
 
-    console.log(`Found ${jsonFiles.length} dossiers to process`);
+    log.info(`Found ${jsonFiles.length} dossiers to process`);
 
     for (const file of jsonFiles) {
       try {

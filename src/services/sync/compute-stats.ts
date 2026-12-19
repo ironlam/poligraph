@@ -33,6 +33,9 @@ import {
   type GroupVoteEntry,
   type PoliticianVoteWithGroup,
 } from "./dissidence";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("compute-stats");
 
 // ============================================
 // Types
@@ -176,7 +179,7 @@ export interface ComputeStatsResult {
  * 3. Return all rows with denormalized display fields
  */
 export async function computePoliticianParticipation(verbose = false): Promise<PoliticianRow[]> {
-  if (verbose) console.log("  Computing per-politician participation...");
+  if (verbose) log.info("  Computing per-politician participation...");
 
   const [rawRows, currentMandates] = await Promise.all([
     db.$queryRaw<RawPoliticianRow[]>`
@@ -281,12 +284,12 @@ export async function computePoliticianParticipation(verbose = false): Promise<P
       computationVersion: PARTICIPATION_METHOD_VERSION,
     }));
 
-  if (verbose) console.log(`  → ${rows.length} politicians computed`);
+  if (verbose) log.info(`  → ${rows.length} politicians computed`);
   return rows;
 }
 
 async function computeDissidenceData(verbose = false): Promise<Map<string, DissidenceRow>> {
-  if (verbose) console.log("  Computing dissidence rates...");
+  if (verbose) log.info("  Computing dissidence rates...");
 
   // Refresh "Vote"'s visibility map so the two aggregations below stay on an
   // Index Only Scan (otherwise they fall back to the heap, ~1.5M fetches).
@@ -294,7 +297,7 @@ async function computeDissidenceData(verbose = false): Promise<Map<string, Dissi
   try {
     await db.$executeRaw(Prisma.sql`VACUUM (ANALYZE) "Vote"`);
   } catch (error) {
-    if (verbose) console.warn(`  VACUUM "Vote" skipped: ${error}`);
+    if (verbose) log.warn(`  VACUUM "Vote" skipped: ${error}`);
   }
 
   const groupVoteCounts = await db.$queryRaw<GroupVoteEntry[]>`
@@ -308,7 +311,7 @@ async function computeDissidenceData(verbose = false): Promise<Map<string, Dissi
   `;
 
   const groupMajority = findGroupMajority(groupVoteCounts);
-  if (verbose) console.log(`  → ${groupMajority.size} scrutin-group majority positions`);
+  if (verbose) log.info(`  → ${groupMajority.size} scrutin-group majority positions`);
 
   const politicianVotes = await db.$queryRaw<PoliticianVoteWithGroup[]>`
     SELECT
@@ -320,7 +323,7 @@ async function computeDissidenceData(verbose = false): Promise<Map<string, Dissi
   `;
 
   const dissidenceMap = computePoliticianDissidence(politicianVotes, groupMajority);
-  if (verbose) console.log(`  → ${dissidenceMap.size} politicians with dissidence data`);
+  if (verbose) log.info(`  → ${dissidenceMap.size} politicians with dissidence data`);
 
   const result = new Map<string, DissidenceRow>();
   for (const [id, d] of dissidenceMap) {
@@ -353,7 +356,7 @@ async function computeThemeDistributionPerPolitician(
 ): Promise<
   Map<string, Record<string, { pour: number; contre: number; abstention: number; total: number }>>
 > {
-  if (verbose) console.log("  Computing per-politician theme distribution...");
+  if (verbose) log.info("  Computing per-politician theme distribution...");
 
   const rows = await db.$queryRaw<ThemeVoteRow[]>`
     SELECT
@@ -397,7 +400,7 @@ async function computeThemeDistributionPerPolitician(
     };
   }
 
-  if (verbose) console.log(`  → ${result.size} politicians with theme data`);
+  if (verbose) log.info(`  → ${result.size} politicians with theme data`);
   return result;
 }
 
@@ -494,8 +497,7 @@ async function upsertPoliticianParticipation(
   verbose: boolean
 ): Promise<void> {
   if (dryRun) {
-    if (verbose)
-      console.log("  [DRY RUN] Would upsert", rows.length, "PoliticianParticipation rows");
+    if (verbose) log.info(`  [DRY RUN] Would upsert ${rows.length} PoliticianParticipation rows`);
     return;
   }
 
@@ -545,7 +547,7 @@ async function upsertPoliticianParticipation(
     { timeout: 60_000 }
   );
 
-  if (verbose) console.log(`  → Inserted ${rows.length} PoliticianParticipation rows`);
+  if (verbose) log.info(`  → Inserted ${rows.length} PoliticianParticipation rows`);
 }
 
 async function upsertStatsSnapshot(
@@ -556,7 +558,7 @@ async function upsertStatsSnapshot(
   verbose: boolean
 ): Promise<void> {
   if (dryRun) {
-    if (verbose) console.log(`  [DRY RUN] Would upsert StatsSnapshot "${key}"`);
+    if (verbose) log.info(`  [DRY RUN] Would upsert StatsSnapshot "${key}"`);
     return;
   }
 
@@ -566,7 +568,7 @@ async function upsertStatsSnapshot(
     update: { data: data as never, computedAt: new Date(), durationMs },
   });
 
-  if (verbose) console.log(`  → Saved StatsSnapshot "${key}"`);
+  if (verbose) log.info(`  → Saved StatsSnapshot "${key}"`);
 }
 
 // ============================================
@@ -582,7 +584,7 @@ function themeIconFor(theme: string): string {
 }
 
 async function computeLegislativeKpi(verbose = false): Promise<LegislativeKpi> {
-  if (verbose) console.log("  Computing legislative KPIs...");
+  if (verbose) log.info("  Computing legislative KPIs...");
 
   const [scrutinsAnalyses, dossiersEnDiscussion, textesAdoptes] = await Promise.all([
     db.scrutin.count({
@@ -597,7 +599,7 @@ async function computeLegislativeKpi(verbose = false): Promise<LegislativeKpi> {
   ]);
 
   if (verbose)
-    console.log(
+    log.info(
       `  → KPI: ${scrutinsAnalyses} scrutins AN, ${dossiersEnDiscussion} en discussion, ${textesAdoptes} adoptés`
     );
 
@@ -612,7 +614,7 @@ async function computeThemeDistribution(
   chamber: "AN" | "SENAT",
   verbose = false
 ): Promise<ThemeDistributionRow[]> {
-  if (verbose) console.log(`  Computing theme distribution for ${chamber}...`);
+  if (verbose) log.info(`  Computing theme distribution for ${chamber}...`);
 
   const rows = await db.scrutin.groupBy({
     by: ["theme"],
@@ -630,12 +632,12 @@ async function computeThemeDistribution(
       count: r._count.id,
     }));
 
-  if (verbose) console.log(`  → ${result.length} themes for ${chamber}`);
+  if (verbose) log.info(`  → ${result.length} themes for ${chamber}`);
   return result;
 }
 
 async function computePipeline(verbose = false): Promise<PipelineRow[]> {
-  if (verbose) console.log("  Computing legislative pipeline...");
+  if (verbose) log.info("  Computing legislative pipeline...");
 
   const rows = await db.legislativeDossier.groupBy({
     by: ["theme", "status"],
@@ -688,7 +690,7 @@ async function computePipeline(verbose = false): Promise<PipelineRow[]> {
     }))
     .sort((a, b) => b.total - a.total);
 
-  if (verbose) console.log(`  → ${result.length} themes in pipeline`);
+  if (verbose) log.info(`  → ${result.length} themes in pipeline`);
   return result;
 }
 
@@ -697,7 +699,7 @@ async function computeKeyVotes(
   limit = 5,
   verbose = false
 ): Promise<KeyVoteRow[]> {
-  if (verbose) console.log(`  Computing key votes for ${chamber}...`);
+  if (verbose) log.info(`  Computing key votes for ${chamber}...`);
 
   const scrutins = await db.scrutin.findMany({
     where: { chamber },
@@ -738,7 +740,7 @@ async function computeKeyVotes(
     .sort((a, b) => b.contestationScore - a.contestationScore)
     .slice(0, limit);
 
-  if (verbose) console.log(`  → ${result.length} key votes for ${chamber}`);
+  if (verbose) log.info(`  → ${result.length} key votes for ${chamber}`);
   return result;
 }
 
@@ -756,14 +758,14 @@ export async function computeStats(
   const startTime = Date.now();
 
   // 1. Compute per-politician participation (the expensive query — ~20s)
-  if (verbose) console.log("\n[1/8] Computing per-politician participation...");
+  if (verbose) log.info("\n[1/8] Computing per-politician participation...");
   const t1 = Date.now();
   const politicians = await computePoliticianParticipation(verbose);
   const d1 = Date.now() - t1;
-  if (verbose) console.log(`  Duration: ${(d1 / 1000).toFixed(1)}s`);
+  if (verbose) log.info(`  Duration: ${(d1 / 1000).toFixed(1)}s`);
 
   // 1b. Compute dissidence + theme distribution
-  if (verbose) console.log("\n[1b/8] Computing dissidence + theme distribution...");
+  if (verbose) log.info("\n[1b/8] Computing dissidence + theme distribution...");
   const t1b = Date.now();
   const [dissidenceMap, themeMap, dissidencePoliticians] = await Promise.all([
     computeDissidenceData(verbose),
@@ -771,14 +773,14 @@ export async function computeStats(
     getDissidencePoliticians(),
   ]);
   const d1b = Date.now() - t1b;
-  if (verbose) console.log(`  Duration: ${(d1b / 1000).toFixed(1)}s`);
+  if (verbose) log.info(`  Duration: ${(d1b / 1000).toFixed(1)}s`);
 
   // 2. Persist per-politician rows
-  if (verbose) console.log("\n[2/8] Persisting PoliticianParticipation table...");
+  if (verbose) log.info("\n[2/8] Persisting PoliticianParticipation table...");
   await upsertPoliticianParticipation(politicians, dissidenceMap, themeMap, dryRun, verbose);
 
   // 3. Aggregate and persist party participation (by chamber variants)
-  if (verbose) console.log("\n[3/8] Computing party & group participation aggregates...");
+  if (verbose) log.info("\n[3/8] Computing party & group participation aggregates...");
   const anPartyAgg = aggregateByParty(politicians);
 
   // Also need party full names — fetch them
@@ -799,7 +801,7 @@ export async function computeStats(
   await upsertStatsSnapshot("party-participation-AN", anPartyAgg, d1, dryRun, verbose);
 
   // 4. Aggregate and persist group participation
-  if (verbose) console.log("\n[4/8] Computing group participation aggregates...");
+  if (verbose) log.info("\n[4/8] Computing group participation aggregates...");
   const anGroupAgg = aggregateByGroup(politicians);
 
   await upsertStatsSnapshot("group-participation", anGroupAgg, d1, dryRun, verbose);
@@ -815,7 +817,7 @@ export async function computeStats(
   }
 
   // 4b. Aggregate and persist group dissidence
-  if (verbose) console.log("\n[4b/8] Computing group dissidence aggregates...");
+  if (verbose) log.info("\n[4b/8] Computing group dissidence aggregates...");
   const dissidenceAggData = dissidencePoliticians
     .filter((r) => r.groupId)
     .map((r) => ({
@@ -838,7 +840,7 @@ export async function computeStats(
   await upsertStatsSnapshot("group-dissidence-SENAT", dissidenceSENAT, d1b, dryRun, verbose);
 
   // 5. Compute legislative stats (themes, pipeline, key votes)
-  if (verbose) console.log("\n[5/8] Computing legislative stats...");
+  if (verbose) log.info("\n[5/8] Computing legislative stats...");
   const t5 = Date.now();
 
   const [legislativeKpi, themesAN, themesSENAT, pipeline, keyVotesAN, keyVotesSENAT] =
@@ -852,7 +854,7 @@ export async function computeStats(
     ]);
 
   const d5 = Date.now() - t5;
-  if (verbose) console.log(`  Duration: ${(d5 / 1000).toFixed(1)}s`);
+  if (verbose) log.info(`  Duration: ${(d5 / 1000).toFixed(1)}s`);
 
   await upsertStatsSnapshot("legislative-kpi", legislativeKpi, d5, dryRun, verbose);
   await upsertStatsSnapshot("legislative-themes-AN", themesAN, d5, dryRun, verbose);
@@ -863,12 +865,12 @@ export async function computeStats(
 
   const totalDuration = Date.now() - startTime;
   if (verbose) {
-    console.log(`\n[8/8] Done in ${(totalDuration / 1000).toFixed(1)}s`);
-    console.log(`  Politicians: ${politicians.length}`);
-    console.log(`  Party aggregates: ${anPartyAgg.length}`);
-    console.log(`  Group aggregates: ${anGroupAgg.length}`);
-    console.log(`  Dissidence data: ${dissidenceMap.size} politicians`);
-    console.log(`  Theme data: ${themeMap.size} politicians`);
+    log.info(`\n[8/8] Done in ${(totalDuration / 1000).toFixed(1)}s`);
+    log.info(`  Politicians: ${politicians.length}`);
+    log.info(`  Party aggregates: ${anPartyAgg.length}`);
+    log.info(`  Group aggregates: ${anGroupAgg.length}`);
+    log.info(`  Dissidence data: ${dissidenceMap.size} politicians`);
+    log.info(`  Theme data: ${themeMap.size} politicians`);
   }
 
   return {

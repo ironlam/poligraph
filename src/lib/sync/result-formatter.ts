@@ -5,6 +5,9 @@
  */
 
 import type { SyncResult } from "./types";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("result-formatter");
 
 const SEPARATOR = "=".repeat(50);
 
@@ -20,30 +23,30 @@ export function formatResults(
 ): void {
   const { showDuration = true, maxErrors = 10 } = options ?? {};
 
-  console.log("\n" + SEPARATOR);
-  console.log("Sync Results:");
-  console.log(SEPARATOR);
+  log.info("\n" + SEPARATOR);
+  log.info("Sync Results:");
+  log.info(SEPARATOR);
 
   if (showDuration) {
-    console.log(`Duration: ${result.duration.toFixed(2)}s`);
+    log.info(`Duration: ${result.duration.toFixed(2)}s`);
   }
 
   // Display all stats
   for (const [key, value] of Object.entries(result.stats)) {
     const label = formatStatLabel(key);
-    console.log(`${label}: ${value}`);
+    log.info(`${label}: ${value}`);
   }
 
   // Display errors if any
   if (result.errors.length > 0) {
-    console.log(`\nErrors (${result.errors.length}):`);
-    result.errors.slice(0, maxErrors).forEach((e) => console.log(`  - ${e}`));
+    log.info(`\nErrors (${result.errors.length}):`);
+    result.errors.slice(0, maxErrors).forEach((e) => log.info(`  - ${e}`));
     if (result.errors.length > maxErrors) {
-      console.log(`  ... and ${result.errors.length - maxErrors} more`);
+      log.info(`  ... and ${result.errors.length - maxErrors} more`);
     }
   }
 
-  console.log("\n" + SEPARATOR);
+  log.info("\n" + SEPARATOR);
 }
 
 /**
@@ -59,25 +62,25 @@ export function formatHeader(
 ): void {
   const { mode, limit, extra } = options ?? {};
 
-  console.log(SEPARATOR);
-  console.log(name);
-  console.log(SEPARATOR);
+  log.info(SEPARATOR);
+  log.info(name);
+  log.info(SEPARATOR);
 
   if (mode) {
-    console.log(`Mode: ${mode}`);
+    log.info(`Mode: ${mode}`);
   }
 
   if (limit) {
-    console.log(`Limit: ${limit}`);
+    log.info(`Limit: ${limit}`);
   }
 
   if (extra) {
     for (const [key, value] of Object.entries(extra)) {
-      console.log(`${key}: ${value}`);
+      log.info(`${key}: ${value}`);
     }
   }
 
-  console.log(`Started at: ${new Date().toISOString()}\n`);
+  log.info(`Started at: ${new Date().toISOString()}\n`);
 }
 
 /**

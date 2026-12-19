@@ -16,6 +16,9 @@ import { NUANCE_POLITIQUE_MAPPING } from "@/config/labels";
 import { parseWideResultRow2014 } from "./parse-wide-results-2014";
 import { type ListResult, type CommuneResult } from "./parse-wide-results";
 import { decodeAndSplit, downloadBuffer } from "./csv-download";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("municipales-2014");
 
 const URLS = MUNICIPALES_2014_FILES;
 
@@ -56,32 +59,32 @@ function normalizeListName(name: string): string {
 }
 
 export async function syncMunicipales2014(statsOnly = false) {
-  console.log("=== Municipales 2014 - Import ===\n");
+  log.info("=== Municipales 2014 - Import ===\n");
 
-  console.log("Downloading 2 files from data.gouv.fr...");
+  log.info("Downloading 2 files from data.gouv.fr...");
   const [bufT1, bufT2] = await Promise.all([downloadBuffer(URLS.t1), downloadBuffer(URLS.t2)]);
-  console.log(`  Downloaded: T1=${bufT1.length}B, T2=${bufT2.length}B`);
+  log.info(`  Downloaded: T1=${bufT1.length}B, T2=${bufT2.length}B`);
 
-  console.log("\nParsing T1 results...");
+  log.info("\nParsing T1 results...");
   const rowsT1 = decodeAndSplit(bufT1, ";");
   const t1Results: CommuneResult[] = [];
   for (const cols of rowsT1) {
     if (cols.length < FIXED_COLS_2014) continue;
     t1Results.push(parseWideResultRow2014(cols));
   }
-  console.log(`  T1: ${t1Results.length} communes parsed`);
+  log.info(`  T1: ${t1Results.length} communes parsed`);
 
-  console.log("Parsing T2 results...");
+  log.info("Parsing T2 results...");
   const rowsT2 = decodeAndSplit(bufT2, ";");
   const t2Results: CommuneResult[] = [];
   for (const cols of rowsT2) {
     if (cols.length < FIXED_COLS_2014) continue;
     t2Results.push(parseWideResultRow2014(cols));
   }
-  console.log(`  T2: ${t2Results.length} communes parsed`);
+  log.info(`  T2: ${t2Results.length} communes parsed`);
 
   // Merge T2 into T1 by normalized list name, fallback to tete de liste last name
-  console.log("Merging T2 into T1 entries...");
+  log.info("Merging T2 into T1 entries...");
   const t1Index = new Map<string, Map<string, ListWithRound2>>();
   for (const commune of t1Results) {
     const listMap = new Map<string, ListWithRound2>();
@@ -121,14 +124,14 @@ export async function syncMunicipales2014(statsOnly = false) {
       }
     }
   }
-  console.log(`  Merged ${mergedCount} round-2 results (${unmatchedCount} unmatched)`);
+  log.info(`  Merged ${mergedCount} round-2 results (${unmatchedCount} unmatched)`);
 
-  console.log("Loading communes from DB...");
+  log.info("Loading communes from DB...");
   const communes = await db.commune.findMany({ select: { id: true } });
   const communeSet = new Set(communes.map((c: { id: string }) => c.id));
-  console.log(`  ${communeSet.size} communes in DB`);
+  log.info(`  ${communeSet.size} communes in DB`);
 
-  console.log("Building candidacy entries...");
+  log.info("Building candidacy entries...");
 
   interface CandidacyEntry {
     candidateName: string;
@@ -189,8 +192,8 @@ export async function syncMunicipales2014(statsOnly = false) {
     }
   }
 
-  console.log(`  ${entries.length} candidacy entries built`);
-  console.log(`  ${skippedNoCommune} communes skipped (not in DB)`);
+  log.info(`  ${entries.length} candidacy entries built`);
+  log.info(`  ${skippedNoCommune} communes skipped (not in DB)`);
 
   // Compute national participation stats
   let t1Registered = 0;
@@ -213,23 +216,23 @@ export async function syncMunicipales2014(statsOnly = false) {
   }
   const t2Rate = t2Registered > 0 ? (t2Voters / t2Registered) * 100 : 0;
 
-  console.log(
+  log.info(
     `\nParticipation: T1=${t1Rate.toFixed(2)}% (${t1Voters}/${t1Registered}), ` +
       `T2=${t2Rate.toFixed(2)}% (${t2Voters}/${t2Registered})`
   );
 
   if (statsOnly) {
-    console.log("\n[STATS ONLY - no DB writes]");
-    console.log(`  T1 communes: ${t1Results.length}`);
-    console.log(`  T2 communes: ${t2Results.length}`);
-    console.log(`  Candidacy entries: ${entries.length}`);
-    console.log(`  Communes skipped (not in DB): ${skippedNoCommune}`);
-    console.log(`  Elected: ${entries.filter((e) => e.isElected).length}`);
+    log.info("\n[STATS ONLY - no DB writes]");
+    log.info(`  T1 communes: ${t1Results.length}`);
+    log.info(`  T2 communes: ${t2Results.length}`);
+    log.info(`  Candidacy entries: ${entries.length}`);
+    log.info(`  Communes skipped (not in DB): ${skippedNoCommune}`);
+    log.info(`  Elected: ${entries.filter((e) => e.isElected).length}`);
     await db.$disconnect();
     return;
   }
 
-  console.log("\nUpserting election record...");
+  log.info("\nUpserting election record...");
   const election = await db.election.upsert({
     where: { slug: ELECTION_SLUG },
     create: ELECTION_META,
@@ -239,15 +242,15 @@ export async function syncMunicipales2014(statsOnly = false) {
       status: ELECTION_META.status,
     },
   });
-  console.log(`  Election: ${election.id} (${election.slug})`);
+  log.info(`  Election: ${election.id} (${election.slug})`);
 
-  console.log("Deleting existing candidacies for this election...");
+  log.info("Deleting existing candidacies for this election...");
   const deleted = await db.candidacy.deleteMany({
     where: { electionId: election.id },
   });
-  console.log(`  Deleted ${deleted.count} existing candidacies`);
+  log.info(`  Deleted ${deleted.count} existing candidacies`);
 
-  console.log(`Inserting ${entries.length} candidacies...`);
+  log.info(`Inserting ${entries.length} candidacies...`);
 
   const CHUNK_SIZE = 500;
   let inserted = 0;
@@ -279,11 +282,11 @@ export async function syncMunicipales2014(statsOnly = false) {
 
     inserted += chunk.length;
     if ((i / CHUNK_SIZE) % 20 === 0 || i + CHUNK_SIZE >= entries.length) {
-      console.log(`  Inserted ${inserted}/${entries.length}`);
+      log.info(`  Inserted ${inserted}/${entries.length}`);
     }
   }
 
-  console.log("Creating ElectionRound records...");
+  log.info("Creating ElectionRound records...");
 
   await db.electionRound.deleteMany({
     where: { electionId: election.id },
@@ -313,12 +316,12 @@ export async function syncMunicipales2014(statsOnly = false) {
       },
     ],
   });
-  console.log("  Created round 1 and round 2 records");
+  log.info("  Created round 1 and round 2 records");
 
-  console.log(`\n=== Import complete ===`);
-  console.log(`  Candidacies inserted: ${inserted}`);
-  console.log(`  Elected: ${entries.filter((e) => e.isElected).length}`);
-  console.log(`  Communes covered: ${new Set(entries.map((e) => e.communeId)).size}`);
+  log.info(`\n=== Import complete ===`);
+  log.info(`  Candidacies inserted: ${inserted}`);
+  log.info(`  Elected: ${entries.filter((e) => e.isElected).length}`);
+  log.info(`  Communes covered: ${new Set(entries.map((e) => e.communeId)).size}`);
 
   await db.$disconnect();
 }

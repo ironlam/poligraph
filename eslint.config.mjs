@@ -238,12 +238,20 @@ const eslintConfig = defineConfig([
     files: [
       "src/app/api/**/*.ts",
       "src/services/**/*.ts",
-      "src/lib/sync/**/*.ts",
+      "src/lib/sync/logger.ts",
       "src/lib/api/**/*.ts",
       "src/lib/auth.ts",
     ],
     rules: {
       "no-console": "off",
+    },
+  },
+  // The sync services log through `createSyncLogger`, the one file allowed to call `console`.
+  {
+    files: ["src/services/sync/**/*.ts", "src/lib/sync/**/*.ts"],
+    ignores: ["src/lib/sync/logger.ts", "**/*.test.ts", "**/__tests__/**"],
+    rules: {
+      "no-console": "error",
     },
   },
 ]);

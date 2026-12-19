@@ -24,6 +24,9 @@ import { db } from "../db";
 import { parseCLIOptions } from "../cli/parse-options";
 import { formatHeader, formatResults } from "./result-formatter";
 import type { CLIOptionDefinition, SyncHandler, SyncOptions, SyncResult } from "./types";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("cli-runner");
 
 /**
  * Standard CLI options available to all sync scripts
@@ -58,23 +61,23 @@ function showFormattedHelp(handler: SyncHandler): void {
   handler.showHelp();
 
   // Show standard options
-  console.log("\nStandard options:");
+  log.info("\nStandard options:");
   for (const opt of STANDARD_OPTIONS) {
     const alias = opt.alias ? `, ${opt.alias}` : "";
-    console.log(`  ${opt.name}${alias}`.padEnd(20) + opt.description);
+    log.info(`  ${opt.name}${alias}`.padEnd(20) + opt.description);
   }
 
   // Show custom options if any
   if (handler.options && handler.options.length > 0) {
-    console.log("\nScript-specific options:");
+    log.info("\nScript-specific options:");
     for (const opt of handler.options) {
       const alias = opt.alias ? `, ${opt.alias}` : "";
       const def = opt.default !== undefined ? ` (default: ${opt.default})` : "";
-      console.log(`  ${opt.name}${alias}`.padEnd(20) + opt.description + def);
+      log.info(`  ${opt.name}${alias}`.padEnd(20) + opt.description + def);
     }
   }
 
-  console.log("");
+  log.info("");
 }
 
 /**
@@ -121,7 +124,7 @@ export function createCLI(handler: SyncHandler): void {
         process.exit(1);
       }
     } catch (error) {
-      console.error("\nFatal error:", error);
+      log.error("\nFatal error", { error });
 
       // Create error result
       const errorResult: SyncResult = {
@@ -136,7 +139,7 @@ export function createCLI(handler: SyncHandler): void {
     }
   })()
     .catch((error) => {
-      console.error("Fatal error:", error);
+      log.error("Fatal error:", error);
       process.exit(1);
     })
     .finally(async () => {

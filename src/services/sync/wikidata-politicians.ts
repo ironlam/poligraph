@@ -21,6 +21,9 @@ import {
   type SparqlPoliticianBinding,
   type ParsedPolitician,
 } from "./wikidata-politicians-parsing";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("wikidata-politicians");
 
 export type { WikidataPoliticiansSyncResult };
 
@@ -180,13 +183,13 @@ export async function syncWikidataPoliticians(options?: {
 
   try {
     // Phase 1a: Discover sub-position Q-IDs for regional/departmental
-    console.log("Discovering regional sub-positions...");
+    log.info("Discovering regional sub-positions...");
     const regionalQids = await fetchSubPositionQids(client, REGIONAL_BASE_QIDS);
-    console.log(`  Found ${regionalQids.length} position Q-IDs for regional`);
+    log.info(`  Found ${regionalQids.length} position Q-IDs for regional`);
 
-    console.log("Discovering departmental sub-positions...");
+    log.info("Discovering departmental sub-positions...");
     const deptQids = await fetchSubPositionQids(client, DEPARTMENTAL_BASE_QIDS);
-    console.log(`  Found ${deptQids.length} position Q-IDs for departmental`);
+    log.info(`  Found ${deptQids.length} position Q-IDs for departmental`);
 
     // Build dynamic POSITION_MAP for sub-positions
     for (const qid of regionalQids) {
@@ -204,26 +207,26 @@ export async function syncWikidataPoliticians(options?: {
     }
 
     // Phase 1b: Run SPARQL queries
-    console.log("Querying Wikidata for regional presidents...");
+    log.info("Querying Wikidata for regional presidents...");
     const regionalBindings = await runSparql(client, buildCurrentPresidentsQuery(regionalQids));
     const regional = parseSparqlBindings(regionalBindings);
     stats.queriedRegional = regional.length;
-    console.log(`  Found ${regional.length} regional presidents`);
+    log.info(`  Found ${regional.length} regional presidents`);
 
-    console.log("Querying Wikidata for departmental presidents...");
+    log.info("Querying Wikidata for departmental presidents...");
     const deptBindings = await runSparql(client, buildCurrentPresidentsQuery(deptQids));
     const departmental = parseSparqlBindings(deptBindings);
     stats.queriedDepartmental = departmental.length;
-    console.log(`  Found ${departmental.length} departmental presidents`);
+    log.info(`  Found ${departmental.length} departmental presidents`);
 
-    console.log("Querying Wikidata for notable former nationals...");
+    log.info("Querying Wikidata for notable former nationals...");
     const formerBindings = await runSparql(client, QUERY_FORMER_NATIONALS);
     const formerNationals = parseSparqlBindings(formerBindings);
     stats.queriedFormerNationals = formerNationals.length;
-    console.log(`  Found ${formerNationals.length} notable former nationals`);
+    log.info(`  Found ${formerNationals.length} notable former nationals`);
 
     let candidates = mergeCandidates([regional, departmental, formerNationals]);
-    console.log(`\nTotal unique candidates: ${candidates.length}`);
+    log.info(`\nTotal unique candidates: ${candidates.length}`);
 
     // Phase 2: Filter out Q-IDs already in DB
     const candidateQids = candidates.map((c) => c.wikidataId);
@@ -237,23 +240,23 @@ export async function syncWikidataPoliticians(options?: {
     const existingSet = new Set(existingQids.map((e) => e.externalId));
     stats.alreadyInDb = existingSet.size;
     candidates = candidates.filter((c) => !existingSet.has(c.wikidataId));
-    console.log(`Already in DB: ${existingSet.size}, new: ${candidates.length}`);
+    log.info(`Already in DB: ${existingSet.size}, new: ${candidates.length}`);
 
     if (limit && candidates.length > limit) {
       candidates = candidates.slice(0, limit);
-      console.log(`Limited to ${limit} candidates`);
+      log.info(`Limited to ${limit} candidates`);
     }
 
     if (dryRun) {
-      console.log("\n[DRY-RUN] Would create:");
+      log.info("\n[DRY-RUN] Would create:");
       for (const c of candidates.slice(0, 20)) {
         const mandateTypes = c.mandates
           .map((m) => POSITION_MAP[m.positionQid]?.type ?? m.positionQid)
           .join(", ");
-        console.log(`  ${c.firstName} ${c.lastName} (${c.wikidataId}) - ${mandateTypes}`);
+        log.info(`  ${c.firstName} ${c.lastName} (${c.wikidataId}) - ${mandateTypes}`);
       }
       if (candidates.length > 20) {
-        console.log(`  ... and ${candidates.length - 20} more`);
+        log.info(`  ... and ${candidates.length - 20} more`);
       }
       stats.created = candidates.length;
       return stats;
@@ -295,7 +298,7 @@ export async function syncWikidataPoliticians(options?: {
 
           // Exclusion permanente : les fonctions gouvernementales relèvent du workflow par actes
           if (isGovernmentFunctionType(mapping.type)) {
-            console.log(`  Gel gouvernement : ${candidate.wikidataId} ${mapping.type} ignoré`);
+            log.info(`  Gel gouvernement : ${candidate.wikidataId} ${mapping.type} ignoré`);
             continue;
           }
 
@@ -317,7 +320,7 @@ export async function syncWikidataPoliticians(options?: {
         stats.created++;
 
         if (stats.created % 50 === 0) {
-          console.log(`  Progress: ${stats.created}/${candidates.length}`);
+          log.info(`  Progress: ${stats.created}/${candidates.length}`);
         }
       } catch (error) {
         stats.errors.push(

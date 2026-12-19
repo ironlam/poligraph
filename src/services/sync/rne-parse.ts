@@ -1,4 +1,7 @@
 import type { MaireRNECSV } from "./types";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("rne-parse");
 
 /**
  * Turning RNE mayor CSV rows into the shape the importer writes.
@@ -121,7 +124,7 @@ export function buildInseeCode(deptCode: string, communeCode: string): string {
       : trimmedDept + trimmedCommune.padStart(3, "0");
 
   if (code.length !== 5) {
-    console.warn(
+    log.warn(
       `buildInseeCode: unexpected length ${code.length} for dept="${deptCode}" commune="${communeCode}" -> "${code}"`
     );
   }

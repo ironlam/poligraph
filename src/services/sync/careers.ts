@@ -15,6 +15,9 @@ import { isCurrentChair } from "./careers-chair";
 import { WIKIDATA_SPARQL_RATE_LIMIT_MS } from "@/config/rate-limits";
 import { isDuplicateMandateCandidate } from "./careers-dedup";
 import { isGovernmentFunctionType } from "./government-sync-guard";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("careers");
 
 export interface CareersSyncResult {
   processed: number;
@@ -136,8 +139,8 @@ export async function syncCareers(options?: {
   // Phase 1: P39 positions
   // ========================================
   if (!foundersOnly) {
-    console.log("--- Phase 1: P39 positions ---");
-    console.log("Fetching politicians with Wikidata IDs...");
+    log.info("--- Phase 1: P39 positions ---");
+    log.info("Fetching politicians with Wikidata IDs...");
 
     const externalIds = await db.externalId.findMany({
       where: {
@@ -152,7 +155,7 @@ export async function syncCareers(options?: {
       take: limit,
     });
 
-    console.log(`Found ${externalIds.length} politicians with Wikidata IDs`);
+    log.info(`Found ${externalIds.length} politicians with Wikidata IDs`);
 
     if (externalIds.length === 0) {
       return stats;
@@ -160,9 +163,9 @@ export async function syncCareers(options?: {
 
     const wikidataIds = externalIds.map((e) => e.externalId).filter(Boolean);
 
-    console.log("Fetching positions from Wikidata...");
+    log.info("Fetching positions from Wikidata...");
     const positionsMap = await wikidata.getPositions(wikidataIds);
-    console.log(`Fetched positions for ${positionsMap.size} entities`);
+    log.info(`Fetched positions for ${positionsMap.size} entities`);
 
     // Collect position IDs for label fetching
     const labelIds = new Set<string>();
@@ -172,7 +175,7 @@ export async function syncCareers(options?: {
       }
     });
 
-    console.log(`Fetching labels for ${labelIds.size} entities...`);
+    log.info(`Fetching labels for ${labelIds.size} entities...`);
     const labelsEntities = await wikidata.getEntities(Array.from(labelIds), ["labels"]);
     const labels = new Map<string, string>();
     labelsEntities.forEach((entity, id) => {
@@ -308,7 +311,7 @@ export async function syncCareers(options?: {
     }
 
     if (stats.governmentFunctionsSkipped > 0) {
-      console.log(
+      log.info(
         `Gel gouvernement : ${stats.governmentFunctionsSkipped} fonction(s) gouvernementale(s) ignorée(s)`
       );
     }
@@ -316,7 +319,7 @@ export async function syncCareers(options?: {
     // ========================================
     // Phase 2: Party leaders via P488
     // ========================================
-    console.log("\n--- Phase 2: Party leaders (P488) ---");
+    log.info("\n--- Phase 2: Party leaders (P488) ---");
 
     const partyExternalIds = await db.externalId.findMany({
       where: {
@@ -328,7 +331,7 @@ export async function syncCareers(options?: {
 
     if (partyExternalIds.length > 0) {
       const partyWikidataIds = partyExternalIds.map((e) => e.externalId).filter(Boolean);
-      console.log(`Fetching P488 for ${partyWikidataIds.length} parties...`);
+      log.info(`Fetching P488 for ${partyWikidataIds.length} parties...`);
 
       const partyEntities = await wikidata.getEntities(partyWikidataIds, ["claims"]);
 
@@ -476,14 +479,14 @@ export async function syncCareers(options?: {
         }
       }
 
-      console.log(`Party leaders: ${stats.partyPresidentsCreated} created`);
+      log.info(`Party leaders: ${stats.partyPresidentsCreated} created`);
     }
   }
 
   // ========================================
   // Phase 3: Party founders via P112
   // ========================================
-  console.log("\n--- Phase 3: Party founders (P112) ---");
+  log.info("\n--- Phase 3: Party founders (P112) ---");
 
   const founderPartyExternalIds = await db.externalId.findMany({
     where: {
@@ -497,7 +500,7 @@ export async function syncCareers(options?: {
     const founderPartyWikidataIds = founderPartyExternalIds
       .map((e) => e.externalId)
       .filter(Boolean);
-    console.log(`Fetching P112 for ${founderPartyWikidataIds.length} parties...`);
+    log.info(`Fetching P112 for ${founderPartyWikidataIds.length} parties...`);
 
     const founderPartyEntities = await wikidata.getEntities(founderPartyWikidataIds, ["claims"]);
 
@@ -527,7 +530,7 @@ export async function syncCareers(options?: {
       }
     }
 
-    console.log(`Found ${founderData.length} founder claims`);
+    log.info(`Found ${founderData.length} founder claims`);
 
     if (founderData.length > 0) {
       for (const data of founderData) {
@@ -553,7 +556,7 @@ export async function syncCareers(options?: {
       }
     }
 
-    console.log(`Founders: ${stats.foundersCreated} created`);
+    log.info(`Founders: ${stats.foundersCreated} created`);
   }
 
   return stats;

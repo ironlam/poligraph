@@ -15,6 +15,9 @@ import { IDENTITY_THRESHOLDS } from "@/lib/identity";
 import type { ResolveInput } from "@/lib/identity";
 import { normalizeText } from "@/lib/name-matching";
 import { USER_AGENT } from "@/config/site";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("legislation-senat");
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -369,11 +372,11 @@ async function processPplPhase(
   cache: SenatorCache,
   stats: SenatSyncResult
 ): Promise<void> {
-  console.log("Phase 1: Downloading PPL CSV...");
+  log.info("Phase 1: Downloading PPL CSV...");
   const buf = await downloadCsvBuffer(PPL_CSV_URL);
   const rows = parseCsv<PplRow>(buf);
   stats.ppl.rowsParsed = rows.length;
-  console.log(`  Parsed ${rows.length} PPL rows`);
+  log.info(`  Parsed ${rows.length} PPL rows`);
 
   // Collect unmatched authors for batch resolution
   const unmatchedAuthors: Array<{
@@ -422,7 +425,7 @@ async function processPplPhase(
 
   // Batch resolve unmatched authors
   if (unmatchedAuthors.length > 0) {
-    console.log(`  Resolving ${unmatchedAuthors.length} unmatched PPL authors via batch...`);
+    log.info(`  Resolving ${unmatchedAuthors.length} unmatched PPL authors via batch...`);
     await resolveUnmatchedAuthors(unmatchedAuthors, cache, stats.resolution);
 
     // Re-process unmatched authors that are now resolved
@@ -451,11 +454,11 @@ async function processRapportsPhase(
   cache: SenatorCache,
   stats: SenatSyncResult
 ): Promise<void> {
-  console.log("Phase 2: Downloading Rapports CSV...");
+  log.info("Phase 2: Downloading Rapports CSV...");
   const buf = await downloadCsvBuffer(RAPPORTS_CSV_URL);
   const rows = parseCsv<RapportRow>(buf);
   stats.rapports.rowsParsed = rows.length;
-  console.log(`  Parsed ${rows.length} Rapports rows`);
+  log.info(`  Parsed ${rows.length} Rapports rows`);
 
   const unmatchedAuthors: Array<{
     firstName: string;
@@ -517,7 +520,7 @@ async function processRapportsPhase(
 
   // Batch resolve unmatched authors
   if (unmatchedAuthors.length > 0) {
-    console.log(`  Resolving ${unmatchedAuthors.length} unmatched Rapports authors via batch...`);
+    log.info(`  Resolving ${unmatchedAuthors.length} unmatched Rapports authors via batch...`);
     await resolveUnmatchedAuthors(unmatchedAuthors, cache, stats.resolution);
 
     for (const entry of unmatchedAuthors) {
@@ -601,13 +604,13 @@ export async function syncLegislationSenat(): Promise<SenatSyncResult> {
     },
   };
 
-  console.log("=== Senate Legislation Sync ===\n");
+  log.info("=== Senate Legislation Sync ===\n");
 
   // Build dossier lookup maps once
-  console.log("Building dossier lookup maps...");
+  log.info("Building dossier lookup maps...");
   const lookup = await buildDossierLookup();
-  console.log(`  ${lookup.urlMap.size} dossiers with senatUrl`);
-  console.log(`  ${lookup.titleMap.size} dossiers indexed by title\n`);
+  log.info(`  ${lookup.urlMap.size} dossiers with senatUrl`);
+  log.info(`  ${lookup.titleMap.size} dossiers indexed by title\n`);
 
   // Shared senator resolution cache across both phases
   const senatorCache: SenatorCache = new Map();
@@ -615,37 +618,37 @@ export async function syncLegislationSenat(): Promise<SenatSyncResult> {
   // Phase 1: PPL (propositions de loi)
   try {
     await processPplPhase(lookup, senatorCache, stats);
-    console.log(
+    log.info(
       `  PPL complete: ${stats.ppl.dossiersMatched} dossiers matched, ${stats.ppl.authorsCreated} authors created\n`
     );
   } catch (err) {
     const msg = `PPL phase fatal: ${err instanceof Error ? err.message : String(err)}`;
-    console.error(msg);
+    log.error(msg);
     stats.ppl.errors.push(msg);
   }
 
   // Phase 2: Rapports
   try {
     await processRapportsPhase(lookup, senatorCache, stats);
-    console.log(
+    log.info(
       `  Rapports complete: ${stats.rapports.dossiersMatched} dossiers matched, ${stats.rapports.authorsCreated} authors created\n`
     );
   } catch (err) {
     const msg = `Rapports phase fatal: ${err instanceof Error ? err.message : String(err)}`;
-    console.error(msg);
+    log.error(msg);
     stats.rapports.errors.push(msg);
   }
 
   // Summary
-  console.log("=== Resolution Summary ===");
-  console.log(`  ExternalId matches: ${stats.resolution.senatIdMatched}`);
-  console.log(`  Batch matches: ${stats.resolution.batchMatched}`);
-  console.log(`  Not resolved: ${stats.resolution.notResolved}`);
-  console.log(`  Senator cache size: ${senatorCache.size}`);
+  log.info("=== Resolution Summary ===");
+  log.info(`  ExternalId matches: ${stats.resolution.senatIdMatched}`);
+  log.info(`  Batch matches: ${stats.resolution.batchMatched}`);
+  log.info(`  Not resolved: ${stats.resolution.notResolved}`);
+  log.info(`  Senator cache size: ${senatorCache.size}`);
 
   const totalErrors = stats.ppl.errors.length + stats.rapports.errors.length;
   if (totalErrors > 0) {
-    console.log(`  Errors: ${totalErrors}`);
+    log.info(`  Errors: ${totalErrors}`);
   }
 
   return stats;

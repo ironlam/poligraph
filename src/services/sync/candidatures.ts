@@ -12,6 +12,9 @@ import {
   buildCandidacyUpdateBatch,
   type CandidacyUpdateRow,
 } from "@/services/sync/candidacy-update-batch";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("candidatures");
 
 // Ministry of the Interior, national round-1 CSV (semicolon-delimited, UTF-8).
 // The stable resource endpoint redirects to the latest file, whose dated URL can disappear.
@@ -34,7 +37,7 @@ const dataGouvClient = new HTTPClient({
  * Fetch and parse the candidatures CSV (semicolon-delimited, UTF-8)
  */
 async function fetchCandidaturesCSV(url: string): Promise<CandidatureMunicipaleCSV[]> {
-  console.log(`Fetching candidatures from: ${url}`);
+  log.info(`Fetching candidatures from: ${url}`);
 
   const { data: buffer } = await dataGouvClient.getBuffer(url);
   const text = new TextDecoder("utf-8").decode(buffer);
@@ -50,7 +53,7 @@ async function fetchCandidaturesCSV(url: string): Promise<CandidatureMunicipaleC
     record_delimiter: ["\r\n", "\n"],
   }) as CandidatureMunicipaleCSV[];
 
-  console.log(`Parsed ${records.length} candidature records`);
+  log.info(`Parsed ${records.length} candidature records`);
   return records;
 }
 
@@ -112,7 +115,7 @@ async function loadCommuneMap(): Promise<Set<string>> {
   for (const c of communes) {
     set.add(c.id);
   }
-  console.log(`  Pre-loaded ${set.size} communes`);
+  log.info(`  Pre-loaded ${set.size} communes`);
   return set;
 }
 
@@ -131,7 +134,7 @@ async function loadExistingCandidacies(electionId: string): Promise<Map<string, 
       map.set(`${c.candidateName}|${c.constituencyCode}`, c.id);
     }
   }
-  console.log(`  Pre-loaded ${map.size} existing candidacies`);
+  log.info(`  Pre-loaded ${map.size} existing candidacies`);
   return map;
 }
 
@@ -148,7 +151,7 @@ async function preWarmPartyCache(): Promise<Map<string, string | null>> {
     cache.set(code, partyId);
   }
 
-  console.log(`  Pre-warmed party cache: ${cache.size} nuance codes`);
+  log.info(`  Pre-warmed party cache: ${cache.size} nuance codes`);
   return cache;
 }
 
@@ -304,14 +307,14 @@ export async function syncCandidaturesMunicipales(
     throw new Error(`Election "${electionSlug}" not found. Run 'npm run seed:elections' first.`);
   }
 
-  console.log(`Target election: ${electionRecord.title} (${electionRecord.slug})`);
+  log.info(`Target election: ${electionRecord.title} (${electionRecord.slug})`);
 
   // Fetch once before expensive DB preloads, so an unavailable source fails cheaply.
   const records = await fetchCandidaturesCSV(url);
   const toProcess = limit ? records.slice(0, limit) : records;
 
   // ─── Phase A: Pre-load reference data ───────────────────────────────
-  console.log("\nPhase A: Pre-loading reference data...");
+  log.info("\nPhase A: Pre-loading reference data...");
 
   // Sequential on purpose: four heavy pre-loads in parallel would hold the whole pool while the
   // rest of the sync waits. The pool size is set in @/config/database and is not a fixed 2.
@@ -319,10 +322,10 @@ export async function syncCandidaturesMunicipales(
   const existingCandidacyMap = await loadExistingCandidacies(electionRecord.id);
   const partyCache = await preWarmPartyCache();
   const rneLookup = await loadRNEBirthdateLookup();
-  console.log(`  Pre-loaded ${rneLookup.size} RNE birthdates for enrichment`);
+  log.info(`  Pre-loaded ${rneLookup.size} RNE birthdates for enrichment`);
 
   // ─── Parse all rows upfront (CPU-only, no DB) ──────────────────────
-  console.log(`\nParsing ${toProcess.length} rows...`);
+  log.info(`\nParsing ${toProcess.length} rows...`);
   const parsedRows: ParsedRow[] = [];
   const parseErrors: string[] = [];
 
@@ -365,7 +368,7 @@ export async function syncCandidaturesMunicipales(
     });
   }
 
-  console.log(`  Parsed: ${parsedRows.length} valid rows, ${parseErrors.length} parse errors`);
+  log.info(`  Parsed: ${parsedRows.length} valid rows, ${parseErrors.length} parse errors`);
 
   if (dryRun) {
     // Dry run: just report what we'd do
@@ -378,7 +381,7 @@ export async function syncCandidaturesMunicipales(
 
       if (verbose) {
         const communeMatch = communeSet.has(row.inseeCode) ? "[COMMUNE]" : "";
-        console.log(
+        log.info(
           `  [DRY-RUN] ${row.candidateName} | ${row.communeName} | ${row.nuanceCode} | list: ${row.listName} #${row.listPosition} ${communeMatch}`
         );
       }
@@ -397,7 +400,7 @@ export async function syncCandidaturesMunicipales(
   }
 
   // ─── Phase B: Batch resolve politicians (resolveBatch) ──────────────
-  console.log(`\nPhase B: Resolving politicians via resolveBatch...`);
+  log.info(`\nPhase B: Resolving politicians via resolveBatch...`);
 
   // Deduplicate resolve inputs by name+dept (avoid resolving "Jean Martin, dept 75" 10 times)
   const resolveInputMap = new Map<string, ResolveInput>();
@@ -432,10 +435,10 @@ export async function syncCandidaturesMunicipales(
       resolveInputMap.set(key, resolveInput);
     }
   }
-  console.log(`  Inputs enriched with RNE birthdates: ${enrichedCount}`);
+  log.info(`  Inputs enriched with RNE birthdates: ${enrichedCount}`);
 
   const resolveInputs = Array.from(resolveInputMap.values());
-  console.log(
+  log.info(
     `  ${resolveInputs.length} unique name+dept combos to resolve (from ${parsedRows.length} rows)`
   );
 
@@ -443,11 +446,11 @@ export async function syncCandidaturesMunicipales(
     inputs: resolveInputs,
     sourceType: DataSource.MUNICIPALES,
     onProgress: (processed, total) => {
-      console.log(`  Resolve progress: ${processed}/${total}`);
+      log.info(`  Resolve progress: ${processed}/${total}`);
     },
   });
 
-  console.log(
+  log.info(
     `  Resolve complete: ${batchResult.stats.matched} matched, ${batchResult.stats.review} review, ` +
       `${batchResult.stats.notFound} not found, ${batchResult.stats.blocked} blocked`
   );
@@ -464,7 +467,7 @@ export async function syncCandidaturesMunicipales(
   let politiciansNotFound = 0;
 
   // ─── Phase C: Process in chunks ─────────────────────────────────────
-  console.log(`\nPhase C: Processing ${parsedRows.length} rows in chunks of ${CHUNK_SIZE}...`);
+  log.info(`\nPhase C: Processing ${parsedRows.length} rows in chunks of ${CHUNK_SIZE}...`);
 
   let candidaciesCreated = 0;
   let candidaciesUpdated = 0;
@@ -617,7 +620,7 @@ export async function syncCandidaturesMunicipales(
 
     const processedCount = Math.min((chunkIdx + 1) * CHUNK_SIZE, parsedRows.length);
     if (verbose || (chunkIdx + 1) % 10 === 0 || chunkIdx === totalChunks - 1) {
-      console.log(
+      log.info(
         `  Chunk ${chunkIdx + 1}/${totalChunks} — ${processedCount}/${parsedRows.length} rows ` +
           `(created: ${candidaciesCreated}, candidates: ${candidatesCreated}, communes: ${candidaciesWithCommune})`
       );
@@ -630,7 +633,7 @@ export async function syncCandidaturesMunicipales(
       where: { id: electionRecord.id },
       data: { status: ElectionStatus.CANDIDACIES },
     });
-    console.log(`\nElection status updated to CANDIDACIES`);
+    log.info(`\nElection status updated to CANDIDACIES`);
   }
 
   // ─── Maintenance : VACUUM ANALYZE après l'import massif ──────────────
@@ -639,24 +642,24 @@ export async function syncCandidaturesMunicipales(
   // erreur de maintenance ne doit pas faire échouer le sync.
   if (!dryRun && (candidaciesCreated > 0 || candidaciesUpdated > 0)) {
     try {
-      console.log(`\nRunning VACUUM (ANALYZE) on "Candidacy"...`);
+      log.info(`\nRunning VACUUM (ANALYZE) on "Candidacy"...`);
       await db.$executeRaw(Prisma.sql`VACUUM (ANALYZE) "Candidacy"`);
-      console.log(`  VACUUM ANALYZE done`);
+      log.info(`  VACUUM ANALYZE done`);
     } catch (error) {
-      console.warn(`  VACUUM ANALYZE skipped: ${error}`);
+      log.warn(`  VACUUM ANALYZE skipped: ${error}`);
     }
   }
 
-  console.log(`\nResults:`);
-  console.log(`  Candidacies created: ${candidaciesCreated}`);
-  console.log(`  Candidacies updated: ${candidaciesUpdated}`);
-  console.log(`  Candidates created: ${candidatesCreated}`);
-  console.log(`  Communes linked: ${candidaciesWithCommune}`);
-  console.log(`  Politicians matched: ${politiciansMatched}`);
-  console.log(`  Politicians not found: ${politiciansNotFound}`);
-  console.log(`  Party nuances cached: ${partyCache.size}`);
-  console.log(`  Politician lookups cached: ${politicianCache.size}`);
-  console.log(`  Errors: ${errors.length}`);
+  log.info(`\nResults:`);
+  log.info(`  Candidacies created: ${candidaciesCreated}`);
+  log.info(`  Candidacies updated: ${candidaciesUpdated}`);
+  log.info(`  Candidates created: ${candidatesCreated}`);
+  log.info(`  Communes linked: ${candidaciesWithCommune}`);
+  log.info(`  Politicians matched: ${politiciansMatched}`);
+  log.info(`  Politicians not found: ${politiciansNotFound}`);
+  log.info(`  Party nuances cached: ${partyCache.size}`);
+  log.info(`  Politician lookups cached: ${politicianCache.size}`);
+  log.info(`  Errors: ${errors.length}`);
 
   return {
     success: errors.length === 0,

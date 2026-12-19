@@ -8,6 +8,9 @@ import {
   type ParityBySize,
   type DeptPartyData,
 } from "@/types/stats-snapshots";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("compute-municipales-snapshots");
 
 /**
  * Compute the four heavy municipales-2026 aggregations and upsert into StatsSnapshot.
@@ -73,7 +76,7 @@ async function runAndUpsert<T>(
     update: { data: data as Prisma.InputJsonValue, durationMs, computedAt: new Date() },
   });
   computed.push(`${key} (${durationMs}ms)`);
-  console.log(`  [snapshot] ${key} -> ${durationMs}ms`);
+  log.info(`  [snapshot] ${key} -> ${durationMs}ms`);
 }
 
 // ─── Live computers (also exported for fallback in src/lib/data/municipales.ts) ──

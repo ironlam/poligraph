@@ -8,6 +8,9 @@ import { COMMONS_STORED_WIDTH, commonsThumbnailUrl } from "@/lib/photos/commons"
 import { classifyPhotoBytes } from "@/lib/photos/source-photo";
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 import { uploadSourcePhotoCopy } from "@/lib/photos/blob";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("photos");
 
 const wikidataClient = new HTTPClient({ rateLimitMs: WIKIDATA_RATE_LIMIT_MS });
 
@@ -197,7 +200,7 @@ export async function syncPhotos(
   const changed = new Set<string>();
 
   try {
-    console.log("Starting photo sync...");
+    log.info("Starting photo sync...");
 
     // Get politicians who need photos
     const politicians = await db.politician.findMany({
@@ -232,7 +235,7 @@ export async function syncPhotos(
       },
     });
 
-    console.log(`Checking ${politicians.length} politicians${limit ? ` (limit ${limit})` : ""}...`);
+    log.info(`Checking ${politicians.length} politicians${limit ? ` (limit ${limit})` : ""}...`);
 
     for (const politician of politicians) {
       result.checked++;
@@ -254,7 +257,7 @@ export async function syncPhotos(
         }
         currentIsNotAPhoto = current.kind === "not-a-photo";
         result.invalidUrls++;
-        console.log(`Invalid photo URL for ${politician.fullName}: ${politician.photoUrl}`);
+        log.info(`Invalid photo URL for ${politician.fullName}: ${politician.photoUrl}`);
       }
 
       // Try to get a new photo
@@ -287,7 +290,7 @@ export async function syncPhotos(
             stamped = true;
             changed.add(politician.id);
             result.updated++;
-            console.log(`Updated photo for ${politician.fullName} (${source})`);
+            log.info(`Updated photo for ${politician.fullName} (${source})`);
           }
           break;
         }
@@ -312,17 +315,17 @@ export async function syncPhotos(
 
       // Progress logging every 100 politicians
       if (result.checked % 100 === 0) {
-        console.log(
+        log.info(
           `Progress: ${result.checked}/${politicians.length} checked, ${result.updated} updated`
         );
       }
     }
 
     result.success = true;
-    console.log("\nPhoto sync completed:", result);
+    log.info("\nPhoto sync completed", { result });
   } catch (error) {
     result.errors.push(String(error));
-    console.error("Photo sync failed:", error);
+    log.error("Photo sync failed", { error });
   }
 
   // Profile pages render a precomputed document that carries the photo fields. Refresh the rows

@@ -22,6 +22,9 @@ import {
   type Elected2026,
 } from "./senate-unknown-matricules";
 import { syncSenateGroupPresidencies } from "./group-presidencies";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("senateurs");
 
 const client = new HTTPClient({ rateLimitMs: SENAT_RATE_LIMIT_MS });
 
@@ -31,10 +34,10 @@ export const SENAT_API_URL = "https://www.senat.fr/api-senat/senateurs.json";
  * Fetch senators from senat.fr API
  */
 async function fetchSenatAPI(): Promise<SenateurAPI[]> {
-  console.log(`Fetching senators from: ${SENAT_API_URL}`);
+  log.info(`Fetching senators from: ${SENAT_API_URL}`);
 
   const { data } = await client.get<SenateurAPI[]>(SENAT_API_URL);
-  console.log(`Parsed ${data.length} senators from senat.fr`);
+  log.info(`Parsed ${data.length} senators from senat.fr`);
   return data;
 }
 
@@ -287,7 +290,7 @@ async function syncSenator(
       return "created";
     }
   } catch (error) {
-    console.error(`Error syncing senator ${sen.prenom} ${sen.nom}:`, error);
+    log.error(`Error syncing senator ${sen.prenom} ${sen.nom}`, { error });
     return "error";
   }
 }
@@ -404,7 +407,7 @@ export async function syncSenateurs(): Promise<SenatSyncResult> {
   };
 
   try {
-    console.log("Starting senators sync...");
+    log.info("Starting senators sync...");
 
     // 1. Fetch senators from the Senate API
     const senators = await fetchSenatAPI();
@@ -417,14 +420,14 @@ export async function syncSenateurs(): Promise<SenatSyncResult> {
     const skipped = new Set(unresolved.map((u) => u.matricule));
 
     // 2. Sync parliamentary groups and resolve real parties
-    console.log("Syncing senate parliamentary groups...");
+    log.info("Syncing senate parliamentary groups...");
     const { groupsCreated, groupsUpdated, codeToGroupId, codeToPartyId } =
       await syncSenateParliamentaryGroups(senators);
     result.groupsCreated = groupsCreated;
     result.groupsUpdated = groupsUpdated;
 
     // 3. Sync senators (with real party ID, not group ID)
-    console.log("Syncing senators...");
+    log.info("Syncing senators...");
     for (const sen of senators) {
       if (skipped.has(sen.matricule)) continue;
       const status = await syncSenator(sen, codeToGroupId, codeToPartyId);
@@ -438,7 +441,7 @@ export async function syncSenateurs(): Promise<SenatSyncResult> {
     }
 
     // 3b. Who presides each group. After the senators, since it links them to the groups above.
-    console.log("Syncing senate group presidencies...");
+    log.info("Syncing senate group presidencies...");
     const presidencies = await syncSenateGroupPresidencies(codeToGroupId);
     result.groupPresidenciesWritten = presidencies.written;
     result.errors.push(...presidencies.errors);
@@ -447,7 +450,7 @@ export async function syncSenateurs(): Promise<SenatSyncResult> {
       // An incomplete run closes nothing: before the switch of mandates, closing here would
       // end the outgoing senators on the sync date instead of 30 September.
       result.errors.push(new UnknownSenateMatriculesError(unresolved).message);
-      console.error(new UnknownSenateMatriculesError(unresolved).message);
+      log.error(new UnknownSenateMatriculesError(unresolved).message);
       return result;
     }
 
@@ -479,18 +482,18 @@ export async function syncSenateurs(): Promise<SenatSyncResult> {
           data: { isCurrent: false, endDate: new Date() },
         });
         mandatesClosed++;
-        console.log(`  Mandat fermé: ${mandate.politician.fullName}`);
+        log.info(`  Mandat fermé: ${mandate.politician.fullName}`);
       }
     }
     if (mandatesClosed > 0) {
-      console.log(`${mandatesClosed} mandats sénatoriaux fermés (absents de l'API)`);
+      log.info(`${mandatesClosed} mandats sénatoriaux fermés (absents de l'API)`);
     }
 
     result.success = true;
-    console.log("Sync completed:", result);
+    log.info("Sync completed", { result });
   } catch (error) {
     result.errors.push(String(error));
-    console.error("Sync failed:", error);
+    log.error("Sync failed", { error });
   }
 
   return result;

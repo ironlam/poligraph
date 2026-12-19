@@ -6,6 +6,9 @@ import { db } from "@/lib/db";
 import { generateDossierSummary, type DossierSummaryInput } from "@/services/dossier-summary";
 import { AI_RATE_LIMIT_MS, AI_429_BACKOFF_MS } from "@/config/rate-limits";
 import type { DossierTimelineEntry } from "@/types/legislation";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("generate-dossier-summaries");
 
 export interface DossierSummariesResult {
   processed: number;
@@ -62,7 +65,7 @@ export async function generateDossierSummaries(options?: {
     },
   });
 
-  console.log(`[dossier-summaries] Found ${dossiers.length} dossiers to process`);
+  log.info(`[dossier-summaries] Found ${dossiers.length} dossiers to process`);
 
   if (dossiers.length === 0) {
     return stats;
@@ -97,7 +100,7 @@ export async function generateDossierSummaries(options?: {
       const result = await generateDossierSummary(input);
 
       if (result.confidence < 40 || !result.summary) {
-        console.log(
+        log.info(
           `[dossier-summaries] Skipped (confidence ${result.confidence}): ${dossier.title.slice(0, 60)}`
         );
         stats.skipped++;
@@ -113,7 +116,7 @@ export async function generateDossierSummaries(options?: {
         },
       });
 
-      console.log(
+      log.info(
         `[dossier-summaries] Generated (confidence ${result.confidence}): ${dossier.title.slice(0, 60)}`
       );
       stats.generated++;
@@ -128,7 +131,7 @@ export async function generateDossierSummaries(options?: {
       stats.processed++;
 
       if (errorMsg.includes("429") || errorMsg.includes("rate")) {
-        console.log("[dossier-summaries] Rate limited, waiting 30s...");
+        log.info("[dossier-summaries] Rate limited, waiting 30s...");
         await new Promise((resolve) => setTimeout(resolve, AI_429_BACKOFF_MS));
       }
     }
@@ -159,11 +162,11 @@ if (process.argv[1]?.includes("generate-dossier-summaries")) {
 
   generateDossierSummaries({ limit, force })
     .then((result) => {
-      console.log("\n[dossier-summaries] Done:", JSON.stringify(result, null, 2));
+      log.info(`\n[dossier-summaries] Done: ${JSON.stringify(result, null, 2)}`);
       process.exit(0);
     })
     .catch((err) => {
-      console.error("[dossier-summaries] Fatal:", err);
+      log.error("[dossier-summaries] Fatal:", err);
       process.exit(1);
     });
 }

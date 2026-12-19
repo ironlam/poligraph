@@ -19,6 +19,9 @@
 import { db } from "@/lib/db";
 import { DataSource } from "@/generated/prisma";
 import { syncMetadata } from "@/lib/sync";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("judilibre-diagnostics");
 
 const SYNC_SOURCE_KEY = "judilibre";
 
@@ -49,30 +52,30 @@ export async function getJudilibreStats(): Promise<void> {
     db.affairCourtDecision.count(),
   ]);
 
-  console.log("\n" + "=".repeat(60));
-  console.log("Judilibre — diagnostic (découverte nominale retirée)");
-  console.log("=".repeat(60));
+  log.info("\n" + "=".repeat(60));
+  log.info("Judilibre — diagnostic (découverte nominale retirée)");
+  log.info("=".repeat(60));
 
-  console.log(
+  log.info(
     meta
       ? `\nDernier passage de l'ancien pipeline : ${meta.lastSyncAt?.toLocaleString("fr-FR") ?? "jamais"}`
       : "\nL'ancien pipeline n'a jamais tourné sur cette base"
   );
 
-  console.log(`\nAffaires : ${totalAffairs}`);
-  console.log(`  dont décision rattachée : ${affairsWithDecision}`);
-  console.log(`  sources Judilibre : ${affairsWithJudilibreSource}`);
+  log.info(`\nAffaires : ${totalAffairs}`);
+  log.info(`  dont décision rattachée : ${affairsWithDecision}`);
+  log.info(`  sources Judilibre : ${affairsWithJudilibreSource}`);
 
-  console.log(`\nDécisions juridictionnelles : ${courtDecisions}`);
-  console.log(`  enrichies depuis Judilibre : ${enrichedDecisions}`);
-  console.log(`  liaisons vers des affaires : ${links}`);
+  log.info(`\nDécisions juridictionnelles : ${courtDecisions}`);
+  log.info(`  enrichies depuis Judilibre : ${enrichedDecisions}`);
+  log.info(`  liaisons vers des affaires : ${links}`);
 
   if (identityDecisions.length > 0) {
     const counts = Object.fromEntries(identityDecisions.map((d) => [d.judgement, d._count]));
     const total = identityDecisions.reduce((sum, d) => sum + d._count, 0);
-    console.log(`\nRésolutions d'identité laissées par l'ancien pipeline : ${total}`);
-    console.log(`  SAME : ${counts.SAME ?? 0}`);
-    console.log(`  UNDECIDED : ${counts.UNDECIDED ?? 0}`);
-    console.log(`  NOT_SAME : ${counts.NOT_SAME ?? 0}`);
+    log.info(`\nRésolutions d'identité laissées par l'ancien pipeline : ${total}`);
+    log.info(`  SAME : ${counts.SAME ?? 0}`);
+    log.info(`  UNDECIDED : ${counts.UNDECIDED ?? 0}`);
+    log.info(`  NOT_SAME : ${counts.NOT_SAME ?? 0}`);
   }
 }

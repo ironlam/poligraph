@@ -10,6 +10,9 @@ import { db } from "@/lib/db";
 import { DataSource, MandateType } from "@/generated/prisma";
 import { politicianService } from "@/services/politician";
 import { WIKIDATA_SPARQL_RATE_LIMIT_MS } from "@/config/rate-limits";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("mep-parties");
 
 export interface MepPartiesSyncResult {
   partiesSet: number;
@@ -61,7 +64,7 @@ export async function syncMepParties(options?: {
   };
 
   // 1. Load current MEPs with Wikidata IDs
-  console.log("Fetching current MEPs with Wikidata IDs...");
+  log.info("Fetching current MEPs with Wikidata IDs...");
 
   const meps = await db.politician.findMany({
     where: {
@@ -80,15 +83,15 @@ export async function syncMepParties(options?: {
     take: limit,
   });
 
-  console.log(`Found ${meps.length} MEPs with Wikidata IDs`);
+  log.info(`Found ${meps.length} MEPs with Wikidata IDs`);
 
   if (meps.length === 0) {
-    console.log("No MEPs with Wikidata IDs found. Run sync:wikidata-ids first.");
+    log.info("No MEPs with Wikidata IDs found. Run sync:wikidata-ids first.");
     return stats;
   }
 
   // 2. Build map: wikidataId → local party ID
-  console.log("Building party Wikidata → local ID map...");
+  log.info("Building party Wikidata → local ID map...");
 
   const partyExternalIds = await db.externalId.findMany({
     where: {
@@ -108,14 +111,14 @@ export async function syncMepParties(options?: {
     }
   }
 
-  console.log(`Found ${wikidataToPartyId.size} parties with Wikidata IDs`);
+  log.info(`Found ${wikidataToPartyId.size} parties with Wikidata IDs`);
 
   // 3. Batch-fetch P102 from Wikidata
   const wikidataIds = meps.map((m) => m.externalIds[0]?.externalId).filter(Boolean) as string[];
 
-  console.log(`Fetching P102 (political party) for ${wikidataIds.length} entities...`);
+  log.info(`Fetching P102 (political party) for ${wikidataIds.length} entities...`);
   const partiesMap = await wikidata.getPoliticalParties(wikidataIds);
-  console.log(`Fetched party data for ${partiesMap.size} entities`);
+  log.info(`Fetched party data for ${partiesMap.size} entities`);
 
   // 4. Process each MEP
   for (const mep of meps) {

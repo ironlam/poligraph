@@ -19,6 +19,9 @@ import {
   describeError,
   isUnresolvableHostError,
 } from "@/lib/api/http-client";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("legislation-content");
 
 export const DOCUMENT_HOST = "www.assemblee-nationale.fr";
 
@@ -198,7 +201,7 @@ export async function syncLegislationContent(
   }
 
   const total = dossiers.length;
-  console.log(`Found ${total} dossiers to process`);
+  log.info(`Found ${total} dossiers to process`);
 
   if (total === 0) {
     return stats;

@@ -31,6 +31,9 @@ import {
   mapSenateVotePosition,
   type SenateSourceVote,
 } from "@/lib/votes/senate-participation";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("scrutins-senat");
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -243,7 +246,7 @@ export function parseScrutinMetadata(
       senatDossierKey: extractSenateDossierKey(html),
     };
   } catch (error) {
-    console.error(`Error parsing scrutin metadata: ${error}`);
+    log.error(`Error parsing scrutin metadata: ${error}`);
     return null;
   }
 }
@@ -364,22 +367,22 @@ export async function syncScrutinsSenat(
 
   try {
     // Build matricule map
-    console.log("Building matricule to politician ID map...");
+    log.info("Building matricule to politician ID map...");
     const matriculeToId = await buildMatriculeToIdMap();
-    console.log(`✓ Found ${matriculeToId.size} senators with Sénat IDs in database\n`);
+    log.info(`✓ Found ${matriculeToId.size} senators with Sénat IDs in database\n`);
     const dossierIndex = await loadSenateDossierIndex();
 
     // Determine which sessions to process
     const sessionsToProcess = session !== null ? [session] : AVAILABLE_SESSIONS;
-    console.log(`Processing sessions: ${sessionsToProcess.join(", ")}\n`);
+    log.info(`Processing sessions: ${sessionsToProcess.join(", ")}\n`);
 
     for (const currentSession of sessionsToProcess) {
-      console.log(`\n--- Session ${currentSession}-${currentSession + 1} ---`);
+      log.info(`\n--- Session ${currentSession}-${currentSession + 1} ---`);
 
       const sessionKey = `votes-senat:${currentSession}`;
 
       // Get list of scrutins for this session
-      console.log(`Fetching scrutin list for session ${currentSession}...`);
+      log.info(`Fetching scrutin list for session ${currentSession}...`);
       let scrutinNumbers: string[];
 
       try {
@@ -388,12 +391,12 @@ export async function syncScrutinsSenat(
         // Une session illisible n'est pas une session vide : le sync doit échouer, sinon
         // le workflow finit en succès avec 0 scrutin traité (constaté le 2026-11-08).
         const message = error instanceof Error ? error.message : String(error);
-        console.error(`⚠️ Could not fetch session ${currentSession}: ${message}`);
+        log.error(`⚠️ Could not fetch session ${currentSession}: ${message}`);
         stats.errors.push(`Session ${currentSession} : liste des scrutins illisible (${message})`);
         continue;
       }
 
-      console.log(`✓ Found ${scrutinNumbers.length} scrutins for session ${currentSession}\n`);
+      log.info(`✓ Found ${scrutinNumbers.length} scrutins for session ${currentSession}\n`);
 
       if (scrutinNumbers.length === 0) continue;
 
@@ -404,7 +407,7 @@ export async function syncScrutinsSenat(
         if (prevState?.cursor) {
           cursorNum = parseInt(prevState.cursor, 10);
           if (!isNaN(cursorNum) && cursorNum > 0) {
-            console.log(`Cursor: resuming from n°${cursorNum} (skipping already processed)`);
+            log.info(`Cursor: resuming from n°${cursorNum} (skipping already processed)`);
           }
         }
       }

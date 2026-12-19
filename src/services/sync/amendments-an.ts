@@ -27,6 +27,9 @@ import type {
   SyncAmendmentsANStats,
   SyncWarning,
 } from "./amendments-an/types";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("amendments-an");
 
 function emptyStats(warnings: SyncWarning[]): SyncAmendmentsANStats {
   return {
@@ -93,7 +96,7 @@ export async function syncAmendmentsAN(
       stats.downloadedBytes = 0;
       stats.durationMs = Date.now() - started;
       if (opts.verbose) {
-        console.log(`[amendments] 304 not modified (etag ${prevState?.etag ?? "?"})`);
+        log.info(`[amendments] 304 not modified (etag ${prevState?.etag ?? "?"})`);
       }
       return stats;
     }
@@ -102,7 +105,7 @@ export async function syncAmendmentsAN(
     freshEtag = dl.etag;
     freshLastModified = dl.lastModified;
     if (opts.verbose) {
-      console.log(`[amendments] downloaded ${downloadedBytes} bytes`);
+      log.info(`[amendments] downloaded ${downloadedBytes} bytes`);
     }
   }
 
@@ -252,7 +255,7 @@ export async function syncAmendmentsAN(
   stats.writeMs = writeMs;
   stats.peakRssMb = Math.round(peakRss / 1048576);
   stats.durationMs = Date.now() - started;
-  console.info(`[amendments] ${mode} pass`, {
+  log.info(`[amendments] ${mode} pass`, {
     dossiersInspected: stats.dossiersInspected,
     dossiersChanged: stats.dossiersChanged,
     seen: stats.amendmentsSeen,

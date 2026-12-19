@@ -24,6 +24,9 @@ import {
   type ListResult2026,
 } from "./parse-wide-results-2026";
 import { USER_AGENT } from "@/config/site";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("resultats-csv");
 
 // --- Data source URLs ---
 
@@ -57,7 +60,7 @@ interface SyncStats {
 // --- Helpers ---
 
 async function downloadCsv(url: string): Promise<string> {
-  console.log(`Downloading CSV from ${url}...`);
+  log.info(`Downloading CSV from ${url}...`);
   const response = await fetch(url, {
     headers: { "User-Agent": USER_AGENT },
   });
@@ -65,7 +68,7 @@ async function downloadCsv(url: string): Promise<string> {
     throw new Error(`HTTP ${response.status} for ${url}`);
   }
   const text = await response.text();
-  console.log(`  Downloaded ${(text.length / 1024 / 1024).toFixed(1)} MB`);
+  log.info(`  Downloaded ${(text.length / 1024 / 1024).toFixed(1)} MB`);
   return text;
 }
 
@@ -133,9 +136,7 @@ async function findMatchingCandidacyIds(
   });
   const { ids, partial } = matchListCandidacies(candidacies, list);
   if (partial) {
-    console.warn(
-      `  [FALLBACK] "${list.listName}" matched ${ids.length} via partial in ${communeId}`
-    );
+    log.warn(`  [FALLBACK] "${list.listName}" matched ${ids.length} via partial in ${communeId}`);
   }
   return ids;
 }
@@ -200,7 +201,7 @@ async function syncSeats(electionId: string, communes: CommuneResult2026[], dryR
     communes,
     heads.flatMap((h) => (h.communeId ? [{ ...h, communeId: h.communeId }] : []))
   );
-  for (const reason of plan.skipped) console.warn(`  [WARN] Seats, ${reason}`);
+  for (const reason of plan.skipped) log.warn(`  [WARN] Seats, ${reason}`);
 
   let written = 0;
   let cleared = 0;
@@ -222,12 +223,12 @@ async function syncSeats(electionId: string, communes: CommuneResult2026[], dryR
         WHERE c.id = v.id AND c."municipalSeats" IS DISTINCT FROM v.seats`;
     }
   }
-  console.log(`Communes with seats: ${plan.communes}`);
-  console.log(`Lists with seats: ${plan.lists} (${plan.seats} seats)`);
-  console.log(`Heads of list matched: ${plan.rows.length}`);
-  console.log(`Lists not matched: ${plan.skipped.length}`);
-  console.log(`Communes left without seats (a list not matched): ${plan.incompleteCommunes}`);
-  console.log(`Rows written: ${written}, rows cleared: ${cleared}`);
+  log.info(`Communes with seats: ${plan.communes}`);
+  log.info(`Lists with seats: ${plan.lists} (${plan.seats} seats)`);
+  log.info(`Heads of list matched: ${plan.rows.length}`);
+  log.info(`Lists not matched: ${plan.skipped.length}`);
+  log.info(`Communes left without seats (a list not matched): ${plan.incompleteCommunes}`);
+  log.info(`Rows written: ${written}, rows cleared: ${cleared}`);
 }
 
 async function updateResultsSnapshot(stats: Record<string, number>) {
@@ -256,11 +257,11 @@ export async function syncResultatsCsv({
   seatsOnly = false,
 }: SyncOptions = {}) {
   const roundLabel = round === 1 ? "T1" : "T2";
-  console.log(`\n=== Sync Resultats CSV 2026 ${roundLabel} ${dryRun ? "(DRY RUN)" : ""} ===\n`);
+  log.info(`\n=== Sync Resultats CSV 2026 ${roundLabel} ${dryRun ? "(DRY RUN)" : ""} ===\n`);
 
   const csvUrl = round === 1 ? URLS.t1 : URLS.t2;
   if (!csvUrl) {
-    console.error(`No CSV URL configured for ${roundLabel}. Update URLS.t2 in resultats-csv.ts`);
+    log.error(`No CSV URL configured for ${roundLabel}. Update URLS.t2 in resultats-csv.ts`);
     await db.$disconnect();
     return;
   }
@@ -272,7 +273,7 @@ export async function syncResultatsCsv({
   });
 
   if (!election) {
-    console.error(`Election ${ELECTION_SLUG} not found in DB`);
+    log.error(`Election ${ELECTION_SLUG} not found in DB`);
     await db.$disconnect();
     return;
   }
@@ -280,17 +281,17 @@ export async function syncResultatsCsv({
   // Load communes in DB for validation
   const communes = await db.commune.findMany({ select: { id: true } });
   const communeSet = new Set(communes.map((c) => c.id));
-  console.log(`${communeSet.size} communes in DB\n`);
+  log.info(`${communeSet.size} communes in DB\n`);
 
   // Download and parse CSV
   const csvText = await downloadCsv(csvUrl);
   let allResults = parseCsvLines(csvText);
-  console.log(`${allResults.length} communes parsed from CSV\n`);
+  log.info(`${allResults.length} communes parsed from CSV\n`);
 
   // Filter by department if requested
   if (dept) {
     allResults = allResults.filter((r) => r.deptCode === dept);
-    console.log(`Filtered to ${allResults.length} communes for dept ${dept}\n`);
+    log.info(`Filtered to ${allResults.length} communes for dept ${dept}\n`);
   }
 
   if (seatsOnly) {
@@ -315,10 +316,10 @@ export async function syncResultatsCsv({
     // Log department transitions
     if (commune.deptCode !== currentDept) {
       if (currentDept) {
-        console.log(`  dept ${currentDept}: done`);
+        log.info(`  dept ${currentDept}: done`);
       }
       currentDept = commune.deptCode;
-      console.log(`\n--- Department ${currentDept} (${commune.deptName}) ---`);
+      log.info(`\n--- Department ${currentDept} (${commune.deptName}) ---`);
     }
 
     // Skip communes not in DB
@@ -344,7 +345,7 @@ export async function syncResultatsCsv({
             stats.candidaciesUpdated += count;
           } else {
             stats.candidaciesNotMatched++;
-            console.warn(
+            log.warn(
               `  [WARN] No match: "${list.listName}" (${list.nuanceCode}) in ${commune.inseeCode} ${commune.communeName}`
             );
           }
@@ -371,7 +372,7 @@ export async function syncResultatsCsv({
             stats.candidaciesUpdated += count;
           } else {
             stats.candidaciesNotMatched++;
-            console.warn(
+            log.warn(
               `  [WARN] No match: "${list.listName}" (${list.nuanceCode}) in ${commune.inseeCode} ${commune.communeName}`
             );
           }
@@ -411,7 +412,7 @@ export async function syncResultatsCsv({
         eluesT2: stats.elected,
       });
     }
-    console.log("\nStatsSnapshot updated");
+    log.info("\nStatsSnapshot updated");
   }
 
   await syncSeats(election.id, allResults, dryRun);
@@ -425,18 +426,18 @@ export async function syncResultatsCsv({
   }
   const nationalRate = totalRegistered > 0 ? (totalVoters / totalRegistered) * 100 : 0;
 
-  console.log(`\n=== Summary (${roundLabel}) ===`);
-  console.log(`Communes parsed from CSV: ${allResults.length}`);
-  console.log(`Communes processed: ${stats.communesProcessed}`);
-  console.log(`Communes skipped (not in DB): ${stats.communesSkipped}`);
-  console.log(`Candidacies updated: ${stats.candidaciesUpdated}`);
-  console.log(`Lists not matched: ${stats.candidaciesNotMatched}`);
-  console.log(`Elected: ${stats.elected}`);
-  console.log(
+  log.info(`\n=== Summary (${roundLabel}) ===`);
+  log.info(`Communes parsed from CSV: ${allResults.length}`);
+  log.info(`Communes processed: ${stats.communesProcessed}`);
+  log.info(`Communes skipped (not in DB): ${stats.communesSkipped}`);
+  log.info(`Candidacies updated: ${stats.candidaciesUpdated}`);
+  log.info(`Lists not matched: ${stats.candidaciesNotMatched}`);
+  log.info(`Elected: ${stats.elected}`);
+  log.info(
     `National participation: ${nationalRate.toFixed(2)}% (${totalVoters}/${totalRegistered})`
   );
   if (stats.participationCount > 0) {
-    console.log(
+    log.info(
       `Avg commune participation: ${(stats.participationSum / stats.participationCount).toFixed(2)}%`
     );
   }

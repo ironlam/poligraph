@@ -11,6 +11,9 @@ import { db } from "@/lib/db";
 import { WIKIDATA_RATE_LIMIT_MS } from "@/config/rate-limits";
 import { DataSource } from "@/generated/prisma";
 import { findBestMatch, type WikidataCandidate } from "./wikidata-ids-match";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("wikidata-ids");
 
 export interface WikidataIdsSyncResult {
   processed: number;
@@ -37,7 +40,7 @@ export async function syncWikidataIds(options?: {
     errors: [],
   };
 
-  console.log("Fetching politicians from database...");
+  log.info("Fetching politicians from database...");
 
   const politicians = await db.politician.findMany({
     where: {
@@ -56,7 +59,7 @@ export async function syncWikidataIds(options?: {
     orderBy: { lastName: "asc" },
   });
 
-  console.log(`Found ${politicians.length} politicians without Wikidata ID`);
+  log.info(`Found ${politicians.length} politicians without Wikidata ID`);
 
   if (politicians.length === 0) {
     return stats;
@@ -134,7 +137,7 @@ export async function syncWikidataIds(options?: {
         },
       });
       stats.idsCreated++;
-      console.log(`${politician.fullName} -> ${wikidataId}`);
+      log.info(`${politician.fullName} -> ${wikidataId}`);
     } catch (error) {
       stats.errors.push(`${politician.fullName}: ${error}`);
     }

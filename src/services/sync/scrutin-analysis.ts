@@ -32,6 +32,9 @@ import {
 } from "@/services/scrutin-substance/amendment-vote-guard";
 import type { SubstanceTextBlock } from "@/services/scrutin-policy-title/types";
 import type { AnalysisSourceType } from "@/generated/prisma";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("scrutin-analysis");
 
 const MISTRAL_MODEL = MISTRAL_LARGE_MODEL;
 
@@ -247,7 +250,7 @@ export async function generateScrutinAnalysis(
           });
           if (!verdict.coherent) {
             skippedIncoherent++;
-            console.warn(
+            log.warn(
               `[scrutin-analysis] debate not on the official measure for ${s.id} ` +
                 `(coverage ${verdict.coverage.toFixed(2)}, ref=${verdict.referenceUsed}), no model call`
             );

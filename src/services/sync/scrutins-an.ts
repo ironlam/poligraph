@@ -28,6 +28,9 @@ import {
   hashOfficialGroupSnapshot,
   parseOfficialGroupCountsDetailed,
 } from "@/lib/scrutins/official-group-counts";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("scrutins-an");
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -528,7 +531,7 @@ export async function syncScrutinsAN(
 
   try {
     // Step 1: Download ZIP (with ETag for conditional download)
-    console.log("Downloading scrutins ZIP from data.assemblee-nationale.fr...");
+    log.info("Downloading scrutins ZIP from data.assemblee-nationale.fr...");
     const zipUrl = ZIP_URL_TEMPLATE.replace("{leg}", String(legislature));
     const zipPath = path.join(tempDir, "scrutins.zip");
 
@@ -547,7 +550,7 @@ export async function syncScrutinsAN(
     );
 
     if (downloadResult.notModified) {
-      console.log("✓ ZIP not modified (HTTP 304), skipping sync");
+      log.info("✓ ZIP not modified (HTTP 304), skipping sync");
       if (!dryRun) {
         await syncMetadata.markCompleted(SOURCE_KEY, { etag: downloadResult.etag });
       }
@@ -557,7 +560,7 @@ export async function syncScrutinsAN(
     // Verify content hash (fallback if ETag not supported)
     const zipHash = await hashFile(zipPath);
     if (!bypassArchiveCache && prevState?.contentHash === zipHash) {
-      console.log("✓ ZIP content identical (hash match), skipping sync");
+      log.info("✓ ZIP content identical (hash match), skipping sync");
       if (!dryRun) {
         await syncMetadata.markCompleted(SOURCE_KEY, {
           contentHash: zipHash,
@@ -567,20 +570,20 @@ export async function syncScrutinsAN(
       return stats;
     }
 
-    console.log("✓ Downloaded ZIP file");
+    log.info("✓ Downloaded ZIP file");
     const sourceFetchedAt = new Date();
 
     // Step 2: Extract ZIP
-    console.log("Extracting ZIP...");
+    log.info("Extracting ZIP...");
     const jsonDir = path.join(tempDir, "json");
     mkdirSync(jsonDir, { recursive: true });
     extractZip(zipPath, tempDir);
-    console.log("✓ Extracted ZIP file");
+    log.info("✓ Extracted ZIP file");
 
     // Step 3: List JSON files
     const jsonFiles = readdirSync(jsonDir).filter((f) => f.endsWith(".json"));
     const total = jsonFiles.length;
-    console.log(
+    log.info(
       `Found ${total} scrutins to process${todayOnly ? " (filtering for today only)" : ""}\n`
     );
 
@@ -588,9 +591,9 @@ export async function syncScrutinsAN(
     const acteurToId = officialGroupsOnly
       ? new Map<string, string>()
       : await (async () => {
-          console.log("Building acteur ID to politician map...");
+          log.info("Building acteur ID to politician map...");
           const map = await buildActeurToIdMap();
-          console.log(`✓ Found ${map.size} deputies with AN IDs in database\n`);
+          log.info(`✓ Found ${map.size} deputies with AN IDs in database\n`);
           return map;
         })();
 

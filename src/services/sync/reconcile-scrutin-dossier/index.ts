@@ -30,6 +30,9 @@ import type {
   ScrutinDossierTransition,
   Action,
 } from "./types";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("reconcile-scrutin-dossier");
 
 const LEGISLATURE = 17;
 const TEMP_DIR = "/tmp/reconcile-scrutin-dossier";
@@ -277,13 +280,13 @@ export async function reconcileScrutinDossier(
 
   try {
     // 2. Download and extract dossier ZIP
-    console.log("[reconcile] Downloading dossier ZIP...");
+    log.info("[reconcile] Downloading dossier ZIP...");
     const dossierZip = `${TEMP_DIR}/dossiers.zip`;
     await downloadFile(DOSSIER_ZIP_URL, dossierZip);
     extractZip(dossierZip, `${TEMP_DIR}/dossiers/`);
 
     // 3. Parse dossiers and build the resolver maps
-    console.log("[reconcile] Parsing dossiers and building resolver maps...");
+    log.info("[reconcile] Parsing dossiers and building resolver maps...");
     const dossierDir = `${TEMP_DIR}/dossiers/json/dossierParlementaire`;
     if (!fs.existsSync(dossierDir)) {
       throw new Error("Cannot find dossier JSON files after extraction");
@@ -301,16 +304,16 @@ export async function reconcileScrutinDossier(
       }
     }
     const maps = buildDossierMaps(parsedDossiers);
-    console.log(`[reconcile] Parsed ${parsedDossiers.length} dossiers`);
+    log.info(`[reconcile] Parsed ${parsedDossiers.length} dossiers`);
 
     // 4. Download and extract scrutin ZIP
-    console.log("[reconcile] Downloading scrutin ZIP...");
+    log.info("[reconcile] Downloading scrutin ZIP...");
     const scrutinZip = `${TEMP_DIR}/scrutins.zip`;
     await downloadFile(SCRUTIN_ZIP_URL, scrutinZip);
     extractZip(scrutinZip, `${TEMP_DIR}/scrutins/`);
 
     // 5. Build scrutinExternalId → seanceRef map from the AN scrutin ZIP
-    console.log("[reconcile] Reading scrutin seanceRefs...");
+    log.info("[reconcile] Reading scrutin seanceRefs...");
     const seanceRefByExtId = new Map<string, string | null>();
     const dossierTitleByExtId = new Map<string, string>();
     const scrutinDir = `${TEMP_DIR}/scrutins/json`;
@@ -328,7 +331,7 @@ export async function reconcileScrutinDossier(
         // Skip malformed files
       }
     }
-    console.log(`[reconcile] Read ${seanceRefByExtId.size} scrutin seanceRefs`);
+    log.info(`[reconcile] Read ${seanceRefByExtId.size} scrutin seanceRefs`);
 
     // 6. Load DB mappings
     const dbDossiers = await db.legislativeDossier.findMany({
@@ -366,7 +369,7 @@ export async function reconcileScrutinDossier(
       (t) => t.action === "NEW_LINK" || t.action === "REPOINT" || t.action === "CLEAR"
     );
 
-    console.log(
+    log.info(
       `[reconcile] Evaluated ${transitions.length} scrutins, applied ${appliedTransitions.length} transitions`
     );
 

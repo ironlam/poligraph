@@ -27,6 +27,9 @@ import { Prisma } from "@/generated/prisma";
 import { linkScrutinsToAmendments } from "@/services/sync/link-scrutins-to-amendments";
 import { generateScrutinPolicyTitle } from "@/services/scrutin-policy-title";
 import type { ScrutinDossierTransition } from "./types";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("remediate");
 
 export const LINKLESS_WARNING = "DOSSIER_RECONCILIATION_LINKLESS";
 
@@ -135,7 +138,7 @@ export async function repairScrutinDossier(
     try {
       await linkScrutinsToAmendments({ scrutinIds: [t.scrutinId] });
     } catch (err) {
-      console.error(`repairScrutinDossier: re-link failed for ${t.externalId}`, err);
+      log.error(`repairScrutinDossier: re-link failed for ${t.externalId}`, { error: err });
     }
   }
 
@@ -264,10 +267,9 @@ async function markRegenFailed(policyTitleId: string, message: string): Promise<
       data: { regenerationStatus: "failed", regenerationError: message },
     });
   } catch (err) {
-    console.error(
-      `drainDossierRepointRegen: failed to mark policy title ${policyTitleId} as failed`,
-      err
-    );
+    log.error(`drainDossierRepointRegen: failed to mark policy title ${policyTitleId} as failed`, {
+      error: err,
+    });
   }
 }
 
