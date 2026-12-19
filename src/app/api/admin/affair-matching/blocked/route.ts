@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
-import { loadBlockedAffairs } from "@/lib/affairs/blocked-affairs";
+import { loadBlockedAffairs } from "@/lib/data/blocked-affairs";
 
 /**
  * Separate from /stats on purpose: this one calls the publish guard once per

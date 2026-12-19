@@ -1,14 +1,14 @@
 import { db } from "@/lib/db";
 import { getCategoriesForSuper } from "@/config/labels";
 import { getCertaintyLevel, type CertaintyLevel } from "@/config/certainty";
-import type { ProbityStats } from "./probity-stats-format";
+import type { ProbityStats } from "@/lib/affairs/probity-stats-format";
 import {
   ADVERSE_INVOLVEMENTS,
   ADVERSE_JURISDICTION_ORDER,
   getDocumentaryAffairWhere,
-} from "./public-filters";
+} from "@/lib/affairs/public-filters";
 
-export { formatProbityBreakdown, type ProbityStats } from "./probity-stats-format";
+export { formatProbityBreakdown, type ProbityStats } from "@/lib/affairs/probity-stats-format";
 
 const EMPTY_STATS: ProbityStats = {
   total: 0,

@@ -11,7 +11,7 @@ vi.mock("@/lib/affairs/publish-guard", () => ({ checkPublishable: vi.fn() }));
 
 import { db } from "@/lib/db";
 import { checkPublishable } from "@/lib/affairs/publish-guard";
-import { loadBlockedAffairs } from "@/lib/affairs/blocked-affairs";
+import { loadBlockedAffairs } from "@/lib/data/blocked-affairs";
 
 const AFFAIR = {
   id: "aff_1",

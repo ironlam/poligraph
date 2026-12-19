@@ -633,7 +633,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "computeJudicialCounts : un témoin est compté avec les mentions, pas avec les mis en cause.",
   },
   {
-    path: "src/lib/affairs/probity-stats.ts",
+    path: "src/lib/data/affair-probity-stats.ts",
     snippet: "const level = getCertaintyLevel(row.status);",
     count: 1,
     nature: "adverse-prefiltered",
@@ -980,7 +980,7 @@ export const ATTRIBUTION_DEBT: DebtEntry[] = [
     reason: "Même groupe de filtre inutilisé.",
   },
   {
-    path: "src/lib/affairs/blocked-affairs.ts",
+    path: "src/lib/data/blocked-affairs.ts",
     snippet: "const affairs = await db.affair.findMany({",
     count: 1,
     owner: "suivi hors PR A",
@@ -1027,7 +1027,7 @@ export const FROZEN_DEBT_KEYS: readonly string[] = [
   'src/config/labels.ts|"mise-en-cause": ["DIRECT", "INDIRECT"],',
   'src/config/labels.ts|mentionne: ["MENTIONED_ONLY"],',
   'src/config/labels.ts|victime: ["VICTIM", "PLAINTIFF"],',
-  "src/lib/affairs/blocked-affairs.ts|const affairs = await db.affair.findMany({",
+  "src/lib/data/blocked-affairs.ts|const affairs = await db.affair.findMany({",
   "src/lib/data/pipelines.ts|entitiesCreated7d = await db.affair.count({",
   "src/lib/data/slapp.ts|db.affair.count({",
   "src/lib/data/slapp.ts|db.affair.groupBy({",

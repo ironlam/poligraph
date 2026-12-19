@@ -14,6 +14,7 @@ import {
   getAdverseInvolvementSql,
   getDocumentaryAffairWhere,
   getPublishedAffairSqlWhere,
+  getConvictionOnlyWhere,
   ADVERSE_JURISDICTION_ORDER,
 } from "@/lib/affairs/public-filters";
 
@@ -226,6 +227,33 @@ function orderByForSort(sort: CondamnationSort): Prisma.AffairOrderByWithRelatio
     default:
       return [{ verdictDate: { sort: "desc", nulls: "last" } }, { id: "asc" }];
   }
+}
+
+/**
+ * Totals shown in the metadata of the convictions page: criminal convictions of the person
+ * concerned, one count per status group. Read on each render of the metadata, like before it
+ * moved here from the page.
+ */
+export async function getConvictionTotals(): Promise<{ totalDef: number; totalPro: number }> {
+  const [totalDef, totalPro] = await Promise.all([
+    db.affair.count({
+      where: {
+        ...getConvictionOnlyWhere(),
+        politician: PUBLIC_POLITICIAN_WHERE,
+        status: "CONDAMNATION_DEFINITIVE",
+      },
+    }),
+    db.affair.count({
+      where: {
+        ...getConvictionOnlyWhere(),
+        politician: PUBLIC_POLITICIAN_WHERE,
+        status: {
+          in: ["CONDAMNATION_PREMIERE_INSTANCE", "APPEL_EN_COURS", "CONDAMNATION_EN_APPEL"],
+        },
+      },
+    }),
+  ]);
+  return { totalDef, totalPro };
 }
 
 export interface CondamnationsPartyStats {
