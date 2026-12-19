@@ -1,9 +1,9 @@
 import { ActionLink } from "@/components/ui/ActionLink";
-import { cache, Suspense } from "react";
+import { Suspense } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { db } from "@/lib/db";
+import { getMunicipales2026Election } from "@/lib/data/municipales-election";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,19 +22,6 @@ import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { openGraph } from "@/lib/seo/open-graph";
 
 export const revalidate = 300; // ISR: 5 minutes
-
-const getElection = cache(async function getElection() {
-  return db.election.findUnique({
-    where: { slug: "municipales-2026" },
-    select: {
-      id: true,
-      round1Date: true,
-      round2Date: true,
-      dateConfirmed: true,
-      title: true,
-    },
-  });
-});
 
 export const metadata: Metadata = {
   title: "Municipales 2026 — Candidats, listes et résultats",
@@ -74,7 +61,7 @@ function PartyMapFallback() {
 }
 
 export default async function MunicipalesLandingPage() {
-  const election = await getElection();
+  const election = await getMunicipales2026Election();
   const [stats, resultats] = await Promise.all([getMunicipalesStats(), getResultatsStats()]);
 
   // Countdown: T1 → T2 → hidden once both rounds are passed
