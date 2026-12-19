@@ -196,7 +196,7 @@ Pages import and render. Data modules query and cache. Business logic sits in se
 
 ### Where does my code go?
 
-The sentence above leaves one box unnamed, and the codebase filled it in three different ways. Four homes, one question each. Enforced by ESLint (`guards/read-layer-writes`, `guards/lib-network` in `eslint.config.mjs`) and, for the pages, by `src/__tests__/architecture/layering-guards.test.ts`.
+The sentence above leaves one box unnamed, and the codebase filled it in three different ways. Four homes, one question each. Enforced by ESLint (`guards/read-layer-writes`, `guards/lib-network` in `eslint.config.mjs`) and, for the pages, by dependency-cruiser (`public-page-not-to-db`).
 
 | Ask                                     | Home                       | Rule                                                |
 | --------------------------------------- | -------------------------- | --------------------------------------------------- |
@@ -207,17 +207,17 @@ The sentence above leaves one box unnamed, and the codebase filled it in three d
 
 Read it as a decision, not a taxonomy: `publish-guard.ts` writes to the DB and is an invariant, so it is `src/lib/affairs/`. `discover-affairs.ts` calls the press, resolves, and writes in bulk, so it is `src/services/sync/`. `getPoliticianProfile()` renders a page, so it is `src/lib/data/`.
 
-Two ratchets carry the debt that predates the rule, both frozen: four `src/lib/` modules that fetch, each under an `eslint-disable-next-line guards/lib-network` that states its reason, and `PAGE_DB_DEBT` in the guard file (nineteen public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
+Two ratchets carry the debt that predates the rule, both frozen: four `src/lib/` modules that fetch, each under an `eslint-disable-next-line guards/lib-network` that states its reason, and `PAGE_DB_DEBT` in `src/__tests__/architecture/page-db-debt.json`, which `layering-guards.test.ts` keeps free of stale entries (nineteen public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
 
 ### Import direction
 
-No import cycle in `src`, type-only imports included. CI runs `npx madge@8.0.0 --circular --extensions ts,tsx --ts-config tsconfig.json --exclude 'generated|__tests__|\.test\.' src` (job `Import cycles`); run it before pushing when you move a type.
+No import cycle in `src`, type-only imports included. `npm run check:deps` runs dependency-cruiser with the rules of `.dependency-cruiser.cjs` (CI job `Dependency rules`); run it before pushing when you move a type or add an import across layers.
 
 - A type read by two layers lives in `src/types/`. A file there holds types and imports nothing but `@/generated/prisma` (`moderation-preflight.ts`, with its zod schemas and its import of a service, predates the rule).
 - `src/config` imports `src/config`, `src/types`, `@/generated/prisma` and `@/lib/utils`, nothing else. A vocabulary whose type is derived from an array (`(typeof CODES)[number]`) lives in `src/config` with its array; the `src/lib` module that owns the rules re-exports it.
 - A component never imports `src/services`: it types its props from `src/types`.
 
-ESLint enforces the last two (`no-restricted-imports` in `eslint.config.mjs`).
+dependency-cruiser enforces all three, and that a public page does not import `@/lib/db`. A ban on who imports whom goes in `.dependency-cruiser.cjs`; a ban on a syntax is an ESLint rule (`guards/*` in `eslint.config.mjs`).
 
 ### API route patterns
 

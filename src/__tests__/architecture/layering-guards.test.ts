@@ -7,24 +7,23 @@
  * `src/services/<domain>/` all became plausible homes for the same code. These guards name the
  * boxes and make the boundaries falsifiable.
  *
- * The two other boundaries of the contract are ESLint rules (`eslint.config.mjs`), where a ban on a
- * syntax belongs: `guards/read-layer-writes` (`src/lib/data/` never mutates) and
- * `guards/lib-network` (inside `src/lib/`, only `src/lib/api/` calls `fetch()`).
+ * Two boundaries of the contract are ESLint rules (`eslint.config.mjs`), where a ban on a syntax
+ * belongs: `guards/read-layer-writes` (`src/lib/data/` never mutates) and `guards/lib-network`
+ * (inside `src/lib/`, only `src/lib/api/` calls `fetch()`).
  *
- * Page data access
- * - Guarantee: no *new* public page reaches for the Prisma client. Pages render; `src/lib/data/`
- *   queries. This is the rule AGENTS.md §5 already states, made enforceable.
- * - Canonical syntax: `import { getX } from "@/lib/data/<domain>"`.
- * - Forbidden: `import { db } from "@/lib/db"` in a non-admin `page.tsx`.
- * - Limit: a ratchet, not a clean sheet. PAGE_DB_DEBT lists the pages that already do this. Entries
- *   may be removed as pages migrate; adding one fails review. Admin pages are out of scope: they
- *   are internal tooling with no caching contract.
+ * The third, "no public page imports the Prisma client", is the dependency-cruiser rule
+ * `public-page-not-to-db` (`.dependency-cruiser.cjs`). It reads its exceptions from
+ * `page-db-debt.json`, the pages that predate the rule. dependency-cruiser cannot tell that an
+ * exception is no longer needed, so this file keeps that one check: a page that stopped importing
+ * `@/lib/db`, or that no longer exists, must leave the list. A ratchet: the list shrinks as pages
+ * move to `src/lib/data/`, it never grows.
  */
 
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import pageDbDebt from "./page-db-debt.json";
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, "src");
@@ -33,38 +32,12 @@ const SRC = path.join(ROOT, "src");
  * Public pages that import the Prisma client directly, recorded on 2026-08-30.
  * Ratchet: shrink this list as pages move to `src/lib/data/`, never grow it.
  */
-const PAGE_DB_DEBT = new Set([
-  "src/app/affaires/[slug]/page.tsx",
-  "src/app/affaires/condamnations/page.tsx",
-  "src/app/affaires/parti/[slug]/page.tsx",
-  "src/app/comparer/votes/page.tsx",
-  "src/app/territoires/departements/page.tsx",
-  "src/app/elections/[slug]/page.tsx",
-  "src/app/elections/municipales-2026/communes/[inseeCode]/page.tsx",
-  "src/app/elections/municipales-2026/page.tsx",
-  "src/app/factchecks/[slug]/page.tsx",
-  "src/app/parlement/dossiers/[slug]/page.tsx",
-  "src/app/parlement/dossiers/page.tsx",
-  "src/app/parlement/votes/[slug]/page.tsx",
-  "src/app/parlement/votes/themes/[theme]/page.tsx",
-  "src/app/parlement/votes/themes/page.tsx",
-  "src/app/partis/[slug]/page.tsx",
-  "src/app/politiques/[slug]/page.tsx",
-  "src/app/politiques/[slug]/relations/page.tsx",
-  "src/app/politiques/[slug]/votes/page.tsx",
-  "src/app/politiques/page.tsx",
-]);
+const PAGE_DB_DEBT = new Set<string>(pageDbDebt);
 
 interface SourceUnit {
   /** Repository-relative path with forward slashes. */
   file: string;
   source: ts.SourceFile;
-}
-
-interface Violation {
-  file: string;
-  line: number;
-  message: string;
 }
 
 function isExcluded(relative: string): boolean {
@@ -115,14 +88,6 @@ function walkNodes(node: ts.Node, visit: (node: ts.Node) => void): void {
   node.forEachChild((child) => walkNodes(child, visit));
 }
 
-function lineOf(unit: SourceUnit, node: ts.Node): number {
-  return unit.source.getLineAndCharacterOfPosition(node.getStart(unit.source)).line + 1;
-}
-
-function format(violations: Violation[]): string {
-  return violations.map((v) => `  ${v.file}:${v.line} — ${v.message}`).join("\n");
-}
-
 function importsPrismaClient(unit: SourceUnit): ts.Node | null {
   let found: ts.Node | null = null;
 
@@ -155,22 +120,6 @@ describe("L-01 layering contract", () => {
     const publicPages = UNITS.filter(
       (u) => u.file.endsWith("/page.tsx") && !u.file.startsWith("src/app/admin/")
     );
-
-    it("admits no new public page that imports the Prisma client", () => {
-      const offenders = publicPages
-        .filter((u) => !PAGE_DB_DEBT.has(u.file))
-        .map((u) => ({ unit: u, node: importsPrismaClient(u) }))
-        .filter((entry): entry is { unit: SourceUnit; node: ts.Node } => entry.node !== null)
-        .map(({ unit, node }) => ({
-          file: unit.file,
-          line: lineOf(unit, node),
-          message: 'imports "@/lib/db" — pages render, src/lib/data/ queries',
-        }));
-
-      expect(offenders, `New pages must read through src/lib/data/.\n${format(offenders)}`).toEqual(
-        []
-      );
-    });
 
     it("shrinks the debt list as pages migrate", () => {
       // A page that stopped importing db must leave PAGE_DB_DEBT, so the ratchet keeps tightening.

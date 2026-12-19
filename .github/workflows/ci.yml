@@ -42,10 +42,10 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-  import-cycles:
-    name: Import cycles
+  dependency-rules:
+    name: Dependency rules
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
@@ -55,11 +55,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: "npm"
 
-      # No install: madge reads the sources and tsconfig.json only. A type-only import counts,
-      # a type shared by two layers belongs in src/types.
-      - name: No circular import in src
-        run: npx --yes madge@8.0.0 --circular --extensions ts,tsx --ts-config tsconfig.json --exclude 'generated|__tests__|\.test\.' src
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      # .dependency-cruiser.cjs: no import cycle (type-only imports count), src/config is a leaf,
+      # a component does not import a service, a public page does not import the Prisma client.
+      - name: Check import rules
+        run: npm run check:deps
 
   typecheck:
     name: TypeScript
