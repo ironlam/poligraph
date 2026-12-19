@@ -75,20 +75,70 @@ export function isCensure49_3Title(title: string): boolean {
   return CENSURE_49_3_RE.test(title);
 }
 
+const ENGAGEMENT_RE = /^engagement de la responsabilité du gouvernement/i;
+
+/** Title of the dossier the AN opens when the Government engages its responsibility (49.3). */
+export function isEngagementTitle(title: string | null | undefined): title is string {
+  return !!title && ENGAGEMENT_RE.test(title);
+}
+
+/**
+ * The engagement bears on the definitive reading: the Assemblée has the last word there
+ * (Constitution, article 45), so once every censure motion is rejected the text is adopted by
+ * Parliament. An engagement on a part, or in an earlier reading, does not end the procedure.
+ */
+export function isDefinitiveReadingEngagement(title: string | null | undefined): title is string {
+  return isEngagementTitle(title) && /lecture\s+définitive/i.test(title);
+}
+
 /**
  * Same rule as `classifyBudgetScrutin`, plus the 49-3 censure motions: their title never names
- * the text, so the dossier they are attached to gives it. No other scrutin is classified from its
- * dossier, which keeps the amendment and article votes out.
+ * the text, so the engagement the AN attaches them to gives it, or failing that the dossier they
+ * are linked to. No other scrutin is classified this way, which keeps the amendment and article
+ * votes out.
  */
 export function classifyBudgetScrutinInDossier(
   title: string,
-  dossierTitle: string | null
+  dossierTitle: string | null,
+  engagementTitle: string | null = null
 ): BudgetScrutinKind | null {
   const byTitle = classifyBudgetScrutin(title);
   if (byTitle) return byTitle;
-  if (!dossierTitle || !isCensure49_3Title(title)) return null;
-  const dossier = classifyBudgetDossier(dossierTitle);
+  if (!isCensure49_3Title(title)) return null;
+  const named = isEngagementTitle(engagementTitle) ? engagementTitle : dossierTitle;
+  const dossier = named ? classifyBudgetDossier(named) : null;
   return dossier ? { ...dossier, etape: "CENSURE_49_3" } : null;
+}
+
+const REJECTING_MOTION_RE = new RegExp(
+  "question\\s+préalable|rejet\\s+préalable|exception\\s+d['\u2019]irrecevabilité",
+  "i"
+);
+
+/**
+ * A procedural motion whose adoption rejects the text in that chamber: "Adopté" on such a vote
+ * reads as the opposite of what happened to the text. A referral to committee or a referendum
+ * motion does not reject it.
+ */
+export function motionRejectsText(title: string): boolean {
+  return REJECTING_MOTION_RE.test(title);
+}
+
+const CHAMBER_AS_AGENT = { AN: "l'Assemblée nationale", SENAT: "le Sénat" } as const;
+
+/**
+ * "texte rejeté par le Sénat" when the vote is an adopted motion that rejects the text, null for
+ * every other vote. Written next to the chamber's own result, never instead of it.
+ */
+export function textRejectedByMotion(decision: {
+  etape: BudgetEtape;
+  result: "ADOPTED" | "REJECTED";
+  title: string;
+  chamber: keyof typeof CHAMBER_AS_AGENT;
+}): string | null {
+  if (decision.etape !== "MOTION" || decision.result !== "ADOPTED") return null;
+  if (!motionRejectsText(decision.title)) return null;
+  return `texte rejeté par ${CHAMBER_AS_AGENT[decision.chamber]}`;
 }
 
 /**

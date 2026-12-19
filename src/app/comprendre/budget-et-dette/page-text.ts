@@ -1,4 +1,4 @@
-import type { BudgetData, BudgetDecision } from "@/lib/data/budget";
+import type { BudgetData, BudgetDecision, BudgetTexteData } from "@/lib/data/budget";
 import type { BudgetCandidate } from "@/lib/data/budget-candidates";
 import {
   BUDGET_FORECASTS,
@@ -9,7 +9,13 @@ import {
 } from "@/config/finances-publiques";
 import { GLOSSAIRE_PARLEMENT } from "@/config/glossaire-parlement";
 import { CHAMBER_LABELS, VOTING_RESULT_LABELS } from "@/config/labels";
-import { BUDGET_TEXTE_LABELS, budgetEtapeLabel } from "@/lib/budget/textes";
+import {
+  BUDGET_TEXTE_LABELS,
+  budgetEtapeLabel,
+  classifyBudgetDossier,
+  isDefinitiveReadingEngagement,
+  textRejectedByMotion,
+} from "@/lib/budget/textes";
 import { formatDate } from "@/lib/utils";
 
 /** Title, description and derived values of the budget and debt page: counts and dates only. */
@@ -22,17 +28,75 @@ export function decisionCountLabel(n: number): string {
   return `${n.toLocaleString("fr-FR")} ${n > 1 ? "votes structurants" : "vote structurant"}`;
 }
 
-export function pageTitle(year: number): string {
-  return `Budget ${year} : qui a voté quoi, et où en est la dette publique`;
+/**
+ * Day a text was adopted without a vote of the Assemblée: its last recorded step is a censure
+ * motion answering an engagement of the Government's responsibility on the definitive reading of
+ * that same text, and every motion answering that engagement was rejected (Constitution, article
+ * 49, alinéa 3). Null in every other case, and for a motion whose engagement the base does not
+ * hold: nothing is inferred from the calendar or from the other chamber's votes.
+ */
+export function adoptedWithoutVoteOn(texte: BudgetTexteData, year: number): Date | null {
+  const last = texte.decisions.at(-1);
+  if (!last || last.etape !== "CENSURE_49_3") return null;
+  const engagement = last.engagementTitle;
+  if (!isDefinitiveReadingEngagement(engagement)) return null;
+  const named = classifyBudgetDossier(engagement);
+  if (named?.texte !== texte.texte || named.year !== year) return null;
+  const motions = texte.decisions.filter(
+    (d) => d.etape === "CENSURE_49_3" && d.engagementTitle === engagement
+  );
+  return motions.every((m) => m.result === "REJECTED") ? last.votingDate : null;
 }
 
-/** The searched question first: a result page cuts a description near 155 characters. */
+/**
+ * What the base proves about the adoption of one text, as the end of a sentence, or null when it
+ * only holds votes. The dossier status comes first; it stays EN_COURS between the definitive
+ * reading and the promulgation, which is when the 49-3 reading above answers.
+ */
+export function adoptionStatus(texte: BudgetTexteData, year: number): string | null {
+  const status = texte.dossier?.status;
+  if (status === "ADOPTE") return "adopté définitivement.";
+  if (status === "CONSEIL_CONSTITUTIONNEL") {
+    return "adopté par le Parlement, en attente de la décision du Conseil constitutionnel.";
+  }
+  const day = adoptedWithoutVoteOn(texte, year);
+  if (!day) return null;
+  const engagement = texte.decisions.at(-1)?.engagementTitle;
+  const motions = texte.decisions.filter((d) => d.engagementTitle === engagement).length;
+  // The Conseil constitutionnel is named as a possible step, not as a referral: the base holds
+  // no referral, and one is not automatic for these two texts.
+  return `considéré comme adopté définitivement le ${formatDate(day)}, sans vote de l'Assemblée nationale (article 49.3 de la Constitution), après le rejet ${motions > 1 ? `des ${motions} motions de censure` : "de la motion de censure"}. Il lui reste à être promulgué, après le contrôle du Conseil constitutionnel s'il est saisi.`;
+}
+
+function everyTextAdopted(data: BudgetData): boolean {
+  return data.textes.length > 0 && data.textes.every((t) => adoptionStatus(t, data.year) !== null);
+}
+
+/** "adopté" enters the title only when the base proves it for both texts. */
+export function pageTitle(data: BudgetData): string {
+  return `Budget ${data.year}${everyTextAdopted(data) ? " adopté" : ""} : qui a voté quoi, et où en est la dette publique`;
+}
+
+/**
+ * The searched question first: a result page cuts a description near 155 characters. Once both
+ * texts are adopted, that is the answer to "le budget a-t-il été voté", so it opens the text.
+ */
 export function pageDescription(data: BudgetData): string {
   const votes =
     data.total > 0
       ? `Qui a voté quoi sur le budget ${data.year} : ${decisionCountLabel(data.total)} à l'Assemblée nationale et au Sénat`
       : `Les votes du budget ${data.year} à l'Assemblée nationale et au Sénat`;
-  return `${votes}, les votes des candidats à la présidentielle 2027 et la dette publique (${PUBLIC_DEBT.value} ${PUBLIC_DEBT.period.toLowerCase()} selon l'Insee).`;
+  const rest = `${votes}, les votes des candidats à la présidentielle 2027 et la dette publique (${PUBLIC_DEBT.value} ${PUBLIC_DEBT.period.toLowerCase()} selon l'Insee).`;
+  if (!everyTextAdopted(data)) return rest;
+  const days = data.textes.flatMap((t) => {
+    const day = adoptedWithoutVoteOn(t, data.year);
+    return day ? [day.getTime()] : [];
+  });
+  const lead =
+    days.length === data.textes.length
+      ? `Le budget ${data.year} est considéré comme adopté depuis le ${formatDate(new Date(Math.max(...days)))}, sans vote de l'Assemblée nationale (49.3).`
+      : `Le budget ${data.year} est adopté.`;
+  return `${lead} ${rest}`;
 }
 
 /** Share of each sub-sector in the total, in percent, for the bar and its legend. */
@@ -86,7 +150,14 @@ function stepSentence(d: BudgetDecision): string {
   if (d.etape === "CENSURE_49_3") {
     return `${head}, motion ${d.result === "ADOPTED" ? "adoptée" : "rejetée"} (${d.votesFor.toLocaleString("fr-FR")} voix pour).`;
   }
-  return `${head}, ${VOTING_RESULT_LABELS[d.result].toLowerCase()} (${d.votesFor.toLocaleString("fr-FR")} pour, ${d.votesAgainst.toLocaleString("fr-FR")} contre).`;
+  const counts = `(${d.votesFor.toLocaleString("fr-FR")} pour, ${d.votesAgainst.toLocaleString("fr-FR")} contre)`;
+  // "Adopté" on a question préalable would read as the text being adopted: it is the motion
+  // that passed, and the text that fell.
+  if (d.etape === "MOTION") {
+    const rejected = textRejectedByMotion(d);
+    return `${head}, motion ${d.result === "ADOPTED" ? "adoptée" : "rejetée"}${rejected ? `, ${rejected}` : ""} ${counts}.`;
+  }
+  return `${head}, ${VOTING_RESULT_LABELS[d.result].toLowerCase()} ${counts}.`;
 }
 
 function decisionSentence(d: BudgetDecision, year: number): string {
@@ -94,23 +165,19 @@ function decisionSentence(d: BudgetDecision, year: number): string {
 }
 
 /**
- * Where each text stands, from the base only: the dossier status when it says the text was
- * adopted, otherwise the last structuring vote recorded. EN_COURS does not prove the text is not
- * adopted (the dossier sync keeps it after a definitive reading, until promulgation), so that
- * branch states the step and nothing else. Null when the base holds nothing yet.
+ * Where each text stands, from the base only: what `adoptionStatus` proves, otherwise the last
+ * structuring vote recorded. EN_COURS does not prove the text is not adopted (the dossier sync
+ * keeps it after a definitive reading, until promulgation), so that branch states the step and
+ * nothing else. Null when the base holds nothing yet.
  */
 function adoptionAnswer(data: BudgetData): string | null {
   const sentences: string[] = [];
   for (const t of data.textes) {
     const label = `${BUDGET_TEXTE_LABELS[t.texte]} ${data.year}`;
-    const status = t.dossier?.status;
+    const status = adoptionStatus(t, data.year);
     const last = t.decisions.at(-1);
-    if (status === "ADOPTE") {
-      sentences.push(`${label} : adopté définitivement.`);
-    } else if (status === "CONSEIL_CONSTITUTIONNEL") {
-      sentences.push(
-        `${label} : adopté par le Parlement, en attente de la décision du Conseil constitutionnel.`
-      );
+    if (status) {
+      sentences.push(`${label} : ${status}`);
     } else if (last) {
       sentences.push(`${label} : dernière étape enregistrée, ${stepSentence(last)}`);
     }
@@ -166,12 +233,20 @@ export function budgetFaq(data: BudgetData, candidates: BudgetCandidate[]): FaqE
 
   const lastVotes = data.textes.flatMap((t) => {
     const last = t.decisions.at(-1);
-    return last ? [decisionSentence(last, data.year)] : [];
+    if (!last) return [];
+    const adopted = adoptedWithoutVoteOn(t, data.year)
+      ? " Ce rejet vaut adoption définitive du texte, sans vote de l'Assemblée nationale."
+      : "";
+    return [`${decisionSentence(last, data.year)}${adopted}`];
   });
   if (lastVotes.length > 0) {
+    // The reminder would contradict the answer above once both texts are adopted.
+    const reminder = everyTextAdopted(data)
+      ? ""
+      : " Un vote dans une chambre ne vaut pas adoption définitive.";
     faq.push({
       question: `Où en est le vote du budget ${data.year} ?`,
-      answer: `Dernier vote structurant enregistré pour chaque texte. ${lastVotes.join(" ")} Un vote dans une chambre ne vaut pas adoption définitive.`,
+      answer: `Dernier vote structurant enregistré pour chaque texte. ${lastVotes.join(" ")}${reminder}`,
     });
   }
 

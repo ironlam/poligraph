@@ -1468,6 +1468,9 @@ model Scrutin {
 
   // Official AN voting procedure and independent historical group snapshot (#564).
   officialDossierRef            String?
+  // Title the scrutin's own file gives to that dossier. For a 49-3 censure motion it is the only
+  // place that says which reading the Government engaged its responsibility on.
+  officialDossierTitle          String?   @db.Text
   codeTypeVote                  String?
   libelleTypeVote               String?
   officialGroupsHash            String?

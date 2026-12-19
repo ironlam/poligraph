@@ -41,6 +41,7 @@ import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { themeToSlug } from "@/lib/theme-utils";
 import { formatDate } from "@/lib/utils";
 import {
+  adoptionStatus,
   allDecisions,
   budgetFaq,
   debtShares,
@@ -59,7 +60,7 @@ export const revalidate = 86400;
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getBudgetData(BUDGET_YEAR);
   return {
-    title: pageTitle(BUDGET_YEAR),
+    title: pageTitle(data),
     description: pageDescription(data),
     alternates: { canonical: ROUTES.budgetEtDette },
   };
@@ -138,6 +139,7 @@ function TexteSection({ texte }: { texte: BudgetTexteData }) {
   const last = texte.decisions.at(-1);
   // Most recent first under the fold, the reading order of someone catching up.
   const earlier = texte.decisions.slice(0, -1).reverse();
+  const adoption = adoptionStatus(texte, BUDGET_YEAR);
   return (
     <section aria-labelledby={id} className="mt-6">
       <h3 id={id} className="text-xl font-display font-bold">
@@ -153,6 +155,10 @@ function TexteSection({ texte }: { texte: BudgetTexteData }) {
             Le dossier législatif et tous ses scrutins
           </ActionLink>
         </p>
+      )}
+      {adoption && (
+        // The answer to "le budget a-t-il été voté", in the same words as the FAQ below.
+        <p className="mt-2 text-sm first-letter:uppercase">{adoption}</p>
       )}
       {last ? (
         <>
@@ -209,7 +215,7 @@ export default async function BudgetEtDettePage() {
           items={[{ label: "Parlement", href: ROUTES.parlement }, { label: "Budget et dette" }]}
         />
         <CollectionPageJsonLd
-          name={pageTitle(BUDGET_YEAR)}
+          name={pageTitle(data)}
           description={pageDescription(data)}
           url={url}
           numberOfItems={data.total}
