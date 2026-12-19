@@ -48,7 +48,7 @@ const rawScrutin = {
     legislature: "17",
     dateScrutin: "2025-01-01",
     titre: "sur un projet de loi",
-    objet: { dossierLegislatif: { dossierRef: "DLR5L17N9000" } },
+    objet: { dossierLegislatif: { dossierRef: "DLR5L17N9000", libelle: " Un projet de loi " } },
     typeVote: {
       codeTypeVote: "SPS",
       libelleTypeVote: "scrutin public solennel",
@@ -241,6 +241,7 @@ describe("syncScrutinsAN official group metadata", () => {
         officialGroupsSourceUrl:
           "https://data.assemblee-nationale.fr/static/openData/repository/17/loi/scrutins/Scrutins.json.zip",
         officialDossierRef: "DLR5L17N9000",
+        officialDossierTitle: "Un projet de loi",
         codeTypeVote: "SPS",
         libelleTypeVote: "scrutin public solennel",
         officialGroupsIssues: [],
@@ -338,6 +339,7 @@ describe("syncScrutinsAN official group metadata", () => {
       officialGroupsSourceUrl:
         "https://data.assemblee-nationale.fr/static/openData/repository/17/loi/scrutins/Scrutins.json.zip",
       officialDossierRef: "DLR5L17N9000",
+      officialDossierTitle: "Un projet de loi",
       codeTypeVote: "SPS",
       libelleTypeVote: "scrutin public solennel",
     });
@@ -397,7 +399,7 @@ describe("syncScrutinsAN official group metadata", () => {
     expect(result.errors).toEqual([]);
     expect(transactionMock.scrutin.update).toHaveBeenCalledWith({
       where: { id: "scrutin-1" },
-      data: expect.objectContaining({ officialDossierRef: null }),
+      data: expect.objectContaining({ officialDossierRef: null, officialDossierTitle: null }),
     });
   });
 
@@ -412,6 +414,7 @@ describe("syncScrutinsAN official group metadata", () => {
       officialGroupsSourceUrl:
         "https://data.assemblee-nationale.fr/static/openData/repository/17/loi/scrutins/Scrutins.json.zip",
       officialDossierRef: "DLR5L17N9000",
+      officialDossierTitle: "Un projet de loi",
       codeTypeVote: "SPS",
       libelleTypeVote: "scrutin public solennel",
     });
@@ -557,6 +560,7 @@ describe("syncScrutinsAN official group metadata", () => {
       officialGroupsSourceUrl:
         "https://data.assemblee-nationale.fr/static/openData/repository/17/loi/scrutins/Scrutins.json.zip",
       officialDossierRef: "DLR5L17N9000",
+      officialDossierTitle: "Un projet de loi",
       codeTypeVote: "SPS",
       libelleTypeVote: "scrutin public solennel",
     });

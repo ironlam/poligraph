@@ -4,7 +4,7 @@ import { VotingResultBadge } from "@/components/votes/VoteBadge";
 import { CHAMBER_LABELS } from "@/config/labels";
 import { ROUTES } from "@/config/routes";
 import type { BudgetDecision } from "@/lib/data/budget";
-import { budgetEtapeLabel } from "@/lib/budget/textes";
+import { budgetEtapeLabel, textRejectedByMotion } from "@/lib/budget/textes";
 import { formatDate } from "@/lib/utils";
 
 /**
@@ -19,6 +19,7 @@ export function BudgetDecisionRow({
   decision: BudgetDecision;
   aside?: ReactNode;
 }) {
+  const rejected = textRejectedByMotion(decision);
   return (
     <li className="rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -41,6 +42,10 @@ export function BudgetDecisionRow({
         {decision.votesAbstain.toLocaleString("fr-FR")}{" "}
         {decision.votesAbstain > 1 ? "abstentions" : "abstention"}
       </p>
+      {rejected && (
+        // The badge gives the result of the motion; this says what it did to the text.
+        <p className="mt-2 text-sm">La motion est adoptée : {rejected}.</p>
+      )}
       <p className="mt-2 text-xs text-muted-foreground first-letter:uppercase">{decision.title}</p>
       <ActionLink href={ROUTES.voteDetail(decision.slug)} className="mt-1">
         Le scrutin et le vote de chaque élu

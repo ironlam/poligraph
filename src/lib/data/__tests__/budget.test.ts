@@ -25,6 +25,7 @@ function row(over: Partial<Row> & Pick<Row, "id" | "title">): Row {
     dossierTitle: null,
     dossierOfficialTitle: null,
     dossierStatus: null,
+    engagementTitle: null,
     ...over,
   };
 }
@@ -62,6 +63,34 @@ describe("buildBudgetData", () => {
     const [plf, plfss] = data.textes;
     expect(plf?.decisions).toEqual([]);
     expect(plfss?.decisions.map((d) => [d.id, d.etape])).toEqual([["m", "CENSURE_49_3"]]);
+  });
+
+  it("range une motion sous le texte que nomme son engagement, même liée à un autre dossier", () => {
+    const engagement =
+      "Engagement de la responsabilité du Gouvernement sur le vote en lecture définitive du projet de loi de finances pour 2027";
+    const data = buildBudgetData(
+      [
+        row({
+          id: "m",
+          title: CENSURE_49_3,
+          votesFor: 252,
+          votesAgainst: 0,
+          engagementTitle: engagement,
+          dossierSlug: "logement",
+          dossierTitle: "Logement",
+          dossierOfficialTitle: "La relance et la décentralisation du logement",
+          dossierStatus: "EN_COURS",
+        }),
+        row({ id: "sans-engagement", title: CENSURE_49_3 }),
+      ],
+      2027
+    );
+
+    const [plf] = data.textes;
+    expect(plf?.decisions).toHaveLength(1);
+    expect(plf?.decisions[0]).toMatchObject({ id: "m", engagementTitle: engagement });
+    // The housing bill is not the budget's dossier.
+    expect(plf?.dossier).toBeNull();
   });
 
   it("range chaque vote sous son texte et écarte ce que la règle ne retient pas", () => {

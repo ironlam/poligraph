@@ -5,7 +5,9 @@ import type { Chamber, DossierStatus, VotePosition, VotingResult } from "@/gener
 import { MOTION_DE_CENSURE_CODE } from "@/lib/votes/motions-de-censure";
 import {
   BUDGET_TITLE_FRAGMENTS,
+  classifyBudgetDossier,
   classifyBudgetScrutinInDossier,
+  isEngagementTitle,
   type BudgetEtape,
   type BudgetTexte,
 } from "@/lib/budget/textes";
@@ -30,6 +32,12 @@ export interface BudgetDecision {
   votesAgainst: number;
   votesAbstain: number;
   sourceUrl: string | null;
+  /**
+   * For a 49-3 censure motion, the official title of the engagement it answers ("Engagement de la
+   * responsabilité du Gouvernement sur le vote en lecture définitive du projet de loi…"). Absent
+   * on every other vote, and on a motion synced before the column existed.
+   */
+  engagementTitle?: string | null;
 }
 
 export interface BudgetDossier {
@@ -68,14 +76,16 @@ interface DecisionRow {
   /** Official title of the dossier, which names the text when the scrutin title does not. */
   dossierOfficialTitle: string | null;
   dossierStatus: DossierStatus | null;
+  /** Title the scrutin's own AN file gives to its dossier (Scrutin.officialDossierTitle). */
+  engagementTitle: string | null;
 }
 
 const TEXTE_ORDER: BudgetTexte[] = ["PLF", "PLFSS"];
 
 /**
  * The SQL only narrows the read to a few dozen rows (two scrutin types, the year in the title, or
- * a censure motion attached to the year's dossiers); `classifyBudgetScrutinInDossier` then gives
- * the verdict, so the rule lives in one place.
+ * a censure motion attached to the year's dossiers or to an engagement naming the year's texts);
+ * `classifyBudgetScrutinInDossier` then gives the verdict, so the rule lives in one place.
  */
 async function queryDecisionRows(year: number): Promise<DecisionRow[]> {
   const plf = `%${BUDGET_TITLE_FRAGMENTS.PLF} ${year}%`;
@@ -87,14 +97,17 @@ async function queryDecisionRows(year: number): Promise<DecisionRow[]> {
            d."slug" AS "dossierSlug",
            COALESCE(d."shortTitle", d."title") AS "dossierTitle",
            d."title" AS "dossierOfficialTitle",
-           d."status"::text AS "dossierStatus"
+           d."status"::text AS "dossierStatus",
+           s."officialDossierTitle" AS "engagementTitle"
     FROM "Scrutin" s
     LEFT JOIN "LegislativeDossier" d ON d."id" = s."dossierLegislatifId"
     WHERE s."slug" IS NOT NULL
       AND (
         (s."type" IN ('FINAL', 'MOTION') AND (s."title" ILIKE ${plf} OR s."title" ILIKE ${plfss}))
         OR (s."codeTypeVote" = ${MOTION_DE_CENSURE_CODE}
-            AND (d."title" ILIKE ${plf} OR d."title" ILIKE ${plfss}))
+            AND (d."title" ILIKE ${plf} OR d."title" ILIKE ${plfss}
+                 OR s."officialDossierTitle" ILIKE ${plf}
+                 OR s."officialDossierTitle" ILIKE ${plfss}))
       )
     ORDER BY s."votingDate" ASC, s."sequence" ASC
   `);
@@ -108,7 +121,11 @@ export function buildBudgetData(rows: DecisionRow[], year: number): BudgetData {
   let total = 0;
 
   for (const row of rows) {
-    const kind = classifyBudgetScrutinInDossier(row.title, row.dossierOfficialTitle);
+    const kind = classifyBudgetScrutinInDossier(
+      row.title,
+      row.dossierOfficialTitle,
+      row.engagementTitle
+    );
     if (!kind || kind.year !== year) continue;
     const entry = textes.get(kind.texte);
     if (!entry) continue;
@@ -125,9 +142,28 @@ export function buildBudgetData(rows: DecisionRow[], year: number): BudgetData {
       votesAgainst: row.votesAgainst,
       votesAbstain: row.votesAbstain,
       sourceUrl: row.sourceUrl,
+      ...(kind.etape === "CENSURE_49_3" && isEngagementTitle(row.engagementTitle)
+        ? { engagementTitle: row.engagementTitle }
+        : {}),
     });
     total += 1;
-    if (!entry.dossier && row.dossierSlug && row.dossierTitle && row.dossierStatus) {
+    // The engagement decides the text of a censure motion, and its dossier link can lag behind
+    // (four motions of 2026-12-18 were linked to the housing bill): that dossier only stands for
+    // the text when its own title names it.
+    const motionDossier =
+      kind.etape === "CENSURE_49_3" && row.dossierOfficialTitle
+        ? classifyBudgetDossier(row.dossierOfficialTitle)
+        : null;
+    const dossierIsTheText =
+      kind.etape !== "CENSURE_49_3" ||
+      (motionDossier?.texte === kind.texte && motionDossier.year === year);
+    if (
+      !entry.dossier &&
+      dossierIsTheText &&
+      row.dossierSlug &&
+      row.dossierTitle &&
+      row.dossierStatus
+    ) {
       entry.dossier = {
         slug: row.dossierSlug,
         title: row.dossierTitle,

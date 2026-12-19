@@ -61,6 +61,7 @@ interface ANScrutin {
     objet?: {
       dossierLegislatif?: {
         dossierRef?: string | null;
+        libelle?: string | null;
       } | null;
     } | null;
     typeVote?: {
@@ -153,6 +154,7 @@ export interface OfficialGroupSnapshot {
 interface OfficialVoteMetadata {
   officialSeanceRef?: string | null;
   officialDossierRef?: string | null;
+  officialDossierTitle?: string | null;
   codeTypeVote: string | null;
   libelleTypeVote: string | null;
 }
@@ -164,6 +166,7 @@ interface ExistingOfficialGroupSnapshot {
   officialGroupsSourceHash: string | null;
   officialGroupsSourceUrl: string | null;
   officialDossierRef: string | null;
+  officialDossierTitle?: string | null;
   codeTypeVote: string | null;
   libelleTypeVote: string | null;
 }
@@ -182,6 +185,15 @@ function readOfficialDossierRef(scrutin: ANScrutin["scrutin"]): string | null | 
   if (dossier === null) return null;
   if (!dossier || !Object.prototype.hasOwnProperty.call(dossier, "dossierRef")) return undefined;
   return dossier.dossierRef?.trim() || null;
+}
+
+/**
+ * Title the payload gives to its dossier. Follows the reference: undefined when the payload does
+ * not state one (the stored value is kept), null when it states none.
+ */
+function readOfficialDossierTitle(scrutin: ANScrutin["scrutin"]): string | null | undefined {
+  if (readOfficialDossierRef(scrutin) === undefined) return undefined;
+  return scrutin.objet?.dossierLegislatif?.libelle?.trim() || null;
 }
 
 // ---------------------------------------------------------------------------
@@ -380,6 +392,8 @@ function getOfficialGroupSnapshotChanges(
         existing.officialSeanceRef !== metadata.officialSeanceRef) ||
       (metadata.officialDossierRef !== undefined &&
         existing.officialDossierRef !== metadata.officialDossierRef) ||
+      (metadata.officialDossierTitle !== undefined &&
+        (existing.officialDossierTitle ?? null) !== metadata.officialDossierTitle) ||
       existing.codeTypeVote !== metadata.codeTypeVote ||
       existing.libelleTypeVote !== metadata.libelleTypeVote,
   };
@@ -418,6 +432,9 @@ async function persistOfficialGroupSnapshot(
       data: {
         ...(metadata.officialDossierRef !== undefined
           ? { officialDossierRef: metadata.officialDossierRef }
+          : {}),
+        ...(metadata.officialDossierTitle !== undefined
+          ? { officialDossierTitle: metadata.officialDossierTitle }
           : {}),
         ...(metadata.officialSeanceRef !== undefined
           ? { officialSeanceRef: metadata.officialSeanceRef }
@@ -631,9 +648,11 @@ export async function syncScrutinsAN(
         // explicit and keep the backfill cheap.
         const individualVotes = officialGroupsOnly ? [] : extractVotes(data);
         const officialDossierRef = readOfficialDossierRef(s);
+        const officialDossierTitle = readOfficialDossierTitle(s);
         const officialMetadata: OfficialVoteMetadata = {
           ...(s.seanceRef !== undefined ? { officialSeanceRef: s.seanceRef?.trim() || null } : {}),
           ...(officialDossierRef !== undefined ? { officialDossierRef } : {}),
+          ...(officialDossierTitle !== undefined ? { officialDossierTitle } : {}),
           codeTypeVote: s.typeVote?.codeTypeVote?.trim() || null,
           libelleTypeVote: s.typeVote?.libelleTypeVote?.trim() || null,
         };
@@ -688,6 +707,9 @@ export async function syncScrutinsAN(
               type: classifyScrutinTitle(s.titre),
               ...(officialMetadata.officialDossierRef !== undefined
                 ? { officialDossierRef: officialMetadata.officialDossierRef }
+                : {}),
+              ...(officialMetadata.officialDossierTitle !== undefined
+                ? { officialDossierTitle: officialMetadata.officialDossierTitle }
                 : {}),
               codeTypeVote: s.typeVote?.codeTypeVote?.trim() || null,
               libelleTypeVote: s.typeVote?.libelleTypeVote?.trim() || null,
