@@ -6,15 +6,17 @@ import { SCRUTIN_RECENT_FIRST } from "@/lib/votes/scrutin-order";
 
 /**
  * Slugs of the dossier pages prebuilt at build time, the most recently filed first; the others
- * render on their first request.
+ * render on their first request. `LegislativeDossier.slug` is nullable and Next rejects
+ * `{ slug: null }`, which fails the whole build: a slugless dossier never reaches the list.
  */
-export async function getPrebuiltDossierSlugs() {
+export async function getPrebuiltDossierSlugs(): Promise<string[]> {
   const dossiers = await db.legislativeDossier.findMany({
+    where: { slug: { not: null } },
     select: { slug: true },
     orderBy: { filingDate: "desc" },
     take: 50,
   });
-  return dossiers.map((d) => d.slug);
+  return dossiers.flatMap((d) => (d.slug ? [d.slug] : []));
 }
 
 const includeOptions = {
