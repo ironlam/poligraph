@@ -8,6 +8,9 @@ import { HTTPClient } from "@/lib/api/http-client";
 import { EUROPARL_RATE_LIMIT_MS } from "@/config/rate-limits";
 import { upsertPoliticianExternalId } from "@/lib/prisma-helpers";
 import { shouldUpdatePhoto } from "@/config/photos";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("europarl");
 
 const client = new HTTPClient({ rateLimitMs: EUROPARL_RATE_LIMIT_MS });
 
@@ -19,7 +22,7 @@ const CURRENT_LEGISLATURE = 10; // 2024-2029
  * Creates or updates groups in database
  */
 async function syncEuropeanGroups(): Promise<Map<string, string>> {
-  console.log("Syncing European Parliament political groups...");
+  log.info("Syncing European Parliament political groups...");
 
   const codeToId = new Map<string, string>();
 
@@ -54,7 +57,7 @@ async function syncEuropeanGroups(): Promise<Map<string, string>> {
     codeToId.set(groupConfig.code, group.id);
   }
 
-  console.log(`Synced ${EUROPEAN_GROUPS.length} European groups`);
+  log.info(`Synced ${EUROPEAN_GROUPS.length} European groups`);
   return codeToId;
 }
 
@@ -62,7 +65,7 @@ async function syncEuropeanGroups(): Promise<Map<string, string>> {
  * Fetch current MEPs from European Parliament API
  */
 async function fetchCurrentDeputes(): Promise<EuroparlDepute[]> {
-  console.log("Fetching MEPs from European Parliament API...");
+  log.info("Fetching MEPs from European Parliament API...");
 
   const { data } = await client.get<{ data: EuroparlDepute[] }>(
     `${EUROPARL_API_BASE}/meps/show-current`,
@@ -70,7 +73,7 @@ async function fetchCurrentDeputes(): Promise<EuroparlDepute[]> {
   );
   const meps = data.data;
 
-  console.log(`Fetched ${meps.length} total MEPs`);
+  log.info(`Fetched ${meps.length} total MEPs`);
   return meps;
 }
 
@@ -79,7 +82,7 @@ async function fetchCurrentDeputes(): Promise<EuroparlDepute[]> {
  */
 function filterFrenchDeputes(meps: EuroparlDepute[]): EuroparlDepute[] {
   const frenchMEPs = meps.filter((mep) => mep["api:country-of-representation"] === "FR");
-  console.log(`Found ${frenchMEPs.length} French MEPs`);
+  log.info(`Found ${frenchMEPs.length} French MEPs`);
   return frenchMEPs;
 }
 
@@ -274,7 +277,7 @@ async function syncMEP(
 
     return { result, mandateResult };
   } catch (error) {
-    console.error(`Error syncing MEP ${mep.label}:`, error);
+    log.error(`Error syncing MEP ${mep.label}`, { error });
     return { result: "error" };
   }
 }
@@ -302,7 +305,7 @@ export async function syncEuroparl(): Promise<EuroparlSyncResult> {
     // Filter French MEPs
     const frenchMEPs = filterFrenchDeputes(allMEPs);
 
-    console.log(`\nSyncing ${frenchMEPs.length} French MEPs...`);
+    log.info(`\nSyncing ${frenchMEPs.length} French MEPs...`);
 
     // Sync each MEP
     for (const mep of frenchMEPs) {

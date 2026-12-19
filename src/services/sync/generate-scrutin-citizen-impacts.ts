@@ -31,6 +31,9 @@ import {
 } from "@/services/scrutin-substance/amendment-vote-guard";
 import { AI_RATE_LIMIT_MS, AI_429_BACKOFF_MS } from "@/config/rate-limits";
 import { NOT_MOTION_DE_CENSURE_WHERE } from "@/lib/votes/motions-de-censure";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("generate-scrutin-citizen-impacts");
 
 export type CitizenImpactOutcome =
   | "generated"
@@ -331,7 +334,7 @@ export async function generateScrutinCitizenImpacts(options?: {
     select: { id: true },
   });
 
-  console.log(
+  log.info(
     `[citizen-impacts] Found ${scrutins.length} scrutins to process${dryRun ? " (dry-run)" : ""}`
   );
 
@@ -394,7 +397,7 @@ export async function generateScrutinCitizenImpacts(options?: {
         const detail = overclaims.map((o) => `${o.code} « ${o.excerpt} »`).join(" ; ");
         stats.skippedOverclaim++;
         stats.outcomes.push({ ...row, outcome: "overclaim", detail, text: result.citizenImpact });
-        console.warn(`[citizen-impacts] NOT PERSISTED for ${prepared.slug ?? id} (${detail})`);
+        log.warn(`[citizen-impacts] NOT PERSISTED for ${prepared.slug ?? id} (${detail})`);
         continue;
       }
 
@@ -422,7 +425,7 @@ export async function generateScrutinCitizenImpacts(options?: {
             detail: `couverture ${verdict.coverage.toFixed(2)}, référence ${verdict.referenceUsed}`,
             text: result.citizenImpact,
           });
-          console.warn(
+          log.warn(
             `[citizen-impacts] NOT PERSISTED for ${prepared.slug ?? id} ` +
               `(coverage ${verdict.coverage.toFixed(2)}, ref=${verdict.referenceUsed})`
           );
@@ -440,7 +443,7 @@ export async function generateScrutinCitizenImpacts(options?: {
           detail: `noms absents des sources : ${ungrounded.join(", ")}`,
           text: result.citizenImpact,
         });
-        console.warn(
+        log.warn(
           `[citizen-impacts] NOT PERSISTED for ${prepared.slug ?? id} (noms absents des sources: ${ungrounded.join(", ")})`
         );
         continue;
@@ -472,7 +475,7 @@ export async function generateScrutinCitizenImpacts(options?: {
       });
 
       if (errorMsg.includes("429") || errorMsg.includes("rate")) {
-        console.log("[citizen-impacts] Rate limited, waiting 30s...");
+        log.info("[citizen-impacts] Rate limited, waiting 30s...");
         await new Promise((resolve) => setTimeout(resolve, AI_429_BACKOFF_MS));
       }
     }

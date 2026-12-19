@@ -29,6 +29,9 @@ import {
   NOT_MOTION_DE_CENSURE_WHERE,
   type GovernmentPeriod,
 } from "@/lib/votes/motions-de-censure";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("generate-scrutin-summaries");
 
 export interface ScrutinSummariesResult {
   processed: number;
@@ -222,7 +225,7 @@ async function summariseOne(s: SummaryCandidate, stats: ScrutinSummariesResult):
     const msg = error instanceof Error ? error.message : String(error);
     stats.errors.push(`${s.title.slice(0, 60)}: ${msg.slice(0, 100)}`);
     if (/429|rate.limit|quota/i.test(msg)) {
-      console.error(`[scrutin-summaries] Rate limit hit, backing off ${AI_429_BACKOFF_MS}ms`);
+      log.error(`[scrutin-summaries] Rate limit hit, backing off ${AI_429_BACKOFF_MS}ms`);
       await new Promise((r) => setTimeout(r, AI_429_BACKOFF_MS));
     }
   }

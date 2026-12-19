@@ -41,6 +41,9 @@ import { PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE } from "@/lib/data/presiden
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { getElectionIdBySlug } from "@/lib/elections/election-id";
 import { isPendingVerdict } from "@/lib/factchecks/pending-verdict";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("factchecks");
 
 type SearchTarget = { id: string; fullName: string; maxAgeDays?: number };
 
@@ -280,7 +283,7 @@ export async function classifyNewFactCheck(
       themeClassifiedAt: new Date(),
     };
   } catch (error) {
-    console.warn(`[factchecks] theme classification failed: ${error}`);
+    log.warn(`[factchecks] theme classification failed: ${error}`);
     stats.themeErrors++;
     return {};
   }

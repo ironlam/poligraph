@@ -50,6 +50,9 @@ import {
   type HolderFacts,
 } from "./rne-holder";
 import { resolveRneResourceUrl, RNE_MAIRES_FRAGMENTS } from "./rne-resource";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("rne");
 
 const client = new HTTPClient({ rateLimitMs: DATA_GOUV_RATE_LIMIT_MS });
 
@@ -76,7 +79,7 @@ async function fetchRNECSV(): Promise<{ records: MaireRNECSV[]; url: string }> {
   // Résolue à chaque exécution : l'URL pinnée ici renvoyait 404, le nom du
   // fichier ayant perdu une lettre en plus de changer d'horodatage.
   const url = await resolveRneResourceUrl(RNE_MAIRES_FRAGMENTS);
-  console.log(`Fetching RNE maires data from: ${url}`);
+  log.info(`Fetching RNE maires data from: ${url}`);
 
   const { data: csvText } = await client.getText(url);
   const records = parse(csvText, {
@@ -87,7 +90,7 @@ async function fetchRNECSV(): Promise<{ records: MaireRNECSV[]; url: string }> {
     bom: true,
   }) as MaireRNECSV[];
 
-  console.log(`Parsed ${records.length} maire records`);
+  log.info(`Parsed ${records.length} maire records`);
   return { records, url };
 }
 
@@ -111,7 +114,7 @@ async function snapshotCurrentMayors(): Promise<{
   mandates: MayorSnapshot[];
   knownCommuneIds: Set<string>;
 }> {
-  console.log("\n--- Phase 0: Snapshot current mayors from DB ---");
+  log.info("\n--- Phase 0: Snapshot current mayors from DB ---");
 
   const mandates = await db.mandate.findMany({
     where: {
@@ -125,11 +128,11 @@ async function snapshotCurrentMayors(): Promise<{
       localData: { select: { communeId: true, rneExternalId: true } },
     },
   });
-  console.log(`  Found ${mandates.length} current mayor mandates in DB`);
+  log.info(`  Found ${mandates.length} current mayor mandates in DB`);
 
   const existingCommunes = await db.commune.findMany({ select: { id: true } });
   const knownCommuneIds = new Set(existingCommunes.map((c) => c.id));
-  console.log(`  Loaded ${knownCommuneIds.size} existing communes for FK validation`);
+  log.info(`  Loaded ${knownCommuneIds.size} existing communes for FK validation`);
 
   return { mandates, knownCommuneIds };
 }
@@ -255,7 +258,7 @@ async function loadByInsee(isCurrent: boolean): Promise<Map<string, ExistingMair
     });
   }
 
-  console.log(
+  log.info(
     `  Loaded ${existing.size} ${isCurrent ? "current" : "closed"} MandateLocal records by INSEE code`
   );
   return existing;
@@ -308,7 +311,7 @@ async function loadCurrentMayorsByCommune(): Promise<Map<string, CommuneIncumben
     });
   }
 
-  console.log(`  Loaded ${byCommune.size} current mayors by commune`);
+  log.info(`  Loaded ${byCommune.size} current mayors by commune`);
   return byCommune;
 }
 
@@ -414,7 +417,7 @@ async function createMaire(
   });
 
   if (verbose) {
-    console.log(`  Created politician: ${row.fullName} (${row.inseeCode}) -> ${created.id}`);
+    log.info(`  Created politician: ${row.fullName} (${row.inseeCode}) -> ${created.id}`);
   }
   return created.id;
 }
@@ -687,7 +690,7 @@ async function upsertMaires(
                     ? "registre en retard"
                     : "ancien mandat, identité incertaine",
             });
-            if (verbose) console.log(`  Indécis ${row.inseeCode}: ${row.lastName}`);
+            if (verbose) log.info(`  Indécis ${row.inseeCode}: ${row.lastName}`);
             counts.undecided++;
             break;
           }
@@ -698,7 +701,7 @@ async function upsertMaires(
     }
 
     if ((start + UPSERT_BATCH_SIZE) % 5000 < UPSERT_BATCH_SIZE) {
-      console.log(`  Progress: ${Math.min(start + UPSERT_BATCH_SIZE, rows.length)}/${rows.length}`);
+      log.info(`  Progress: ${Math.min(start + UPSERT_BATCH_SIZE, rows.length)}/${rows.length}`);
     }
   }
 
@@ -731,24 +734,24 @@ function writeUndecidedCsv(rows: UndecidedRow[]): void {
 
   try {
     writeFileSync(UNDECIDED_CSV_PATH, `${lines.join("\n")}\n`, "utf8");
-    console.log(`  ${rows.length} indécis écrits dans ${UNDECIDED_CSV_PATH}`);
+    log.info(`  ${rows.length} indécis écrits dans ${UNDECIDED_CSV_PATH}`);
   } catch (error) {
     // A read-only filesystem is not a reason to fail a sync.
-    console.error(`  Impossible d'écrire ${UNDECIDED_CSV_PATH}: ${error}`);
+    log.error(`  Impossible d'écrire ${UNDECIDED_CSV_PATH}: ${error}`);
   }
 }
 
 /** The numbers Phase 1 reports, in the order a human reads them. */
 function logPhase1Counts(counts: UpsertCounts, dryRun: boolean): void {
   const prefix = dryRun ? "  [DRY-RUN]" : " ";
-  console.log(`${prefix} Même titulaire (SAME):     ${counts.same}`);
-  console.log(`${prefix} Succession (DIFFERENT):    ${counts.different}`);
-  console.log(`${prefix} Indécis (UNDECIDED):       ${counts.undecided}`);
-  console.log(`${prefix} Adoptions:                 ${counts.adopted}`);
-  console.log(`${prefix}   dont sur nom exact:      ${counts.adoptedByName}`);
-  console.log(`${prefix} Fiches créées:             ${counts.created}`);
-  console.log(`${prefix} Mandats sur fiche connue:  ${counts.newTerms}`);
-  console.log(`${prefix} Erreurs:                   ${counts.errors.length}`);
+  log.info(`${prefix} Même titulaire (SAME):     ${counts.same}`);
+  log.info(`${prefix} Succession (DIFFERENT):    ${counts.different}`);
+  log.info(`${prefix} Indécis (UNDECIDED):       ${counts.undecided}`);
+  log.info(`${prefix} Adoptions:                 ${counts.adopted}`);
+  log.info(`${prefix}   dont sur nom exact:      ${counts.adoptedByName}`);
+  log.info(`${prefix} Fiches créées:             ${counts.created}`);
+  log.info(`${prefix} Mandats sur fiche connue:  ${counts.newTerms}`);
+  log.info(`${prefix} Erreurs:                   ${counts.errors.length}`);
 }
 
 // ============================================
@@ -771,9 +774,7 @@ async function reconcileRNEStubs(
   notFound: number;
   errors: string[];
 }> {
-  console.log(
-    "\n--- Phase 2: Reconcile new RNE Politicians with existing national Politicians ---"
-  );
+  log.info("\n--- Phase 2: Reconcile new RNE Politicians with existing national Politicians ---");
 
   const rneOnlyPoliticians = await db.politician.findMany({
     where: {
@@ -804,7 +805,7 @@ async function reconcileRNEStubs(
     },
   });
 
-  console.log(`  Found ${rneOnlyPoliticians.length} RNE-only Politicians to reconcile`);
+  log.info(`  Found ${rneOnlyPoliticians.length} RNE-only Politicians to reconcile`);
   if (rneOnlyPoliticians.length === 0)
     return { matched: 0, drafted: 0, draftedIds: [], notFound: 0, errors: [] };
 
@@ -839,12 +840,12 @@ async function reconcileRNEStubs(
     excludePoliticianIds: new Set(rneOnlyPoliticians.map((politician) => politician.id)),
     onProgress: (processed, total) => {
       if (processed % 5000 === 0 || processed === total) {
-        console.log(`  Phase 2 progress: ${processed}/${total}`);
+        log.info(`  Phase 2 progress: ${processed}/${total}`);
       }
     },
   });
 
-  console.log(
+  log.info(
     `  Phase 2 complete: ${batchResult.stats.matched} matched, ${batchResult.stats.review} review, ${batchResult.stats.notFound} not found, ${batchResult.stats.blocked} blocked`
   );
 
@@ -895,7 +896,7 @@ async function reconcileRNEStubs(
         drafted++;
         draftedIds.push(stub.id);
         if (verbose) {
-          console.log(
+          log.info(
             `  Brouillon: ${stub.firstName} ${stub.lastName} ressemble à ${result.politicianId} [confiance=${result.confidence}]`
           );
         }
@@ -924,7 +925,7 @@ async function reconcileRNEStubs(
       await db.politician.delete({ where: { id: stub.id } });
 
       if (verbose) {
-        console.log(
+        log.info(
           `  Merged: RNE stub ${stub.id} (${stub.firstName} ${stub.lastName}) -> existing politician ${existingPoliticianId} [${result.method}, confidence=${result.confidence}]`
         );
       }
@@ -933,9 +934,9 @@ async function reconcileRNEStubs(
     }
   }
 
-  console.log(`  Fusionnées puis supprimées : ${matched}`);
-  console.log(`  Mises en brouillon         : ${drafted}`);
-  console.log(`  Homonymes publiés          : ${namesakes}`);
+  log.info(`  Fusionnées puis supprimées : ${matched}`);
+  log.info(`  Mises en brouillon         : ${drafted}`);
+  log.info(`  Homonymes publiés          : ${namesakes}`);
 
   return {
     matched,
@@ -964,7 +965,7 @@ async function simulatePhase2(
   rows: ParsedMaireRow[],
   communeNameByInsee: Map<string, string>
 ): Promise<Phase2Simulation> {
-  console.log("\n--- Phase 2 (simulation, aucune écriture) ---");
+  log.info("\n--- Phase 2 (simulation, aucune écriture) ---");
   const stats: Phase2Simulation = { matched: 0, review: 0, notFound: 0, blocked: 0 };
   if (rows.length === 0) return stats;
 
@@ -993,7 +994,7 @@ async function simulatePhase2(
   try {
     frequency = await NameFrequencyCache.loadFromDb();
   } catch (error) {
-    console.error(`  Cache de fréquences indisponible, scoring hérité: ${error}`);
+    log.error(`  Cache de fréquences indisponible, scoring hérité: ${error}`);
   }
   const fsContext = frequency
     ? {
@@ -1097,10 +1098,10 @@ async function simulatePhase2(
     else stats.notFound++;
   }
 
-  console.log(`  Fiches qui seraient fusionnées puis SUPPRIMÉES : ${stats.matched}`);
-  console.log(`  Fiches qui seraient mises en BROUILLON         : ${stats.review}`);
-  console.log(`  Publiées, sans correspondance                  : ${stats.notFound}`);
-  console.log(`  Bloquées par une décision NOT_SAME             : ${stats.blocked}`);
+  log.info(`  Fiches qui seraient fusionnées puis SUPPRIMÉES : ${stats.matched}`);
+  log.info(`  Fiches qui seraient mises en BROUILLON         : ${stats.review}`);
+  log.info(`  Publiées, sans correspondance                  : ${stats.notFound}`);
+  log.info(`  Bloquées par une décision NOT_SAME             : ${stats.blocked}`);
   return stats;
 }
 
@@ -1130,7 +1131,7 @@ async function reportStaleMandates(
   seenCommuneIds: Set<string>,
   handledInPhase1: Set<string>
 ): Promise<{ closed: number; errors: string[] }> {
-  console.log("\n--- Phase 3: mandats absents du registre (signalés, non fermés) ---");
+  log.info("\n--- Phase 3: mandats absents du registre (signalés, non fermés) ---");
 
   const stale = snapshot.filter((mandate) => {
     // Phase 1 already ruled on this mandate, doubts included. Redundant today, since a
@@ -1142,8 +1143,8 @@ async function reportStaleMandates(
     return identifier && !seenCommuneIds.has(identifier);
   });
 
-  console.log(`  ${stale.length} mandats dont la commune manque au registre`);
-  console.log("  Aucune écriture : une absence de la source n'est pas une fin de mandat.");
+  log.info(`  ${stale.length} mandats dont la commune manque au registre`);
+  log.info("  Aucune écriture : une absence de la source n'est pas une fin de mandat.");
   return { closed: 0, errors: [] };
 }
 
@@ -1160,7 +1161,7 @@ async function recordPlatformUpdate(totalUpserted: number): Promise<void> {
       },
     });
   } catch {
-    console.warn("Failed to create platform update entry");
+    log.warn("Failed to create platform update entry");
   }
 }
 
@@ -1185,21 +1186,21 @@ export async function syncRNEMaires(
 
   const { mandates: snapshot, knownCommuneIds } = await snapshotCurrentMayors();
 
-  console.log("\n--- Phase 1: Parse CSV + upsert Politician + Mandate + MandateLocal ---");
+  log.info("\n--- Phase 1: Parse CSV + upsert Politician + Mandate + MandateLocal ---");
   const { records, url: registerUrl } = await fetchRNECSV();
   // La date à laquelle le registre a AFFIRMÉ, pas celle où nous l'avons lu. Un fichier d'août
   // lu en septembre parle toujours d'août, et c'est sur cette date que se compare la fraîcheur
   // des sources.
   const registerConfirmedAt = confirmedFromResourceUrl(registerUrl);
-  console.log(
+  log.info(
     `  Registre publié le ${registerConfirmedAt ? registerConfirmedAt.toISOString().slice(0, 10) : "date illisible"}`
   );
   const toProcess = limit ? records.slice(0, limit) : records;
-  console.log(`Processing ${toProcess.length} maires...`);
+  log.info(`Processing ${toProcess.length} maires...`);
 
   const parsed = parseMaireRows(toProcess, knownCommuneIds);
   if (parsed.duplicatesDropped > 0) {
-    console.log(
+    log.info(
       `  Deduplicated: ${parsed.rows.length + parsed.duplicatesDropped} → ${parsed.rows.length} (${parsed.duplicatesDropped} duplicates)`
     );
   }
@@ -1208,7 +1209,7 @@ export async function syncRNEMaires(
 
   if (dryRun && verbose) {
     for (const row of parsed.rows.slice(0, 10)) {
-      console.log(`  [DRY-RUN] ${row.fullName} (${row.inseeCode})`);
+      log.info(`  [DRY-RUN] ${row.fullName} (${row.inseeCode})`);
     }
   }
 
@@ -1248,21 +1249,21 @@ export async function syncRNEMaires(
   errors.push(...closed.errors);
 
   if (!shouldRunStaleSweep({ limit })) {
-    console.log("\n--- Phase 3 ignorée : aperçu limité, le fichier lu est tronqué ---");
+    log.info("\n--- Phase 3 ignorée : aperçu limité, le fichier lu est tronqué ---");
   }
 
-  console.log(`\n${"=".repeat(50)}`);
-  console.log(dryRun ? "Results (DRY-RUN, aucune écriture) :" : "Results:");
-  console.log(`  Maires same:       ${upserted.same}`);
-  console.log(`  Maires different:  ${upserted.different}`);
-  console.log(`  Maires undecided:  ${upserted.undecided}`);
-  console.log(`  Maires adopted:    ${upserted.adopted}`);
-  console.log(`  Fiches créées:     ${upserted.created}`);
-  console.log(`  Mandats sur fiche connue: ${upserted.newTerms}`);
-  console.log(`  Mandates closed:   ${upserted.closed + closed.closed}`);
-  console.log(`  Politicians matched: ${reconciled.matched}`);
-  console.log(`  Politicians not found: ${reconciled.notFound}`);
-  console.log(`  Errors: ${errors.length}`);
+  log.info(`\n${"=".repeat(50)}`);
+  log.info(dryRun ? "Results (DRY-RUN, aucune écriture) :" : "Results:");
+  log.info(`  Maires same:       ${upserted.same}`);
+  log.info(`  Maires different:  ${upserted.different}`);
+  log.info(`  Maires undecided:  ${upserted.undecided}`);
+  log.info(`  Maires adopted:    ${upserted.adopted}`);
+  log.info(`  Fiches créées:     ${upserted.created}`);
+  log.info(`  Mandats sur fiche connue: ${upserted.newTerms}`);
+  log.info(`  Mandates closed:   ${upserted.closed + closed.closed}`);
+  log.info(`  Politicians matched: ${reconciled.matched}`);
+  log.info(`  Politicians not found: ${reconciled.notFound}`);
+  log.info(`  Errors: ${errors.length}`);
 
   if (!dryRun) {
     // What actually changed. Counting `same` too would announce 21 000 untouched mayors as an
@@ -1317,7 +1318,7 @@ export async function resolveParties(options: { verbose?: boolean } = {}): Promi
   const { verbose = false } = options;
 
   // Step 1: Fetch enriched communes CSV and build inseeCode → nuanceCode map
-  console.log(`Fetching enriched communes from: ${ENRICHED_COMMUNES_CSV_URL}`);
+  log.info(`Fetching enriched communes from: ${ENRICHED_COMMUNES_CSV_URL}`);
   const { data: csvText } = await client.getText(ENRICHED_COMMUNES_CSV_URL);
   const enrichedRows = parse(csvText, {
     columns: true,
@@ -1339,7 +1340,7 @@ export async function resolveParties(options: { verbose?: boolean } = {}): Promi
       nuanceMap.set(code, nuance);
     }
   }
-  console.log(`  Built nuance map: ${nuanceMap.size} communes with political nuance`);
+  log.info(`  Built nuance map: ${nuanceMap.size} communes with political nuance`);
 
   // Step 2: Pre-load parties by shortName for O(1) lookup
   const parties = await db.party.findMany({
@@ -1365,7 +1366,7 @@ export async function resolveParties(options: { verbose?: boolean } = {}): Promi
     },
   });
 
-  console.log(`  Found ${mandates.length} maires without party to resolve`);
+  log.info(`  Found ${mandates.length} maires without party to resolve`);
 
   let fromNuance = 0;
   const fromPolitician = 0;
@@ -1408,13 +1409,13 @@ export async function resolveParties(options: { verbose?: boolean } = {}): Promi
   }
 
   if (verbose && unmappedNuances.size > 0) {
-    console.log(`  Unmapped nuances:`);
+    log.info(`  Unmapped nuances:`);
     for (const n of unmappedNuances) {
-      console.log(`    - ${n}`);
+      log.info(`    - ${n}`);
     }
   }
 
-  console.log(
+  log.info(
     `  Party resolution complete: ${fromNuance} from nuance, ${fromPolitician} from politician, ${unmappedNuances.size} unmapped nuance codes`
   );
 

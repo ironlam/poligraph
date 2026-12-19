@@ -7,6 +7,9 @@ import { WikidataService } from "@/lib/api";
 import { db } from "@/lib/db";
 import { DataSource } from "@/generated/prisma";
 import { WIKIDATA_RATE_LIMIT_MS } from "@/config/rate-limits";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("birthdates");
 
 export interface BirthdatesSyncResult {
   processed: number;
@@ -29,7 +32,7 @@ export async function syncBirthdates(options?: { limit?: number }): Promise<Birt
   };
 
   // Get politicians with Wikidata ID but no birth date
-  console.log("Fetching politicians from database...");
+  log.info("Fetching politicians from database...");
 
   const politicians = await db.politician.findMany({
     where: {
@@ -51,7 +54,7 @@ export async function syncBirthdates(options?: { limit?: number }): Promise<Birt
     orderBy: { lastName: "asc" },
   });
 
-  console.log(`Found ${politicians.length} politicians to process`);
+  log.info(`Found ${politicians.length} politicians to process`);
 
   if (politicians.length === 0) {
     return stats;
@@ -70,10 +73,10 @@ export async function syncBirthdates(options?: { limit?: number }): Promise<Birt
   }
 
   // Fetch life dates using the unified service (handles batching internally)
-  console.log(`Fetching dates for ${wikidataIds.length} entities...`);
+  log.info(`Fetching dates for ${wikidataIds.length} entities...`);
   const lifeDates = await wikidata.getLifeDates(wikidataIds);
 
-  console.log("Updating database...");
+  log.info("Updating database...");
 
   // Update politicians
   for (const [wikidataId, dates] of Array.from(lifeDates.entries())) {

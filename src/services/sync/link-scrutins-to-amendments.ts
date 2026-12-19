@@ -4,6 +4,9 @@ import { resolveLinks } from "./link-scrutins-to-amendments/resolve";
 import { writeScrutinAmendments } from "./link-scrutins-to-amendments/writer";
 import type { LinkScrutinsOptions, LinkScrutinsStats } from "./link-scrutins-to-amendments/types";
 import type { ScrutinAmendmentRole } from "@/generated/prisma";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("link-scrutins-to-amendments");
 
 const EMPTY_ROLE_COUNTS: Record<ScrutinAmendmentRole, number> = {
   PRINCIPAL: 0,
@@ -75,7 +78,7 @@ export async function linkScrutinsToAmendments(
 
     if (parsed.warnings.some((w) => w.code === "NO_AMENDMENT_CITED")) {
       stats.scrutinsNoAmendmentCited++;
-      if (opts.verbose) console.log(`[link] ${scrutin.externalId} no amendment cited`);
+      if (opts.verbose) log.info(`[link] ${scrutin.externalId} no amendment cited`);
       continue;
     }
 

@@ -23,6 +23,9 @@ import {
   type CommuneResult,
 } from "./parse-wide-results";
 import { decodeAndSplit, downloadBuffer } from "./csv-download";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("municipales-2020");
 
 // ── Data source URLs ────────────────────────────────────────────────────────
 
@@ -57,10 +60,10 @@ type ListWithRound2 = ListResult & {
 // ── Main sync function ──────────────────────────────────────────────────────
 
 export async function syncMunicipales2020(statsOnly = false) {
-  console.log("=== Municipales 2020 — Import ===\n");
+  log.info("=== Municipales 2020 — Import ===\n");
 
   // ── Step 1: Download all 5 files in parallel ──────────────────────────
-  console.log("Downloading 5 files from data.gouv.fr...");
+  log.info("Downloading 5 files from data.gouv.fr...");
   const [bufT1Large, bufT1Small, bufT2Large, bufT2Small, bufElus] = await Promise.all([
     downloadBuffer(URLS.t1Large),
     downloadBuffer(URLS.t1Small),
@@ -68,13 +71,13 @@ export async function syncMunicipales2020(statsOnly = false) {
     downloadBuffer(URLS.t2Small),
     downloadBuffer(URLS.elus),
   ]);
-  console.log(
+  log.info(
     `  Downloaded: T1L=${bufT1Large.length}B, T1S=${bufT1Small.length}B, ` +
       `T2L=${bufT2Large.length}B, T2S=${bufT2Small.length}B, elus=${bufElus.length}B`
   );
 
   // ── Step 2: Parse T1 files ────────────────────────────────────────────
-  console.log("\nParsing T1 results...");
+  log.info("\nParsing T1 results...");
   const rowsT1Large = decodeAndSplit(bufT1Large, "\t");
   const rowsT1Small = decodeAndSplit(bufT1Small, ";");
 
@@ -87,10 +90,10 @@ export async function syncMunicipales2020(statsOnly = false) {
     if (cols.length < FIXED_COLS) continue;
     t1Results.push(parseWideResultRow(cols));
   }
-  console.log(`  T1: ${t1Results.length} communes parsed`);
+  log.info(`  T1: ${t1Results.length} communes parsed`);
 
   // ── Step 3: Parse T2 files ────────────────────────────────────────────
-  console.log("Parsing T2 results...");
+  log.info("Parsing T2 results...");
   const rowsT2Large = decodeAndSplit(bufT2Large, ";");
   const rowsT2Small = decodeAndSplit(bufT2Small, ";");
 
@@ -103,10 +106,10 @@ export async function syncMunicipales2020(statsOnly = false) {
     if (cols.length < FIXED_COLS) continue;
     t2Results.push(parseWideResultRow(cols));
   }
-  console.log(`  T2: ${t2Results.length} communes parsed`);
+  log.info(`  T2: ${t2Results.length} communes parsed`);
 
   // ── Step 4: Build T1 index by commune+list for round2 merge ───────────
-  console.log("Merging T2 into T1 entries...");
+  log.info("Merging T2 into T1 entries...");
 
   // Map: inseeCode -> Map<panelNumber, ListWithRound2>
   const t1Index = new Map<string, Map<number, ListWithRound2>>();
@@ -131,10 +134,10 @@ export async function syncMunicipales2020(statsOnly = false) {
       }
     }
   }
-  console.log(`  Merged ${mergedCount} round-2 results`);
+  log.info(`  Merged ${mergedCount} round-2 results`);
 
   // ── Step 5: Parse elected officials ───────────────────────────────────
-  console.log("Parsing elected officials...");
+  log.info("Parsing elected officials...");
   const elusRows = decodeAndSplit(bufElus, "\t");
   // Build set of "inseeCode|lastName|firstName" for elected officials
   const elusSet = new Set<string>();
@@ -151,16 +154,16 @@ export async function syncMunicipales2020(statsOnly = false) {
     const inseeCode = reconstructInseeCode(deptCode, communeCode);
     elusSet.add(`${inseeCode}|${lastName.toUpperCase()}|${firstName.toUpperCase()}`);
   }
-  console.log(`  Elus: ${elusSet.size} elected officials parsed`);
+  log.info(`  Elus: ${elusSet.size} elected officials parsed`);
 
   // ── Step 6: Load existing communes from DB ────────────────────────────
-  console.log("Loading communes from DB...");
+  log.info("Loading communes from DB...");
   const communes = await db.commune.findMany({ select: { id: true } });
   const communeSet = new Set(communes.map((c: { id: string }) => c.id));
-  console.log(`  ${communeSet.size} communes in DB`);
+  log.info(`  ${communeSet.size} communes in DB`);
 
   // ── Build candidacy entries ───────────────────────────────────────────
-  console.log("Building candidacy entries...");
+  log.info("Building candidacy entries...");
 
   interface CandidacyEntry {
     candidateName: string;
@@ -216,8 +219,8 @@ export async function syncMunicipales2020(statsOnly = false) {
     }
   }
 
-  console.log(`  ${entries.length} candidacy entries built`);
-  console.log(`  ${skippedNoCommune} communes skipped (not in DB)`);
+  log.info(`  ${entries.length} candidacy entries built`);
+  log.info(`  ${skippedNoCommune} communes skipped (not in DB)`);
 
   // ── Compute national participation stats ──────────────────────────────
   let t1Registered = 0;
@@ -244,26 +247,26 @@ export async function syncMunicipales2020(statsOnly = false) {
   }
   const t2Rate = t2Registered > 0 ? (t2Voters / t2Registered) * 100 : 0;
 
-  console.log(
+  log.info(
     `\nParticipation: T1=${t1Rate.toFixed(2)}% (${t1Voters}/${t1Registered}), ` +
       `T2=${t2Rate.toFixed(2)}% (${t2Voters}/${t2Registered})`
   );
 
   // ── Stats-only mode ───────────────────────────────────────────────────
   if (statsOnly) {
-    console.log("\n[STATS ONLY — no DB writes]");
-    console.log(`  T1 communes: ${t1Results.length}`);
-    console.log(`  T2 communes: ${t2Results.length}`);
-    console.log(`  Elected officials: ${elusSet.size}`);
-    console.log(`  Candidacy entries: ${entries.length}`);
-    console.log(`  Communes skipped (not in DB): ${skippedNoCommune}`);
-    console.log(`  Elected candidates matched: ${entries.filter((e) => e.isElected).length}`);
+    log.info("\n[STATS ONLY — no DB writes]");
+    log.info(`  T1 communes: ${t1Results.length}`);
+    log.info(`  T2 communes: ${t2Results.length}`);
+    log.info(`  Elected officials: ${elusSet.size}`);
+    log.info(`  Candidacy entries: ${entries.length}`);
+    log.info(`  Communes skipped (not in DB): ${skippedNoCommune}`);
+    log.info(`  Elected candidates matched: ${entries.filter((e) => e.isElected).length}`);
     await db.$disconnect();
     return;
   }
 
   // ── Step 7: Upsert election record ────────────────────────────────────
-  console.log("\nUpserting election record...");
+  log.info("\nUpserting election record...");
   const election = await db.election.upsert({
     where: { slug: ELECTION_SLUG },
     create: ELECTION_META,
@@ -273,17 +276,17 @@ export async function syncMunicipales2020(statsOnly = false) {
       status: ELECTION_META.status,
     },
   });
-  console.log(`  Election: ${election.id} (${election.slug})`);
+  log.info(`  Election: ${election.id} (${election.slug})`);
 
   // ── Step 8: Delete existing candidacies for this election ─────────────
-  console.log("Deleting existing candidacies for this election...");
+  log.info("Deleting existing candidacies for this election...");
   const deleted = await db.candidacy.deleteMany({
     where: { electionId: election.id },
   });
-  console.log(`  Deleted ${deleted.count} existing candidacies`);
+  log.info(`  Deleted ${deleted.count} existing candidacies`);
 
   // ── Step 9: Bulk insert candidacies via raw SQL ───────────────────────
-  console.log(`Inserting ${entries.length} candidacies...`);
+  log.info(`Inserting ${entries.length} candidacies...`);
 
   const CHUNK_SIZE = 500;
   let inserted = 0;
@@ -315,12 +318,12 @@ export async function syncMunicipales2020(statsOnly = false) {
 
     inserted += chunk.length;
     if ((i / CHUNK_SIZE) % 20 === 0 || i + CHUNK_SIZE >= entries.length) {
-      console.log(`  Inserted ${inserted}/${entries.length}`);
+      log.info(`  Inserted ${inserted}/${entries.length}`);
     }
   }
 
   // ── Step 10: Create ElectionRound records ─────────────────────────────
-  console.log("Creating ElectionRound records...");
+  log.info("Creating ElectionRound records...");
 
   // Delete existing rounds for this election
   await db.electionRound.deleteMany({
@@ -351,13 +354,13 @@ export async function syncMunicipales2020(statsOnly = false) {
       },
     ],
   });
-  console.log("  Created round 1 and round 2 records");
+  log.info("  Created round 1 and round 2 records");
 
   // ── Done ──────────────────────────────────────────────────────────────
-  console.log(`\n=== Import complete ===`);
-  console.log(`  Candidacies inserted: ${inserted}`);
-  console.log(`  Elected: ${entries.filter((e) => e.isElected).length}`);
-  console.log(`  Communes covered: ${new Set(entries.map((e) => e.communeId)).size}`);
+  log.info(`\n=== Import complete ===`);
+  log.info(`  Candidacies inserted: ${inserted}`);
+  log.info(`  Elected: ${entries.filter((e) => e.isElected).length}`);
+  log.info(`  Communes covered: ${new Set(entries.map((e) => e.communeId)).size}`);
 
   await db.$disconnect();
 }

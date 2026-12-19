@@ -6,6 +6,9 @@ import {
   territoireEvenementSchema,
   type TerritoireEvenementPayload,
 } from "@/lib/territoires/evenements";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("territoire-evenements");
 
 /**
  * Producers of the "fil du territoire" (Territoires v2, lot B), called at the end of a sync.
@@ -150,7 +153,7 @@ export async function recordEvenements(
       written += result.count;
     }
   } catch (error) {
-    console.warn(`[territoire-evenements] écriture interrompue après ${written} lignes :`, error);
+    log.warn(`[territoire-evenements] écriture interrompue après ${written} lignes`, { error });
   }
   return { written, rejected };
 }
@@ -263,7 +266,7 @@ export async function maireChangeDrafts(changes: MaireChange[]): Promise<Eveneme
   } catch (error) {
     // Same promise as `recordEvenements`: the fil never fails the sync. Unread, every change
     // stays a draft.
-    console.warn("[territoire-evenements] maires courants illisibles :", error);
+    log.warn("[territoire-evenements] maires courants illisibles", { error });
   }
   const byCommune = new Map<string, string[]>();
   for (const h of holders) {

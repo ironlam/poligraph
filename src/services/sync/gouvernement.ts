@@ -14,6 +14,9 @@ import { safeJsonParseOrThrow } from "@/lib/api/safe-json";
 import { GOVERNMENT_SYNC_FROZEN } from "./government-sync-guard";
 import { governmentSlugForLegacyName } from "@/lib/governments/catalog";
 import { parisDay, parisMidnight } from "@/lib/governments/dates";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("gouvernement");
 
 // Règles (spec §5.5, révision 3) :
 // - aucune clôture implicite : une fonction en cours absente de la source va dans `toVerify` ;
@@ -260,10 +263,10 @@ export function parseGovernmentCSV(csvText: string): GouvernementCSV[] {
 }
 
 async function fetchGovernmentCSV(): Promise<GouvernementCSV[]> {
-  console.log(`Fetching government data from: ${DATA_GOUV_CSV_URL}`);
+  log.info(`Fetching government data from: ${DATA_GOUV_CSV_URL}`);
   const { data: csvText } = await client.getText(DATA_GOUV_CSV_URL);
   const records = parseGovernmentCSV(csvText);
-  console.log(`Parsed ${records.length} government member records`);
+  log.info(`Parsed ${records.length} government member records`);
   return records;
 }
 
@@ -1037,7 +1040,7 @@ export async function syncGouvernement(
   const { currentOnly = true, dryRun = false } = options;
 
   if (GOVERNMENT_SYNC_FROZEN && !options.allowDuringGovernmentMigration && !dryRun) {
-    console.log(
+    log.info(
       "Sync gouvernement gelé pendant la migration des gouvernements (option --allow-during-government-migration pour forcer, --dry-run pour simuler)."
     );
     return {
@@ -1065,7 +1068,7 @@ export async function syncGouvernement(
     const plan = planSync(input);
     result.plan = plan;
     result.errors.push(...plan.errors);
-    console.log(`${dryRun ? "[DRY-RUN] " : ""}Plan du sync gouvernement\n${formatSyncPlan(plan)}`);
+    log.info(`${dryRun ? "[DRY-RUN] " : ""}Plan du sync gouvernement\n${formatSyncPlan(plan)}`);
 
     if (!dryRun) {
       const applied = await applySync(plan);
@@ -1077,7 +1080,7 @@ export async function syncGouvernement(
     result.success = true;
   } catch (error) {
     result.errors.push(String(error));
-    console.error("Sync failed:", error);
+    log.error("Sync failed", { error });
   }
 
   return result;

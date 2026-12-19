@@ -5,6 +5,10 @@
  * progress bar, ETA calculation, and statistics.
  */
 
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const logger = createSyncLogger("progress-tracker");
+
 export interface ProgressOptions {
   total: number;
   label?: string;
@@ -84,7 +88,7 @@ export class ProgressTracker {
   log(message?: string): void {
     if (message) {
       this.clearLine();
-      console.log(message);
+      logger.info(message);
     } else {
       this.renderProgress();
     }
@@ -218,7 +222,7 @@ export class ProgressTracker {
       process.stdout.write(`\r\x1b[K${line}`);
     } else {
       // Non-TTY: just log
-      console.log(line);
+      logger.info(line);
     }
   }
 

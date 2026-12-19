@@ -12,6 +12,9 @@ import { resolveBatch } from "@/lib/identity";
 import type { ResolveInput } from "@/lib/identity";
 import { createOpenSanctionsClient } from "@/lib/api/opensanctions";
 import { safeJsonParseOrThrow } from "@/lib/api/safe-json";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("opensanctions");
 
 // --- FtM types ---
 
@@ -156,7 +159,7 @@ export async function syncOpenSanctions(options?: {
 
   // 1. Download NDJSON to temp file
   const tmpPath = join(tmpdir(), `opensanctions-peps-${Date.now()}.ndjson`);
-  console.log(`Downloading PEPs dataset to ${tmpPath}...`);
+  log.info(`Downloading PEPs dataset to ${tmpPath}...`);
 
   try {
     await downloadFile(PEPS_NDJSON_URL, tmpPath);
@@ -166,18 +169,18 @@ export async function syncOpenSanctions(options?: {
   }
 
   // 2. Stream-parse and filter French persons
-  console.log("Parsing NDJSON and filtering French persons...");
+  log.info("Parsing NDJSON and filtering French persons...");
   const { persons, totalLines } = await parseNdjsonFile(tmpPath);
   stats.downloaded = totalLines;
   stats.frenchFiltered = persons.length;
 
-  console.log(`Parsed ${totalLines} entities, ${persons.length} French persons`);
+  log.info(`Parsed ${totalLines} entities, ${persons.length} French persons`);
 
   // 3. Apply limit if specified
   const toResolve = options?.limit ? persons.slice(0, options.limit) : persons;
 
   // 4. Resolve against Poligraph politicians
-  console.log(`Resolving ${toResolve.length} persons...`);
+  log.info(`Resolving ${toResolve.length} persons...`);
   const inputs = toResolve.map(toResolveInput);
 
   const batchResult = await resolveBatch({
@@ -185,7 +188,7 @@ export async function syncOpenSanctions(options?: {
     sourceType: DataSource.OPENSANCTIONS,
     onProgress: (processed, total) => {
       if (processed % 5000 === 0) {
-        console.log(`  Progress: ${processed}/${total}`);
+        log.info(`  Progress: ${processed}/${total}`);
       }
     },
   });
@@ -238,7 +241,7 @@ export async function syncOpenSanctions(options?: {
     // Non-critical
   }
 
-  console.log(
+  log.info(
     `Done: ${stats.matched} matched, ${stats.review} for review, ${stats.notFound} not found`
   );
   return stats;
@@ -292,7 +295,7 @@ export async function syncOpenSanctionsIncremental(options?: {
   });
 
   stats.total = unlinked.length;
-  console.log(`Found ${unlinked.length} unlinked politicians`);
+  log.info(`Found ${unlinked.length} unlinked politicians`);
 
   if (unlinked.length === 0) return stats;
 
@@ -348,7 +351,7 @@ export async function syncOpenSanctionsIncremental(options?: {
             stats.matched++;
           } else {
             stats.review++;
-            console.log(`  REVIEW: ${name} -> ${best.caption} (${(best.score * 100).toFixed(0)}%)`);
+            log.info(`  REVIEW: ${name} -> ${best.caption} (${(best.score * 100).toFixed(0)}%)`);
           }
         } catch (err) {
           stats.errors.push(
@@ -359,11 +362,11 @@ export async function syncOpenSanctionsIncremental(options?: {
     );
 
     if ((i + concurrency) % 50 === 0 || i + concurrency >= unlinked.length) {
-      console.log(`  Progress: ${Math.min(i + concurrency, unlinked.length)}/${unlinked.length}`);
+      log.info(`  Progress: ${Math.min(i + concurrency, unlinked.length)}/${unlinked.length}`);
     }
   }
 
-  console.log(
+  log.info(
     `Done: ${stats.matched} matched, ${stats.review} for review, ${stats.notFound} not found`
   );
   return stats;

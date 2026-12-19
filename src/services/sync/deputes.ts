@@ -22,6 +22,9 @@ import {
 import { upsertPoliticianExternalId } from "@/lib/prisma-helpers";
 import { syncAnGroupPresidencies } from "./group-presidencies";
 import { BIRTHDATE_TOLERANCE_MS } from "@/lib/identity/types";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("deputes");
 
 /**
  * Fetch the sitting deputies from the Assemblée nationale's own open data (AMO10).
@@ -33,7 +36,7 @@ import { BIRTHDATE_TOLERANCE_MS } from "@/lib/identity/types";
  * since an empty or truncated source would close the mandate of every deputy left out.
  */
 export async function fetchActiveDeputies(): Promise<DeputeCSV[]> {
-  console.log(`Fetching deputies from: ${AN_ACTIVE_DEPUTIES_SOURCE_URL}`);
+  log.info(`Fetching deputies from: ${AN_ACTIVE_DEPUTIES_SOURCE_URL}`);
   const tempDir = mkdtempSync(path.join(tmpdir(), "an-deputes-"));
   try {
     const client = new HTTPClient({ rateLimitMs: ASSEMBLEE_OPENDATA_RATE_LIMIT_MS });
@@ -51,7 +54,7 @@ export async function fetchActiveDeputies(): Promise<DeputeCSV[]> {
       readJsonDir(path.join(tempDir, "json", "acteur")),
       organs
     );
-    for (const reason of invalid) console.warn(`  ⚠ Député illisible : ${reason}`);
+    for (const reason of invalid) log.warn(`  ⚠ Député illisible : ${reason}`);
 
     if (invalid.length > 0 || deputies.length < MIN_ACTIVE_DEPUTIES) {
       throw new Error(
@@ -60,7 +63,7 @@ export async function fetchActiveDeputies(): Promise<DeputeCSV[]> {
       );
     }
 
-    console.log(`Parsed ${deputies.length} deputies from AMO10`);
+    log.info(`Parsed ${deputies.length} deputies from AMO10`);
     return deputies.map(normalizeDeputeRecord);
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
@@ -318,7 +321,7 @@ async function syncDeputy(
       return "created";
     }
   } catch (error) {
-    console.error(`Error syncing deputy ${dep.prenom} ${dep.nom}:`, error);
+    log.error(`Error syncing deputy ${dep.prenom} ${dep.nom}`, { error });
     return "error";
   }
 }
@@ -364,7 +367,7 @@ export async function findExistingDeputy(dep: DeputeCSV, birthDate: Date | null)
   });
   const matches = candidates.filter((candidate) => isSameLastName(candidate.lastName, dep.nom));
   if (matches.length !== 1) return null;
-  console.log(`  ≈ Matched by identity: ${matches[0]!.fullName} → ${dep.prenom} ${dep.nom}`);
+  log.info(`  ≈ Matched by identity: ${matches[0]!.fullName} → ${dep.prenom} ${dep.nom}`);
   return matches[0]!;
 }
 
@@ -446,7 +449,7 @@ async function deactivateStaleMandates(activeAnIds: Set<string>): Promise<number
         where: { id: mandate.id },
         data: { isCurrent: false, endDate: today },
       });
-      console.log(`  ⊘ Deactivated (AN): ${mandate.politician.fullName} (${anId || "no AN ID"})`);
+      log.info(`  ⊘ Deactivated (AN): ${mandate.politician.fullName} (${anId || "no AN ID"})`);
       count++;
     }
   }
@@ -485,9 +488,7 @@ async function deactivateStaleMandates(activeAnIds: Set<string>): Promise<number
         where: { id: mandate.id },
         data: { isCurrent: false, endDate: today },
       });
-      console.log(
-        `  ⊘ Deactivated (${mandate.source || "unknown"}): ${mandate.politician.fullName}`
-      );
+      log.info(`  ⊘ Deactivated (${mandate.source || "unknown"}): ${mandate.politician.fullName}`);
       count++;
     }
   }
@@ -511,19 +512,19 @@ export async function syncDeputes(): Promise<SyncResult> {
   };
 
   try {
-    console.log("Starting deputies sync...");
+    log.info("Starting deputies sync...");
 
     // 1. Fetch data
     const deputies = await fetchActiveDeputies();
 
     // 2. Sync parliamentary groups and resolve real parties
-    console.log("Syncing parliamentary groups...");
+    log.info("Syncing parliamentary groups...");
     const { groupsCreated, groupsUpdated, csvToGroupId, csvToPartyId } = await syncGroups(deputies);
     result.groupsCreated = groupsCreated;
     result.groupsUpdated = groupsUpdated;
 
     // 3. Sync deputies (with real party ID, not group ID)
-    console.log("Syncing deputies...");
+    log.info("Syncing deputies...");
     for (const dep of deputies) {
       const status = await syncDeputy(dep, csvToGroupId, csvToPartyId);
       if (status === "created") result.deputiesCreated++;
@@ -532,21 +533,21 @@ export async function syncDeputes(): Promise<SyncResult> {
     }
 
     // 4. Deactivate mandates for deputies no longer in CSV
-    console.log("Checking for stale mandates...");
+    log.info("Checking for stale mandates...");
     const activeAnIds = new Set(deputies.map((d) => d.id));
     result.deputiesDeactivated = await deactivateStaleMandates(activeAnIds);
 
     // 5. Who presides each group. Last, since it links deputies and groups written above.
-    console.log("Syncing group presidencies...");
+    log.info("Syncing group presidencies...");
     const presidencies = await syncAnGroupPresidencies();
     result.groupPresidenciesWritten = presidencies.written;
     result.errors.push(...presidencies.errors);
 
     result.success = true;
-    console.log("Sync completed:", result);
+    log.info("Sync completed", { result });
   } catch (error) {
     result.errors.push(String(error));
-    console.error("Sync failed:", error);
+    log.error("Sync failed", { error });
   }
 
   return result;

@@ -2,6 +2,9 @@ import { db } from "@/lib/db";
 import { DataSource } from "@/generated/prisma";
 import { HTTPClient } from "@/lib/api/http-client";
 import { WIKIDATA_SPARQL_RATE_LIMIT_MS } from "@/config/rate-limits";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("deceased");
 
 const sparqlClient = new HTTPClient({ rateLimitMs: WIKIDATA_SPARQL_RATE_LIMIT_MS });
 
@@ -52,7 +55,7 @@ async function fetchDeathDatesFromWikidata(wikidataIds: string[]): Promise<Map<s
         }
       }
     } catch (error) {
-      console.warn(`Error querying Wikidata batch: ${error}`);
+      log.warn(`Error querying Wikidata batch: ${error}`);
     }
   }
 
@@ -71,7 +74,7 @@ export async function syncDeceasedFromWikidata(): Promise<DeceasedSyncResult> {
   };
 
   try {
-    console.log("Starting deceased sync from Wikidata...");
+    log.info("Starting deceased sync from Wikidata...");
 
     // Get all politicians with Wikidata IDs who don't have a death date yet
     const politiciansWithWikidata = await db.externalId.findMany({
@@ -90,7 +93,7 @@ export async function syncDeceasedFromWikidata(): Promise<DeceasedSyncResult> {
       },
     });
 
-    console.log(`Found ${politiciansWithWikidata.length} politicians with Wikidata IDs to check`);
+    log.info(`Found ${politiciansWithWikidata.length} politicians with Wikidata IDs to check`);
     result.checked = politiciansWithWikidata.length;
 
     if (politiciansWithWikidata.length === 0) {
@@ -102,7 +105,7 @@ export async function syncDeceasedFromWikidata(): Promise<DeceasedSyncResult> {
     const wikidataIds = politiciansWithWikidata.map((p) => p.externalId);
     const deathDates = await fetchDeathDatesFromWikidata(wikidataIds);
 
-    console.log(`Found ${deathDates.size} death dates in Wikidata`);
+    log.info(`Found ${deathDates.size} death dates in Wikidata`);
 
     // Update politicians with death dates
     for (const politician of politiciansWithWikidata) {
@@ -113,17 +116,17 @@ export async function syncDeceasedFromWikidata(): Promise<DeceasedSyncResult> {
           data: { deathDate },
         });
         result.updated++;
-        console.log(
+        log.info(
           `Updated ${politician.politician?.fullName}: deceased ${deathDate.toISOString().split("T")[0]}`
         );
       }
     }
 
     result.success = true;
-    console.log("\nDeceased sync completed:", result);
+    log.info("\nDeceased sync completed", { result });
   } catch (error) {
     result.errors.push(String(error));
-    console.error("Deceased sync failed:", error);
+    log.error("Deceased sync failed", { error });
   }
 
   return result;
@@ -148,7 +151,7 @@ export async function updateDeceasedMandates(): Promise<number> {
       AND p."deathDate" >= m."startDate"
   `;
 
-  console.log(`Marked ${count} mandates as not current for deceased politicians`);
+  log.info(`Marked ${count} mandates as not current for deceased politicians`);
   return count;
 }
 

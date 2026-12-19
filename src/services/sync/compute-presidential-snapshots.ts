@@ -5,6 +5,9 @@ import { observeRead } from "@/lib/telemetry/read-operations";
 import { getConvictionOnlyWhere } from "@/lib/affairs/public-filters";
 import { PUBLIC_HUB_CANDIDACY_WHERE } from "@/lib/presidentielle/publication";
 import { probityCandidateCountKey, type ProbityCandidateCount } from "@/types/stats-snapshots";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("compute-presidential-snapshots");
 
 /**
  * Pre-compute the presidential aggregations that are too heavy for the request path.
@@ -39,7 +42,7 @@ export async function computePresidentialSnapshots(
   const data: ProbityCandidateCount = { electionSlug, count };
   if (dryRun) {
     // `.env` points at production on this project, so a preview run must not write.
-    console.log(`  [DRY RUN] would upsert ${key} -> ${count} (${durationMs}ms)`);
+    log.info(`  [DRY RUN] would upsert ${key} -> ${count} (${durationMs}ms)`);
   } else {
     await db.statsSnapshot.upsert({
       where: { key },
@@ -50,7 +53,7 @@ export async function computePresidentialSnapshots(
         computedAt: new Date(),
       },
     });
-    console.log(`  [snapshot] ${key} -> ${count} in ${durationMs}ms`);
+    log.info(`  [snapshot] ${key} -> ${count} in ${durationMs}ms`);
   }
   computed.push(`${key} = ${count} (${durationMs}ms)`);
 

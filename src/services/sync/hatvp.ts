@@ -42,6 +42,9 @@ import {
   planPendingDeclarations,
   type PlannedPending,
 } from "./hatvp-pending";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("hatvp");
 
 const client = new HTTPClient({ rateLimitMs: HATVP_RATE_LIMIT_MS });
 
@@ -53,7 +56,7 @@ const HATVP_CSV_URL = "https://www.hatvp.fr/livraison/opendata/liste.csv";
  * Fetch and parse HATVP declarations CSV
  */
 async function fetchHATVPCSV(): Promise<HATVPCSV[]> {
-  console.log(`Fetching HATVP data from: ${HATVP_CSV_URL}`);
+  log.info(`Fetching HATVP data from: ${HATVP_CSV_URL}`);
 
   const { data: csvText } = await client.getText(HATVP_CSV_URL);
   const records = parse(csvText, {
@@ -64,7 +67,7 @@ async function fetchHATVPCSV(): Promise<HATVPCSV[]> {
     bom: true,
   }) as HATVPCSV[];
 
-  console.log(`Parsed ${records.length} declaration records`);
+  log.info(`Parsed ${records.length} declaration records`);
   return records;
 }
 
@@ -109,7 +112,7 @@ function fetchXml(openDataFilename: string): Promise<string | null> {
       .getText(`https://www.hatvp.fr/livraison/dossiers/${openDataFilename}`)
       .then(({ data }) => data)
       .catch((error) => {
-        console.error(`Failed to fetch XML ${openDataFilename}:`, error);
+        log.error(`Failed to fetch XML ${openDataFilename}:`, error);
         return null;
       });
     xmlCache.set(openDataFilename, pending);
@@ -123,7 +126,7 @@ async function fetchAndParseXml(openDataFilename: string): Promise<DeclarationDe
   try {
     return parseHATVPXml(xml);
   } catch (error) {
-    console.error(`Failed to parse XML ${openDataFilename}:`, error);
+    log.error(`Failed to parse XML ${openDataFilename}`, { error });
     return null;
   }
 }
@@ -278,7 +281,7 @@ async function syncDeclaration(
     await db.declaration.update({ where: { id: existing.id }, data });
     return { status: "updated", xml };
   } catch (error) {
-    console.error(`Error syncing declaration for politician ${politicianId}:`, error);
+    log.error(`Error syncing declaration for politician ${politicianId}`, { error });
     return { status: "error", xml: null };
   }
 }
@@ -365,7 +368,7 @@ async function datePublication(
   }
   result.declarationsUnpublished = withdrawn.length;
   result.declarationsRepublished = restored.length;
-  console.log(
+  log.info(
     `\nDéclarations que la HATVP ne publie plus : ${withdrawn.length} à dater (conservées), ${restored.length} de nouveau publiées.`
   );
   if (result.dryRun || withdrawn.length + restored.length === 0) return true;
@@ -399,31 +402,32 @@ const frenchDay = (date: Date) =>
 
 function printConflicts(conflicts: BirthDateConflict[], skipped: string[]): void {
   if (conflicts.length === 0) return;
-  console.log(`\nDates de naissance contradictoires (${conflicts.length}) : fiches à vérifier.`);
+  log.info(`\nDates de naissance contradictoires (${conflicts.length}) : fiches à vérifier.`);
   for (const conflict of conflicts) {
-    console.log(
+    log.info(
       `  - ${conflict.name} : né(e) le ${frenchDay(conflict.published)} selon la HATVP, le ${frenchDay(conflict.known)} sur la fiche ${conflict.politicianId}`
     );
   }
-  for (const name of skipped)
-    console.log(`  - ${name} : rattaché à l'une de ces fiches, non écrit`);
+  for (const name of skipped) log.info(`  - ${name} : rattaché à l'une de ces fiches, non écrit`);
 }
 
 function printReport(result: HATVPSyncResult, unmatched: HatvpUnmatched[]): void {
-  console.log("\nDéclarants non rapprochés, par type de mandat et par motif :");
+  log.info("\nDéclarants non rapprochés, par type de mandat et par motif :");
+  // A table for the person running the import: it has no one-line form worth logging.
+  // eslint-disable-next-line no-console
   console.table(result.unmatchedByTypeMandat);
   const national = unmatched.filter((entry) => entry.national);
   if (national.length > 0) {
-    console.log("\nDéclarants nationaux non rapprochés :");
+    log.info("\nDéclarants nationaux non rapprochés :");
     for (const entry of national) {
-      console.log(`  - ${entry.name} (${entry.typesMandat.join(", ")}) : ${entry.refusal}`);
+      log.info(`  - ${entry.name} (${entry.typesMandat.join(", ")}) : ${entry.refusal}`);
     }
   }
   const namesakes = unmatched.filter((entry) => !entry.national && entry.refusal !== "NO_NAMESAKE");
   if (namesakes.length > 0) {
-    console.log(`\nHomonymes écartés ou non confirmés (${namesakes.length}), 40 premiers :`);
+    log.info(`\nHomonymes écartés ou non confirmés (${namesakes.length}), 40 premiers :`);
     for (const entry of namesakes.slice(0, 40)) {
-      console.log(`  - ${entry.name} (${entry.typesMandat.join(", ")}) : ${entry.refusal}`);
+      log.info(`  - ${entry.name} (${entry.typesMandat.join(", ")}) : ${entry.refusal}`);
     }
   }
 }
@@ -441,7 +445,7 @@ async function writePendingDeclarations(
   });
   const { create, remove, relink } = diffPendingDeclarations(stored, wanted);
   result.pendingDeclarationsChanged = create.length + remove.length + relink.length;
-  console.log(
+  log.info(
     `\nDéclarations déposées, publication à venir : ${wanted.length} (${create.length} nouvelles, ${remove.length} retirées).`
   );
   if (result.dryRun || result.pendingDeclarationsChanged === 0) return;
@@ -484,13 +488,13 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
   };
 
   try {
-    console.log(`Starting HATVP sync${dryRun ? " (dry run, no write)" : ""}...`);
+    log.info(`Starting HATVP sync${dryRun ? " (dry run, no write)" : ""}...`);
     xmlCache.clear();
 
     const persons = groupHatvpPersons(await fetchHATVPCSV());
     const declarants = persons.filter((person) => person.published.length > 0);
     result.declarantsNotPublished = persons.length - declarants.length;
-    console.log(
+    log.info(
       `${declarants.length} declarants with a published declaration, ${result.declarantsNotPublished} without`
     );
 
@@ -632,10 +636,10 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       // A list too short to date withdrawals from is a failed run too.
       result.success = publicationJudged;
     }
-    console.log("\nSync completed:", { ...result, unmatchedByTypeMandat: undefined });
+    log.info("\nSync completed:", { ...result, unmatchedByTypeMandat: undefined });
   } catch (error) {
     result.errors.push(String(error));
-    console.error("Sync failed:", error);
+    log.error("Sync failed", { error });
   }
 
   return result;

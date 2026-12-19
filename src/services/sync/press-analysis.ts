@@ -49,6 +49,9 @@ import {
   createAffairResolverContextLoader,
   type AffairResolverContext,
 } from "@/lib/affair-matching/persistence";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("press-analysis");
 
 export class ResolverContextLoadError extends Error {
   constructor(cause: unknown) {
@@ -138,7 +141,7 @@ export async function syncPressAnalysis(
   );
 
   if (result === null) {
-    console.log("Une analyse presse est déjà en cours. Cette exécution est ignorée.");
+    log.info("Une analyse presse est déjà en cours. Cette exécution est ignorée.");
     return stats;
   }
 
@@ -186,7 +189,7 @@ async function runPressAnalysis(
   if (!force && !politicianSlug) {
     const shouldSync = await syncMetadata.shouldSync(SYNC_SOURCE_KEY, MIN_SYNC_INTERVAL_MS);
     if (!shouldSync) {
-      console.log("Analyse presse déjà effectuée récemment. Utilisez --force pour forcer.");
+      log.info("Analyse presse déjà effectuée récemment. Utilisez --force pour forcer.");
       return stats;
     }
   }
@@ -200,11 +203,11 @@ async function runPressAnalysis(
   });
 
   if (articles.length === 0) {
-    console.log("Aucun article à analyser.");
+    log.info("Aucun article à analyser.");
     return stats;
   }
 
-  console.log(`${articles.length} article(s) à analyser`);
+  log.info(`${articles.length} article(s) à analyser`);
 
   // The context is scoped to this execution and loaded only if an affair gets
   // as far as identity resolution. Each affair still performs its own
@@ -225,8 +228,8 @@ async function runPressAnalysis(
   });
 
   const tier1Count = classifiedArticles.filter((a) => a.tier === "TIER_1").length;
-  console.log(`  Tier 1 (Sonnet, mots-clés judiciaires): ${tier1Count}`);
-  console.log(`  Tier 2 (Haiku, couverture large): ${classifiedArticles.length - tier1Count}\n`);
+  log.info(`  Tier 1 (Sonnet, mots-clés judiciaires): ${tier1Count}`);
+  log.info(`  Tier 2 (Haiku, couverture large): ${classifiedArticles.length - tier1Count}\n`);
 
   const execute = async (importRunId: string | null): Promise<PressAnalysisStats> => {
     const scraper = getArticleScraper();
@@ -235,7 +238,7 @@ async function runPressAnalysis(
       stats.articlesProcessed++;
 
       if (verbose) {
-        console.log(
+        log.info(
           `\n[${stats.articlesProcessed}/${classifiedArticles.length}] [${article.tier}] ${article.feedSource}: ${article.title.slice(0, 80)}...`
         );
       }
@@ -251,19 +254,19 @@ async function runPressAnalysis(
           // Fallback to RSS title+description even for scrapable sources
           analysisContent = buildRSSFallbackContent(article);
           if (verbose) {
-            console.log("  ⚠ Scrape échoué, fallback RSS");
+            log.info("  ⚠ Scrape échoué, fallback RSS");
           }
         } else {
           analysisContent = content.textContent;
           if (verbose) {
-            console.log(`  Contenu extrait: ${content.length} chars`);
+            log.info(`  Contenu extrait: ${content.length} chars`);
           }
         }
       } else {
         // Paywalled source (lemonde, lefigaro): use RSS title+description
         analysisContent = buildRSSFallbackContent(article);
         if (verbose) {
-          console.log("  Source payante, analyse sur titre+description RSS");
+          log.info("  Source payante, analyse sur titre+description RSS");
         }
       }
 
@@ -290,7 +293,7 @@ async function runPressAnalysis(
       } catch (error) {
         stats.analysisErrors++;
         if (error instanceof ResolverContextLoadError) {
-          console.error(`  ✗ Contexte du resolver indisponible, arrêt du lot: ${error.message}`);
+          log.error(`  ✗ Contexte du resolver indisponible, arrêt du lot: ${error.message}`);
           throw error;
         }
         const errorMsg = error instanceof Error ? error.message : String(error);
@@ -311,11 +314,11 @@ async function runPressAnalysis(
 
         if (isQuotaError) {
           stats.quotaStopped = true;
-          console.error(`\n✗ API quota/rate limit error, stopping early: ${errorMsg}`);
+          log.error(`\n✗ API quota/rate limit error, stopping early: ${errorMsg}`);
           break;
         }
 
-        console.error(`  ✗ Analyse IA échouée: ${errorMsg}`);
+        log.error(`  ✗ Analyse IA échouée: ${errorMsg}`);
       }
 
       // Rate limit between AI calls
@@ -419,8 +422,8 @@ export async function processAnalyzedArticle(
   };
 
   if (verbose) {
-    console.log(`  Résumé: ${result.summary.slice(0, 100)}...`);
-    console.log(`  Affaire(s) détectée(s): ${result.affairs.length}`);
+    log.info(`  Résumé: ${result.summary.slice(0, 100)}...`);
+    log.info(`  Affaire(s) détectée(s): ${result.affairs.length}`);
   }
 
   if (!result.isAffairRelated || result.affairs.length === 0) {
@@ -435,7 +438,7 @@ export async function processAnalyzedArticle(
     // Check sensitive categories
     if (isSensitiveCategory(detected.category)) {
       stats.sensitiveWarnings++;
-      console.warn(
+      log.warn(
         `  ⚠ CATÉGORIE SENSIBLE: ${detected.category} pour ${detected.politicianName} — ${detected.title}`
       );
     }
@@ -443,7 +446,7 @@ export async function processAnalyzedArticle(
     // Skip politicians only mentioned but not involved in the affair
     if (detected.involvement === "MENTIONED_ONLY") {
       if (verbose) {
-        console.log(`  - ${detected.politicianName} simplement mentionné, pas impliqué → ignoré`);
+        log.info(`  - ${detected.politicianName} simplement mentionné, pas impliqué → ignoré`);
       }
       continue;
     }
@@ -455,7 +458,7 @@ export async function processAnalyzedArticle(
     const procedure = assessProcedureEvidence({ text: analysisContent });
     if (!procedure.hasProcedure) {
       if (verbose) {
-        console.log(`  - Aucune procédure judiciaire dans l'article → "${detected.title}" ignoré`);
+        log.info(`  - Aucune procédure judiciaire dans l'article → "${detected.title}" ignoré`);
       }
       await rejectWeakAttribution(article.id, null, detected, procedure.verdict, dryRun);
       stats.affairsRejected++;
@@ -487,7 +490,7 @@ export async function processAnalyzedArticle(
 
     if (resolveResult.judgment !== "SAME" || !resolveResult.topCandidateId) {
       if (verbose) {
-        console.log(
+        log.info(
           `  - Résolution ${resolveResult.judgment} (decisionId=${resolveResult.decisionId}) pour "${detected.politicianName}" → ignoré`
         );
       }
@@ -511,7 +514,7 @@ export async function processAnalyzedArticle(
       // detected subject.
       if (!isDetectedSubject(resolvedPolitician, detected.politicianName)) {
         if (verbose) {
-          console.log(
+          log.info(
             `  - Attribution bloquée (SUBJECT_MISMATCH) : ${resolvedPolitician.fullName} ≠ "${detected.politicianName}" → "${detected.title}" ignoré`
           );
         }
@@ -528,7 +531,7 @@ export async function processAnalyzedArticle(
       });
       if (!attribution.attach) {
         if (verbose) {
-          console.log(
+          log.info(
             `  - Attribution bloquée (${attribution.verdict}) : ${resolvedPolitician.fullName} → "${detected.title}" ignoré`
           );
         }
@@ -629,11 +632,11 @@ export async function processAnalyzedArticle(
           }
           recordEventProposalOutcome(stats, proposal.outcome);
           if (verbose && dryRun) {
-            console.log(`  [DRY-RUN] Proposition événement : ${proposal.outcome}`);
+            log.info(`  [DRY-RUN] Proposition événement : ${proposal.outcome}`);
           }
           if (proposal.outcome !== "TARGET_INELIGIBLE") continue;
         } else if (verbose) {
-          console.log("  - Source ou extrait insuffisant, conservation du brouillon de revue");
+          log.info("  - Source ou extrait insuffisant, conservation du brouillon de revue");
         }
         if (!sourceExcerpt || !isVerifiedAffairPressUrl(article.url)) {
           stats.insufficientSourceProvenance++;
@@ -660,7 +663,7 @@ export async function processAnalyzedArticle(
         await linkArticleToAffair(article.id, routing.looseMatch.affairId, "MENTION");
       }
       if (verbose) {
-        console.log(`  → Lien MENTION créé: article ↔ affaire ${routing.looseMatch.affairId}`);
+        log.info(`  → Lien MENTION créé: article ↔ affaire ${routing.looseMatch.affairId}`);
       }
     }
   }
@@ -717,7 +720,7 @@ async function getArticlesToAnalyze(options: {
       select: { id: true },
     });
     if (!politician) {
-      console.error(`Politicien non trouvé: ${options.politicianSlug}`);
+      log.error(`Politicien non trouvé: ${options.politicianSlug}`);
       return [];
     }
     where.mentions = {
@@ -766,7 +769,7 @@ async function enrichAffairFromPress(
 ): Promise<boolean> {
   if (dryRun) {
     if (verbose) {
-      console.log(`  [DRY-RUN] Enrichirait affaire ${affairId} depuis article presse`);
+      log.info(`  [DRY-RUN] Enrichirait affaire ${affairId} depuis article presse`);
     }
     return true;
   }
@@ -795,11 +798,11 @@ async function enrichAffairFromPress(
     await linkArticleToAffair(articleId, affairId, "UPDATE");
 
     if (verbose) {
-      console.log(`  ✓ Affaire ${affairId} enrichie avec source presse`);
+      log.info(`  ✓ Affaire ${affairId} enrichie avec source presse`);
     }
     return true;
   } catch (error) {
-    console.error(`  ✗ Erreur enrichissement affaire ${affairId}:`, error);
+    log.error(`  ✗ Erreur enrichissement affaire ${affairId}`, { error });
     return false;
   }
 }
@@ -828,7 +831,7 @@ async function createAffairFromPress(
   const title = detected.title;
 
   if (dryRun) {
-    console.log(`  [DRY-RUN] Créerait affaire: ${title}`);
+    log.info(`  [DRY-RUN] Créerait affaire: ${title}`);
     return true;
   }
 
@@ -873,7 +876,7 @@ async function createAffairFromPress(
 
     if (verbose) {
       const scoreLabel = detected.confidenceScore >= 70 ? "✓" : "⚠";
-      console.log(
+      log.info(
         `  ${scoreLabel} Nouvelle affaire créée: ${title} (confiance: ${detected.confidenceScore}/100)`
       );
     }
@@ -881,11 +884,11 @@ async function createAffairFromPress(
   } catch (error) {
     if (error instanceof Error && error.message.includes("Unique constraint")) {
       if (verbose) {
-        console.log(`  - Affaire déjà existante (slug), ignorée`);
+        log.info(`  - Affaire déjà existante (slug), ignorée`);
       }
       return false;
     }
-    console.error(`  ✗ Erreur création affaire:`, error);
+    log.error(`  ✗ Erreur création affaire`, { error });
     return false;
   }
 }
@@ -918,7 +921,7 @@ async function rejectLowConfidenceAffair(
   verbose?: boolean
 ): Promise<void> {
   if (verbose) {
-    console.log(
+    log.info(
       `  ✗ Rejeté (confiance: ${detected.confidenceScore}/${MIN_CONFIDENCE_THRESHOLD}): ${detected.title} — ${detected.politicianName}`
     );
   }
@@ -1013,34 +1016,34 @@ export async function getPressAnalysisStats(): Promise<void> {
     }),
   ]);
 
-  console.log("\n" + "=".repeat(60));
-  console.log("Press Analysis Stats");
-  console.log("=".repeat(60));
+  log.info("\n" + "=".repeat(60));
+  log.info("Press Analysis Stats");
+  log.info("=".repeat(60));
 
   if (meta) {
-    console.log(`\nDernier sync: ${meta.lastSyncAt?.toLocaleString("fr-FR") ?? "jamais"}`);
-    console.log(`Items traités: ${meta.itemCount ?? 0}`);
+    log.info(`\nDernier sync: ${meta.lastSyncAt?.toLocaleString("fr-FR") ?? "jamais"}`);
+    log.info(`Items traités: ${meta.itemCount ?? 0}`);
   } else {
-    console.log("\nAucun sync effectué");
+    log.info("\nAucun sync effectué");
   }
 
   const pending = totalArticles - analyzedArticles;
-  console.log(`\nArticles totaux: ${totalArticles}`);
-  console.log(`Analysés: ${analyzedArticles}`);
-  console.log(`En attente: ${pending}`);
-  console.log(`Liés à une affaire: ${affairRelatedArticles}`);
-  console.log(`Erreurs d'analyse: ${errorArticles}`);
-  console.log(`\nLiens article-affaire: ${articleAffairLinks}`);
-  console.log(`Sources PRESSE sur affaires: ${pressSourceCount}`);
+  log.info(`\nArticles totaux: ${totalArticles}`);
+  log.info(`Analysés: ${analyzedArticles}`);
+  log.info(`En attente: ${pending}`);
+  log.info(`Liés à une affaire: ${affairRelatedArticles}`);
+  log.info(`Erreurs d'analyse: ${errorArticles}`);
+  log.info(`\nLiens article-affaire: ${articleAffairLinks}`);
+  log.info(`Sources PRESSE sur affaires: ${pressSourceCount}`);
 
   if (recentAnalyzed.length > 0) {
-    console.log("\nDerniers articles analysés:");
+    log.info("\nDerniers articles analysés:");
     for (const a of recentAnalyzed) {
       const date = a.aiAnalyzedAt?.toISOString().split("T")[0] ?? "?";
       const affair = a.isAffairRelated ? "⚖️" : "—";
-      console.log(`  [${date}] ${affair} ${a.feedSource}: ${a.title.slice(0, 60)}...`);
+      log.info(`  [${date}] ${affair} ${a.feedSource}: ${a.title.slice(0, 60)}...`);
       if (a.aiSummary) {
-        console.log(`    ${a.aiSummary.slice(0, 100)}...`);
+        log.info(`    ${a.aiSummary.slice(0, 100)}...`);
       }
     }
   }

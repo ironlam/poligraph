@@ -36,6 +36,9 @@ import {
   EVOLUTION_MIN_OVERLAP_RATIO,
   EVOLUTION_MIN_SHARED_WORDS,
 } from "@/services/affairs/matching";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("discover-affairs-web");
 
 const MODEL = "claude-sonnet-5";
 
@@ -534,7 +537,7 @@ export async function discoverAffairsWeb(options: {
       ) {
         stats.statusUnsupported++;
         if (dryRun) {
-          console.log(
+          log.info(
             [
               "  [CITATION-KO]",
               target.fullName,
@@ -586,7 +589,7 @@ export async function discoverAffairsWeb(options: {
         // The resolver contradicting the judge is either a homonym caught or a
         // good lead lost, and the counter alone cannot tell them apart.
         if (dryRun) {
-          console.log(
+          log.info(
             [
               "  [IDENT-REJET]",
               target.fullName,
@@ -763,7 +766,7 @@ async function settleCandidates(
   if (dryRun) {
     stats.politiciansWithFinding++;
     stats.affairsCreated++;
-    console.log(
+    log.info(
       [
         "  [DRY-RUN]",
         target.fullName,

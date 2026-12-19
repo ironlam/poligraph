@@ -3,6 +3,9 @@ import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
 import { httpClient } from "@/lib/api/http-client";
 import { INTERIEUR_RATE_LIMIT_MS } from "@/config/rate-limits";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("resultats-t1");
 
 // --- Configuration ---
 
@@ -247,7 +250,7 @@ async function updateCandidacyResults(
         .map((c) => c.id);
 
       if (fallbackIds.length > 0) {
-        console.warn(
+        log.warn(
           `  [FALLBACK] "${list.listName}" matched ${fallbackIds.length} candidacies via partial match in ${communeId}`
         );
         await db.candidacy.updateMany({
@@ -263,7 +266,7 @@ async function updateCandidacyResults(
       }
     }
 
-    console.warn(`  [WARN] No match for list "${list.listName}" in commune ${communeId}`);
+    log.warn(`  [WARN] No match for list "${list.listName}" in commune ${communeId}`);
     return 0;
   }
 
@@ -311,7 +314,7 @@ function sleep(ms: number) {
 // --- Main orchestrator ---
 
 export async function syncResultatsT1({ dryRun = false, dept }: SyncOptions = {}) {
-  console.log(`\n=== Sync Resultats T1 ${dryRun ? "(DRY RUN)" : ""} ===\n`);
+  log.info(`\n=== Sync Resultats T1 ${dryRun ? "(DRY RUN)" : ""} ===\n`);
 
   const election = await db.election.findUnique({
     where: { slug: "municipales-2026" },
@@ -319,7 +322,7 @@ export async function syncResultatsT1({ dryRun = false, dept }: SyncOptions = {}
   });
 
   if (!election) {
-    console.error("Election municipales-2026 not found");
+    log.error("Election municipales-2026 not found");
     return;
   }
 
@@ -334,7 +337,7 @@ export async function syncResultatsT1({ dryRun = false, dept }: SyncOptions = {}
   let participationCount = 0;
 
   for (const deptCode of departments) {
-    console.log(`\n--- Department ${deptCode} ---`);
+    log.info(`\n--- Department ${deptCode} ---`);
 
     // Get communes in this department that have candidacies for this election
     const communes = await db.commune.findMany({
@@ -345,11 +348,11 @@ export async function syncResultatsT1({ dryRun = false, dept }: SyncOptions = {}
       select: { id: true, name: true, regionCode: true },
     });
 
-    console.log(`  ${communes.length} communes with candidacies`);
+    log.info(`  ${communes.length} communes with candidacies`);
 
     for (const commune of communes) {
       if (!commune.regionCode) {
-        console.warn(`  [SKIP] ${commune.name} (${commune.id}): no regionCode`);
+        log.warn(`  [SKIP] ${commune.name} (${commune.id}): no regionCode`);
         totalCommunesSkipped++;
         continue;
       }
@@ -363,7 +366,7 @@ export async function syncResultatsT1({ dryRun = false, dept }: SyncOptions = {}
         const response = await httpClient.getText(url);
         html = response.data;
       } catch (err) {
-        console.warn(
+        log.warn(
           `  [ERR] ${commune.name} (${commune.id}): fetch failed - ${err instanceof Error ? err.message : err}`
         );
         totalCommunesSkipped++;
@@ -391,7 +394,7 @@ export async function syncResultatsT1({ dryRun = false, dept }: SyncOptions = {}
       participationCount++;
       totalCommunesProcessed++;
 
-      console.log(
+      log.info(
         `  ${result.communeName}: ${result.lists.length} listes, ${result.participationRate}% participation${hasElected ? " [ELU T1]" : ""}`
       );
     }
@@ -407,14 +410,14 @@ export async function syncResultatsT1({ dryRun = false, dept }: SyncOptions = {}
     });
   }
 
-  console.log(`\n=== Summary ===`);
-  console.log(`Communes processed: ${totalCommunesProcessed}`);
-  console.log(`Communes no results: ${totalCommunesNoResults}`);
-  console.log(`Communes skipped: ${totalCommunesSkipped}`);
-  console.log(`Warnings (matching): ${totalWarnings}`);
-  console.log(`Elected T1: ${totalEluesT1}`);
-  console.log(`Second tour: ${totalSecondTour}`);
+  log.info(`\n=== Summary ===`);
+  log.info(`Communes processed: ${totalCommunesProcessed}`);
+  log.info(`Communes no results: ${totalCommunesNoResults}`);
+  log.info(`Communes skipped: ${totalCommunesSkipped}`);
+  log.info(`Warnings (matching): ${totalWarnings}`);
+  log.info(`Elected T1: ${totalEluesT1}`);
+  log.info(`Second tour: ${totalSecondTour}`);
   if (participationCount > 0) {
-    console.log(`Avg participation: ${(participationSum / participationCount).toFixed(2)}%`);
+    log.info(`Avg participation: ${(participationSum / participationCount).toFixed(2)}%`);
   }
 }

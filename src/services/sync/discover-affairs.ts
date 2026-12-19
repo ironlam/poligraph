@@ -44,6 +44,9 @@ import { createDraftAffairFromDiscovery } from "@/services/affairs/create-draft"
 import { IMPORTER_DISCOVER_AFFAIRS, withImportRun } from "@/services/affairs/import-run";
 import { previewAffairPolitician } from "@/lib/affair-matching/resolver";
 import { findVerifiedAffairPressEventSource } from "@/config/affair-sources";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("discover-affairs");
 
 export const DISCOVER_AFFAIRS_CURSOR_KEY = "discover-affairs:cursor:lastName";
 
@@ -299,17 +302,17 @@ export async function discoverAffairs(options?: {
   });
 
   stats.politiciansProcessed = politicians.length;
-  console.log(`${politicians.length} politician(s) found`);
+  log.info(`${politicians.length} politician(s) found`);
 
   if (cursorActive && !dryRun) {
     if (politicians.length === 0 || (typeof limit === "number" && politicians.length < limit)) {
-      console.log(
+      log.info(
         `[discover-affairs] cursor: ${cursor ?? "(start)"} -> (end), processed ${politicians.length}; alphabet exhausted, cursor reset`
       );
       await saveDiscoverAffairsCursor(null);
     } else {
       const lastSeen = politicians[politicians.length - 1]!.lastName ?? null;
-      console.log(
+      log.info(
         `[discover-affairs] cursor: ${cursor ?? "(start)"} -> ${lastSeen ?? "(end)"}, processed ${politicians.length}`
       );
       await saveDiscoverAffairsCursor(lastSeen);
@@ -383,7 +386,7 @@ async function runPhase1Wikidata(
   const withQid = politicians.filter((p) => p.externalIds.length > 0);
   if (withQid.length === 0) return discovered;
 
-  console.log(`Phase 1: Wikidata - ${withQid.length} politicians with Q-ID`);
+  log.info(`Phase 1: Wikidata - ${withQid.length} politicians with Q-ID`);
 
   for (const politician of withQid) {
     const qid = politician.externalIds[0]!.externalId;
@@ -431,9 +434,9 @@ async function runPhase1Wikidata(
               : await resolveAffairPolitician(resolverInput, resolverContext);
             decisionId = resolveResult.decisionId;
           } catch (resolveErr) {
-            console.warn(
-              `[discover-affairs] Wikidata resolver call failed for ${politician.fullName} (${qid}):`,
-              resolveErr instanceof Error ? resolveErr.message : resolveErr
+            log.warn(
+              `[discover-affairs] Wikidata resolver call failed for ${politician.fullName} (${qid})`,
+              { error: resolveErr }
             );
           }
 
@@ -492,12 +495,12 @@ async function runPhase2Wikipedia(
     resolverContext.candidatePool.map((candidate) => [candidate.id, candidate])
   );
 
-  console.log(`Phase 2: Wikipedia - ${politicians.length} politicians`);
+  log.info(`Phase 2: Wikipedia - ${politicians.length} politicians`);
 
   for (const politician of politicians) {
     const candidate = poolById.get(politician.id);
     if (!candidate) {
-      console.warn(`[discover-affairs] Politician ${politician.id} not in candidate pool`);
+      log.warn(`[discover-affairs] Politician ${politician.id} not in candidate pool`);
       continue;
     }
 
@@ -546,7 +549,7 @@ async function runPhase2Wikipedia(
           );
 
           if (sanityCheck.judgment !== "SAME") {
-            console.log(
+            log.info(
               `[discover-affairs] Wikipedia sanity check failed for ${politician.fullName} ` +
                 `(${sanityCheck.judgment}, score ${sanityCheck.topScore.toFixed(1)}): ` +
                 `"${extracted.title}" may be about another politician mentioned in the article`
@@ -742,7 +745,7 @@ async function runPhase3Reconciliation(
   importRunId: string | null,
   dryRun: boolean
 ): Promise<void> {
-  console.log(`Phase 3: Reconciliation - ${allAffairs.length} affairs`);
+  log.info(`Phase 3: Reconciliation - ${allAffairs.length} affairs`);
 
   for (const affair of allAffairs) {
     try {
