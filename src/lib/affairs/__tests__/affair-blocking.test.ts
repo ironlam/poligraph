@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/affairs/publish-guard", () => ({ checkPublishable: vi.fn() }));
-vi.mock("@/lib/affairs/blocking-decisions", () => ({ loadBlockingDecisions: vi.fn() }));
+vi.mock("@/lib/data/blocking-decisions", () => ({ loadBlockingDecisions: vi.fn() }));
 
 import { checkPublishable } from "@/lib/affairs/publish-guard";
-import { loadBlockingDecisions } from "@/lib/affairs/blocking-decisions";
+import { loadBlockingDecisions } from "@/lib/data/blocking-decisions";
 import { loadBlockingDecisionsForAffair } from "@/lib/affairs/affair-blocking";
 
 const checkMock = vi.mocked(checkPublishable);

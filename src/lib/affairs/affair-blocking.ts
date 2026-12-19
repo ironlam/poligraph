@@ -1,5 +1,5 @@
 import { checkPublishable } from "@/lib/affairs/publish-guard";
-import { loadBlockingDecisions, type BlockingDecision } from "@/lib/affairs/blocking-decisions";
+import { loadBlockingDecisions, type BlockingDecision } from "@/lib/data/blocking-decisions";
 
 /**
  * The matching decisions that hold up an affair's publication, ready to display.

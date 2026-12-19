@@ -207,7 +207,7 @@ The sentence above leaves one box unnamed, and the codebase filled it in three d
 
 Read it as a decision, not a taxonomy: `sentence-split.ts` turns a sentence into its parts and touches nothing, so it is `src/lib/affairs/`. `getCondamnations()` renders a page, so it is `src/lib/data/`. `discover-affairs.ts` calls the press, resolves, and writes in bulk, so it is `src/services/sync/`. A rule that must read the database to decide, such as the publication guard, is a service: it takes its transaction and calls the pure checks of `src/lib/<domain>/`.
 
-**The rule for `src/lib/<domain>/` changed on 2026-12-19.** It used to allow database reads and writes, and about seventy modules across twenty domains still do. The affairs domain migrates first; the others move when someone works on them, one domain per pull request, never as a side effect. Until the affairs migration ends, dependency-cruiser freezes its remainder (`affairs-domain-is-pure` in `.dependency-cruiser.cjs`): seven modules of `src/lib/affairs/` may still import `@/lib/db`, no new one may.
+**The rule for `src/lib/<domain>/` changed on 2026-12-19.** It used to allow database reads and writes, and about seventy modules across twenty domains still do. The affairs domain migrates first; the others move when someone works on them, one domain per pull request, never as a side effect. Until the affairs migration ends, dependency-cruiser freezes its remainder (`affairs-domain-is-pure` in `.dependency-cruiser.cjs`): six modules of `src/lib/affairs/` may still import `@/lib/db`, no new one may.
 
 Enforced by ESLint (`guards/read-layer-writes`, `guards/lib-network` in `eslint.config.mjs`) and by dependency-cruiser (`public-page-not-to-db`, `affairs-domain-is-pure`).
 

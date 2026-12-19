@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => ({ db: h.db }));
 
-import { loadBlockingDecisions } from "@/lib/affairs/blocking-decisions";
+import { loadBlockingDecisions } from "@/lib/data/blocking-decisions";
 
 const db = h.db;
 
