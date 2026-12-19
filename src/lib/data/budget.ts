@@ -90,6 +90,9 @@ const TEXTE_ORDER: BudgetTexte[] = ["PLF", "PLFSS"];
 async function queryDecisionRows(year: number): Promise<DecisionRow[]> {
   const plf = `%${BUDGET_TITLE_FRAGMENTS.PLF} ${year}%`;
   const plfss = `%${BUDGET_TITLE_FRAGMENTS.PLFSS} ${year}%`;
+  // The AN writes some engagement titles with doubled spaces ("financement  de la sécurité
+  // sociale"): spaces are folded before the comparison, as the classifier does.
+  const engagement = Prisma.sql`regexp_replace(s."officialDossierTitle", '[[:space:]]+', ' ', 'g')`;
   return db.$queryRaw<DecisionRow[]>(Prisma.sql`
     SELECT s."id", s."slug", s."title", s."chamber"::text AS "chamber", s."votingDate",
            s."result"::text AS "result", s."votesFor", s."votesAgainst", s."votesAbstain",
@@ -106,8 +109,8 @@ async function queryDecisionRows(year: number): Promise<DecisionRow[]> {
         (s."type" IN ('FINAL', 'MOTION') AND (s."title" ILIKE ${plf} OR s."title" ILIKE ${plfss}))
         OR (s."codeTypeVote" = ${MOTION_DE_CENSURE_CODE}
             AND (d."title" ILIKE ${plf} OR d."title" ILIKE ${plfss}
-                 OR s."officialDossierTitle" ILIKE ${plf}
-                 OR s."officialDossierTitle" ILIKE ${plfss}))
+                 OR ${engagement} ILIKE ${plf}
+                 OR ${engagement} ILIKE ${plfss}))
       )
     ORDER BY s."votingDate" ASC, s."sequence" ASC
   `);
