@@ -7,6 +7,7 @@ import {
   PUBLIC_DEBT_RATIO,
   PUBLIC_DEBT_TOTAL,
 } from "@/config/finances-publiques";
+import { officialBudgetAdoption } from "@/config/budget-adoptions";
 import { GLOSSAIRE_PARLEMENT } from "@/config/glossaire-parlement";
 import { CHAMBER_LABELS, VOTING_RESULT_LABELS } from "@/config/labels";
 import {
@@ -34,8 +35,14 @@ export function decisionCountLabel(n: number): string {
  * that same text, and every motion answering that engagement was rejected (Constitution, article
  * 49, alinéa 3). Null in every other case, and for a motion whose engagement the base does not
  * hold: nothing is inferred from the calendar or from the other chamber's votes.
+ *
+ * The base does not say how many motions answered the engagement, so it is never read alone: the
+ * Assemblée's announcement of the adoption must be recorded for this text, and the base must hold
+ * exactly the motions it counts. One motion synced out of two concludes nothing.
  */
 export function adoptedWithoutVoteOn(texte: BudgetTexteData, year: number): Date | null {
+  const official = officialBudgetAdoption(texte.texte, year);
+  if (!official) return null;
   const last = texte.decisions.at(-1);
   if (!last || last.etape !== "CENSURE_49_3") return null;
   const engagement = last.engagementTitle;
@@ -45,7 +52,33 @@ export function adoptedWithoutVoteOn(texte: BudgetTexteData, year: number): Date
   const motions = texte.decisions.filter(
     (d) => d.etape === "CENSURE_49_3" && d.engagementTitle === engagement
   );
+  if (motions.length !== official.censureMotions) return null;
   return motions.every((m) => m.result === "REJECTED") ? last.votingDate : null;
+}
+
+/**
+ * The dossier badge is left out when it would contradict the sentence under it: the dossier sync
+ * keeps "En discussion" between a definitive reading and the promulgation, while the 49-3 reading
+ * above already proves the adoption. The status in the base is not touched.
+ */
+export function showsDossierBadge(texte: BudgetTexteData, year: number): boolean {
+  const status = texte.dossier?.status;
+  if (!status) return false;
+  if (status === "ADOPTE" || status === "CONSEIL_CONSTITUTIONNEL") return true;
+  return adoptedWithoutVoteOn(texte, year) === null;
+}
+
+/**
+ * The Assemblée's announcements the page relies on when it states an adoption without a vote,
+ * for its list of sources: a reader can check the evidence the statement requires. Empty while no
+ * text is stated adopted that way.
+ */
+export function adoptionSources(data: BudgetData): Array<{ label: string; url: string }> {
+  return data.textes.flatMap((t) => {
+    const official = officialBudgetAdoption(t.texte, data.year);
+    if (!official || adoptedWithoutVoteOn(t, data.year) === null) return [];
+    return [{ label: official.source.label, url: official.source.url }];
+  });
 }
 
 /**

@@ -1,7 +1,31 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { BudgetData, BudgetDecision } from "@/lib/data/budget";
 import type { DossierStatus } from "@/generated/prisma";
-import { adoptedWithoutVoteOn, budgetFaq, pageDescription, pageTitle } from "../page-text";
+import {
+  adoptedWithoutVoteOn,
+  budgetFaq,
+  pageDescription,
+  pageTitle,
+  showsDossierBadge,
+} from "../page-text";
+
+// The Assemblée's announcements of the test year: two motions on the finance bill, one on the
+// social security bill. No other year has one.
+vi.mock("@/config/budget-adoptions", () => ({
+  officialBudgetAdoption: (texte: "PLF" | "PLFSS", year: number) =>
+    year === 2031
+      ? {
+          texte,
+          year,
+          censureMotions: texte === "PLF" ? 2 : 1,
+          source: {
+            label: "Assemblée nationale",
+            url: "https://example.org",
+            publishedOn: "2030-12-18",
+          },
+        }
+      : null,
+}));
 
 const QUESTION = "Le budget 2031 a-t-il été adopté ?";
 
@@ -123,9 +147,10 @@ describe("texte considéré comme adopté après un 49.3 en lecture définitive"
     "de financement de la sécurité sociale"
   );
   const plfssMotion = motion({ texte: "PLFSS", engagementTitle: PLFSS_DEFINITIVE });
+  const plfMotions = [motion(), motion({ id: "y", votesFor: 60 })];
 
   it("répond que le texte est adopté, sans vote, à la date du rejet des motions", () => {
-    const text = answer(data("EN_COURS", [senat, motion(), motion({ id: "y", votesFor: 60 })]));
+    const text = answer(data("EN_COURS", [senat, ...plfMotions]));
     expect(text).toMatch(
       /^Budget de l'État 2031 : considéré comme adopté définitivement le 18 décembre 2030, sans vote de l'Assemblée nationale \(article 49\.3 de la Constitution\), après le rejet des 2 motions de censure\./
     );
@@ -154,16 +179,42 @@ describe("texte considéré comme adopté après un 49.3 en lecture définitive"
   it("ne conclut rien d'un engagement qui nomme un autre texte ou une autre année", () => {
     const other = data("EN_COURS", [motion({ engagementTitle: PLFSS_DEFINITIVE })]);
     expect(adoptedWithoutVoteOn(other.textes[0]!, 2031)).toBeNull();
-    const d = data("EN_COURS", [motion()]);
+    const d = data("EN_COURS", plfMotions);
     expect(adoptedWithoutVoteOn(d.textes[0]!, 2032)).toBeNull();
   });
 
+  it("ne conclut rien quand la base ne tient qu'une des deux motions annoncées", () => {
+    const d = data("EN_COURS", [senat, motion()]);
+    expect(adoptedWithoutVoteOn(d.textes[0]!, 2031)).toBeNull();
+    expect(answer(d)).toMatch(/dernière étape enregistrée/);
+    expect(answer(d)).not.toMatch(/adopté définitivement/);
+    expect(pageTitle(both([motion()], [plfssMotion]))).not.toMatch(/adopté/);
+  });
+
+  it("ne conclut rien sans annonce de l'Assemblée pour ce texte", () => {
+    const title = DEFINITIVE.replace("2031", "2033");
+    const d = data("EN_COURS", [
+      motion({ engagementTitle: title }),
+      motion({ id: "y", engagementTitle: title }),
+    ]);
+    expect(adoptedWithoutVoteOn(d.textes[0]!, 2033)).toBeNull();
+  });
+
+  it("masque le badge du dossier quand il contredirait l'adoption prouvée", () => {
+    // EN_COURS above "adopté définitivement": the badge goes, the status in the base stays.
+    expect(showsDossierBadge(data("EN_COURS", plfMotions).textes[0]!, 2031)).toBe(false);
+    expect(showsDossierBadge(data("EN_COURS", [motion()]).textes[0]!, 2031)).toBe(true);
+    expect(showsDossierBadge(data("EN_COURS", [decision({})]).textes[0]!, 2031)).toBe(true);
+    expect(showsDossierBadge(data("ADOPTE", plfMotions).textes[0]!, 2031)).toBe(true);
+    expect(showsDossierBadge(data(null, plfMotions).textes[0]!, 2031)).toBe(false);
+  });
+
   it("n'écrit « adopté » dans le titre et la description que si les deux textes le sont", () => {
-    const one = both([motion()], [decision({ texte: "PLFSS" })]);
+    const one = both(plfMotions, [decision({ texte: "PLFSS" })]);
     expect(pageTitle(one)).toBe("Budget 2031 : qui a voté quoi, et où en est la dette publique");
     expect(pageDescription(one)).toMatch(/^Qui a voté quoi/);
 
-    const two = both([motion()], [plfssMotion]);
+    const two = both(plfMotions, [plfssMotion]);
     expect(pageTitle(two)).toBe(
       "Budget 2031 adopté : qui a voté quoi, et où en est la dette publique"
     );
@@ -175,9 +226,9 @@ describe("texte considéré comme adopté après un 49.3 en lecture définitive"
   it("ne rappelle plus qu'un vote ne vaut pas adoption quand les deux textes sont adoptés", () => {
     const où = (d: BudgetData) =>
       budgetFaq(d, []).find((q) => q.question === "Où en est le vote du budget 2031 ?")?.answer;
-    expect(où(both([motion()], [plfssMotion]))).toMatch(/Ce rejet vaut adoption définitive/);
-    expect(où(both([motion()], [plfssMotion]))).not.toMatch(/ne vaut pas adoption définitive/);
-    expect(où(both([motion()], [decision({ texte: "PLFSS" })]))).toMatch(
+    expect(où(both(plfMotions, [plfssMotion]))).toMatch(/Ce rejet vaut adoption définitive/);
+    expect(où(both(plfMotions, [plfssMotion]))).not.toMatch(/ne vaut pas adoption définitive/);
+    expect(où(both(plfMotions, [decision({ texte: "PLFSS" })]))).toMatch(
       /ne vaut pas adoption définitive\.$/
     );
   });
