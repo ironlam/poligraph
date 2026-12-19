@@ -21,25 +21,15 @@ import { OrganizationJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { ensureContrast } from "@/lib/contrast";
 import { SITE_URL } from "@/config/site";
-import { db } from "@/lib/db";
+import { getPrebuiltPartySlugs } from "@/lib/data/static-params";
 import { FollowButton } from "@/components/politicians/FollowButton";
-import { PUBLIC_PARTY_WHERE } from "@/lib/api/public-contract";
 import { PartyAffairsCard } from "./_components/PartyAffairsCard";
 import { PartySidebar } from "./_components/PartySidebar";
 import { PartyShareSheet } from "@/components/share/PartyShareSheet";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
 export async function generateStaticParams() {
-  const parties = await db.party.findMany({
-    where: PUBLIC_PARTY_WHERE,
-    select: { slug: true },
-    orderBy: { name: "asc" },
-    take: 50,
-  });
-  // Party.slug is nullable and a slugless party has no URL, so it cannot be a static param:
-  // Next rejects `{ slug: null }` and fails the whole build. Same filter as the sitemap and
-  // /affaires/parti/[slug].
-  return parties.filter((p) => p.slug).map((p) => ({ slug: p.slug as string }));
+  return (await getPrebuiltPartySlugs()).map((slug) => ({ slug }));
 }
 
 interface PageProps {

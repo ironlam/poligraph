@@ -1,7 +1,7 @@
-import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
+import { getPrebuiltPoliticianSlugs } from "@/lib/data/static-params";
+import { getPoliticianBasic } from "@/lib/data/politician-relations";
 import { RelationsClient } from "./RelationsClient";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { politicianRobotsMetadata } from "@/lib/seo/politician-robots";
@@ -11,32 +11,12 @@ import { getPoliticianIndexSignals } from "@/lib/seo/politician-index-signals";
 export const revalidate = 86400; // ISR: 24h backstop; real changes propagate on-demand via revalidateTag
 
 export async function generateStaticParams() {
-  const politicians = await db.politician.findMany({
-    select: { slug: true },
-    orderBy: { prominenceScore: "desc" },
-    take: 50,
-  });
-  return politicians.map((p) => ({ slug: p.slug }));
+  return (await getPrebuiltPoliticianSlugs()).map((slug) => ({ slug }));
 }
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
-
-const getPoliticianBasic = cache(async function getPoliticianBasic(slug: string) {
-  return db.politician.findUnique({
-    where: { slug },
-    select: {
-      id: true,
-      slug: true,
-      fullName: true,
-      photoUrl: true,
-      currentParty: {
-        select: { shortName: true, color: true },
-      },
-    },
-  });
-});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;

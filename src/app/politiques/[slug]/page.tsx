@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { getPrebuiltPoliticianSlugs } from "@/lib/data/static-params";
 import { PersonJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { ProfileReturnLink } from "@/components/governments/ProfileReturnLink";
@@ -28,12 +28,7 @@ import { isFicheCandidatPublishable } from "@/config/publication-gates";
 export const revalidate = 86400; // ISR: 24h backstop; real changes propagate on-demand via revalidateTag
 
 export async function generateStaticParams() {
-  const politicians = await db.politician.findMany({
-    select: { slug: true },
-    orderBy: { prominenceScore: "desc" },
-    take: 50,
-  });
-  return politicians.map((p) => ({ slug: p.slug }));
+  return (await getPrebuiltPoliticianSlugs()).map((slug) => ({ slug }));
 }
 
 interface PageProps {

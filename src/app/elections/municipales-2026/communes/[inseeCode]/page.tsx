@@ -19,7 +19,7 @@ import { CommuneTerritoireLink } from "@/components/elections/municipales/Commun
 import { EventJsonLd, GovernmentOrganizationJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { SITE_URL } from "@/config/site";
-import { db } from "@/lib/db";
+import { getPrebuiltCommuneCodes } from "@/lib/data/static-params";
 import { communeRobotsMetadata } from "@/lib/seo/commune-robots";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
@@ -28,12 +28,7 @@ import { openGraph } from "@/lib/seo/open-graph";
 export const revalidate = 86400; // ISR: 24h backstop; real changes propagate on-demand via revalidateTag
 
 export async function generateStaticParams() {
-  const communes = await db.commune.findMany({
-    select: { id: true },
-    orderBy: { population: "desc" },
-    take: 50,
-  });
-  return communes.map((c) => ({ inseeCode: c.id }));
+  return (await getPrebuiltCommuneCodes()).map((inseeCode) => ({ inseeCode }));
 }
 
 interface PageProps {
