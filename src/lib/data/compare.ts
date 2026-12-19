@@ -1,7 +1,7 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 import { MANDATE_TYPE_LABELS } from "@/config/labels";
-import { getPoliticianVotingStats } from "@/services/voteStats";
+import { getPoliticianVotingStats } from "@/services/vote-stats";
 import { participationStatusFor } from "@/lib/votes/participation-publication";
 import { CATEGORY_MANDATE_TYPES } from "@/types/compare";
 import type { CompareCategory } from "@/types/compare";

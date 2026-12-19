@@ -10,7 +10,7 @@ import { NARROW_TAGS, POLITICIAN_VOTES_TAG, SELECTABLE_TAGS } from "@/lib/cache-
  * `Vote` groupBy joined to `Scrutin` alone was about ten hours of database time a week.
  */
 const VOTE_READER_FILES = [
-  "src/services/voteStats.ts",
+  "src/services/vote-stats.ts",
   "src/services/politician-legislature-votes.ts",
   "src/lib/data/politician-parliamentary-path.ts",
 ];

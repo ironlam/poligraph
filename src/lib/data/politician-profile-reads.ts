@@ -17,7 +17,7 @@ import {
   buildPoliticianParliamentaryCard,
   getPoliticianDissidence,
   voteStatsService,
-} from "@/services/voteStats";
+} from "@/services/vote-stats";
 
 /**
  * Uncached reads behind the politician profile. No `"use cache"`, no cache tag: the cached readers

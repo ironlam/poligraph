@@ -72,7 +72,7 @@ describe("architecture de publication de la participation", () => {
 
   it("neutralise les champs persistés hostiles à chaque loader de groupe public", () => {
     const loaders = withoutComments(readFileSync("src/lib/data/groupes.ts", "utf8"));
-    const stats = withoutComments(readFileSync("src/services/voteStats.ts", "utf8"));
+    const stats = withoutComments(readFileSync("src/services/vote-stats.ts", "utf8"));
 
     expect(loaders.match(/averageParticipationPct:\s*null/g)).toHaveLength(2);
     expect(stats).toContain("averageParticipationPct: null");
@@ -94,7 +94,7 @@ describe("architecture de publication de la participation", () => {
       .filter(([, source]) => source.includes("db.parliamentaryGroupStats"))
       .map(([path]) => path);
 
-    expect(consumers).toEqual(["src/services/voteStats.ts"]);
+    expect(consumers).toEqual(["src/services/vote-stats.ts"]);
   });
 
   it("réserve les snapshots de participation au producteur AN", () => {
@@ -112,7 +112,7 @@ describe("architecture de publication de la participation", () => {
   });
 
   it("utilise des comptages Prisma explicites pour les résultats par chambre", () => {
-    const source = withoutComments(readFileSync("src/services/voteStats.ts", "utf8"));
+    const source = withoutComments(readFileSync("src/services/vote-stats.ts", "utf8"));
     const counts = sourceSection(
       source,
       "async function getChamberCounts",

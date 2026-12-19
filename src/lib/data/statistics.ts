@@ -1,7 +1,7 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
-import { voteStatsService } from "@/services/voteStats";
-import { factcheckStatsService } from "@/services/factcheckStats";
+import { voteStatsService } from "@/services/vote-stats";
+import { factcheckStatsService } from "@/services/factcheck-stats";
 import {
   CATEGORY_TO_SUPER,
   AFFAIR_CATEGORY_LABELS,

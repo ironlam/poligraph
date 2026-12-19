@@ -6,7 +6,7 @@ import { LegislativeSection } from "../LegislativeSection";
 import { MethodologyDisclaimer } from "../MethodologyDisclaimer";
 import { ParticipationSection } from "../ParticipationSection";
 import { KpiGrid, KpiTile } from "../KpiGrid";
-import type { GroupDynamicsStats, KeyVote, LegislativeStatsResult } from "@/services/voteStats";
+import type { GroupDynamicsStats, KeyVote, LegislativeStatsResult } from "@/services/vote-stats";
 
 function keyVote(n: number): KeyVote {
   return {

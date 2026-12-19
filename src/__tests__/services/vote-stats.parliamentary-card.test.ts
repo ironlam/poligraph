@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-import { buildPoliticianParliamentaryCard, type PoliticianVotingStats } from "@/services/voteStats";
+import {
+  buildPoliticianParliamentaryCard,
+  type PoliticianVotingStats,
+} from "@/services/vote-stats";
 
 const STATS: PoliticianVotingStats = {
   total: 120,

@@ -20,7 +20,7 @@ vi.mock("@/lib/search/politician-name", async (original) => ({
   ...(await original<typeof import("@/lib/search/politician-name")>()),
   searchPoliticianIdsByName: mocks.names,
 }));
-vi.mock("@/services/factcheckStats", () => ({ factcheckStatsService: {} }));
+vi.mock("@/services/factcheck-stats", () => ({ factcheckStatsService: {} }));
 
 const PUBLIC = {
   publicationStatus: "PUBLISHED",

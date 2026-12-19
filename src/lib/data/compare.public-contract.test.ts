@@ -15,7 +15,7 @@ vi.mock("@/lib/db", () => ({
     parliamentaryGroup: { findFirst: mocks.groupFindFirst },
   },
 }));
-vi.mock("@/services/voteStats", () => ({ getPoliticianVotingStats: vi.fn() }));
+vi.mock("@/services/vote-stats", () => ({ getPoliticianVotingStats: vi.fn() }));
 
 import { getPreview, loadComparisonData } from "@/lib/data/compare";
 import { PUBLIC_PARTY_WHERE } from "@/lib/api/public-contract";

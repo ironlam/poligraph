@@ -18,7 +18,7 @@ vi.mock("@/lib/db", () => ({
     vote: { findMany: (...args: unknown[]) => mocks.findVotes(...args) },
   },
 }));
-vi.mock("@/services/voteStats", () => ({
+vi.mock("@/services/vote-stats", () => ({
   getPoliticianVoteChamberCoverage: (...args: unknown[]) => mocks.getCoverage(...args),
   getPoliticianVotingStats: (...args: unknown[]) => mocks.getStats(...args),
   getPoliticianVoteTabCounts: (...args: unknown[]) => mocks.getCounts(...args),

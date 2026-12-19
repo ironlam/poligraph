@@ -1,7 +1,7 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 import { factCheckIdsMatching } from "@/lib/search/scopes/factchecks";
-import { factcheckStatsService } from "@/services/factcheckStats";
+import { factcheckStatsService } from "@/services/factcheck-stats";
 import { decodeHtmlEntities } from "@/lib/parsing/html-utils";
 import { getPublicFactCheckWhere, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import { parseSearchQuery } from "@/lib/search/engine";

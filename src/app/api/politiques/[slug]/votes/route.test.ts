@@ -14,7 +14,7 @@ vi.mock("@/lib/db", () => ({
     vote: { findMany: mocks.findMany, count: mocks.count },
   },
 }));
-vi.mock("@/services/voteStats", () => ({
+vi.mock("@/services/vote-stats", () => ({
   getPoliticianVotingStats: mocks.getVotingStats,
 }));
 

@@ -9,7 +9,7 @@ const cacheLife = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ cacheTag, cacheLife }));
 vi.mock("@/lib/db", () => ({ db: dbMock }));
 
-import { getPoliticianVoteChamberCoverage } from "@/services/voteStats";
+import { getPoliticianVoteChamberCoverage } from "@/services/vote-stats";
 
 describe("getPoliticianVoteChamberCoverage", () => {
   beforeEach(() => vi.clearAllMocks());

@@ -71,11 +71,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
-vi.mock("@/services/voteStats", () => ({
+vi.mock("@/services/vote-stats", () => ({
   getPoliticianVotingStats: vi.fn(async () => ({})),
   voteStatsService: {},
 }));
-vi.mock("@/services/factcheckStats", () => ({ factcheckStatsService: {} }));
+vi.mock("@/services/factcheck-stats", () => ({ factcheckStatsService: {} }));
 vi.mock("@/lib/db", () => ({
   db: {
     affair: {

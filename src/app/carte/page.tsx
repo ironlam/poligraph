@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CarteClient } from "./CarteClient";
-import { getElectionMapData } from "@/services/electionMap";
+import { getElectionMapData } from "@/services/election-map";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { openGraph } from "@/lib/seo/open-graph";

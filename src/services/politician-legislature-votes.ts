@@ -12,7 +12,7 @@ import {
   PARTICIPATION_COMPUTATION_INCOMPLETE,
   roundParticipationRate,
 } from "@/lib/votes/participation-publication";
-import type { PoliticianVotingStats } from "@/services/voteStats";
+import type { PoliticianVotingStats } from "@/services/vote-stats";
 
 export interface AnLegislatureOption {
   legislature: number;

@@ -9,7 +9,7 @@ vi.mock("@/lib/db", () => ({
     factCheck: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
   },
 }));
-vi.mock("@/services/factcheckStats", () => ({ factcheckStatsService: {} }));
+vi.mock("@/services/factcheck-stats", () => ({ factcheckStatsService: {} }));
 
 import { db } from "@/lib/db";
 import { Chamber, VotingResult, ThemeCategory } from "@/generated/prisma";

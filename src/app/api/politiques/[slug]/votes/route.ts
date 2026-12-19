@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { withCache } from "@/lib/cache";
-import { getPoliticianVotingStats } from "@/services/voteStats";
+import { getPoliticianVotingStats } from "@/services/vote-stats";
 import { parsePagination, buildPaginationMeta } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { VOTE_RECENT_FIRST } from "@/lib/votes/scrutin-order";
