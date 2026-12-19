@@ -6,6 +6,9 @@
 import { db } from "@/lib/db";
 import { generateSlug } from "@/lib/utils";
 import { MandateType, DataSource } from "@/generated/prisma";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("president");
 
 // Emmanuel Macron's data (from official sources and Wikidata Q3052772)
 const PRESIDENT_DATA = {
@@ -62,7 +65,7 @@ async function findOrCreateParty(): Promise<string | null> {
   }
 
   if (!party) {
-    console.log("Creating Renaissance party...");
+    log.info("Creating Renaissance party...");
     party = await db.party.create({
       data: {
         name: "Renaissance",
@@ -76,7 +79,7 @@ async function findOrCreateParty(): Promise<string | null> {
         website: "https://parti-renaissance.fr/",
       },
     });
-    console.log(`Created party: ${party.name} (${party.shortName})`);
+    log.info(`Created party: ${party.name} (${party.shortName})`);
   }
 
   return party.id;
@@ -111,7 +114,7 @@ export async function syncPresident(): Promise<PresidentSyncResult> {
     }
 
     if (politician) {
-      console.log(`Found existing politician: ${politician.fullName}`);
+      log.info(`Found existing politician: ${politician.fullName}`);
 
       const existingMandate = politician.mandates.find(
         (m) => m.type === MandateType.PRESIDENT_REPUBLIQUE
@@ -151,7 +154,7 @@ export async function syncPresident(): Promise<PresidentSyncResult> {
       });
 
       stats.updated = 1;
-      console.log(`Updated ${politician.fullName}`);
+      log.info(`Updated ${politician.fullName}`);
     } else {
       politician = await db.politician.create({
         data: {
@@ -173,7 +176,7 @@ export async function syncPresident(): Promise<PresidentSyncResult> {
       });
 
       stats.created = 1;
-      console.log(`Created ${politician.fullName}`);
+      log.info(`Created ${politician.fullName}`);
     }
 
     // Upsert external IDs

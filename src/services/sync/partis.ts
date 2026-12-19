@@ -14,6 +14,9 @@ import { generateSlug } from "@/lib/utils";
 import { HTTPClient } from "@/lib/api/http-client";
 import { WIKIDATA_SPARQL_RATE_LIMIT_MS } from "@/config/rate-limits";
 import { createHash } from "crypto";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("partis");
 
 export interface PartiesSyncResult {
   configUpdated: number;
@@ -78,7 +81,7 @@ async function applyLocalConfig(): Promise<{
   updated: number;
   notFound: string[];
 }> {
-  console.log("Applying local party configuration...");
+  log.info("Applying local party configuration...");
 
   let updated = 0;
   const notFound: string[] = [];
@@ -128,9 +131,9 @@ async function applyLocalConfig(): Promise<{
     updated++;
   }
 
-  console.log(`  Updated ${updated} parties from local config`);
+  log.info(`  Updated ${updated} parties from local config`);
   if (notFound.length > 0) {
-    console.log(
+    log.info(
       `  Not found: ${notFound.slice(0, 5).join(", ")}${notFound.length > 5 ? ` (+${notFound.length - 5} more)` : ""}`
     );
   }
@@ -180,10 +183,10 @@ async function enrichFromWikidata(): Promise<{
   created: number;
   skipped: number;
 }> {
-  console.log("Enriching parties from Wikidata...");
+  log.info("Enriching parties from Wikidata...");
 
   const results = await fetchWikidataParties();
-  console.log(`  Found ${results.length} parties in Wikidata`);
+  log.info(`  Found ${results.length} parties in Wikidata`);
 
   let updated = 0;
   let created = 0;
@@ -373,7 +376,7 @@ async function enrichFromWikidata(): Promise<{
     }
   }
 
-  console.log(`  Updated: ${updated}, Created: ${created}, Skipped: ${skipped}`);
+  log.info(`  Updated: ${updated}, Created: ${created}, Skipped: ${skipped}`);
   return { updated, created, skipped };
 }
 

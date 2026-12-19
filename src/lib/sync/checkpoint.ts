@@ -8,6 +8,9 @@
 import * as fs from "fs";
 import * as path from "path";
 import { safeJsonParseOrThrow } from "@/lib/api/safe-json";
+import { createSyncLogger } from "@/lib/sync/logger";
+
+const log = createSyncLogger("checkpoint");
 
 const CHECKPOINT_DIR = "/tmp/poligraph-checkpoints";
 
@@ -89,7 +92,7 @@ export class CheckpointManager {
     try {
       fs.writeFileSync(this.getFilePath(), JSON.stringify(this.checkpoint, null, 2));
     } catch (error) {
-      console.error(`Failed to save checkpoint: ${error}`);
+      log.error("Failed to save checkpoint", { error });
     }
 
     this.itemsSinceLastSave = 0;
@@ -150,9 +153,7 @@ export class CheckpointManager {
     // Check if checkpoint is too old
     const age = Date.now() - last.lastProcessedAt.getTime();
     if (age > this.maxAgeMs) {
-      console.log(
-        `Checkpoint is stale (${Math.round(age / 1000 / 60)} minutes old), starting fresh`
-      );
+      log.info(`Checkpoint is stale (${Math.round(age / 1000 / 60)} minutes old), starting fresh`);
       return false;
     }
 
@@ -167,8 +168,8 @@ export class CheckpointManager {
     const last = this.getLastCheckpoint();
     if (!last || !this.canResume()) return null;
 
-    console.log(`Resuming from checkpoint: ${last.processedCount} items already processed`);
-    console.log(`Last processed at: ${last.lastProcessedAt.toISOString()}`);
+    log.info(`Resuming from checkpoint: ${last.processedCount} items already processed`);
+    log.info(`Last processed at: ${last.lastProcessedAt.toISOString()}`);
 
     // Continue with a new run ID but keep the progress
     this.checkpoint = {
@@ -194,7 +195,7 @@ export class CheckpointManager {
         fs.unlinkSync(filePath);
       }
     } catch (error) {
-      console.error(`Failed to remove checkpoint: ${error}`);
+      log.error("Failed to remove checkpoint", { error });
     }
     this.checkpoint = null;
   }
