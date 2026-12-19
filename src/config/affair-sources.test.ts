@@ -17,6 +17,8 @@ describe("sources de presse des événements d’affaire", () => {
     "lejournaldemayotte.yt",
     "lecanardenchaine.fr",
     "actu-juridique.fr",
+    "zinfos974.com",
+    "imazpress.com",
   ];
 
   const completeSource = {

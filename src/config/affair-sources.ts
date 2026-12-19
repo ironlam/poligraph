@@ -30,6 +30,9 @@ const VERIFIED_AFFAIR_PRESS_EXACT_HOSTS = new Set([
   "lejournaldemayotte.yt",
   "lecanardenchaine.fr",
   "actu-juridique.fr",
+  // Admission éditoriale du 19 décembre 2026 après vérification des mentions légales.
+  "zinfos974.com",
+  "imazpress.com",
 ]);
 
 /** Sources journalistiques admises pour ajouter un fait judiciaire à une fiche. */
