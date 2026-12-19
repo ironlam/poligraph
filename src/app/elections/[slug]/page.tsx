@@ -1,13 +1,10 @@
 import { ActionLink } from "@/components/ui/ActionLink";
-import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { getElectionForPage, getPrebuiltElectionSlugs } from "@/lib/data/election-page";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
-import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
-import { SENATORIALES_2026_SLUG } from "@/lib/data/senatoriales";
-import { sansResultatsNationaux, vueCandidatures } from "@/lib/elections/vue-candidatures";
+import { sansResultatsNationaux } from "@/lib/elections/vue-candidatures";
 import { TERRITOIRES_PATH } from "@/lib/territoires/paths";
 import { NUANCE_NOTE } from "@/lib/territoires/commune-elections";
 import { Card, CardContent } from "@/components/ui/card";
@@ -41,18 +38,7 @@ import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 export const revalidate = 3600; // ISR: revalidate every hour
 
 export async function generateStaticParams() {
-  const elections = await db.election.findMany({
-    select: { slug: true },
-    where: {
-      type: { not: "MUNICIPALES" },
-      // Elections with a dedicated portal: the static route wins at request time, so
-      // prerendering the generic template for them builds a page nobody can reach.
-      slug: { notIn: [PRESIDENTIELLE_2027_SLUG, SENATORIALES_2026_SLUG] },
-    },
-    take: 50,
-    orderBy: { round1Date: "desc" },
-  });
-  return elections.map((e) => ({ slug: e.slug }));
+  return (await getPrebuiltElectionSlugs()).map((slug) => ({ slug }));
 }
 
 interface PageProps {
@@ -74,76 +60,9 @@ function isPhaseAtLeast(current: ElectionStatus, target: ElectionStatus): boolea
   return STATUS_ORDER.indexOf(current) >= STATUS_ORDER.indexOf(target);
 }
 
-const getElection = cache(async function getElection(slug: string) {
-  const election = await db.election.findUnique({
-    where: { slug },
-    include: {
-      rounds: {
-        orderBy: { round: "asc" },
-      },
-    },
-  });
-  if (!election) return null;
-
-  // Municipal elections have 500K+ candidacies — skip loading them here.
-  // They have dedicated portals (e.g., /elections/municipales-2026/).
-  if (election.type === "MUNICIPALES") {
-    const totalCandidacies = await db.candidacy.count({
-      where: { electionId: election.id },
-    });
-    return {
-      ...election,
-      candidacies: [] as never[],
-      totalCandidacies,
-      resultatsAgreges: false,
-    };
-  }
-
-  const totalCandidacies = await db.candidacy.count({ where: { electionId: election.id } });
-  const { resultatsAgreges, liste } = vueCandidatures(slug, totalCandidacies);
-  if (!liste) {
-    return { ...election, candidacies: [] as never[], totalCandidacies, resultatsAgreges };
-  }
-
-  const candidaciesRaw = await db.candidacy.findMany({
-    where: { electionId: election.id },
-    include: {
-      politician: {
-        select: {
-          id: true,
-          slug: true,
-          fullName: true,
-          photoUrl: true,
-          civility: true,
-        },
-      },
-      party: {
-        select: {
-          id: true,
-          slug: true,
-          shortName: true,
-          color: true,
-        },
-      },
-    },
-    orderBy: { candidateName: "asc" },
-    // CANDIDACIES_LIST_MAX, written as a literal: the read-bounds guard only proves literals.
-    take: 500,
-  });
-  // Prisma Decimal ne traverse pas la frontière RSC, on serialize ici.
-  const candidacies = candidaciesRaw.map((c) => ({
-    ...c,
-    round1Pct: c.round1Pct == null ? null : Number(c.round1Pct),
-    round2Pct: c.round2Pct == null ? null : Number(c.round2Pct),
-    partyLabel: resultatsAgreges && c.partyLabel ? `nuance ${c.partyLabel}` : c.partyLabel,
-  }));
-
-  return { ...election, candidacies, totalCandidacies, resultatsAgreges };
-});
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const election = await getElection(slug);
+  const election = await getElectionForPage(slug);
 
   if (!election) {
     return missingEntityMetadata("Élection non trouvée");
@@ -168,7 +87,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ElectionDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const election = await getElection(slug);
+  const election = await getElectionForPage(slug);
 
   if (!election) {
     notFound();

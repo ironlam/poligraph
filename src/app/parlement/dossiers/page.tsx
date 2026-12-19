@@ -1,12 +1,7 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { db } from "@/lib/db";
-import {
-  DossierStatus as DossierStatusEnum,
-  ThemeCategory as ThemeCategoryEnum,
-} from "@/generated/prisma";
-import { pickEnumValue } from "@/lib/data/enum-guards";
+import { getDossiers, getStatusCounts, getThemeCounts } from "@/lib/data/dossier-listing";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -21,7 +16,7 @@ import {
   DOSSIER_STATUS_ICONS,
   DOSSIER_STATUS_DESCRIPTIONS,
 } from "@/config/labels";
-import type { DossierStatus, ThemeCategory } from "@/generated/prisma";
+import type { DossierStatus } from "@/generated/prisma";
 import { ExternalLink, Info } from "lucide-react";
 import { SeoIntro } from "@/components/seo/SeoIntro";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
@@ -50,74 +45,6 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     ...listingRobotsMetadata(hasActiveListingFilter(params, DOSSIERS_LISTING_FILTER_KEYS)),
     alternates: { canonical: "/parlement/dossiers" },
   };
-}
-
-const ITEMS_PER_PAGE = 15;
-
-async function getDossiers(status?: string, theme?: string, sort?: string, page = 1) {
-  const skip = (page - 1) * ITEMS_PER_PAGE;
-
-  // Whitelist guard: `status` and `theme` arrive raw from the query string, and
-  // an out-of-enum value makes Prisma throw mid-stream (200 + empty listing).
-  const where: Record<string, unknown> = {};
-  const safeStatus = pickEnumValue(status, DossierStatusEnum);
-  if (safeStatus) {
-    where.status = safeStatus;
-  }
-  const safeTheme = pickEnumValue(theme, ThemeCategoryEnum);
-  if (safeTheme) {
-    where.theme = safeTheme;
-  }
-
-  const orderBy =
-    sort === "updated"
-      ? [{ updatedAt: "desc" as const }]
-      : sort === "status"
-        ? [{ status: "asc" as const }, { filingDate: "desc" as const }]
-        : [{ filingDate: "desc" as const }];
-
-  const [dossiers, total] = await Promise.all([
-    db.legislativeDossier.findMany({
-      where,
-      orderBy,
-      skip,
-      take: ITEMS_PER_PAGE,
-      include: {
-        _count: {
-          select: { amendments: true },
-        },
-      },
-    }),
-    db.legislativeDossier.count({ where }),
-  ]);
-
-  return {
-    dossiers,
-    total,
-    page,
-    totalPages: Math.ceil(total / ITEMS_PER_PAGE),
-  };
-}
-
-async function getStatusCounts() {
-  const counts = await db.legislativeDossier.groupBy({
-    by: ["status"],
-    _count: { status: true },
-  });
-
-  return Object.fromEntries(counts.map((c) => [c.status, c._count.status]));
-}
-
-async function getThemeCounts() {
-  const counts = await db.legislativeDossier.groupBy({
-    by: ["theme"],
-    _count: { theme: true },
-    orderBy: { _count: { theme: "desc" } },
-  });
-
-  return counts
-    .filter((c) => c.theme !== null)
-    .map((c) => ({ theme: c.theme as ThemeCategory, count: c._count.theme }));
 }
 
 function buildUrl(params: Record<string, string>) {

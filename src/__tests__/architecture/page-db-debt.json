@@ -3,10 +3,7 @@
   "src/app/affaires/parti/[slug]/page.tsx",
   "src/app/comparer/votes/page.tsx",
   "src/app/territoires/departements/page.tsx",
-  "src/app/elections/[slug]/page.tsx",
   "src/app/factchecks/[slug]/page.tsx",
-  "src/app/parlement/dossiers/[slug]/page.tsx",
-  "src/app/parlement/dossiers/page.tsx",
   "src/app/parlement/votes/[slug]/page.tsx",
   "src/app/politiques/page.tsx"
 ]

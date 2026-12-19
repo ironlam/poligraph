@@ -211,7 +211,7 @@ Read it as a decision, not a taxonomy: `sentence-split.ts` turns a sentence into
 
 Enforced by ESLint (`guards/read-layer-writes`, `guards/lib-network` in `eslint.config.mjs`) and by dependency-cruiser (`public-page-not-to-db`, `affairs-domain-is-pure`).
 
-Two more ratchets carry debt that predates the rules, both frozen: four `src/lib/` modules that fetch, each under an `eslint-disable-next-line guards/lib-network` that states its reason, and `PAGE_DB_DEBT` in `src/__tests__/architecture/page-db-debt.json`, which `layering-guards.test.ts` keeps free of stale entries (ten public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
+Two more ratchets carry debt that predates the rules, both frozen: four `src/lib/` modules that fetch, each under an `eslint-disable-next-line guards/lib-network` that states its reason, and `PAGE_DB_DEBT` in `src/__tests__/architecture/page-db-debt.json`, which `layering-guards.test.ts` keeps free of stale entries (seven public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
 
 ### Import direction
 
