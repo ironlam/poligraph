@@ -527,7 +527,7 @@ These are scar-tissue lessons. Reading them costs thirty seconds; rediscovering 
 ## 9. CI pipeline
 
 On push to `main` or `staging`, and on every pull request, around twenty checks run in parallel.
-Node 22. Prisma generate runs first in every job. Listed by family, because the individual job
+Node 24. Prisma generate runs first in every job. Listed by family, because the individual job
 names move:
 
 - **Static**: ESLint, Prettier, TypeScript.

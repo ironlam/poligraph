@@ -125,7 +125,7 @@ Le coeur technique de Poligraph : réconcilier les élus à travers 9+ bases de 
 
 ### Prérequis
 
-- Node.js 22+
+- Node.js 24
 - Compte Supabase (gratuit)
 
 ### Setup local

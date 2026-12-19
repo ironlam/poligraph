@@ -2,6 +2,9 @@
   "name": "poligraph",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "setup": "bash scripts/setup.sh",
     "dev": "DB_READ_CONTEXT=web next dev",
@@ -316,7 +319,7 @@
     "@types/d3-shape": "^3.1.8",
     "@types/jsdom": "^27.0.0",
     "@types/mjml": "^5.0.0",
-    "@types/node": "^20",
+    "@types/node": "^24",
     "@types/pg": "^8.16.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
