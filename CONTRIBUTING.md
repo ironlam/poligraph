@@ -13,7 +13,7 @@ Merci de votre intérêt pour Poligraph ! Ce guide explique comment contribuer a
 
 ### Prérequis
 
-- [Node.js 22+](https://nodejs.org/)
+- [Node.js 24](https://nodejs.org/)
 - [Docker](https://docs.docker.com/get-docker/) (recommandé) **ou** une instance PostgreSQL
 
 ### Installation automatique
