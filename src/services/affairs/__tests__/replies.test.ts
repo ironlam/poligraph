@@ -11,7 +11,7 @@ vi.mock("@/lib/db", () => ({
   db: { $transaction: (fn: (value: typeof tx) => unknown) => fn(tx) },
 }));
 
-import { createAffairReply, updateAffairReply } from "../replies";
+import { createAffairReply, updateAffairReply } from "@/services/affairs/replies";
 import { affairReplyDraftSchema } from "@/lib/security/schemas/affair-reply";
 
 const draft = {

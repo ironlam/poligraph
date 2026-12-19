@@ -7,10 +7,10 @@ vi.mock("@/lib/db", () => ({
     affair: { findMany: vi.fn() },
   },
 }));
-vi.mock("@/lib/affairs/publish-guard", () => ({ checkPublishable: vi.fn() }));
+vi.mock("@/services/affairs/publish-guard", () => ({ checkPublishable: vi.fn() }));
 
 import { db } from "@/lib/db";
-import { checkPublishable } from "@/lib/affairs/publish-guard";
+import { checkPublishable } from "@/services/affairs/publish-guard";
 import { loadBlockedAffairs } from "@/lib/data/blocked-affairs";
 
 const AFFAIR = {

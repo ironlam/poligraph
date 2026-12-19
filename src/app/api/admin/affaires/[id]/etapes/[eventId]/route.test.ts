@@ -15,8 +15,8 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/api/with-admin-auth", () => ({
   withAdminAuth: (handler: unknown) => handler,
 }));
-vi.mock("@/lib/affairs/events/service", async (orig) => ({
-  ...(await orig<typeof import("@/lib/affairs/events/service")>()),
+vi.mock("@/services/affairs/events/service", async (orig) => ({
+  ...(await orig<typeof import("@/services/affairs/events/service")>()),
   updateDraftEvent: h.updateDraftEvent,
   deleteDraftEvent: h.deleteDraftEvent,
   publishEvent: h.publishEvent,

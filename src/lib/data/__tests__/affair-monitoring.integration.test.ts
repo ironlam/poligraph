@@ -7,11 +7,11 @@ import type {
   Involvement,
   PublicationStatus,
 } from "@/generated/prisma";
-import { parisDay } from "../cadence";
-import { needsHumanReason, type NeedsHumanReason } from "../needs-human";
+import { parisDay } from "@/lib/affairs/monitoring/cadence";
+import { needsHumanReason, type NeedsHumanReason } from "@/lib/affairs/monitoring/needs-human";
 
 let db: typeof import("@/lib/db").db;
-let queries: typeof import("../queries");
+let queries: typeof import("@/lib/data/affair-monitoring");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Fixed clock: every query below receives it, so the test never depends on the wall clock.
@@ -95,7 +95,7 @@ describeIfDisposableDb("file de suivi des affaires", () => {
   beforeAll(async () => {
     assertDisposableTestDb();
     ({ db } = await import("@/lib/db"));
-    queries = await import("../queries");
+    queries = await import("@/lib/data/affair-monitoring");
     baselineCount = await queries.countMonitoringToHandle(NOW);
 
     for (const c of CASES) {

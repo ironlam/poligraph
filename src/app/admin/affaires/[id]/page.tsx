@@ -19,7 +19,7 @@ import { AffairRepliesCard } from "@/components/admin/AffairRepliesCard";
 import { AffairEventsCard } from "@/components/admin/AffairEventsCard";
 import { parisDay } from "@/lib/affairs/monitoring/cadence";
 import { dayKey } from "@/lib/affairs/monitoring/labels";
-import { getAffairMonitoringPanel } from "@/lib/affairs/monitoring/queries";
+import { getAffairMonitoringPanel } from "@/lib/data/affair-monitoring";
 import { parseEventPrefill } from "@/lib/affairs/events/prefill";
 import { AffairCaseAttach } from "@/components/admin/AffairCaseControls";
 
@@ -121,7 +121,7 @@ async function updatePublicationStatus(
   const { invalidateEntity, invalidateAffectedPoliticians } = await import("@/lib/cache");
   const { revalidatePath } = await import("next/cache");
   const { assertPublishable, PublishGuardError, VERIFIED_BY_MODERATION, PUBLISHED_STATUS } =
-    await import("@/lib/affairs/publish-guard");
+    await import("@/services/affairs/publish-guard");
 
   const authenticated = await isAuthenticated();
   if (!authenticated) {

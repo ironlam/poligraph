@@ -10,7 +10,7 @@ import {
   QUEUE_LIMIT,
   getMonitoringQueue,
   type MonitoringQueueRow,
-} from "@/lib/affairs/monitoring/queries";
+} from "@/lib/data/affair-monitoring";
 import { isAuthenticated } from "@/lib/auth";
 import { formatDateShort } from "@/lib/utils";
 

@@ -292,7 +292,7 @@ function report(results: Rescored[]) {
 async function guardSnapshot(): Promise<
   Map<string, { title: string; status: string; blocked: boolean }>
 > {
-  const { checkPublishable } = await import("@/lib/affairs/publish-guard");
+  const { checkPublishable } = await import("../src/services/affairs/publish-guard");
   const affairs = await db.affair.findMany({
     where: { publicationStatus: { in: ["DRAFT", "PUBLISHED"] } },
     select: { id: true, title: true, publicationStatus: true },

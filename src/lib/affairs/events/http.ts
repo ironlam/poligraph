@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { EventActionResult } from "./service";
+import type { EventActionResult } from "@/services/affairs/events/service";
 
 type Failure = Extract<EventActionResult, { ok: false }>;
 

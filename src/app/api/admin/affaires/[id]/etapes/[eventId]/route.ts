@@ -9,7 +9,7 @@ import {
   publishEvent,
   retractEvent,
   updateDraftEvent,
-} from "@/lib/affairs/events/service";
+} from "@/services/affairs/events/service";
 import { eventFailureResponse } from "@/lib/affairs/events/http";
 import { invalidateEntity } from "@/lib/cache";
 import { refreshProfilesForModeration } from "@/lib/politicians/profile-snapshot/moderation";

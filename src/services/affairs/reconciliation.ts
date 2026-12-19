@@ -6,7 +6,7 @@
  */
 
 import { db, type DbTransactionClient } from "@/lib/db";
-import { transferRepliesOnMerge } from "@/lib/affairs/replies";
+import { transferRepliesOnMerge } from "@/services/affairs/replies";
 import { canonicalPair } from "./affair-pair";
 import { buildPairDecisionUpsert, loadPairExclusions } from "./pair-decision";
 import {

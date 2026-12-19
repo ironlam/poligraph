@@ -886,7 +886,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Même périmètre du suivi privé, en filtre Prisma de la file admin ; rien n'est affiché ni compté.",
   },
   {
-    path: "src/lib/affairs/monitoring/queries.ts",
+    path: "src/lib/data/affair-monitoring.ts",
     snippet: 'affair: { publicationStatus: "PUBLISHED", involvement: "DIRECT" },',
     count: 1,
     nature: "identity-check",
@@ -894,7 +894,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Périmètre du suivi privé (publiée et DIRECT), filtre de la liste « à venir » de la file admin ; rien n'est affiché ni compté publiquement.",
   },
   {
-    path: "src/lib/affairs/replies.ts",
+    path: "src/services/affairs/replies.ts",
     snippet: 'await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${affairId} FOR UPDATE`;',
     count: 1,
     nature: "identity-check",
@@ -902,7 +902,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Verrou interne sur la ligne d’affaire. La fusion et la modification publique d’un droit de réponse prennent ce verrou avant d’écrire sur les réponses.",
   },
   {
-    path: "src/lib/affairs/events/service.ts",
+    path: "src/services/affairs/events/service.ts",
     snippet: "const locked = await tx.$queryRaw<{ id: string }[]>`",
     count: 1,
     nature: "identity-check",
@@ -910,7 +910,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Étapes de procédure : verrou de la ligne d'affaire avant la création d'un brouillon admin ; rien n'est affiché ni compté.",
   },
   {
-    path: "src/lib/affairs/monitoring/reconcile.ts",
+    path: "src/services/affairs/monitoring/reconcile.ts",
     snippet: "const locked = await tx.$queryRaw<{ id: string }[]>`",
     count: 1,
     nature: "identity-check",
@@ -918,7 +918,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Suivi éditorial privé : verrou de la ligne d'affaire avant recalcul du suivi ; rien n'est affiché ni compté.",
   },
   {
-    path: "src/lib/affairs/monitoring/reconcile.ts",
+    path: "src/services/affairs/monitoring/reconcile.ts",
     snippet: "const unmonitored = await db.affair.findMany({",
     count: 1,
     nature: "identity-check",
@@ -926,7 +926,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Balayage du suivi privé : identifiants des affaires publiées mises en cause sans suivi ; rien n'est affiché ni compté.",
   },
   {
-    path: "src/lib/affairs/monitoring/reconcile.ts",
+    path: "src/services/affairs/monitoring/reconcile.ts",
     snippet: 'involvement: "DIRECT",',
     count: 2,
     nature: "identity-check",
@@ -934,7 +934,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Périmètre du suivi privé (publiée et DIRECT, spec du suivi) : même règle que isInScope ; rien n'est affiché ni compté.",
   },
   {
-    path: "src/lib/affairs/monitoring/reconcile.ts",
+    path: "src/services/affairs/monitoring/reconcile.ts",
     snippet: "const statusDrift = await db.$queryRaw<{ affairId: string }[]>`",
     count: 1,
     nature: "identity-check",
@@ -942,7 +942,7 @@ export const ALLOWED: AllowedOccurrence[] = [
       "Balayage du suivi privé : suivis dont le statut de calcul diffère du statut de l'affaire ; rien n'est affiché ni compté.",
   },
   {
-    path: "src/lib/affairs/monitoring/reconcile.ts",
+    path: "src/services/affairs/monitoring/reconcile.ts",
     snippet:
       'OR: [{ publicationStatus: { not: "PUBLISHED" } }, { involvement: { not: "DIRECT" } }],',
     count: 1,

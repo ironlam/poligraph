@@ -55,7 +55,7 @@ vi.mock("@/lib/security", () => ({
       fn(req, ctx, await req.json()),
   getRequestMeta: () => ({ ip: "127.0.0.1", userAgent: "test" }),
 }));
-vi.mock("@/lib/affairs/publish-guard", () => ({
+vi.mock("@/services/affairs/publish-guard", () => ({
   assertPublishable: vi.fn(),
   PublishGuardError: class PublishGuardError extends Error {},
   VERIFIED_BY_MODERATION: "Poligraph Moderation",

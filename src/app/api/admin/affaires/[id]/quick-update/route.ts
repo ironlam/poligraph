@@ -4,15 +4,15 @@ import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { withValidation, getRequestMeta } from "@/lib/security";
 import { quickUpdateAffairSchema } from "@/lib/security/schemas/affair";
 import { invalidateEntity, invalidateAffectedPoliticians } from "@/lib/cache";
-import { closeModerationReviews } from "@/lib/affairs/close-moderation-reviews";
-import { reconcileAffairMonitoring } from "@/lib/affairs/monitoring/reconcile";
+import { closeModerationReviews } from "@/services/affairs/close-moderation-reviews";
+import { reconcileAffairMonitoring } from "@/services/affairs/monitoring/reconcile";
 import { refreshProfilesForModeration } from "@/lib/politicians/profile-snapshot/moderation";
 import {
   assertPublishable,
   PublishGuardError,
   VERIFIED_BY_MODERATION,
   PUBLISHED_STATUS,
-} from "@/lib/affairs/publish-guard";
+} from "@/services/affairs/publish-guard";
 import type { z } from "zod/v4";
 
 type QuickUpdateBody = z.infer<typeof quickUpdateAffairSchema>;

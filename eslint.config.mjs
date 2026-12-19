@@ -168,7 +168,7 @@ const eslintConfig = defineConfig([
   {
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
-      "src/lib/affairs/events/**",
+      "src/services/affairs/events/**",
       "src/services/affairs/reconciliation.ts",
       "src/**/__tests__/**",
       "src/**/*.test.{ts,tsx}",
@@ -180,7 +180,7 @@ const eslintConfig = defineConfig([
           selector:
             "MemberExpression[property.name=/^(create|update|upsert|delete|createMany|updateMany|deleteMany)$/]:matches([object.type='MemberExpression'][object.property.name='affairEvent'], [object.type='Identifier'][object.name='affairEvent'])",
           message:
-            "Une étape d'affaire ne s'écrit que par src/lib/affairs/events/ (garde de publication, audit) ou par la fusion d'affaires.",
+            "Une étape d'affaire ne s'écrit que par src/services/affairs/events/ (garde de publication, audit) ou par la fusion d'affaires.",
         },
       ],
     },

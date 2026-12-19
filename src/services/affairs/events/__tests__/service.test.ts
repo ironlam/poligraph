@@ -26,7 +26,7 @@ import {
   retractEvent,
   updateDraftEvent,
   type EventDraftInput,
-} from "../service";
+} from "@/services/affairs/events/service";
 import type { DbTransactionClient } from "@/lib/db";
 
 const db = h.db;

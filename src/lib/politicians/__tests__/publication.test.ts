@@ -25,7 +25,7 @@ vi.mock("@/lib/db", () => {
   };
   return { db: { $transaction: (fn: (client: typeof tx) => unknown) => fn(tx) } };
 });
-vi.mock("@/lib/affairs/publish-guard", () => ({ PUBLISHED_STATUS: "PUBLISHED" }));
+vi.mock("@/services/affairs/publish-guard", () => ({ PUBLISHED_STATUS: "PUBLISHED" }));
 vi.mock("@/lib/measures/lock", () => ({ lockMeasureCandidacy: h.lockMeasureCandidacy }));
 vi.mock("@/lib/presidentielle/search-sync", () => ({
   syncPresidentialSearchDocumentsForCandidacy: h.syncSearch,

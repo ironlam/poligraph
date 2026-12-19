@@ -1,6 +1,10 @@
 import { db, type DbTransactionClient } from "@/lib/db";
-import { OPEN_STATUSES, parisDay } from "./cadence";
-import { planReconcile, type MonitoringState, type ReconcilePlan } from "./reconcile-plan";
+import { OPEN_STATUSES, parisDay } from "@/lib/affairs/monitoring/cadence";
+import {
+  planReconcile,
+  type MonitoringState,
+  type ReconcilePlan,
+} from "@/lib/affairs/monitoring/reconcile-plan";
 
 const MONITORING_STATE_SELECT = {
   active: true,

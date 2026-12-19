@@ -6,7 +6,7 @@ import {
   countRecentPressRejections,
 } from "@/lib/admin/queue-counts";
 import { getPipelineHealthAll } from "@/lib/data/pipelines";
-import { countMonitoringToHandle } from "@/lib/affairs/monitoring/queries";
+import { countMonitoringToHandle } from "@/lib/data/affair-monitoring";
 import { findPotentialDuplicates } from "@/services/affairs/reconciliation";
 
 export async function getDashboardCounts() {

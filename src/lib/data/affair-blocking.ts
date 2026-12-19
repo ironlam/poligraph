@@ -1,4 +1,4 @@
-import { checkPublishable } from "@/lib/affairs/publish-guard";
+import { checkPublishable } from "@/services/affairs/publish-guard";
 import { loadBlockingDecisions, type BlockingDecision } from "@/lib/data/blocking-decisions";
 
 /**

@@ -1,7 +1,7 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
-import { createAffairReply, updateAffairReply } from "@/lib/affairs/replies";
+import { createAffairReply, updateAffairReply } from "@/services/affairs/replies";
 import { getRequestMeta } from "@/lib/security";
 import {
   affairReplyDraftSchema,

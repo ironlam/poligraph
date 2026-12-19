@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { assertDisposableTestDb, describeIfDisposableDb } from "@/test/db-guard";
-import { addMonthsUtc, parisDay } from "../cadence";
+import { addMonthsUtc, parisDay } from "@/lib/affairs/monitoring/cadence";
 
-vi.mock("@/lib/affairs/monitoring/reconcile", async (orig) => ({
-  ...(await orig<typeof import("@/lib/affairs/monitoring/reconcile")>()),
+vi.mock("@/services/affairs/monitoring/reconcile", async (orig) => ({
+  ...(await orig<typeof import("@/services/affairs/monitoring/reconcile")>()),
   reconcileAffairMonitoring: async () => {
     throw new Error("boom");
   },
