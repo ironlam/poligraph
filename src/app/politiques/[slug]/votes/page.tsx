@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { SimplePagination } from "@/components/ui/SimplePagination";
-import { getPrebuiltPoliticianSlugs } from "@/lib/data/static-params";
+import { getPrebuiltPoliticianSlugs } from "@/lib/data/politician-static-params";
 import { getPoliticianForVotesPage, getPoliticianVotesPage } from "@/lib/data/politician-votes";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
