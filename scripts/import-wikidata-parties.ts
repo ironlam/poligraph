@@ -1,19 +1,11 @@
-import { PrismaClient, PoliticalPosition, DataSource } from "../src/generated/prisma";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
-import { config } from "dotenv";
+import "dotenv/config";
+import { PoliticalPosition, DataSource } from "../src/generated/prisma";
+import { db } from "@/lib/db";
 import { generateSlug } from "../src/lib/utils";
 import { HTTPClient } from "../src/lib/api/http-client";
 import { WIKIDATA_SPARQL_RATE_LIMIT_MS } from "../src/config/rate-limits";
 
-config();
-
 const sparqlClient = new HTTPClient({ rateLimitMs: WIKIDATA_SPARQL_RATE_LIMIT_MS });
-
-// Initialize Prisma
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const adapter = new PrismaPg(pool);
-const db = new PrismaClient({ adapter });
 
 // Wikidata SPARQL endpoint
 const WIKIDATA_ENDPOINT = "https://query.wikidata.org/sparql";
@@ -299,7 +291,7 @@ async function main() {
     console.log(`  ${s.politicalPosition || "Unknown"}: ${s._count}`);
   }
 
-  await pool.end();
+  await db.$disconnect();
 }
 
 main().catch(console.error);

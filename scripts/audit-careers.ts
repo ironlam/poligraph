@@ -14,18 +14,10 @@
  *   npx tsx scripts/audit-careers.ts --export
  */
 
-import { PrismaClient } from "../src/generated/prisma";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
-import { config } from "dotenv";
+import "dotenv/config";
 import * as fs from "fs";
+import { db } from "@/lib/db";
 import { findOverlappingParliamentaryMandates } from "../src/lib/mandates/overlaps";
-
-config();
-
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const adapter = new PrismaPg(pool);
-const db = new PrismaClient({ adapter });
 
 interface Issue {
   type: string;
@@ -299,7 +291,6 @@ async function main() {
     process.exit(1);
   } finally {
     await db.$disconnect();
-    await pool.end();
   }
 }
 

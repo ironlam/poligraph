@@ -1,18 +1,10 @@
-import { PrismaClient, DataSource } from "../src/generated/prisma";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { Pool } from "pg";
-import { config } from "dotenv";
+import "dotenv/config";
+import { DataSource } from "../src/generated/prisma";
+import { db } from "@/lib/db";
 import { HTTPClient } from "../src/lib/api/http-client";
 import { WIKIDATA_SPARQL_RATE_LIMIT_MS } from "../src/config/rate-limits";
 
-config();
-
 const sparqlClient = new HTTPClient({ rateLimitMs: WIKIDATA_SPARQL_RATE_LIMIT_MS });
-
-// Initialize Prisma
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const adapter = new PrismaPg(pool);
-const db = new PrismaClient({ adapter });
 
 // Wikidata SPARQL endpoint
 const WIKIDATA_ENDPOINT = "https://query.wikidata.org/sparql";
@@ -302,7 +294,7 @@ async function main() {
     console.error("Import failed:", error);
   }
 
-  await pool.end();
+  await db.$disconnect();
 }
 
 main();
