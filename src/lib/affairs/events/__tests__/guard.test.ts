@@ -330,6 +330,29 @@ describe("checkEventPublishable : listes blanches de sources", () => {
     expect(checkEventPublishable({ ...held, sourceUrl, sourceKind: "PRESS" })).toEqual([]);
   });
 
+  it.each(["zinfos974.com", "imazpress.com"])(
+    "admet le site éditorial %s sans admettre ses sous-domaines non vérifiés",
+    (host) => {
+      for (const url of [`https://${host}/article`, `https://www.${host}/article`]) {
+        expect(checkEventPublishable({ ...held, sourceUrl: url, sourceKind: "PRESS" })).toEqual(
+          []
+        );
+      }
+      for (const url of [
+        `https://annonceslegales.${host}/article`,
+        `https://blogs.${host}/article`,
+        `https://${host}.example.net/article`,
+        `https://not${host}/article`,
+        `https://${host}@example.net/article`,
+        `http://${host}/article`,
+      ]) {
+        expect(checkEventPublishable({ ...held, sourceUrl: url, sourceKind: "PRESS" })).not.toEqual(
+          []
+        );
+      }
+    }
+  );
+
   it("refuse une seconde source hors liste", () => {
     expect(
       checkEventPublishable({
