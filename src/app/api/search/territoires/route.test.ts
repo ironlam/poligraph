@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { suggest } = vi.hoisted(() => ({ suggest: vi.fn() }));
-vi.mock("@/lib/data/territoires", () => ({ suggestTerritoires: suggest }));
+vi.mock("@/lib/data/territoires-search", () => ({ suggestTerritoires: suggest }));
 import { GET } from "./route";
 
 const call = (query: string) =>
