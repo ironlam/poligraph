@@ -160,7 +160,9 @@ export function computeTransitions(
     // A 49-3 censure motion carries its voteRef in two dossiers: the text the
     // Government engaged its responsibility on, and an "engagement de la
     // responsabilité" dossier we never import. Only the first one is held.
-    if (resolution === "UNMATCHED" && r.candidateExternalIds.length > 1) {
+    // Read on the resolver's own outcome: the candidates of a sitting match set aside just
+    // above come from the sitting, not from a voteRef.
+    if (r.resolution === "UNMATCHED" && r.candidateExternalIds.length > 1) {
       const held = r.candidateExternalIds.filter((ext) => dossierIdByExt.has(ext));
       if (held.length === 1) {
         resolvedExt = held[0]!;

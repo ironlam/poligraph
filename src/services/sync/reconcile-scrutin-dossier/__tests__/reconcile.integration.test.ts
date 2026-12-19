@@ -512,6 +512,35 @@ describe("computeTransitions, 49-3 censure motions on a budget text", () => {
       expect(t.appliedDossierId).toBeNull();
     });
 
+    it("ne prend pas pour une référence de vote le texte détenu d'une séance partagée", () => {
+      // The sitting holds an unimported motion dossier whose title matches, and the housing
+      // bill: neither lists the scrutin, so the housing bill is no voteRef candidate.
+      const MOTION_DOSSIER: ParsedDossier = {
+        externalId: "DLR5L17N55450",
+        titre:
+          "Motion de censure déposée en application de l'article 49, alinéa 3, de la Constitution",
+        reunionRefs: ["RUANR5L17S2027IDS31135"],
+        voteRefs: [],
+      };
+      const t = computeTransitions(
+        [
+          {
+            scrutinId: "s",
+            externalId: "VTANR5L17V10503",
+            seanceRef: "RUANR5L17S2027IDS31135",
+            title: CENSURE_49_3,
+            previousDossierId: null,
+            officialDossierRef: null,
+          },
+        ],
+        buildDossierMaps([PLF_2027, PLFSS_2027, LOGEMENT, MOTION_DOSSIER]),
+        heldWithSitting,
+        { applyClears: false, repairRunId: "run" }
+      )[0]!;
+      expect(t.resolution).not.toBe("VOTE_REF");
+      expect(t.appliedDossierId).toBeNull();
+    });
+
     it("ne lit pas un libellé qui n'est pas un engagement de responsabilité", () => {
       const t = motion(
         "VTANR5L17V10505",
