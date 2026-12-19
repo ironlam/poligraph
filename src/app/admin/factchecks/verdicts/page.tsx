@@ -8,6 +8,7 @@ import { PublicationStatusSelect } from "@/components/admin/PublicationStatusSel
 import { isAllowedFactCheckSource } from "@/lib/api/public-contract";
 import { clampPage, parsePageParam } from "@/lib/data/query-params";
 import { PENDING_VERDICT_WHERE } from "@/lib/factchecks/pending-verdict";
+import { orderVerdictQueue, pendingByPolitician } from "@/lib/factchecks/verdict-queue";
 import { formatDateShort } from "@/lib/utils";
 import { updateFactcheckStatus } from "../actions";
 
@@ -16,9 +17,15 @@ import { updateFactcheckStatus } from "../actions";
  * date: the verified statement and the verdict are copied here from the article before anything
  * is published. An article that is not a verification of a politician's statement is rejected
  * with the status select, which also keeps the sync from bringing it back.
+ *
+ * Order and filter follow where the backlog is, see `orderVerdictQueue`: the whole queue is read
+ * once with its links (a few dozen rows, it only holds drafts without a verdict), ordered here,
+ * and the rows of the page are then read by id.
  */
 
 const PAGE_SIZE = 20;
+/** People offered as a filter: those with the largest backlog, from two articles up. */
+const PEOPLE_SHOWN = 8;
 const QUEUE_WHERE = { ...PENDING_VERDICT_WHERE, publicationStatus: "DRAFT" } as const;
 
 function queueLabel(total: number): string {
@@ -27,20 +34,60 @@ function queueLabel(total: number): string {
 }
 
 interface PageProps {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; politician?: string }>;
+}
+
+function queueHref(page: number, politician: string | undefined): string {
+  const query = new URLSearchParams();
+  if (politician) query.set("politician", politician);
+  if (page > 1) query.set("page", String(page));
+  const qs = query.toString();
+  return qs ? `/admin/factchecks/verdicts?${qs}` : "/admin/factchecks/verdicts";
 }
 
 export default async function FactcheckVerdictsPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const total = await db.factCheck.count({ where: QUEUE_WHERE });
-  const page = clampPage(parsePageParam(params.page), total, PAGE_SIZE);
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
-  const rows = await db.factCheck.findMany({
+  const queue = await db.factCheck.findMany({
     where: QUEUE_WHERE,
-    orderBy: [{ publishedAt: "desc" }, { id: "asc" }],
-    skip: (page - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
+    select: {
+      id: true,
+      publishedAt: true,
+      mentions: {
+        select: { politicianId: true, politician: { select: { slug: true, fullName: true } } },
+      },
+    },
+  });
+  const entries = queue.map((fc) => ({
+    id: fc.id,
+    publishedAt: fc.publishedAt,
+    politicianIds: fc.mentions.map((m) => m.politicianId),
+    slugs: fc.mentions.map((m) => m.politician.slug),
+  }));
+  const counts = pendingByPolitician(entries);
+  const identities = new Map(
+    queue.flatMap((fc) => fc.mentions.map((m) => [m.politicianId, m.politician] as const))
+  );
+  const people = [...counts]
+    .filter(([, count]) => count > 1)
+    .map(([id, count]) => ({ ...identities.get(id)!, count }))
+    .sort((a, b) => b.count - a.count || a.fullName.localeCompare(b.fullName, "fr"))
+    .slice(0, PEOPLE_SHOWN);
+
+  // An unknown slug filters nothing out rather than showing an empty queue.
+  const politician = entries.some((e) => e.slugs.includes(params.politician ?? ""))
+    ? params.politician
+    : undefined;
+  const ordered = orderVerdictQueue(
+    politician ? entries.filter((e) => e.slugs.includes(politician)) : entries,
+    counts
+  );
+  const total = queue.length;
+  const page = clampPage(parsePageParam(params.page), ordered.length, PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
+  const pageIds = ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((e) => e.id);
+
+  const unordered = await db.factCheck.findMany({
+    where: { id: { in: pageIds }, ...QUEUE_WHERE },
     select: {
       id: true,
       title: true,
@@ -57,6 +104,8 @@ export default async function FactcheckVerdictsPage({ searchParams }: PageProps)
       },
     },
   });
+  const rank = new Map(pageIds.map((id, i) => [id, i]));
+  const rows = unordered.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
 
   return (
     <div className="space-y-6">
@@ -70,6 +119,34 @@ export default async function FactcheckVerdictsPage({ searchParams }: PageProps)
           article, recopiez la déclaration vérifiée et le verdict de la rédaction, puis publiez. Si
           l{"'"}article n{"'"}est pas une vérification, passez-le en « Rejeté ».
         </p>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+          Les articles qui nomment la personne ayant le plus d{"'"}articles en attente viennent en
+          premier, puis les plus anciens. Avant de publier, fixez le rôle de chaque personne liée :
+          « auteur » si la déclaration vérifiée est la sienne, « Délier » si l{"'"}article ne fait
+          que la citer.
+        </p>
+        {people.length > 0 && (
+          <nav aria-label="Filtrer par personne" className="mt-2 flex flex-wrap gap-2 text-sm">
+            {politician && (
+              <Link
+                href={queueHref(1, undefined)}
+                className="inline-flex min-h-11 items-center rounded-md border px-3 hover:bg-muted"
+              >
+                Toute la file ({total})
+              </Link>
+            )}
+            {people.map((p) => (
+              <Link
+                key={p.slug}
+                href={queueHref(1, p.slug)}
+                aria-current={politician === p.slug ? "page" : undefined}
+                className="inline-flex min-h-11 items-center rounded-md border px-3 hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold"
+              >
+                {p.fullName} ({p.count})
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
 
       {rows.length === 0 ? (
@@ -127,7 +204,7 @@ export default async function FactcheckVerdictsPage({ searchParams }: PageProps)
         <nav aria-label="Pagination" className="flex items-center gap-3 text-sm">
           {page > 1 && (
             <Link
-              href={`/admin/factchecks/verdicts?page=${page - 1}`}
+              href={queueHref(page - 1, politician)}
               className="inline-flex min-h-11 items-center rounded-md border px-3 hover:bg-muted"
             >
               Précédent
@@ -138,7 +215,7 @@ export default async function FactcheckVerdictsPage({ searchParams }: PageProps)
           </span>
           {page < totalPages && (
             <Link
-              href={`/admin/factchecks/verdicts?page=${page + 1}`}
+              href={queueHref(page + 1, politician)}
               className="inline-flex min-h-11 items-center rounded-md border px-3 hover:bg-muted"
             >
               Suivant
