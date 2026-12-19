@@ -42,6 +42,7 @@ import { themeToSlug } from "@/lib/theme-utils";
 import { formatDate } from "@/lib/utils";
 import {
   adoptionStatus,
+  showsDossierBadge,
   allDecisions,
   budgetFaq,
   debtShares,
@@ -150,7 +151,7 @@ function TexteSection({ texte }: { texte: BudgetTexteData }) {
       </p>
       {texte.dossier && (
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <StatusBadge status={texte.dossier.status} />
+          {showsDossierBadge(texte, BUDGET_YEAR) && <StatusBadge status={texte.dossier.status} />}
           <ActionLink href={ROUTES.dossierDetail(texte.dossier.slug)}>
             Le dossier législatif et tous ses scrutins
           </ActionLink>
