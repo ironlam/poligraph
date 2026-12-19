@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import type { PublicationStatus } from "@/generated/prisma";
 import type { RequestMeta } from "@/lib/security";
-import { PUBLISHED_STATUS } from "@/lib/affairs/publish-guard";
+import { PUBLISHED_STATUS } from "@/services/affairs/publish-guard";
 import { lockMeasureCandidacy } from "@/lib/measures/lock";
 import { syncPresidentialSearchDocumentsForCandidacy } from "@/lib/presidentielle/search-sync";
 

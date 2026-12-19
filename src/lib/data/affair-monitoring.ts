@@ -7,8 +7,13 @@ import type {
   Prisma,
 } from "@/generated/prisma";
 import { db } from "@/lib/db";
-import { parisDay } from "./cadence";
-import { isInScope, needsHumanReason, needsHumanWhere, type NeedsHumanReason } from "./needs-human";
+import { parisDay } from "@/lib/affairs/monitoring/cadence";
+import {
+  isInScope,
+  needsHumanReason,
+  needsHumanWhere,
+  type NeedsHumanReason,
+} from "@/lib/affairs/monitoring/needs-human";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const UPCOMING_DAYS = 14;

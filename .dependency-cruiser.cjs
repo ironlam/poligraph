@@ -58,16 +58,8 @@ module.exports = {
       name: "affairs-domain-is-pure",
       severity: "error",
       comment:
-        "src/lib/<domain> holds pure rules: no database. Applied to the affairs domain first. The six modules listed still import @/lib/db and move to src/services/affairs or src/lib/data next; no new one may.",
-      from: {
-        path: "^src/lib/affairs/",
-        pathNot: [
-          NOT_SHIPPED,
-          "^src/lib/affairs/(close-moderation-reviews|publish-guard|replies)\\.ts$",
-          "^src/lib/affairs/events/service\\.ts$",
-          "^src/lib/affairs/monitoring/(queries|reconcile)\\.ts$",
-        ],
-      },
+        "src/lib/<domain> holds pure rules: no database. Applied to the affairs domain first: reads live in src/lib/data, writes and guards in src/services/affairs.",
+      from: { path: "^src/lib/affairs/", pathNot: NOT_SHIPPED },
       to: { path: "^src/lib/db\\.ts$" },
     },
   ],

@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { checkPublishable, type PublishBlockReason } from "@/lib/affairs/publish-guard";
+import { checkPublishable, type PublishBlockReason } from "@/services/affairs/publish-guard";
 import type { PublicationStatus } from "@/generated/prisma";
 
 /**

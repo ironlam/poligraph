@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ updateAffairReply: vi.fn(), revalidateTag: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidateTag: h.revalidateTag }));
 vi.mock("@/lib/api/with-admin-auth", () => ({ withAdminAuth: (handler: unknown) => handler }));
-vi.mock("@/lib/affairs/replies", () => ({
+vi.mock("@/services/affairs/replies", () => ({
   createAffairReply: vi.fn(),
   updateAffairReply: h.updateAffairReply,
 }));

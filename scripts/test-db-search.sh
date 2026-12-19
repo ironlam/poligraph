@@ -103,9 +103,9 @@ else
     src/app/admin/mesures \
     "src/app/elections/[slug]/__tests__/static-params.integration.test.ts" \
     src/test/fixtures/__tests__ \
-    src/lib/affairs/monitoring/__tests__/reconcile.integration.test.ts \
-    src/lib/affairs/monitoring/__tests__/reconcile-rollback.integration.test.ts \
-    src/lib/affairs/monitoring/__tests__/queries.integration.test.ts \
+    src/services/affairs/monitoring/__tests__/reconcile.integration.test.ts \
+    src/services/affairs/monitoring/__tests__/reconcile-rollback.integration.test.ts \
+    src/lib/data/__tests__/affair-monitoring.integration.test.ts \
     src/services/affairs/monitoring/__tests__/actions.integration.test.ts \
     src/lib/governments/__tests__/backfill.integration.test.ts \
     src/lib/governments/__tests__/merge-mandates.integration.test.ts \

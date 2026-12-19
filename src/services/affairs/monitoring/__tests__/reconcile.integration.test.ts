@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { assertDisposableTestDb, describeIfDisposableDb } from "@/test/db-guard";
 import type { AffairStatus, PublicationStatus } from "@/generated/prisma";
-import { addMonthsUtc, parisDay } from "../cadence";
+import { addMonthsUtc, parisDay } from "@/lib/affairs/monitoring/cadence";
 
 let db: typeof import("@/lib/db").db;
 let acceptProposal: typeof import("@/services/affairs/proposal-review").acceptProposal;
 let proposeAffairUpdate: typeof import("@/services/affairs/proposals").proposeAffairUpdate;
-let assertPublishable: typeof import("@/lib/affairs/publish-guard").assertPublishable;
-let reconcileAffairMonitoring: typeof import("../reconcile").reconcileAffairMonitoring;
-let reconcileAllAffairMonitoring: typeof import("../reconcile").reconcileAllAffairMonitoring;
+let assertPublishable: typeof import("@/services/affairs/publish-guard").assertPublishable;
+let reconcileAffairMonitoring: typeof import("@/services/affairs/monitoring/reconcile").reconcileAffairMonitoring;
+let reconcileAllAffairMonitoring: typeof import("@/services/affairs/monitoring/reconcile").reconcileAllAffairMonitoring;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -24,8 +24,9 @@ describeIfDisposableDb("réconciliation du suivi des affaires", () => {
     ({ db } = await import("@/lib/db"));
     ({ acceptProposal } = await import("@/services/affairs/proposal-review"));
     ({ proposeAffairUpdate } = await import("@/services/affairs/proposals"));
-    ({ assertPublishable } = await import("@/lib/affairs/publish-guard"));
-    ({ reconcileAffairMonitoring, reconcileAllAffairMonitoring } = await import("../reconcile"));
+    ({ assertPublishable } = await import("@/services/affairs/publish-guard"));
+    ({ reconcileAffairMonitoring, reconcileAllAffairMonitoring } =
+      await import("@/services/affairs/monitoring/reconcile"));
   });
 
   afterAll(async () => {

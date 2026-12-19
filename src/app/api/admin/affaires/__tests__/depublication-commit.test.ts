@@ -39,10 +39,10 @@ vi.mock("@/lib/security", () => ({
       fn(req, ctx, await req.json()),
   getRequestMeta: () => ({ ip: "127.0.0.1", userAgent: "test" }),
 }));
-vi.mock("@/lib/affairs/monitoring/reconcile", () => ({
+vi.mock("@/services/affairs/monitoring/reconcile", () => ({
   reconcileAffairMonitoring: h.reconcileAffairMonitoring,
 }));
-vi.mock("@/lib/affairs/publish-guard", () => ({
+vi.mock("@/services/affairs/publish-guard", () => ({
   assertPublishable: h.assertPublishable,
   // Mirrors the real signature: the route reads err.reasons to build its 422.
   PublishGuardError: class PublishGuardError extends Error {
@@ -175,7 +175,7 @@ describe("the publication flow is left as it was", () => {
   });
 
   it("records no audit row when the guard refuses the publication", async () => {
-    const { PublishGuardError } = await import("@/lib/affairs/publish-guard");
+    const { PublishGuardError } = await import("@/services/affairs/publish-guard");
     db.affair.findUnique.mockResolvedValue({ ...PUBLISHED_AFFAIR, publicationStatus: "DRAFT" });
     h.assertPublishable.mockRejectedValue(
       new PublishGuardError("aff-1", [{ code: "NO_SOURCE", message: "aucune source" }])

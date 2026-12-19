@@ -31,7 +31,7 @@ vi.mock("@/lib/admin/queue-counts", () => ({
   countRecentPressRejections: h.rejections,
   countRecentFailedSyncs: h.failedSyncs,
 }));
-vi.mock("@/lib/affairs/monitoring/queries", () => ({ countMonitoringToHandle: h.monitoring }));
+vi.mock("@/lib/data/affair-monitoring", () => ({ countMonitoringToHandle: h.monitoring }));
 vi.mock("@/lib/data/pipelines", () => ({ getPipelineHealthAll: h.pipelines }));
 vi.mock("@/services/affairs/reconciliation", () => ({ findPotentialDuplicates: h.duplicates }));
 

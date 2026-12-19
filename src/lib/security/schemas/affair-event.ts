@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
-import type { EventDraftInput } from "@/lib/affairs/events/service";
+import type { EventDraftInput } from "@/services/affairs/events/service";
 import { parseEventDateInput } from "@/lib/affairs/events/dates";
-import { RETRACTION_REASON_MAX } from "@/lib/affairs/events/service";
+import { RETRACTION_REASON_MAX } from "@/services/affairs/events/service";
 
 /** Types acceptés à l'écriture : les `LEGACY_EVENT_TYPES` (issues finales) passent par `outcome`. */
 export const EVENT_TYPE_VALUES = [

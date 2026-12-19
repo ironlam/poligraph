@@ -15,7 +15,7 @@ vi.mock("../../client", () => ({
     },
   },
 }));
-vi.mock("@/lib/affairs/monitoring/reconcile", () => ({
+vi.mock("@/services/affairs/monitoring/reconcile", () => ({
   reconcileAllAffairMonitoring: h.reconcileAllAffairMonitoring,
 }));
 

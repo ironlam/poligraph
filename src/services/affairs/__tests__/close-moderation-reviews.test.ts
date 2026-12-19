@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const { updateMany } = vi.hoisted(() => ({ updateMany: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: { moderationReview: { updateMany } } }));
 
-import { closeModerationReviews } from "../close-moderation-reviews";
+import { closeModerationReviews } from "@/services/affairs/close-moderation-reviews";
 
 describe("closeModerationReviews", () => {
   beforeEach(() => {

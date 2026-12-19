@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AffairMonitoringActions } from "@/components/admin/AffairMonitoringActions";
-import type { AffairMonitoringPanel } from "@/lib/affairs/monitoring/queries";
+import type { AffairMonitoringPanel } from "@/lib/data/affair-monitoring";
 import { NEEDS_HUMAN_LABELS, dueLine } from "@/lib/affairs/monitoring/labels";
 import { formatDate } from "@/lib/utils";
 

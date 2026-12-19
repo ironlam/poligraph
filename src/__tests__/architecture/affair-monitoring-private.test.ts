@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 // Les modèles et leur table de contrôles, la relation `monitoring:` quelle que soit sa valeur, et
 // tout import du module de suivi.
 const MONITORING_PATTERN =
-  /\b[aA]ffairMonitoring(Check)?\b|"AffairMonitoring(Check)?"|\bmonitoring\s*:|affairs\/monitoring\//;
+  /\b[aA]ffairMonitoring(Check)?\b|"AffairMonitoring(Check)?"|\bmonitoring\s*:|affairs\/monitoring\/|data\/affair-monitoring\b/;
 
 const ALLOWED_PREFIXES = [
   "src/app/admin/",
@@ -19,10 +19,11 @@ const ALLOWED_PREFIXES = [
   "src/components/admin/",
   "src/lib/admin/",
   "src/lib/affairs/monitoring/",
+  "src/lib/data/affair-monitoring.ts",
   "src/services/affairs/monitoring/",
   "src/inngest/functions/affair-monitoring-",
   "src/inngest/index.ts",
-  "src/lib/affairs/publish-guard.ts",
+  "src/services/affairs/publish-guard.ts",
   "src/services/affairs/proposal-review.ts",
 ];
 
@@ -54,7 +55,7 @@ describe("suivi des affaires : confidentialité", () => {
   });
 
   it("contrôle positif : le scanner lit bien un fichier de suivi", () => {
-    const file = "src/lib/affairs/monitoring/queries.ts";
+    const file = "src/lib/data/affair-monitoring.ts";
     expect(files).toContain(file);
     expect(MONITORING_PATTERN.test(readFileSync(file, "utf8"))).toBe(true);
   });

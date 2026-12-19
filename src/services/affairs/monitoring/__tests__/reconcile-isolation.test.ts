@@ -16,7 +16,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { reconcileAllAffairMonitoring } from "../reconcile";
+import { reconcileAllAffairMonitoring } from "@/services/affairs/monitoring/reconcile";
 
 describe("balayage : isolation des échecs", () => {
   beforeEach(() => {

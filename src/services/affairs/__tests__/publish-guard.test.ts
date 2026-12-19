@@ -14,7 +14,7 @@ vi.mock("@/lib/db", () => {
     },
   };
 });
-vi.mock("@/lib/affairs/monitoring/reconcile", () => ({
+vi.mock("@/services/affairs/monitoring/reconcile", () => ({
   reconcileAffairMonitoring: vi.fn(),
 }));
 
@@ -24,7 +24,7 @@ import {
   checkPublishable,
   PublishGuardError,
   VERIFIED_BY_MODERATION,
-} from "@/lib/affairs/publish-guard";
+} from "@/services/affairs/publish-guard";
 
 type MockTx = {
   $queryRaw: ReturnType<typeof vi.fn>;

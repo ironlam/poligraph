@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { AffairMonitoringPanel } from "@/lib/affairs/monitoring/queries";
+import type { AffairMonitoringPanel } from "@/lib/data/affair-monitoring";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 

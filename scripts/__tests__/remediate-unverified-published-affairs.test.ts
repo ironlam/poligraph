@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("../../src/lib/db", () => ({ db: h.db }));
-vi.mock("../../src/lib/affairs/publish-guard", () => ({
+vi.mock("../../src/services/affairs/publish-guard", () => ({
   checkPublishable: h.checkPublishable,
 }));
 vi.mock("../lib/revalidate-cache", () => ({

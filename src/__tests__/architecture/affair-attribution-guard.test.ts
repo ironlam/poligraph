@@ -244,6 +244,12 @@ const SCANNED_DIRECTORIES = [
   "src/lib/social",
   "src/lib/email",
   "src/lib/affairs",
+  // Moved out of src/lib/affairs when it became database-free: scanned as before.
+  "src/services/affairs/publish-guard.ts",
+  "src/services/affairs/replies.ts",
+  "src/services/affairs/close-moderation-reviews.ts",
+  "src/services/affairs/events/service.ts",
+  "src/services/affairs/monitoring/reconcile.ts",
   "src/lib/politicians",
   "src/services/chat",
 ];
@@ -256,7 +262,8 @@ function isScanned(relative: string): boolean {
   if (relative.includes("/__tests__/") || relative.includes("/__e2e__/")) return false;
   if (/\.(test|spec|stories)\.tsx?$/.test(relative)) return false;
   if (/^src\/services\/sync\/compute-[^/]*\.tsx?$/.test(relative)) return true;
-  return SCANNED_DIRECTORIES.some((dir) => relative.startsWith(`${dir}/`));
+  // An entry is a directory, or one file named in full.
+  return SCANNED_DIRECTORIES.some((dir) => relative === dir || relative.startsWith(`${dir}/`));
 }
 
 function collectFiles(): { path: string; source: string }[] {

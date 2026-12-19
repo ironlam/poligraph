@@ -13,8 +13,12 @@ import type {
   Prisma,
 } from "@/generated/prisma";
 import { db, type DbTransactionClient } from "@/lib/db";
-import { normalizeEventDate, parisDay } from "./dates";
-import { checkEventPublishable, checkEventShape, isSameSourceUrl } from "./guard";
+import { normalizeEventDate, parisDay } from "@/lib/affairs/events/dates";
+import {
+  checkEventPublishable,
+  checkEventShape,
+  isSameSourceUrl,
+} from "@/lib/affairs/events/guard";
 
 export type EventDraftInput = {
   type: AffairEventType;

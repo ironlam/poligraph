@@ -2,7 +2,7 @@ import { db, type DbTransactionClient } from "@/lib/db";
 import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import type { RequestMeta } from "@/lib/security/audit";
 import type { AffairReplyDraft, AffairReplyUpdate } from "@/lib/security/schemas/affair-reply";
-import { getPublishedAffairWhere } from "./public-filters";
+import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 
 function getReplyFields(input: AffairReplyDraft) {
   return {

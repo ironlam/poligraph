@@ -11,7 +11,8 @@ export const affairMonitoringReconcile = inngest.createFunction(
   { cron: "TZ=Europe/Paris 30 5 * * *" },
   async ({ step }) => {
     const counts = await step.run("reconcile", async () => {
-      const { reconcileAllAffairMonitoring } = await import("@/lib/affairs/monitoring/reconcile");
+      const { reconcileAllAffairMonitoring } =
+        await import("@/services/affairs/monitoring/reconcile");
       return reconcileAllAffairMonitoring();
     });
     // Every processed affair failed: a systematic bug, make the run visible as failed.

@@ -26,10 +26,10 @@ vi.mock("@/lib/politicians/profile-snapshot/request", () => ({ resolveProfileTar
 vi.mock("@/lib/politicians/profile-snapshot/moderation", () => ({
   refreshProfilesForModeration: vi.fn(),
 }));
-vi.mock("@/lib/affairs/monitoring/reconcile", () => ({ reconcileAffairMonitoring: vi.fn() }));
-vi.mock("@/lib/affairs/close-moderation-reviews", () => ({ closeModerationReviews: vi.fn() }));
+vi.mock("@/services/affairs/monitoring/reconcile", () => ({ reconcileAffairMonitoring: vi.fn() }));
+vi.mock("@/services/affairs/close-moderation-reviews", () => ({ closeModerationReviews: vi.fn() }));
 vi.mock("@/lib/utils", () => ({ generateAffairSlug: vi.fn() }));
-vi.mock("@/lib/affairs/publish-guard", () => ({
+vi.mock("@/services/affairs/publish-guard", () => ({
   assertPublishable: vi.fn(),
   PublishGuardError: class PublishGuardError extends Error {},
   VERIFIED_BY_MODERATION: "Poligraph Moderation",

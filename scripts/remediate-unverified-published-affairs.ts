@@ -28,7 +28,7 @@ import "dotenv/config";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { db } from "../src/lib/db";
-import { checkPublishable, type PublishBlockReason } from "../src/lib/affairs/publish-guard";
+import { checkPublishable, type PublishBlockReason } from "../src/services/affairs/publish-guard";
 import { revalidateRemoteCache } from "./lib/revalidate-cache";
 import { requestProfileRefresh } from "../src/lib/politicians/profile-snapshot/request";
 

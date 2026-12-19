@@ -3,7 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { AffairForm } from "@/components/admin/AffairForm";
 import { AffairEditMatchingPanel } from "@/components/admin/AffairEditMatchingPanel";
-import { loadBlockingDecisionsForAffair } from "@/lib/affairs/affair-blocking";
+import { loadBlockingDecisionsForAffair } from "@/lib/data/affair-blocking";
 import { Button } from "@/components/ui/button";
 import { PUBLIC_PARTY_WHERE } from "@/lib/api/public-contract";
 

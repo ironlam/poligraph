@@ -1,7 +1,7 @@
 import { db, type DbTransactionClient } from "@/lib/db";
 import type { AffairEventStatus, AffairStatus, ProposalStatus } from "@/generated/prisma";
 import { isValidSentenceSplit } from "@/lib/affairs/sentence-split";
-import { createProposalRevelationInTx } from "@/lib/affairs/events/service";
+import { createProposalRevelationInTx } from "@/services/affairs/events/service";
 import { isAcceptedPressUrl, isOfficialSourceUrl } from "@/lib/affairs/events/sources";
 import { suggestEventForStatus } from "@/lib/affairs/events/status-event";
 import type { EventPrefill } from "@/lib/affairs/events/prefill";
@@ -25,7 +25,7 @@ import {
   type ParsedAffairProposal,
 } from "@/lib/security/schemas/affair-proposal";
 import { AffairNotFoundError, lockAffair } from "@/services/affairs/lock";
-import { reconcileAffairMonitoring } from "@/lib/affairs/monitoring/reconcile";
+import { reconcileAffairMonitoring } from "@/services/affairs/monitoring/reconcile";
 
 // Affaires v2, lot 1: human review of importer proposals.
 //

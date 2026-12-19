@@ -21,7 +21,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ db: h.db }));
-vi.mock("@/lib/affairs/monitoring/reconcile", () => ({
+vi.mock("@/services/affairs/monitoring/reconcile", () => ({
   reconcileAffairMonitoring: vi.fn(),
 }));
 vi.mock("@/lib/affairs/official-decision-verification", async (importOriginal) => {

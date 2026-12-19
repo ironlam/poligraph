@@ -3,7 +3,7 @@ import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { getRequestMeta } from "@/lib/security";
 import { withValidation } from "@/lib/security/validate";
 import { eventDraftSchema } from "@/lib/security/schemas/affair-event";
-import { createDraftEvent } from "@/lib/affairs/events/service";
+import { createDraftEvent } from "@/services/affairs/events/service";
 import { eventFailureResponse } from "@/lib/affairs/events/http";
 
 export const POST = withAdminAuth(

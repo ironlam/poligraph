@@ -4,7 +4,7 @@ import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { withValidation } from "@/lib/security/validate";
 import { moderateAffairSchema } from "@/lib/security/schemas/affair";
 import { invalidateEntity, invalidateAffectedPoliticians } from "@/lib/cache";
-import { closeModerationReviews } from "@/lib/affairs/close-moderation-reviews";
+import { closeModerationReviews } from "@/services/affairs/close-moderation-reviews";
 import { refreshProfilesForModeration } from "@/lib/politicians/profile-snapshot/moderation";
 import { resolveProfileTargets } from "@/lib/politicians/profile-snapshot/request";
 import {
@@ -12,7 +12,7 @@ import {
   PublishGuardError,
   VERIFIED_BY_MODERATION,
   PUBLISHED_STATUS,
-} from "@/lib/affairs/publish-guard";
+} from "@/services/affairs/publish-guard";
 import type { PublicationStatus } from "@/generated/prisma";
 import type { z } from "zod/v4";
 

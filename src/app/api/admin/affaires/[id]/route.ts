@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { invalidateEntity } from "@/lib/cache";
-import { closeModerationReviews } from "@/lib/affairs/close-moderation-reviews";
-import { reconcileAffairMonitoring } from "@/lib/affairs/monitoring/reconcile";
+import { closeModerationReviews } from "@/services/affairs/close-moderation-reviews";
+import { reconcileAffairMonitoring } from "@/services/affairs/monitoring/reconcile";
 import { refreshProfilesForModeration } from "@/lib/politicians/profile-snapshot/moderation";
 import { resolveProfileTargets } from "@/lib/politicians/profile-snapshot/request";
 import { generateAffairSlug } from "@/lib/utils";
@@ -15,7 +15,7 @@ import {
   PublishGuardError,
   VERIFIED_BY_MODERATION,
   PUBLISHED_STATUS,
-} from "@/lib/affairs/publish-guard";
+} from "@/services/affairs/publish-guard";
 
 class PartyAtTimeConflictError extends Error {}
 
