@@ -24,6 +24,8 @@ interface CommandPaletteContextValue {
   close: () => void;
   /** Closes without a choice, running the `onBack` given at opening, if any */
   dismiss: () => void;
+  /** True for a pointer press (its `timeStamp`) that began before the palette was last opened */
+  startedBeforeOpening: (pressedAt: number) => boolean;
 }
 
 const CommandPaletteContext = createContext<CommandPaletteContextValue>({
@@ -33,6 +35,7 @@ const CommandPaletteContext = createContext<CommandPaletteContextValue>({
   openWithBack: () => {},
   close: () => {},
   dismiss: () => {},
+  startedBeforeOpening: () => false,
 });
 
 export function useCommandPalette() {
@@ -43,17 +46,25 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [hasBack, setHasBack] = useState(false);
   const onBackRef = useRef<(() => void) | undefined>(undefined);
+  // Same clock as `Event.timeStamp`.
+  const openedAtRef = useRef(0);
 
   const open = useCallback(() => {
     onBackRef.current = undefined;
+    openedAtRef.current = performance.now();
     setHasBack(false);
     setIsOpen(true);
   }, []);
   const openWithBack = useCallback((onBack: () => void) => {
     onBackRef.current = onBack;
+    openedAtRef.current = performance.now();
     setHasBack(true);
     setIsOpen(true);
   }, []);
+  const startedBeforeOpening = useCallback(
+    (pressedAt: number) => pressedAt < openedAtRef.current,
+    []
+  );
   const close = useCallback(() => {
     onBackRef.current = undefined;
     setHasBack(false);
@@ -71,6 +82,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         onBackRef.current = undefined;
+        openedAtRef.current = performance.now();
         setHasBack(false);
         setIsOpen((prev) => !prev);
       }
@@ -80,7 +92,9 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <CommandPaletteContext.Provider value={{ isOpen, hasBack, open, openWithBack, close, dismiss }}>
+    <CommandPaletteContext.Provider
+      value={{ isOpen, hasBack, open, openWithBack, close, dismiss, startedBeforeOpening }}
+    >
       {children}
     </CommandPaletteContext.Provider>
   );
