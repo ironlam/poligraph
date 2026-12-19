@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { withCache } from "@/lib/cache";
-import { suggestTerritoires } from "@/lib/data/territoires";
+import { suggestTerritoires } from "@/lib/data/territoires-search";
 import {
   territoireCommunePath,
   territoireDepartementPath,

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { searchTerritoires } from "@/lib/data/territoires";
+import { searchTerritoires } from "@/lib/data/territoires-search";
 import {
   TERRITOIRES_PATH,
   TERRITOIRES_REGIONS_ANCHOR,

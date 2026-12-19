@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import type { TerritoireSearchResult } from "@/lib/data/territoires";
+import type { TerritoireSearchResult } from "@/lib/data/territoires-search";
 import {
   territoireCommunePath,
   territoireRegionPath,

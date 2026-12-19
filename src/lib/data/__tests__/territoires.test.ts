@@ -66,15 +66,17 @@ import {
   getDepartementGrandesCommunes,
   getDepartementTerritoire,
   getRegionTerritoire,
-  matchDepartements,
-  matchRegions,
   parseConstituencyNumber,
   resolvePremierTour,
   resolveTitulaire,
+} from "../territoires";
+import {
+  matchDepartements,
+  matchRegions,
   searchTerritoires,
   suggestCommunesInDepartement,
   suggestTerritoires,
-} from "../territoires";
+} from "../territoires-search";
 
 type Status = "PUBLISHED" | "DRAFT";
 

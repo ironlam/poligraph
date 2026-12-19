@@ -234,6 +234,17 @@ dependency-cruiser enforces all three, and that a public page does not import `@
 - **CSV exports**: `stripMarkdownForCSV()` from `@/lib/csv`, max 50k rows, `poligraphId` is the primary stable join key.
 - **Rate limits**: tiers in `src/proxy.ts` (Upstash sliding window per IP, e.g. `export` 5/min), with `X-RateLimit-*` and `Retry-After` on 429.
 
+### Admin code: one shape for new screens
+
+The admin grew three ways of doing the same thing: API routes called with `fetch` from client components, server actions, and pages that write on their own. Existing screens stay as they are. A new screen, or a new mutation on an existing one, follows this shape:
+
+1. **Read in the server `page.tsx`.** Admin pages may query `db` directly: nothing is cached there. A read shared by two screens moves to `src/lib/data/`.
+2. **Write through a server action** in an `actions.ts` next to the page, built with `adminAction(schema, handler)`. The handler holds no business rule: it calls a function of `src/services/<domain>/`, which does the write, the `auditLog` entry and the cache invalidation.
+3. **Client components get their data as props and call the action.** No `fetch("/api/admin/...")` in a new component.
+4. **A route under `/api/admin` is for what an action cannot do**: a file download or export, a stream, an upload, or a caller that is not the admin screen. It keeps `withAdminAuth()` and `withValidation()`, and calls the same service function as the action would.
+
+Moving an existing screen to this shape is its own PR, one screen at a time, never a side effect of another change.
+
 ### Environment variables
 
 Application code never reads `process.env.NAME` directly. Declare the variable in `src/config/env/schema.ts`, add its line to `.env.example`, then read it through `env` (`@/config/env/server`) or, for a `NEXT_PUBLIC_*` name, through `clientEnv` (`@/config/env/client`). ESLint refuses a direct read and refuses the server module in a `"use client"` file.
@@ -559,7 +570,7 @@ Beyond this file:
 
 - `README.md` — public-facing project description.
 - `prisma/schema.prisma` — source of truth for data model.
-- `src/config/labels.ts` — ~150 French enum translations. Never hard-code a French label.
+- `src/config/labels.ts` — ~150 French enum translations, split by domain under `src/config/labels/` and re-exported from this file. Never hard-code a French label.
 - `src/config/wikidata.ts` — known Q-IDs.
 - `src/config/navigation.ts` — single source of truth for nav.
 - `src/config/routes.ts` — parliament section routes.

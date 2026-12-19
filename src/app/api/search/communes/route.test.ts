@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { suggest } = vi.hoisted(() => ({ suggest: vi.fn() }));
-vi.mock("@/lib/data/territoires", () => ({ suggestCommunesInDepartement: suggest }));
+vi.mock("@/lib/data/territoires-search", () => ({ suggestCommunesInDepartement: suggest }));
 
 import { GET } from "./route";
 
