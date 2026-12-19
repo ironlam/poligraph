@@ -334,9 +334,8 @@ describe("checkEventPublishable : listes blanches de sources", () => {
     "admet le site éditorial %s sans admettre ses sous-domaines non vérifiés",
     (host) => {
       for (const url of [`https://${host}/article`, `https://www.${host}/article`]) {
-        expect(checkEventPublishable({ ...held, sourceUrl: url, sourceKind: "PRESS" })).toEqual(
-          []
-        );
+        const errors = checkEventPublishable({ ...held, sourceUrl: url, sourceKind: "PRESS" });
+        expect(errors).toEqual([]);
       }
       for (const url of [
         `https://annonceslegales.${host}/article`,
@@ -346,9 +345,8 @@ describe("checkEventPublishable : listes blanches de sources", () => {
         `https://${host}@example.net/article`,
         `http://${host}/article`,
       ]) {
-        expect(checkEventPublishable({ ...held, sourceUrl: url, sourceKind: "PRESS" })).not.toEqual(
-          []
-        );
+        const errors = checkEventPublishable({ ...held, sourceUrl: url, sourceKind: "PRESS" });
+        expect(errors).not.toEqual([]);
       }
     }
   );
