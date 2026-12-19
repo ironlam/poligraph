@@ -1,16 +1,17 @@
 import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { CondamnationCard } from "@/components/affairs/CondamnationCard";
 import { CondamnationsFilters } from "@/components/affairs/CondamnationsFilters";
 import { CondamnationsStatsTable } from "@/components/affairs/CondamnationsStatsTable";
 import { CondamnationsPresumptionBanner } from "@/components/affairs/CondamnationsPresumptionBanner";
-import { getCondamnations, getCondamnationsStatsByParty } from "@/lib/data/condamnations";
+import {
+  getCondamnations,
+  getCondamnationsStatsByParty,
+  getConvictionTotals,
+} from "@/lib/data/condamnations";
 import { getPartiesWithAffairs, getPublicPartyMetadataBySlug } from "@/lib/data/affairs";
-import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
-import { getConvictionOnlyWhere } from "@/lib/affairs/public-filters";
 import { buildListTitle, buildDescription, buildCanonical } from "@/lib/seo/condamnations-metadata";
 import { CollectionPageJsonLd, AffairItemListJsonLd, DatasetJsonLd } from "@/components/seo/JsonLd";
 import { SimplePagination } from "@/components/ui/SimplePagination";
@@ -54,25 +55,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
   const partyName = await getPartyNameFromSlug(params.parti);
 
-  const [totalDef, totalPro] = await Promise.all([
-    // Condamnations pénales de la personne mise en cause, restreintes au statut de chaque compteur.
-    db.affair.count({
-      where: {
-        ...getConvictionOnlyWhere(),
-        politician: PUBLIC_POLITICIAN_WHERE,
-        status: "CONDAMNATION_DEFINITIVE",
-      },
-    }),
-    db.affair.count({
-      where: {
-        ...getConvictionOnlyWhere(),
-        politician: PUBLIC_POLITICIAN_WHERE,
-        status: {
-          in: ["CONDAMNATION_PREMIERE_INSTANCE", "APPEL_EN_COURS", "CONDAMNATION_EN_APPEL"],
-        },
-      },
-    }),
-  ]);
+  const { totalDef, totalPro } = await getConvictionTotals();
 
   const titleBase =
     params.view === "stats"

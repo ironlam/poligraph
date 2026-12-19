@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { formatAffairFormError } from "@/lib/admin/moderation-payload";
 import { Button } from "@/components/ui/button";
-import type { BlockingDecision } from "@/lib/affairs/blocking-decisions";
+import type { BlockingDecision } from "@/lib/data/blocking-decisions";
 
 interface Props {
   /** The person the affair is about. Confirming attaches the decision to them. */

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MatchingResolutionPanel } from "@/components/admin/MatchingResolutionPanel";
-import type { BlockingDecision } from "@/lib/affairs/blocking-decisions";
+import type { BlockingDecision } from "@/lib/data/blocking-decisions";
 
 /**
  * Le panneau de résolution vit à deux endroits (fiche affaire et page modifier), donc il

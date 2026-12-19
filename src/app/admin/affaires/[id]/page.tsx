@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/utils";
 import { AffairPublishControl } from "@/components/admin/AffairPublishControl";
 import { involvementRequiresNote } from "@/lib/affairs/involvement-note";
 import { AffairMergePanel } from "@/components/admin/AffairMergePanel";
-import type { BlockingDecision as BlockingDecisionPayload } from "@/lib/affairs/blocking-decisions";
+import type { BlockingDecision as BlockingDecisionPayload } from "@/lib/data/blocking-decisions";
 import { PublicationStatus } from "@/generated/prisma";
 import { AffairMonitoringCard } from "@/components/admin/AffairMonitoringCard";
 import { AffairRepliesCard } from "@/components/admin/AffairRepliesCard";
@@ -151,7 +151,7 @@ async function updatePublicationStatus(
         // The reasons carry the blocking decision ids. Flattening them to a sentence used
         // to strand the moderator: told that a decision blocked them, with no way to
         // reach it. They travel to the client so the block is resolvable in place.
-        const { loadBlockingDecisions } = await import("@/lib/affairs/blocking-decisions");
+        const { loadBlockingDecisions } = await import("@/lib/data/blocking-decisions");
         // Toute raison qui porte des identifiants, pas seulement celle qui existait
         // quand ce code a été écrit : la garde en a gagné une seconde
         // (ASSISTED_MATCHING_DECISION), et filtrer sur un code nommé aurait rendu le

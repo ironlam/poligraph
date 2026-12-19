@@ -14,7 +14,10 @@ vi.mock("@/lib/data/affairs", () => ({
   getPartiesWithAffairs: mocks.getPartiesWithAffairs,
   getPublicPartyMetadataBySlug: mocks.getPublicPartyMetadataBySlug,
 }));
-vi.mock("@/lib/data/condamnations", () => ({
+// getConvictionTotals stays real: the two counters moved from the page to the data module, and
+// the assertions below still read the `where` they send to `db.affair.count`.
+vi.mock("@/lib/data/condamnations", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/data/condamnations")>()),
   getCondamnations: mocks.getCondamnations,
   getCondamnationsStatsByParty: vi.fn(),
 }));

@@ -196,18 +196,22 @@ Pages import and render. Data modules query and cache. Business logic sits in se
 
 ### Where does my code go?
 
-The sentence above leaves one box unnamed, and the codebase filled it in three different ways. Four homes, one question each. Enforced by ESLint (`guards/read-layer-writes`, `guards/lib-network` in `eslint.config.mjs`) and, for the pages, by dependency-cruiser (`public-page-not-to-db`).
+The sentence above leaves one box unnamed, and the codebase filled it in three different ways. Four homes, one question each.
 
-| Ask                                     | Home                       | Rule                                                |
-| --------------------------------------- | -------------------------- | --------------------------------------------------- |
-| Reading for a page?                     | `src/lib/data/<domain>.ts` | Queries and caches. **Never writes.**               |
-| A rule the domain is always true under? | `src/lib/<domain>/`        | Reads and writes the DB. **Never opens a socket.**  |
-| Talking to something outside?           | `src/lib/api/`             | The only outbound network clients under `src/lib/`. |
-| A pipeline, a sync, a bulk write?       | `src/services/<domain>/`   | Orchestration. External I/O belongs here.           |
+| Ask                                   | Home                       | Rule                                                              |
+| ------------------------------------- | -------------------------- | ----------------------------------------------------------------- |
+| Reading for a page or a screen?       | `src/lib/data/<domain>.ts` | Queries and caches. **Never writes.**                             |
+| A rule of the domain?                 | `src/lib/<domain>/`        | Pure: values in, values out. **No database, no network.**         |
+| Talking to something outside?         | `src/lib/api/`             | The only outbound network clients under `src/lib/`.               |
+| A write, a pipeline, a sync, a guard? | `src/services/<domain>/`   | Writes and orchestrates. Transactions and external I/O live here. |
 
-Read it as a decision, not a taxonomy: `publish-guard.ts` writes to the DB and is an invariant, so it is `src/lib/affairs/`. `discover-affairs.ts` calls the press, resolves, and writes in bulk, so it is `src/services/sync/`. `getPoliticianProfile()` renders a page, so it is `src/lib/data/`.
+Read it as a decision, not a taxonomy: `sentence-split.ts` turns a sentence into its parts and touches nothing, so it is `src/lib/affairs/`. `getCondamnations()` renders a page, so it is `src/lib/data/`. `discover-affairs.ts` calls the press, resolves, and writes in bulk, so it is `src/services/sync/`. A rule that must read the database to decide, such as the publication guard, is a service: it takes its transaction and calls the pure checks of `src/lib/<domain>/`.
 
-Two ratchets carry the debt that predates the rule, both frozen: four `src/lib/` modules that fetch, each under an `eslint-disable-next-line guards/lib-network` that states its reason, and `PAGE_DB_DEBT` in `src/__tests__/architecture/page-db-debt.json`, which `layering-guards.test.ts` keeps free of stale entries (nineteen public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
+**The rule for `src/lib/<domain>/` changed on 2026-12-19.** It used to allow database reads and writes, and about seventy modules across twenty domains still do. The affairs domain migrates first; the others move when someone works on them, one domain per pull request, never as a side effect. Until the affairs migration ends, dependency-cruiser freezes its remainder (`affairs-domain-is-pure` in `.dependency-cruiser.cjs`): six modules of `src/lib/affairs/` may still import `@/lib/db`, no new one may.
+
+Enforced by ESLint (`guards/read-layer-writes`, `guards/lib-network` in `eslint.config.mjs`) and by dependency-cruiser (`public-page-not-to-db`, `affairs-domain-is-pure`).
+
+Two more ratchets carry debt that predates the rules, both frozen: four `src/lib/` modules that fetch, each under an `eslint-disable-next-line guards/lib-network` that states its reason, and `PAGE_DB_DEBT` in `src/__tests__/architecture/page-db-debt.json`, which `layering-guards.test.ts` keeps free of stale entries (eighteen public pages importing `@/lib/db` instead of reading through `src/lib/data/`). Entries come off the lists as code migrates. Adding one fails review.
 
 ### Import direction
 

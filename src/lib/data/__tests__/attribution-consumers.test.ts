@@ -101,7 +101,7 @@ import {
   getAdverseInvolvementSql,
 } from "@/lib/affairs/public-filters";
 import { getJudicialMaturity } from "@/config/judicial-maturity";
-import { getProbityStats } from "@/lib/affairs/probity-stats";
+import { getProbityStats } from "@/lib/data/affair-probity-stats";
 import { getCondamnations, getCondamnationsStatsByParty } from "@/lib/data/condamnations";
 import { loadComparisonData } from "@/lib/data/compare";
 import { getJudicialData } from "@/lib/data/statistics";

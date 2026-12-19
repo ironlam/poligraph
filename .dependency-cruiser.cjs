@@ -54,6 +54,22 @@ module.exports = {
       },
       to: { path: "^src/lib/db\\.ts$" },
     },
+    {
+      name: "affairs-domain-is-pure",
+      severity: "error",
+      comment:
+        "src/lib/<domain> holds pure rules: no database. Applied to the affairs domain first. The six modules listed still import @/lib/db and move to src/services/affairs or src/lib/data next; no new one may.",
+      from: {
+        path: "^src/lib/affairs/",
+        pathNot: [
+          NOT_SHIPPED,
+          "^src/lib/affairs/(close-moderation-reviews|publish-guard|replies)\\.ts$",
+          "^src/lib/affairs/events/service\\.ts$",
+          "^src/lib/affairs/monitoring/(queries|reconcile)\\.ts$",
+        ],
+      },
+      to: { path: "^src/lib/db\\.ts$" },
+    },
   ],
   options: {
     // Type-only imports are edges too: nine of the ten cycles found in the audit were made of them.

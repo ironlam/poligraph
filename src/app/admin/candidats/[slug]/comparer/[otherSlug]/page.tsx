@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getCandidatePresidentialBySlug } from "@/lib/data/candidates";
 import { CompareView, type CompareCandidate } from "@/components/candidates/CompareView";
-import { getProbityStats } from "@/lib/affairs/probity-stats";
+import { getProbityStats } from "@/lib/data/affair-probity-stats";
 import type { ThemeCategory } from "@/types";
 
 export const metadata = {

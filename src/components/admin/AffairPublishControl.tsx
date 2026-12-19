@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { PublicationStatus } from "@/generated/prisma";
-import type { BlockingDecision } from "@/lib/affairs/blocking-decisions";
+import type { BlockingDecision } from "@/lib/data/blocking-decisions";
 import { MatchingResolutionPanel } from "@/components/admin/MatchingResolutionPanel";
 
 const STATUS_OPTIONS: { value: PublicationStatus; label: string }[] = [

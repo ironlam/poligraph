@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { MatchingResolutionPanel } from "@/components/admin/MatchingResolutionPanel";
-import type { BlockingDecision } from "@/lib/affairs/blocking-decisions";
+import type { BlockingDecision } from "@/lib/data/blocking-decisions";
 
 interface Props {
   politicianId: string;
