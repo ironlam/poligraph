@@ -958,7 +958,7 @@ export const ALLOWED: AllowedOccurrence[] = [
  */
 export const ATTRIBUTION_DEBT: DebtEntry[] = [
   {
-    path: "src/config/labels.ts",
+    path: "src/config/labels/affairs.ts",
     snippet: '"mise-en-cause": ["DIRECT", "INDIRECT"],',
     count: 1,
     owner: "suivi hors PR A",
@@ -966,14 +966,14 @@ export const ATTRIBUTION_DEBT: DebtEntry[] = [
       "INVOLVEMENT_GROUP_VALUES n'est importé nulle part mais range INDIRECT sous « Mis en cause » : à supprimer ou aligner avant toute réutilisation.",
   },
   {
-    path: "src/config/labels.ts",
+    path: "src/config/labels/affairs.ts",
     snippet: 'victime: ["VICTIM", "PLAINTIFF"],',
     count: 1,
     owner: "suivi hors PR A",
     reason: "Même groupe de filtre inutilisé.",
   },
   {
-    path: "src/config/labels.ts",
+    path: "src/config/labels/affairs.ts",
     snippet: 'mentionne: ["MENTIONED_ONLY"],',
     count: 1,
     owner: "suivi hors PR A",
@@ -1024,9 +1024,9 @@ export const ATTRIBUTION_DEBT: DebtEntry[] = [
  * une entrée qui sort de ATTRIBUTION_DEBT sort aussi d'ici dans le même diff.
  */
 export const FROZEN_DEBT_KEYS: readonly string[] = [
-  'src/config/labels.ts|"mise-en-cause": ["DIRECT", "INDIRECT"],',
-  'src/config/labels.ts|mentionne: ["MENTIONED_ONLY"],',
-  'src/config/labels.ts|victime: ["VICTIM", "PLAINTIFF"],',
+  'src/config/labels/affairs.ts|"mise-en-cause": ["DIRECT", "INDIRECT"],',
+  'src/config/labels/affairs.ts|mentionne: ["MENTIONED_ONLY"],',
+  'src/config/labels/affairs.ts|victime: ["VICTIM", "PLAINTIFF"],',
   "src/lib/data/blocked-affairs.ts|const affairs = await db.affair.findMany({",
   "src/lib/data/pipelines.ts|entitiesCreated7d = await db.affair.count({",
   "src/lib/data/slapp.ts|db.affair.count({",

@@ -559,7 +559,7 @@ Beyond this file:
 
 - `README.md` — public-facing project description.
 - `prisma/schema.prisma` — source of truth for data model.
-- `src/config/labels.ts` — ~150 French enum translations. Never hard-code a French label.
+- `src/config/labels.ts` — ~150 French enum translations, split by domain under `src/config/labels/` and re-exported from this file. Never hard-code a French label.
 - `src/config/wikidata.ts` — known Q-IDs.
 - `src/config/navigation.ts` — single source of truth for nav.
 - `src/config/routes.ts` — parliament section routes.
