@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { LegislativeSection } from "./LegislativeSection";
-import type { LegislativeStatsResult, ThemeDistribution, KeyVote } from "@/services/voteStats";
+import type { LegislativeStatsResult, ThemeDistribution, KeyVote } from "@/services/vote-stats";
 
 const LONG_TITLE =
   "Projet de loi de financement de la sécurité sociale pour 2026, après engagement " +

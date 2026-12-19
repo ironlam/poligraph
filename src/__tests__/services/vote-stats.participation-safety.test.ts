@@ -18,7 +18,7 @@ const dbMock = vi.hoisted(() => ({
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: dbMock }));
 
-import { getPoliticianVotingStats, voteStatsService } from "@/services/voteStats";
+import { getPoliticianVotingStats, voteStatsService } from "@/services/vote-stats";
 
 function currentMandate(type: "DEPUTE" | "SENATEUR", startDate = new Date("2024-07-08")) {
   return { type, startDate, endDate: null };

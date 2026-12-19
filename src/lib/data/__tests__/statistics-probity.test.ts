@@ -16,8 +16,8 @@ vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
 vi.mock("@/lib/db", () => ({
   db: { affair: { groupBy: mocks.groupBy, findMany: mocks.findMany } },
 }));
-vi.mock("@/services/voteStats", () => ({ voteStatsService: {} }));
-vi.mock("@/services/factcheckStats", () => ({ factcheckStatsService: {} }));
+vi.mock("@/services/vote-stats", () => ({ voteStatsService: {} }));
+vi.mock("@/services/factcheck-stats", () => ({ factcheckStatsService: {} }));
 
 import { getJudicialData } from "@/lib/data/statistics";
 

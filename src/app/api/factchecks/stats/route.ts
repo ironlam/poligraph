@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { factcheckStatsService } from "@/services/factcheckStats";
+import { factcheckStatsService } from "@/services/factcheck-stats";
 import { withCache } from "@/lib/cache";
 import { parsePagination } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";

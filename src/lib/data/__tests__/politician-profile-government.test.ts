@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { findUnique } = vi.hoisted(() => ({ findUnique: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: { politician: { findUnique } } }));
-vi.mock("@/services/voteStats", () => ({
+vi.mock("@/services/vote-stats", () => ({
   computePoliticianVotingStats: vi.fn(),
   buildPoliticianParliamentaryCard: vi.fn(),
   getPoliticianDissidence: vi.fn(),

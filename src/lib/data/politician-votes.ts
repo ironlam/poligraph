@@ -2,7 +2,7 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import type { Prisma, ScrutinType } from "@/generated/prisma";
 import { VOTE_RECENT_FIRST } from "@/lib/votes/scrutin-order";
-import { getPoliticianVotingStats, getPoliticianVoteTabCounts } from "@/services/voteStats";
+import { getPoliticianVotingStats, getPoliticianVoteTabCounts } from "@/services/vote-stats";
 import { getPoliticianLegislatureVotes } from "@/services/politician-legislature-votes";
 
 /** Identity shown at the top of `/politiques/[slug]/votes`. One read per request. */

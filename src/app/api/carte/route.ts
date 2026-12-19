@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withCache } from "@/lib/cache";
-import { getElectionMapData } from "@/services/electionMap";
+import { getElectionMapData } from "@/services/election-map";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 
 export const GET = withPublicRoute(async (request: NextRequest) => {

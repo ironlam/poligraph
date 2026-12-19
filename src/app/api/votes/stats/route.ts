@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Chamber } from "@/generated/prisma";
-import { voteStatsService } from "@/services/voteStats";
+import { voteStatsService } from "@/services/vote-stats";
 import { withCache } from "@/lib/cache";
 import { parsePagination } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";

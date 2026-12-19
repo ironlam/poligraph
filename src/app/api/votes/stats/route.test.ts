@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getVoteStats = vi.hoisted(() => vi.fn());
 
-vi.mock("@/services/voteStats", () => ({
+vi.mock("@/services/vote-stats", () => ({
   voteStatsService: { getVoteStats },
 }));
 

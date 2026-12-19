@@ -13,7 +13,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { classifyRating, factcheckStatsService } from "./factcheckStats";
+import { classifyRating, factcheckStatsService } from "@/services/factcheck-stats";
 
 describe("statistiques publiques des fact-checks", () => {
   beforeEach(() => {

@@ -5,7 +5,7 @@ const dbMock = vi.hoisted(() => ({ $queryRaw: vi.fn() }));
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: dbMock }));
 
-import { getPoliticianDissidence } from "@/services/voteStats";
+import { getPoliticianDissidence } from "@/services/vote-stats";
 import {
   computePoliticianDissidence,
   findGroupMajority,

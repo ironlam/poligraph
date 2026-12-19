@@ -1,5 +1,5 @@
 /**
- * Shapes returned by `src/services/voteStats.ts`, declared here so that a component can type its
+ * Shapes returned by `src/services/vote-stats.ts`, declared here so that a component can type its
  * props without importing the service, which reads the database.
  */
 import type { Chamber } from "@/generated/prisma";

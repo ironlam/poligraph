@@ -17,7 +17,7 @@ import { formatDate } from "@/lib/utils";
 import { ArrowLeft, ExternalLink, Info } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { feminizeRole, SCRUTIN_TYPE_LABELS, SCRUTIN_TYPE_COLORS } from "@/config/labels";
-import { getPoliticianVoteChamberCoverage } from "@/services/voteStats";
+import { getPoliticianVoteChamberCoverage } from "@/services/vote-stats";
 import { politicianRobotsMetadata } from "@/lib/seo/politician-robots";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { getPoliticianIndexSignals } from "@/lib/seo/politician-index-signals";
