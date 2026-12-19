@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUDGET_OFFICIAL_ADOPTIONS } from "@/config/budget-adoptions";
-import type { BudgetDecision, BudgetTexteData } from "@/lib/data/budget";
-import { adoptedWithoutVoteOn, adoptionStatus } from "../page-text";
+import type { BudgetData, BudgetDecision, BudgetTexteData } from "@/lib/data/budget";
+import { adoptedWithoutVoteOn, adoptionSources, adoptionStatus } from "../page-text";
 
 // The real announcements, not a double: the social security bill for 2027 was adopted after the
 // rejection of two censure motions on 2026-12-18, scrutins n° 10503 and n° 10504.
@@ -46,6 +46,19 @@ describe("adoption du PLFSS 2027, annonce de l'Assemblée et scrutins en base", 
     const texte = plfss([motion(10503, 119), motion(10504, 149)]);
     expect(adoptedWithoutVoteOn(texte, 2027)).toEqual(new Date("2026-12-18T12:00:00Z"));
     expect(adoptionStatus(texte, 2027)).toMatch(/après le rejet des 2 motions de censure/);
+  });
+
+  it("ne cite l'annonce parmi les sources de la page que pour un texte dit adopté", () => {
+    const page = (decisions: BudgetDecision[]): BudgetData => ({
+      year: 2027,
+      textes: [{ texte: "PLF", dossier: null, decisions: [] }, plfss(decisions)],
+      total: decisions.length,
+    });
+    expect(adoptionSources(page([motion(10503, 119)]))).toEqual([]);
+    const sources = adoptionSources(page([motion(10503, 119), motion(10504, 149)]));
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.label).toMatch(/adoption du PLFSS 2027/);
+    expect(sources[0]?.url).toMatch(/adoption-du-plfss-2027/);
   });
 
   it("tient une annonce distincte par texte, chacune avec sa source", () => {

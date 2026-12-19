@@ -41,6 +41,7 @@ import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { themeToSlug } from "@/lib/theme-utils";
 import { formatDate } from "@/lib/utils";
 import {
+  adoptionSources,
   adoptionStatus,
   showsDossierBadge,
   allDecisions,
@@ -408,6 +409,7 @@ export default async function BudgetEtDettePage() {
             <ul>
               {[
                 ...PUBLIC_FINANCE_SOURCES.map((s) => ({ label: s.label, url: s.url })),
+                ...adoptionSources(data),
                 ...BUDGET_PROCEDURE_SOURCES,
               ].map((s) => (
                 <li key={s.url}>

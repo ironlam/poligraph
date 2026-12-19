@@ -69,6 +69,19 @@ export function showsDossierBadge(texte: BudgetTexteData, year: number): boolean
 }
 
 /**
+ * The Assemblée's announcements the page relies on when it states an adoption without a vote,
+ * for its list of sources: a reader can check the evidence the statement requires. Empty while no
+ * text is stated adopted that way.
+ */
+export function adoptionSources(data: BudgetData): Array<{ label: string; url: string }> {
+  return data.textes.flatMap((t) => {
+    const official = officialBudgetAdoption(t.texte, data.year);
+    if (!official || adoptedWithoutVoteOn(t, data.year) === null) return [];
+    return [{ label: official.source.label, url: official.source.url }];
+  });
+}
+
+/**
  * What the base proves about the adoption of one text, as the end of a sentence, or null when it
  * only holds votes. The dossier status comes first; it stays EN_COURS between the definitive
  * reading and the promulgation, which is when the 49-3 reading above answers.

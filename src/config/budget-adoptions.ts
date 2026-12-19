@@ -1,5 +1,3 @@
-import type { BudgetTexte } from "@/lib/budget/textes";
-
 /**
  * Official outcome of a budget text adopted without a vote of the Assemblée nationale (article
  * 49, alinéa 3, on the definitive reading), copied from the Assemblée's own announcement.
@@ -10,6 +8,9 @@ import type { BudgetTexte } from "@/lib/budget/textes";
  * holds exactly the number of rejected motions the announcement gives. Add an entry only from the
  * Assemblée's announcement for that text, one text at a time.
  */
+// The config imports nothing from the rest of the code: the two texts are named here.
+type BudgetTexte = "PLF" | "PLFSS";
+
 export interface OfficialBudgetAdoption {
   texte: BudgetTexte;
   /** Budget year named by the text ("pour 2027"). */
