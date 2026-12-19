@@ -435,6 +435,7 @@ describe("MCP-01 public contract surfaces", () => {
   const electionDetailData = readSource("src/lib/data/election-details.ts");
   const partyData = readSource("src/lib/data/partis.ts");
   const partyPage = readSource("src/app/partis/[slug]/page.tsx");
+  const staticParamsData = readSource("src/lib/data/static-params.ts");
   const partyOgImage = readSource("src/app/partis/[slug]/opengraph-image.tsx");
   const factcheckOgImage = readSource("src/app/factchecks/[slug]/opengraph-image.tsx");
   const recapData = readSource("src/lib/data/recap.ts");
@@ -526,9 +527,15 @@ describe("MCP-01 public contract surfaces", () => {
     );
     const compareIndexLoader = executionBlock(compareSearchIndex, "async function getPartyIndex");
     const partyLoader = executionBlock(partyData, "export const getParty = cache");
-    const partyStaticParams = executionBlock(
+    // The query left the page for src/lib/data/static-params.ts: the page must call it, and the
+    // public filter is checked where the query now lives.
+    const partyPageStaticParams = executionBlock(
       partyPage,
       "export async function generateStaticParams"
+    );
+    const partyStaticParams = executionBlock(
+      staticParamsData,
+      "export async function getPrebuiltPartySlugs"
     );
     const partyPageHandler = partyPage.slice(
       partyPage.indexOf("export default async function PartyPage")
@@ -548,6 +555,7 @@ describe("MCP-01 public contract surfaces", () => {
     expect(partyLoader).toContain("where: { slug, ...PUBLIC_PARTY_WHERE }");
     expect(partyLoader).toContain("successors: { where: PUBLIC_PARTY_WHERE }");
     expect(partyLoader).toContain("party.predecessor._count.politicians > 0");
+    expect(partyPageStaticParams).toContain("getPrebuiltPartySlugs()");
     expect(partyStaticParams).toContain("where: PUBLIC_PARTY_WHERE");
     expect(partyPageHandler).toContain("getParty(slug)");
     expect(partyPageHandler).toContain("notFound()");

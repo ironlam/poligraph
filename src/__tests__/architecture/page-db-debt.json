@@ -4,7 +4,6 @@
   "src/app/comparer/votes/page.tsx",
   "src/app/territoires/departements/page.tsx",
   "src/app/elections/[slug]/page.tsx",
-  "src/app/elections/municipales-2026/communes/[inseeCode]/page.tsx",
   "src/app/elections/municipales-2026/page.tsx",
   "src/app/factchecks/[slug]/page.tsx",
   "src/app/parlement/dossiers/[slug]/page.tsx",
@@ -12,9 +11,6 @@
   "src/app/parlement/votes/[slug]/page.tsx",
   "src/app/parlement/votes/themes/[theme]/page.tsx",
   "src/app/parlement/votes/themes/page.tsx",
-  "src/app/partis/[slug]/page.tsx",
-  "src/app/politiques/[slug]/page.tsx",
-  "src/app/politiques/[slug]/relations/page.tsx",
   "src/app/politiques/[slug]/votes/page.tsx",
   "src/app/politiques/page.tsx"
 ]
