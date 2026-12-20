@@ -14,8 +14,8 @@ vi.mock("@/lib/data/affairs", () => ({
   getPartiesWithAffairs: mocks.getPartiesWithAffairs,
   getPublicPartyMetadataBySlug: mocks.getPublicPartyMetadataBySlug,
 }));
-// getConvictionTotals stays real: the two counters moved from the page to the data module, and
-// the assertions below still read the `where` they send to `db.affair.count`.
+// getConvictionTotals stays real: the assertions below read the `where` it sends to
+// `db.affair.count`.
 vi.mock("@/lib/data/condamnations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/data/condamnations")>()),
   getCondamnations: mocks.getCondamnations,
@@ -74,7 +74,8 @@ describe("metadata /affaires/condamnations", () => {
         JSON.stringify(where.politician) === JSON.stringify({ publicationStatus: "PUBLISHED" });
 
       if (!sharesPublicBoundary) return 99;
-      if (where.status === "CONDAMNATION_DEFINITIVE") return 1;
+      const statuses = (where.status as { in: string[] }).in;
+      if (statuses.length === 1 && statuses[0] === "CONDAMNATION_DEFINITIVE") return 1;
       return 2;
     });
 
@@ -95,9 +96,27 @@ describe("metadata /affaires/condamnations", () => {
     expect(matched({ ...nonDefinitive!, status: "CONDAMNATION_DEFINITIVE" })).toEqual([
       "directPenalConvicted",
     ]);
+    // Le pourvoi en cassation fait partie du groupe non définitif de la liste : sans lui, la
+    // description annonçait moins de condamnations que la page.
     expect(nonDefinitive!.status).toEqual({
-      in: ["CONDAMNATION_PREMIERE_INSTANCE", "APPEL_EN_COURS", "CONDAMNATION_EN_APPEL"],
+      in: [
+        "CONDAMNATION_PREMIERE_INSTANCE",
+        "APPEL_EN_COURS",
+        "CONDAMNATION_EN_APPEL",
+        "POURVOI_EN_CASSATION",
+      ],
     });
+  });
+
+  it("limite les compteurs de la description au mandat filtré, comme la liste", async () => {
+    await generateMetadata({ searchParams: Promise.resolve({ mandat: "senateur" }) });
+
+    for (const call of mocks.affairCount.mock.calls) {
+      const where = (call[0] as { where: { politician: unknown } }).where;
+      expect(where.politician).toMatchObject({
+        mandates: { some: { type: { in: ["SENATEUR"] } } },
+      });
+    }
   });
   it.each([
     {},

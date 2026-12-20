@@ -14,7 +14,6 @@ import {
   getAdverseInvolvementSql,
   getDocumentaryAffairWhere,
   getPublishedAffairSqlWhere,
-  getConvictionOnlyWhere,
   ADVERSE_JURISDICTION_ORDER,
 } from "@/lib/affairs/public-filters";
 
@@ -67,19 +66,21 @@ export interface CondamnationsFilters {
 
 const PAGE_SIZE = 30;
 
-export async function getCondamnations(filters: CondamnationsFilters) {
-  "use cache";
-  cacheTag("affairs");
-  cacheLife("synced");
-
-  const { mandat, certainty = "tous", partiSlug, page = 1, sort = "date" } = filters;
-
+/**
+ * What makes a published affair of the person concerned "a conviction listed on
+ * /affaires/condamnations". The list, its totals and the totals quoted in the metadata and on the
+ * share image all read it, so they cannot disagree. Each query spreads
+ * getDocumentaryAffairWhere(ADVERSE_INVOLVEMENTS) next to it: the attribution guard reads that
+ * predicate where the query is written.
+ */
+function condamnationsScope(
+  filters: Pick<CondamnationsFilters, "mandat" | "certainty" | "partiSlug">
+): Prisma.AffairWhereInput {
+  const { mandat, certainty = "tous", partiSlug } = filters;
   const mandateTypes = mandat ? MANDAT_BUCKETS[mandat] : undefined;
   const statuses = CERTAINTY_STATUS[certainty];
 
-  const where: Prisma.AffairWhereInput = {
-    // Seule la personne mise en cause (DIRECT) est condamnée : un témoin n'y figure pas.
-    ...getDocumentaryAffairWhere(ADVERSE_INVOLVEMENTS),
+  return {
     // Le hub liste des condamnations pénales. Une sanction de la chambre du
     // contentieux de la Cour des comptes y figurerait comme une condamnation
     // ordinaire et gonflerait les taux par parti calculés plus bas.
@@ -95,6 +96,22 @@ export async function getCondamnations(filters: CondamnationsFilters) {
       ...(mandateTypes && { mandates: { some: { type: { in: mandateTypes } } } }),
       ...PUBLIC_POLITICIAN_WHERE,
     },
+  };
+}
+
+export async function getCondamnations(filters: CondamnationsFilters) {
+  "use cache";
+  cacheTag("affairs");
+  cacheLife("synced");
+
+  const { mandat, certainty = "tous", partiSlug, page = 1, sort = "date" } = filters;
+
+  const mandateTypes = mandat ? MANDAT_BUCKETS[mandat] : undefined;
+  const statuses = CERTAINTY_STATUS[certainty];
+  const where: Prisma.AffairWhereInput = {
+    // Seule la personne mise en cause (DIRECT) est condamnée : un témoin n'y figure pas.
+    ...getDocumentaryAffairWhere(ADVERSE_INVOLVEMENTS),
+    ...condamnationsScope({ mandat, certainty, partiSlug }),
   };
 
   // Only identifiers cross this first query; the card query stays bounded to PAGE_SIZE.
@@ -230,28 +247,24 @@ function orderByForSort(sort: CondamnationSort): Prisma.AffairOrderByWithRelatio
 }
 
 /**
- * Totals shown in the metadata of the convictions page: criminal convictions of the person
- * concerned, one count per status group. Read on each render of the metadata, like before it
- * moved here from the page.
+ * Totals quoted in the metadata and on the share image of the convictions page. They are the
+ * totals of the two groups of the list, counted with the same filter. Read on each render, not
+ * cached.
  */
-export async function getConvictionTotals(): Promise<{ totalDef: number; totalPro: number }> {
+export async function getConvictionTotals(
+  filters: Pick<CondamnationsFilters, "mandat"> = {}
+): Promise<{ totalDef: number; totalPro: number }> {
+  const definitive: Prisma.AffairWhereInput = {
+    ...getDocumentaryAffairWhere(ADVERSE_INVOLVEMENTS),
+    ...condamnationsScope({ ...filters, certainty: "etabli" }),
+  };
+  const nonDefinitive: Prisma.AffairWhereInput = {
+    ...getDocumentaryAffairWhere(ADVERSE_INVOLVEMENTS),
+    ...condamnationsScope({ ...filters, certainty: "prononcee" }),
+  };
   const [totalDef, totalPro] = await Promise.all([
-    db.affair.count({
-      where: {
-        ...getConvictionOnlyWhere(),
-        politician: PUBLIC_POLITICIAN_WHERE,
-        status: "CONDAMNATION_DEFINITIVE",
-      },
-    }),
-    db.affair.count({
-      where: {
-        ...getConvictionOnlyWhere(),
-        politician: PUBLIC_POLITICIAN_WHERE,
-        status: {
-          in: ["CONDAMNATION_PREMIERE_INSTANCE", "APPEL_EN_COURS", "CONDAMNATION_EN_APPEL"],
-        },
-      },
-    }),
+    db.affair.count({ where: definitive }),
+    db.affair.count({ where: nonDefinitive }),
   ]);
   return { totalDef, totalPro };
 }

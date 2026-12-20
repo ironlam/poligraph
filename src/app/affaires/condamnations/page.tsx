@@ -55,7 +55,8 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
   const partyName = await getPartyNameFromSlug(params.parti);
 
-  const { totalDef, totalPro } = await getConvictionTotals();
+  // Same filter as the list below, so the snippet quotes the totals the page shows.
+  const { totalDef, totalPro } = await getConvictionTotals({ mandat: params.mandat });
 
   const titleBase =
     params.view === "stats"
