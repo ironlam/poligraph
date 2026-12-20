@@ -42,13 +42,10 @@ describe("architecture d'invalidation du cache des votes", () => {
     );
   });
 
-  it("lie les étapes AN et Sénat du daily Inngest à l'invalidation", () => {
-    expect(normalized(dailyInngest)).toContain(
-      "runVoteSyncWithCacheInvalidation(() => syncScrutinsAN(undefined, false, false, false, false, 7) )"
-    );
-    expect(normalized(dailyInngest)).toContain(
-      "runVoteSyncWithCacheInvalidation(() => syncScrutinsSenat(currentSenateSession(), false, false) )"
-    );
+  // The daily vote syncs run in the GitHub workflow only, which purges "votes" itself (below).
+  it("ne relance pas les synchros de votes dans le daily Inngest", () => {
+    expect(dailyInngest).not.toContain("syncScrutinsAN(");
+    expect(dailyInngest).not.toContain("syncScrutinsSenat(");
   });
 
   it("lie les wrappers individuels AN et Sénat à l'invalidation", () => {
@@ -83,6 +80,7 @@ describe("architecture d'invalidation du cache des votes", () => {
       // The marker is read before either sync, or the purge has nothing to compare against.
       "scrutinWriteGate.capture()",
       "scripts/sync-scrutins-an.ts --since-days=",
+      "--official-groups-only",
       "scripts/sync-scrutins-senat.ts",
       'name: "Votes cache revalidation"',
       "await scrutinWriteGate.scrutinsWritten()",

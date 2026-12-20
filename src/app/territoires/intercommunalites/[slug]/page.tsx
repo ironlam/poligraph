@@ -35,13 +35,9 @@ import {
   territoireIntercommunalitePath,
 } from "@/lib/territoires/paths";
 
-// ISR: 24 h backstop, like the reader's `synced` profile.
-export const revalidate = 86400;
-
-/** 1 263 pages: none prerendered, each rendered on first visit. */
-export function generateStaticParams() {
-  return [];
-}
+// Rendered per request and kept in Vercel's CDN cache, not in the ISR cache: one page per
+// territory, read rarely and mostly by robots. See src/lib/cache/cdn-cache-headers.ts.
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;

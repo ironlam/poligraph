@@ -8,12 +8,9 @@ import { getCommuneResults2020 } from "@/lib/data/elections";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { CheckCircle2, Info } from "lucide-react";
 
-export const revalidate = 86400; // ISR: 24h backstop; historical data changes on-demand only
-
-// ISR only — too many communes for SSG
-export async function generateStaticParams() {
-  return [];
-}
+// Rendered per request and kept in Vercel's CDN cache, not in the ISR cache: one page per
+// territory, read rarely and mostly by robots. See src/lib/cache/cdn-cache-headers.ts.
+export const dynamic = "force-dynamic";
 
 /** Paris, Lyon, Marseille have arrondissement-based elections (scrutin de secteur) */
 const PLM_CODES = new Set(["75056", "69123", "13055"]);

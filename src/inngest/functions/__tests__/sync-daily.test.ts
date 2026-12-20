@@ -83,6 +83,9 @@ describe("sync-daily : une seule exécution par étape", () => {
     "publication-status",
     "compute-stats",
     "indexnow",
+    "scrutins-an",
+    "scrutins-an-official-groups",
+    "scrutins-senat",
   ];
 
   it("ne planifie aucune étape que le workflow quotidien exécute déjà", async () => {
@@ -93,10 +96,10 @@ describe("sync-daily : une seule exécution par étape", () => {
     expect(names.filter((name) => OWNED_BY_THE_WORKFLOW.includes(name as string))).toEqual([]);
   });
 
-  it("garde les synchros de votes, que les étapes suivantes lisent, et l'import de presse", async () => {
+  it("garde l'import de presse", async () => {
     const step = await runDaily();
     const names = step.run.mock.calls.map((call) => (call as unknown[])[0]);
 
-    expect(names).toEqual(expect.arrayContaining(["scrutins-an", "scrutins-senat", "press-rss"]));
+    expect(names).toEqual(expect.arrayContaining(["press-rss"]));
   });
 });

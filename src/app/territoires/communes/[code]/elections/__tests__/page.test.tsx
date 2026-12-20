@@ -59,7 +59,7 @@ describe("page dédiée des élections de la commune", () => {
       .readFileSync(path.resolve(__dirname, "../page.tsx"), "utf8")
       .replace(/\/\/.*$/gm, "");
     expect(source).not.toContain("searchParams");
-    expect(source).toContain("generateStaticParams");
+    expect(source).toContain('export const dynamic = "force-dynamic"');
   });
 
   it("demande aux robots de ne pas suivre le lien vers les données JSON", () => {

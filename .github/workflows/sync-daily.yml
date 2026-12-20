@@ -51,7 +51,7 @@ jobs:
   votes:
     name: Votes (Assemblée, Sénat)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     environment: production
 
     steps:

@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { HTML_LIMITED_BOTS } from "../../../../next.config";
 import {
   BLOCKING_METADATA_UA_MARKER,
-  COMMUNE_CDN_CACHE_HEADERS,
-  COMMUNE_PAGE_SOURCE,
+  CDN_CACHED_PAGE_SOURCES,
+  CDN_PAGE_CACHE_HEADERS,
   isCdnCachedPage,
   withBlockingMetadataMarker,
 } from "../cdn-cache-headers";
@@ -14,45 +14,60 @@ const require = createRequire(import.meta.url);
 const { pathToRegexp } = require("next/dist/compiled/path-to-regexp") as {
   pathToRegexp: (path: string, keys?: unknown[], opts?: Record<string, unknown>) => RegExp;
 };
-const source = pathToRegexp(COMMUNE_PAGE_SOURCE, [], {
-  delimiter: "/",
-  sensitive: false,
-  strict: false,
-});
+const sources = CDN_CACHED_PAGE_SOURCES.map((source) =>
+  pathToRegexp(source, [], { delimiter: "/", sensitive: false, strict: false })
+);
+const headerMatches = (path: string) => sources.some((source) => source.test(path));
 
-describe("cache CDN des pages communes", () => {
+const CACHED = [
+  "/territoires/communes/brest-29019",
+  "/territoires/communes/29019",
+  "/territoires/communes/brest-29019/elections",
+  "/territoires/communes/brest-29019/budget",
+  "/territoires/communes/brest-29019/decisions",
+  "/elections/municipales-2014/communes/29019",
+  "/elections/municipales-2020/communes/29019",
+  "/elections/municipales-2026/communes/29019",
+  "/territoires/cantons/brest-1-2901",
+  "/territoires/intercommunalites/brest-metropole-242900314",
+  "/territoires/intercommunalites/brest-metropole-242900314/budget",
+];
+
+// Listings, hubs, share images and every page whose freshness relies on revalidateTag stay out.
+const NOT_CACHED = [
+  "/territoires/communes",
+  "/territoires/communes/brest-29019/opengraph-image",
+  "/territoires/departements/finistere",
+  "/territoires/departements/finistere/communes/b/1",
+  "/territoires/intercommunalites/brest-metropole-242900314/opengraph-image",
+  "/elections/municipales-2026",
+  "/elections/municipales-2026/departements/29",
+  "/elections/presidentielle-2027",
+  "/politiques/emmanuel-macron",
+  "/affaires/une-affaire",
+];
+
+describe("cache CDN de la longue traîne territoriale", () => {
   it("pose uniquement l'en-tête lu par le CDN de Vercel", () => {
-    for (const rule of COMMUNE_CDN_CACHE_HEADERS) {
+    for (const rule of CDN_PAGE_CACHE_HEADERS) {
       expect(rule.headers.map((h) => h.key)).toEqual(["Vercel-CDN-Cache-Control"]);
     }
   });
 
-  it.each(["/territoires/communes/brest-29019", "/territoires/communes/29019"])(
-    "couvre la page commune %s",
-    (path) => {
-      expect(source.test(path)).toBe(true);
-    }
-  );
+  it.each(CACHED)("couvre %s, en-tête et proxy d'accord", (path) => {
+    expect(headerMatches(path)).toBe(true);
+    expect(isCdnCachedPage(path)).toBe(true);
+  });
 
-  // The sub-pages stay ISR pages: this change is measured on the main page first.
-  it.each([
-    "/territoires/communes",
-    "/territoires/communes/brest-29019/elections",
-    "/territoires/communes/brest-29019/budget",
-    "/territoires/communes/brest-29019/decisions",
-    "/territoires/communes/brest-29019/opengraph-image",
-    "/elections/municipales-2026/communes/29019",
-  ])("laisse %s en dehors", (path) => {
-    expect(source.test(path)).toBe(false);
+  it.each(NOT_CACHED)("laisse %s en dehors, en-tête et proxy d'accord", (path) => {
+    expect(headerMatches(path)).toBe(false);
+    expect(isCdnCachedPage(path)).toBe(false);
   });
 });
 
 describe("une seule copie pour tous les visiteurs", () => {
-  it("reconnaît la page commune et elle seule", () => {
-    expect(isCdnCachedPage("/territoires/communes/brest-29019")).toBe(true);
+  it("accepte la barre oblique finale", () => {
     expect(isCdnCachedPage("/territoires/communes/brest-29019/")).toBe(true);
-    expect(isCdnCachedPage("/territoires/communes/brest-29019/elections")).toBe(false);
-    expect(isCdnCachedPage("/territoires/communes")).toBe(false);
   });
 
   it("marque le user agent, même absent", () => {

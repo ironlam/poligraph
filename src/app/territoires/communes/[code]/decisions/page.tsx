@@ -17,12 +17,9 @@ import {
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
 import { openGraph } from "@/lib/seo/open-graph";
 
-// ISR: 24 h backstop; publishing or unpublishing a decision refreshes `territoire:<code>`.
-export const revalidate = 86400;
-
-export function generateStaticParams() {
-  return [];
-}
+// Rendered per request and kept in Vercel's CDN cache, not in the ISR cache: one page per
+// territory, read rarely and mostly by robots. See src/lib/cache/cdn-cache-headers.ts.
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ code: string }>;
