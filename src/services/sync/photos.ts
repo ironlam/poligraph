@@ -21,6 +21,8 @@ interface PhotoSyncResult {
   validated: number;
   invalidUrls: number;
   errors: string[];
+  /** The run hit its time budget before the end of the list: the next run resumes there. */
+  stoppedOnBudget: boolean;
 }
 
 type PhotoFetch =
@@ -185,9 +187,21 @@ async function getPotentialPhotoUrls(politician: {
  * Sync photos for all politicians without photos or with invalid photos
  */
 export async function syncPhotos(
-  options: { validateExisting?: boolean; limit?: number; slugs?: string[] } = {}
+  options: {
+    validateExisting?: boolean;
+    limit?: number;
+    slugs?: string[];
+    /**
+     * Stop cleanly once this much time has passed. Each politician is stamped as it is checked,
+     * so a scheduled run that stops here resumes where it left off; a step timeout killed the
+     * job instead and marked the whole sync failed.
+     */
+    maxDurationMs?: number;
+  } = {}
 ): Promise<PhotoSyncResult> {
-  const { validateExisting = false, limit, slugs } = options;
+  const { validateExisting = false, limit, slugs, maxDurationMs } = options;
+  let deadline: number | undefined;
+  if (maxDurationMs !== undefined) deadline = Date.now() + maxDurationMs;
 
   const result: PhotoSyncResult = {
     success: false,
@@ -196,6 +210,7 @@ export async function syncPhotos(
     validated: 0,
     invalidUrls: 0,
     errors: [],
+    stoppedOnBudget: false,
   };
   const changed = new Set<string>();
 
@@ -238,6 +253,13 @@ export async function syncPhotos(
     log.info(`Checking ${politicians.length} politicians${limit ? ` (limit ${limit})` : ""}...`);
 
     for (const politician of politicians) {
+      if (deadline !== undefined && Date.now() >= deadline) {
+        result.stoppedOnBudget = true;
+        log.info(
+          `Budget de temps atteint après ${result.checked}/${politicians.length} élus : la suite au prochain passage.`
+        );
+        break;
+      }
       result.checked++;
 
       // If validating existing photos, check if current URL is valid

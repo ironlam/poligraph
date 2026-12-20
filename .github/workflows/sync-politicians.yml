@@ -11,6 +11,9 @@ permissions:
   issues: write
 
 env:
+  # Node gives each IPv4 address 250 ms before trying the next one. GitHub runners have no IPv6,
+  # so a slow handshake (senat.fr) moved on to an unreachable IPv6 address and failed the fetch.
+  NODE_OPTIONS: --network-family-autoselection-attempt-timeout=5000
   DATABASE_URL: ${{ secrets.DATABASE_URL }}
   # Without an Inngest event key, profile refresh requests go through the application.
   CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -72,7 +75,9 @@ jobs:
         id: sync-photos
         env:
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
-        run: npm run sync:photos -- --limit=2000
+        # The script stops by itself at 12 minutes and the next run resumes where it left off:
+        # the step timeout only catches a hung run.
+        run: npm run sync:photos -- --limit=2000 --max-minutes=12
         timeout-minutes: 15
         continue-on-error: true
 

@@ -21,6 +21,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # Node gives each IPv4 address 250 ms before trying the next one. GitHub runners have no IPv6,
+  # so a slow handshake (senat.fr) moved on to an unreachable IPv6 address and failed the fetch.
+  NODE_OPTIONS: --network-family-autoselection-attempt-timeout=5000
   DATABASE_URL: ${{ secrets.DATABASE_URL }}
   # Without an Inngest event key, profile refresh requests go through the application.
   # The same secret lets the run purge the "declarations" cache tag.
