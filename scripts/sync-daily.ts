@@ -99,6 +99,13 @@ const allSteps: SyncStep[] = [
     command: `npx tsx scripts/sync-scrutins-an.ts --since-days=${AN_RECENT_DAYS}${dryRunFlag}`,
   },
   {
+    // The official group count of a scrutin is written by this mode only, never by the run above:
+    // without it, every vote since the last manual backfill shows no count.
+    name: "Votes AN : décomptes officiels des groupes (7 derniers jours)",
+    group: "votes",
+    command: `npx tsx scripts/sync-scrutins-an.ts --since-days=${AN_RECENT_DAYS} --official-groups-only${dryRunFlag}`,
+  },
+  {
     // Current session, cursor-based: picks up every scrutin published since the last
     // run, even one senat.fr posts a day late.
     name: "Votes Sénat (session en cours)",

@@ -16,15 +16,10 @@ import {
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
 import { openGraph } from "@/lib/seo/open-graph";
 
-// ISR: 24 h backstop; results import refreshes `territoire:<code>` and `elections`.
-export const revalidate = 86400;
-
-// ISR-only: nothing is prerendered at build, each commune is rendered on first request and then
-// served from the cache. The page reads no `searchParams` for that reason: the `?type=` filter
-// it used to read made every single visit a fresh render (the types are now anchors).
-export async function generateStaticParams() {
-  return [];
-}
+// Rendered per request and kept in Vercel's CDN cache, not in the ISR cache: one page per
+// territory, read rarely and mostly by robots. See src/lib/cache/cdn-cache-headers.ts.
+// The page reads no `searchParams`: a query would split the cached copy (the types are anchors).
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ code: string }>;

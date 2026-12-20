@@ -47,7 +47,7 @@ import { BudgetResume } from "@/components/territoires/BudgetResume";
 import { getComptesTerritoire, getEchellesComptesPubliees } from "@/lib/data/territoire-comptes";
 
 /**
- * Rendered per request and kept in Vercel's CDN cache (see `COMMUNE_CDN_CACHE_HEADERS` in
+ * Rendered per request and kept in Vercel's CDN cache (see `CDN_PAGE_CACHE_HEADERS` in
  * next.config.ts), not in the ISR cache. Most communes are read rarely, mostly by robots: as ISR
  * pages, almost every visit wrote the whole page again (HTML, RSC and segment files) to the
  * durable cache. See cdn-cache-headers.ts. The data readers keep their "use cache" boundaries.

@@ -20,7 +20,7 @@ vi.mock("@/lib/data/territoire-decisions", () => ({
   getCommuneDecisions: (code: string) => mocks.getCommuneDecisions(code),
 }));
 
-import Page, { generateMetadata, generateStaticParams } from "../page";
+import Page, { dynamic, generateMetadata } from "../page";
 
 function notice(overrides: Partial<PublicDecision> = {}): PublicDecision {
   return {
@@ -87,7 +87,7 @@ describe("/territoires/communes/[code]/decisions", () => {
     mocks.getCommuneDecisions.mockResolvedValue(null);
     const metadata = await generateMetadata({ params: Promise.resolve({ code: "35238" }) });
     expect(metadata.robots).toMatchObject({ index: false });
-    expect(generateStaticParams()).toEqual([]);
+    expect(dynamic).toBe("force-dynamic");
   });
 
   it("hérite du verdict d'indexation de la commune et porte sa canonique", async () => {

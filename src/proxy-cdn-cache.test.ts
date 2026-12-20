@@ -13,7 +13,7 @@ const call = (url: string, userAgent?: string) =>
 const forwardedUserAgent = (res: Response | undefined) =>
   res?.headers.get("x-middleware-request-user-agent") ?? null;
 
-describe("proxy : page commune en cache CDN", () => {
+describe("proxy : pages territoriales en cache CDN", () => {
   it("marque le user agent d'un navigateur", async () => {
     const res = await call("https://poligraph.fr/territoires/communes/brest-29019", "Chrome/131");
     expect(forwardedUserAgent(res)).toBe(`Chrome/131 ${BLOCKING_METADATA_UA_MARKER}`);
@@ -24,11 +24,16 @@ describe("proxy : page commune en cache CDN", () => {
     expect(forwardedUserAgent(res)).toBe(BLOCKING_METADATA_UA_MARKER);
   });
 
-  it("ne touche pas les sous-pages restées en ISR", async () => {
+  it("marque aussi les sous-pages de la commune", async () => {
     const res = await call(
       "https://poligraph.fr/territoires/communes/brest-29019/elections",
       "Chrome/131"
     );
+    expect(forwardedUserAgent(res)).toBe(`Chrome/131 ${BLOCKING_METADATA_UA_MARKER}`);
+  });
+
+  it("ne touche pas les pages restées en ISR", async () => {
+    const res = await call("https://poligraph.fr/politiques/emmanuel-macron", "Chrome/131");
     expect(forwardedUserAgent(res)).toBeNull();
   });
 });

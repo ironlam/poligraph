@@ -7,7 +7,7 @@ import { API_NOINDEX_HEADERS } from "./src/lib/seo/api-robots";
 import { NEXT_STATIC_NOINDEX_HEADERS } from "./src/lib/seo/next-static-robots";
 import {
   BLOCKING_METADATA_UA_MARKER,
-  COMMUNE_CDN_CACHE_HEADERS,
+  CDN_PAGE_CACHE_HEADERS,
 } from "./src/lib/cache/cdn-cache-headers";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
 
@@ -130,8 +130,8 @@ const nextConfig: NextConfig = {
       // rules above. Does not touch Next's own immutable Cache-Control on these
       // files: different header key, so both are sent together.
       ...NEXT_STATIC_NOINDEX_HEADERS,
-      // Commune pages are rendered per request and cached by the CDN, not by ISR.
-      ...COMMUNE_CDN_CACHE_HEADERS,
+      // The long tail of territorial pages is rendered per request and cached by the CDN, not by ISR.
+      ...CDN_PAGE_CACHE_HEADERS,
     ];
   },
   async redirects() {

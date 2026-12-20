@@ -6,7 +6,6 @@ import { revalidateTags } from "@/lib/cache";
 import { scrutinAnalysisTag } from "@/lib/cache-tags";
 import { isIngestionAnomaly } from "@/lib/monitoring/amendment-link-freshness";
 import { linkableUnlinkedVoteWhere } from "@/lib/monitoring/amendment-link-query";
-import { runVoteSyncWithCacheInvalidation } from "../vote-cache";
 import { PROFILE_RECONCILE_ACTIVE_EVENT } from "@/lib/politicians/profile-snapshot/events";
 
 interface DailyStep {
@@ -29,47 +28,16 @@ function runWithTimeout<T>(name: string, fn: () => Promise<T>, ms: number): Prom
   });
 }
 
-// Steps the GitHub Actions daily sync (scripts/sync-daily.ts) already runs on the same schedule
-// are deliberately absent: legislation and its content, dossier and scrutin summaries, affair
-// reconciliation, fact-checks, theme classification, fact-check and press embeddings,
-// prominence, publication status and IndexNow. Running them here as well paid twice for the same
-// work, model calls included, inside a lambda that also serves page requests. What they write
-// reaches the pages through the purge at the end of that script, not through this function.
-// The two vote syncs stay: this function purges "votes" itself, and the steps below read the
-// scrutins they import. The press RSS import stays too, see its step.
+// Steps the GitHub Actions daily sync (scripts/sync-daily.ts) already runs are deliberately absent:
+// the AN and Senate vote syncs (official group counts included), legislation and its content,
+// dossier and scrutin summaries, affair reconciliation, fact-checks, theme classification,
+// fact-check and press embeddings, prominence, publication status and IndexNow. Running them here
+// as well paid twice for the same work, model calls included, inside a lambda that also serves page
+// requests. What they write reaches the pages through the purges of that script. The steps below
+// read the scrutins it imports: the cron runs one hour after it for that reason. The press RSS
+// import stays here, see its step.
 // src/inngest/functions/__tests__/sync-daily.test.ts fails if one of the others comes back.
 const DAILY_STEPS: DailyStep[] = [
-  {
-    name: "scrutins-an",
-    run: async () => {
-      const { syncScrutinsAN } = await import("@/services/sync/scrutins-an");
-      // 7-day window: the AN publishes a day's votes one or two days late.
-      return runVoteSyncWithCacheInvalidation(() =>
-        syncScrutinsAN(undefined, false, false, false, false, 7)
-      );
-    },
-  },
-  {
-    // The official group count of a scrutin is written by this mode only, never by the
-    // run above: without it, every vote since the last manual backfill shows no count.
-    name: "scrutins-an-official-groups",
-    run: async () => {
-      const { syncScrutinsAN } = await import("@/services/sync/scrutins-an");
-      return runVoteSyncWithCacheInvalidation(() =>
-        syncScrutinsAN(undefined, false, false, false, true, 7)
-      );
-    },
-  },
-  {
-    name: "scrutins-senat",
-    run: async () => {
-      const { syncScrutinsSenat, currentSenateSession } =
-        await import("@/services/sync/scrutins-senat");
-      return runVoteSyncWithCacheInvalidation(() =>
-        syncScrutinsSenat(currentSenateSession(), false, false)
-      );
-    },
-  },
   {
     name: "reconcile-scrutin-dossier",
     run: async () => {
@@ -370,7 +338,7 @@ export const syncDaily = inngest.createFunction(
     retries: 0,
     concurrency: { limit: 1 },
   },
-  [{ cron: "0 5,11,19 * * *" }, { event: "sync/daily" }],
+  [{ cron: "0 6,12,20 * * *" }, { event: "sync/daily" }],
   async ({ step }) => {
     const results: Array<{
       name: string;
@@ -395,8 +363,8 @@ export const syncDaily = inngest.createFunction(
       results.push({ name: s.name, ...result });
     }
 
-    // The steps above write profile data (votes) without targeting a politician: one reconcile
-    // pass catches up the profiles a vote can change.
+    // The steps above write data the profiles show (group positions and stats, policy titles)
+    // without targeting a politician: one reconcile pass catches up the profiles they change.
     await step.sendEvent("profile-reconcile", {
       name: PROFILE_RECONCILE_ACTIVE_EVENT,
       data: { reason: "sync-daily" },
