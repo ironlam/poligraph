@@ -5,7 +5,7 @@ import {
   AdminEntityPicker,
   type AdminEntityPickerResult,
 } from "@/components/admin/AdminEntityPicker";
-import { MANDATE_TYPE_LABELS } from "@/config/labels";
+import { MANDATE_TYPE_LABELS, PUBLICATION_STATUS_LABELS } from "@/config/labels";
 import type { MandateType, PublicationStatus } from "@/generated/prisma";
 
 export interface PoliticianPickerResult extends AdminEntityPickerResult {
@@ -45,7 +45,9 @@ function renderPolitician(politician: PoliticianPickerResult) {
           : "Fonction non renseignée"}
       </p>
       <p className="text-xs text-muted-foreground">
-        {politician.slug} · {politician.publicationStatus}
+        {politician.slug} ·{" "}
+        {PUBLICATION_STATUS_LABELS[politician.publicationStatus as PublicationStatus] ??
+          politician.publicationStatus}
       </p>
     </div>
   );

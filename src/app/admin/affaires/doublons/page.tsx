@@ -1,5 +1,7 @@
 "use client";
 
+import type { PublicationStatus } from "@/generated/prisma";
+import { PUBLICATION_STATUS_LABELS } from "@/config/labels";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
@@ -341,7 +343,9 @@ export default function DuplicatesReviewPage() {
                           {sides.map((s) => (
                             <td key={s.id} className="py-1 pr-3">
                               <Badge variant={statusVariant(s.publicationStatus)}>
-                                {s.publicationStatus}
+                                {PUBLICATION_STATUS_LABELS[
+                                  s.publicationStatus as PublicationStatus
+                                ] ?? s.publicationStatus}
                               </Badge>
                               {s.verifiedAt && (
                                 <span className="ml-2 text-xs text-muted-foreground">vérifiée</span>

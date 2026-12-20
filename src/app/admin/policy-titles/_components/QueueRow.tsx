@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { formatDateShort } from "@/lib/utils";
+import { POLICY_TITLE_CONFIDENCE_BADGE_LABELS, REGENERATION_STATUS_LABELS } from "@/config/labels";
+import type { PolicyTitleConfidence, RegenerationStatus } from "@/generated/prisma";
 import type { QueueRow as QueueRowData } from "../_data/queue-query";
 
 const CONFIDENCE_VARIANT: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
@@ -63,7 +65,10 @@ export function QueueRow({ row, selected, onToggle }: QueueRowProps) {
       {/* Pills */}
       <td className="px-4 py-3">
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant={CONFIDENCE_VARIANT[row.confidence] ?? "outline"}>{row.confidence}</Badge>
+          <Badge variant={CONFIDENCE_VARIANT[row.confidence] ?? "outline"}>
+            {POLICY_TITLE_CONFIDENCE_BADGE_LABELS[row.confidence as PolicyTitleConfidence] ??
+              row.confidence}
+          </Badge>
           {row.substanceDepth && (
             <Badge variant="outline">
               {DEPTH_LABELS[row.substanceDepth] ?? row.substanceDepth}
@@ -79,7 +84,11 @@ export function QueueRow({ row, selected, onToggle }: QueueRowProps) {
           ) : null}
           <Badge variant="outline">{RESULT_LABELS[row.result] ?? row.result}</Badge>
           {row.regenerationStatus !== "idle" && (
-            <Badge variant="secondary">régén. : {row.regenerationStatus}</Badge>
+            <Badge variant="secondary">
+              régén. :{" "}
+              {REGENERATION_STATUS_LABELS[row.regenerationStatus as RegenerationStatus] ??
+                row.regenerationStatus}
+            </Badge>
           )}
         </div>
       </td>

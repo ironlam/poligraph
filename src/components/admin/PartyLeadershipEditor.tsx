@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PARTY_LEADERSHIP_TITLE_SUGGESTIONS } from "@/config/labels";
 
 interface Politician {
@@ -59,6 +60,7 @@ export function PartyLeadershipEditor({ partyId, partyShortName }: PartyLeadersh
   const [sourceUrl, setSourceUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [mandateToDelete, setMandateToDelete] = useState<string | null>(null);
 
   const fetchMandates = useCallback(async () => {
     try {
@@ -184,8 +186,6 @@ export function PartyLeadershipEditor({ partyId, partyShortName }: PartyLeadersh
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Supprimer ce mandat de direction ?")) return;
-
     try {
       const res = await fetch(`/api/admin/mandates/${id}`, { method: "DELETE" });
       if (res.ok) {
@@ -218,7 +218,7 @@ export function PartyLeadershipEditor({ partyId, partyShortName }: PartyLeadersh
                 key={m.id}
                 mandate={m}
                 onEdit={() => startEdit(m)}
-                onDelete={() => handleDelete(m.id)}
+                onDelete={() => setMandateToDelete(m.id)}
               />
             ))}
           </div>
@@ -235,7 +235,7 @@ export function PartyLeadershipEditor({ partyId, partyShortName }: PartyLeadersh
                 key={m.id}
                 mandate={m}
                 onEdit={() => startEdit(m)}
-                onDelete={() => handleDelete(m.id)}
+                onDelete={() => setMandateToDelete(m.id)}
               />
             ))}
           </div>
@@ -245,6 +245,22 @@ export function PartyLeadershipEditor({ partyId, partyShortName }: PartyLeadersh
       {mandates.length === 0 && (
         <p className="text-sm text-muted-foreground">Aucun dirigeant enregistré</p>
       )}
+
+      <ConfirmDialog
+        open={mandateToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setMandateToDelete(null);
+        }}
+        onConfirm={() => {
+          const id = mandateToDelete;
+          setMandateToDelete(null);
+          if (id) void handleDelete(id);
+        }}
+        title="Supprimer ce mandat de direction ?"
+        description="Le mandat sera retiré de la liste des dirigeants du parti."
+        confirmLabel="Supprimer"
+        variant="destructive"
+      />
 
       {/* Add/Edit form */}
       {showForm ? (

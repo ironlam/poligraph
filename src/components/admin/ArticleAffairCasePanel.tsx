@@ -1,5 +1,7 @@
 "use client";
 
+import type { PublicationStatus } from "@/generated/prisma";
+import { PUBLICATION_STATUS_LABELS } from "@/config/labels";
 import { useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
@@ -92,7 +94,8 @@ export function ArticleAffairCasePanel({
               />
               <span>
                 <span className="font-medium">{a.politician.fullName}</span> · {a.title} ·{" "}
-                {a.publicationStatus}
+                {PUBLICATION_STATUS_LABELS[a.publicationStatus as PublicationStatus] ??
+                  a.publicationStatus}
                 <span className="block text-xs text-muted-foreground">
                   {a.case ? (
                     <>

@@ -1,5 +1,7 @@
 "use client";
 
+import type { PublicationStatus } from "@/generated/prisma";
+import { PUBLICATION_STATUS_LABELS } from "@/config/labels";
 import { useState } from "react";
 import Link from "next/link";
 import { Loader2, ShieldAlert } from "lucide-react";
@@ -177,7 +179,10 @@ export function AffairPoliticianWorkbench() {
               <h2 className="font-semibold">{context.affair.title}</h2>
               <p>Slug : {context.affair.slug}</p>
               <p>
-                Statut : {context.affair.publicationStatus} · Procédure : {context.affair.status}
+                Statut :{" "}
+                {PUBLICATION_STATUS_LABELS[context.affair.publicationStatus as PublicationStatus] ??
+                  context.affair.publicationStatus}{" "}
+                · Procédure : {context.affair.status}
               </p>
               <p>
                 Personnalité : {context.affair.politician.fullName} ·{" "}
@@ -241,7 +246,12 @@ export function AffairPoliticianWorkbench() {
                   </div>
                 </div>
                 <p>
-                  Publication après opération : <strong>{preview.impact.publicationStatus}</strong>
+                  Publication après opération :{" "}
+                  <strong>
+                    {PUBLICATION_STATUS_LABELS[
+                      preview.impact.publicationStatus as PublicationStatus
+                    ] ?? preview.impact.publicationStatus}
+                  </strong>
                 </p>
                 <p>
                   Ancien slug conservé : oui. Relations inchangées :{" "}

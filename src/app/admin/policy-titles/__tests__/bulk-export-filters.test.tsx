@@ -11,7 +11,7 @@ vi.mock("../actions", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
 
-import { BulkActionsBar } from "../_components/BulkActionsBar";
+import { QueueTable } from "../_components/QueueTable";
 
 function makeRow(scrutinId: string): QueueRow {
   return {
@@ -43,25 +43,29 @@ beforeEach(() => {
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 });
 
-describe("BulkActionsBar CSV export", () => {
-  it("exports with the active on-screen filters, not a hardcoded status set", async () => {
+describe("export CSV de la file des titres", () => {
+  it("est visible sans aucune ligne cochée et exporte avec les filtres à l'écran", async () => {
     const filters: QueueFilters = {
       status: ["NEEDS_REVIEW"],
       confidence: ["LOW"],
       q: "marker-xyz",
     };
-    render(
-      <BulkActionsBar
-        rows={[makeRow("S1")]}
-        selectedIds={["S1"]}
-        onClearSelection={() => {}}
-        filters={filters}
-      />
-    );
+    render(<QueueTable rows={[makeRow("S1")]} total={1} filters={filters} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Exporter CSV" }));
+    // Rien n'est coché : la barre de sélection est absente, l'export reste là.
+    expect(screen.queryByText(/sélectionné/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Exporter la liste filtrée" }));
 
     await waitFor(() => expect(exportPolicyTitlesCsv).toHaveBeenCalledTimes(1));
     expect(exportPolicyTitlesCsv).toHaveBeenCalledWith(filters);
+  });
+
+  it("ne se répète pas dans la barre de sélection", () => {
+    render(<QueueTable rows={[makeRow("S1")]} total={1} filters={{}} />);
+
+    fireEvent.click(screen.getAllByRole("checkbox", { name: "Tout sélectionner" })[0]!);
+
+    expect(screen.getByText(/1 sélectionné/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Exporter/ })).toHaveLength(1);
   });
 });

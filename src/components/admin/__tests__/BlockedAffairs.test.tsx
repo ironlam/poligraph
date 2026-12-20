@@ -65,12 +65,13 @@ describe("BlockedAffairs", () => {
     ).toBeInTheDocument();
   });
 
-  it("pointe chaque affaire vers sa fiche, où le panneau tranche", async () => {
+  it("pointe chaque affaire vers sa page de modification, où le panneau s'affiche d'emblée", async () => {
+    // La fiche en lecture ne montre le panneau qu'après un refus de publication.
     render(<BlockedAffairs />);
     const link = await screen.findByRole("link", {
       name: /Attribution controversée d'un gymnase/,
     });
-    expect(link).toHaveAttribute("href", "/admin/affaires/aff_draft");
+    expect(link).toHaveAttribute("href", "/admin/affaires/aff_draft/edit");
   });
 
   it("nomme les autres motifs de blocage au lieu de promettre une publication", async () => {

@@ -9,6 +9,11 @@ import {
   updateDossierAliasSources,
 } from "@/app/admin/dossiers/[id]/alias-actions";
 import { getDossierAliasSources, type DossierAliasSource } from "@/lib/legislation/alias";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DOSSIER_ALIAS_KIND_LABELS } from "@/config/labels";
+import type { DossierAliasKind } from "@/generated/prisma";
+
+const ALIAS_KINDS = Object.keys(DOSSIER_ALIAS_KIND_LABELS) as DossierAliasKind[];
 
 type Alias = {
   id: string;
@@ -108,6 +113,9 @@ export function DossierAliasEditor({
     });
   }
 
+  // Deleting asks first, like every other deletion of the admin.
+  const [aliasToDelete, setAliasToDelete] = useState<Alias | null>(null);
+
   function addAlias(formData: FormData) {
     runMutation(
       () =>
@@ -126,7 +134,9 @@ export function DossierAliasEditor({
       {aliases.map((alias) => (
         <div key={alias.id} className="flex flex-wrap items-center gap-2 border-b pb-2">
           <span className="font-medium">{alias.label}</span>
-          <span className="text-xs text-muted-foreground">{alias.kind}</span>
+          <span className="text-xs text-muted-foreground">
+            {DOSSIER_ALIAS_KIND_LABELS[alias.kind as DossierAliasKind] ?? alias.kind}
+          </span>
           <span className="text-xs">{alias.status === "PUBLISHED" ? "Publié" : "Brouillon"}</span>
           {alias.isPreferred && <span className="text-xs font-medium">Principal</span>}
           <ul className="w-full">
@@ -188,14 +198,27 @@ export function DossierAliasEditor({
             type="button"
             className="min-h-11 px-2 text-sm text-destructive underline"
             disabled={pending}
-            onClick={() => {
-              runMutation(() => deleteDossierAlias(alias.id), "Alias supprimé.");
-            }}
+            onClick={() => setAliasToDelete(alias)}
           >
             Supprimer
           </button>
         </div>
       ))}
+      <ConfirmDialog
+        open={aliasToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setAliasToDelete(null);
+        }}
+        onConfirm={() => {
+          const alias = aliasToDelete;
+          setAliasToDelete(null);
+          if (alias) runMutation(() => deleteDossierAlias(alias.id), "Alias supprimé.");
+        }}
+        title="Supprimer ce nom d’usage ?"
+        description={`« ${aliasToDelete?.label ?? ""} » sera supprimé, avec ses références.`}
+        confirmLabel="Supprimer"
+        variant="destructive"
+      />
       <form action={addAlias} className="grid gap-2 md:grid-cols-2">
         <label className="text-sm">
           Nom d’usage
@@ -210,10 +233,11 @@ export function DossierAliasEditor({
         <label className="text-sm">
           Type
           <select name="kind" className="mt-1 min-h-11 w-full rounded border p-2">
-            <option value="COMMON">Courant</option>
-            <option value="MEDIA">Médiatique</option>
-            <option value="OFFICIAL_SHORT">Court officiel</option>
-            <option value="HISTORICAL">Historique</option>
+            {ALIAS_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {DOSSIER_ALIAS_KIND_LABELS[kind]}
+              </option>
+            ))}
           </select>
         </label>
         <SourcesFields />

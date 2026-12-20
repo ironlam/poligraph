@@ -95,8 +95,8 @@ export function BlockedAffairsPanel({
         {data.affairs.length > 1 ? "s" : ""}
       </h2>
       <p className="text-sm text-muted-foreground mb-4">
-        Chaque fiche s{"'"}ouvre sur un panneau qui montre l{"'"}extrait de presse et les candidats.
-        Deux boutons par décision.
+        Chaque fiche s{"'"}ouvre sur sa page de modification, où un panneau montre l{"'"}extrait de
+        presse et les candidats. Deux boutons par décision.
       </p>
 
       <BlockedGroup
@@ -134,8 +134,10 @@ function BlockedGroup({
           <ul>
             {affairs.map((a, i) => (
               <li key={a.id} className={i < affairs.length - 1 ? "border-b" : undefined}>
+                {/* The edit page shows the resolution panel at once. The detail page only
+                    shows it after a refused publication. */}
                 <Link
-                  href={`/admin/affaires/${a.id}`}
+                  href={`/admin/affaires/${a.id}/edit`}
                   className="block px-4 py-3 hover:bg-muted/50 transition-colors"
                 >
                   <p className="font-medium">{a.title}</p>

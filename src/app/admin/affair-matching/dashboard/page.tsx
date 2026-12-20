@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
+import { AFFAIR_POLITICIAN_JUDGMENT_LABELS } from "@/config/labels";
+import type { AffairPoliticianJudgment } from "@/generated/prisma";
 
 // ─── Types ───────────────────────────────────────────────────────
 
@@ -17,7 +19,7 @@ interface StatsResponse {
 // ─── Constants ───────────────────────────────────────────────────
 
 const SOURCES = ["JUDILIBRE", "PRESS", "FACTCHECK", "MANUAL"];
-const JUDGMENTS = ["SAME", "UNDECIDED", "NO_MATCH", "NOT_SAME", "MANUAL_OVERRIDE"];
+const JUDGMENTS = Object.keys(AFFAIR_POLITICIAN_JUDGMENT_LABELS) as AffairPoliticianJudgment[];
 
 const SOURCE_LABELS: Record<string, string> = {
   JUDILIBRE: "Judilibre",
@@ -83,7 +85,7 @@ export default function AffairMatchingDashboardPage() {
                     <p className="text-sm text-muted-foreground">Hésitations du résolveur</p>
                     <p className="text-3xl font-bold mt-2 tabular-nums">{data.pendingUndecided}</p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      décisions UNDECIDED jamais relues
+                      décisions indécises jamais relues
                     </p>
                   </CardContent>
                 </Card>
@@ -94,7 +96,7 @@ export default function AffairMatchingDashboardPage() {
                     <p className="text-sm text-muted-foreground">Aucun candidat retenu</p>
                     <p className="text-3xl font-bold mt-2 tabular-nums">{data.pendingNoMatch}</p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      décisions NO_MATCH, qui ne bloquent jamais une publication
+                      décisions sans candidat, qui ne bloquent jamais une publication
                     </p>
                   </CardContent>
                 </Card>
@@ -114,7 +116,7 @@ export default function AffairMatchingDashboardPage() {
                         <th className="px-4 py-3 text-left font-medium">Source</th>
                         {JUDGMENTS.map((j) => (
                           <th key={j} className="px-4 py-3 text-right font-medium">
-                            {j}
+                            {AFFAIR_POLITICIAN_JUDGMENT_LABELS[j]}
                           </th>
                         ))}
                       </tr>

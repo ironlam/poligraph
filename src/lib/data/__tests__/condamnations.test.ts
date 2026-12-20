@@ -12,7 +12,11 @@ vi.mock("@/lib/db", () => ({
 }));
 
 import { describe, it, expect, beforeEach } from "vitest";
-import { getCondamnations, getCondamnationsStatsByParty } from "../condamnations";
+import {
+  getCondamnations,
+  getCondamnationsStatsByParty,
+  getConvictionTotals,
+} from "../condamnations";
 import { db } from "@/lib/db";
 import type { Mock } from "vitest";
 import { PUBLIC_PARTY_WHERE } from "@/lib/api/public-contract";
@@ -266,6 +270,44 @@ describe("getCondamnations", () => {
     await getCondamnations({ sort: "nom" });
     const args = mockFindMany.mock.calls[0]![0];
     expect(args.orderBy[0]).toEqual({ politician: { lastName: "asc" } });
+  });
+});
+
+describe("getConvictionTotals", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFindMany.mockResolvedValue([]);
+    mockCount.mockResolvedValue(0);
+  });
+
+  // The meta description once announced 66 convictions above a list of 80: its counters had
+  // their own filter. Both now count with the filter of the list, and this fails if they part.
+  it.each([{}, { mandat: "depute" as const }, { mandat: "locaux" as const }])(
+    "compte avec le filtre exact de la liste pour %j",
+    async (filters) => {
+      await getCondamnations({ ...filters, certainty: "etabli" });
+      await getCondamnations({ ...filters, certainty: "prononcee" });
+      const listWheres = mockCount.mock.calls.map((call) => call[0].where);
+      mockCount.mockClear();
+
+      await getConvictionTotals(filters);
+      const totalWheres = mockCount.mock.calls.map((call) => call[0].where);
+
+      expect(listWheres).toHaveLength(2);
+      expect(totalWheres).toEqual(listWheres);
+    }
+  );
+
+  it("rend le total de chaque groupe de la liste", async () => {
+    mockCount.mockImplementation(async ({ where }) =>
+      where.status.in.includes("CONDAMNATION_DEFINITIVE") ? 41 : 80
+    );
+
+    const list = await getCondamnations({ certainty: "prononcee" });
+    const totals = await getConvictionTotals();
+
+    expect(totals).toEqual({ totalDef: 41, totalPro: 80 });
+    expect(totals.totalPro).toBe(list.total);
   });
 });
 

@@ -35,6 +35,9 @@ describe("revue des sources des alias", () => {
         ]}
       />
     );
+    // Le type s'affiche par son libellé (sur la ligne et dans la liste de choix), jamais par son code.
+    expect(screen.getAllByText("Courant")).toHaveLength(2);
+    expect(screen.queryByText("COMMON")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sénat (source externe)" })).toHaveAttribute(
       "href",
       sources[0]!.url
@@ -72,5 +75,36 @@ describe("revue des sources des alias", () => {
         sources,
       })
     );
+  });
+  it("ne supprime un nom d’usage qu’après confirmation", async () => {
+    render(
+      <DossierAliasEditor
+        dossierId="dossier"
+        aliases={[
+          {
+            id: "alias",
+            label: "Loi exemple",
+            kind: "COMMON",
+            status: "DRAFT",
+            isPreferred: false,
+            sources,
+          },
+        ]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Loi exemple");
+    expect(actions.deleteDossierAlias).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    expect(actions.deleteDossierAlias).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Supprimer" })
+    );
+    await waitFor(() => expect(actions.deleteDossierAlias).toHaveBeenCalledWith("alias"));
   });
 });

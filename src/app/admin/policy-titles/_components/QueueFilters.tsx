@@ -6,10 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  POLICY_TITLE_CONFIDENCE_BADGE_LABELS,
+  POLICY_TITLE_CONFIDENCE_LABELS,
+  POLICY_TITLE_SOURCE_LABELS,
+  POLICY_TITLE_STATUS_LABELS,
+} from "@/config/labels";
+import type {
+  PolicyTitleConfidence,
+  PolicyTitleSource,
+  PolicyTitleStatus,
+} from "@/generated/prisma";
 
-const STATUS_OPTIONS = ["DRAFT", "NEEDS_REVIEW", "APPROVED", "REJECTED", "STALE"];
-const CONFIDENCE_OPTIONS = ["HIGH", "MEDIUM", "LOW"];
-const SOURCE_OPTIONS = ["LLM", "FALLBACK", "MANUAL", "DETERMINISTIC"];
+const STATUS_OPTIONS = Object.keys(POLICY_TITLE_STATUS_LABELS) as PolicyTitleStatus[];
+const CONFIDENCE_OPTIONS = Object.keys(POLICY_TITLE_CONFIDENCE_LABELS) as PolicyTitleConfidence[];
+const SOURCE_OPTIONS = Object.keys(POLICY_TITLE_SOURCE_LABELS) as PolicyTitleSource[];
 const SEVERITY_OPTIONS = [
   { value: "blocker", label: "Bloquant" },
   { value: "warn", label: "Avertissement" },
@@ -119,7 +130,7 @@ export function QueueFilters() {
           variant="outline"
           onClick={() => applySample((p) => p.append("status", "DRAFT"))}
         >
-          DRAFT
+          {POLICY_TITLE_STATUS_LABELS.DRAFT}
         </Button>
         <Button
           type="button"
@@ -127,7 +138,7 @@ export function QueueFilters() {
           variant="outline"
           onClick={() => applySample((p) => p.append("confidence", "HIGH"))}
         >
-          Confiance haute
+          {POLICY_TITLE_CONFIDENCE_BADGE_LABELS.HIGH}
         </Button>
         <Button
           type="button"
@@ -143,7 +154,7 @@ export function QueueFilters() {
           variant="outline"
           onClick={() => applySample((p) => p.append("status", "NEEDS_REVIEW"))}
         >
-          NEEDS_REVIEW
+          {POLICY_TITLE_STATUS_LABELS.NEEDS_REVIEW}
         </Button>
       </div>
 
@@ -224,7 +235,7 @@ export function QueueFilters() {
                 className={chip(selectedStatuses.includes(s))}
                 onClick={() => toggleMulti("status", s)}
               >
-                {s}
+                {POLICY_TITLE_STATUS_LABELS[s]}
               </button>
             ))}
           </div>
@@ -241,7 +252,7 @@ export function QueueFilters() {
                 className={chip(selectedConfidence.includes(c))}
                 onClick={() => toggleMulti("confidence", c)}
               >
-                {c}
+                {POLICY_TITLE_CONFIDENCE_LABELS[c]}
               </button>
             ))}
           </div>
@@ -258,7 +269,7 @@ export function QueueFilters() {
                 className={chip(selectedSources.includes(s))}
                 onClick={() => toggleMulti("generationSource", s)}
               >
-                {s}
+                {POLICY_TITLE_SOURCE_LABELS[s]}
               </button>
             ))}
           </div>

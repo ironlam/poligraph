@@ -5,7 +5,7 @@ import {
   AdminEntityPicker,
   type AdminEntityPickerResult,
 } from "@/components/admin/AdminEntityPicker";
-import { INVOLVEMENT_LABELS } from "@/config/labels";
+import { INVOLVEMENT_LABELS, PUBLICATION_STATUS_LABELS } from "@/config/labels";
 import type { Involvement, PublicationStatus } from "@/generated/prisma";
 
 export interface AffairPickerResult extends AdminEntityPickerResult {
@@ -66,7 +66,8 @@ export function AffairPicker({
           <p className="font-medium">{affair.title}</p>
           <p className="text-xs text-muted-foreground">
             {affair.politician.fullName} · {INVOLVEMENT_LABELS[affair.involvement]} ·{" "}
-            {affair.publicationStatus}
+            {PUBLICATION_STATUS_LABELS[affair.publicationStatus as PublicationStatus] ??
+              affair.publicationStatus}
           </p>
           <p className="text-xs text-muted-foreground">{affair.slug}</p>
         </div>

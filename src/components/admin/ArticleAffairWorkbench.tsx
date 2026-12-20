@@ -1,5 +1,7 @@
 "use client";
 
+import type { PublicationStatus } from "@/generated/prisma";
+import { PUBLICATION_STATUS_LABELS } from "@/config/labels";
 import { useState } from "react";
 import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -183,8 +185,11 @@ export function ArticleAffairWorkbench() {
                 <div key={relation.id} className="rounded-md border p-3 text-sm">
                   <p className="font-medium">{relation.affair.title}</p>
                   <p className="text-muted-foreground">
-                    {relation.affair.politician.fullName} · {relation.affair.publicationStatus} ·{" "}
-                    {roleLabels[relation.role]}
+                    {relation.affair.politician.fullName} ·{" "}
+                    {PUBLICATION_STATUS_LABELS[
+                      relation.affair.publicationStatus as PublicationStatus
+                    ] ?? relation.affair.publicationStatus}{" "}
+                    · {roleLabels[relation.role]}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     Source de même URL :{" "}

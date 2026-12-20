@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { THEME_CATEGORY_LABELS } from "@/config/labels";
 import { LEGACY_THEME_CATEGORIES } from "@/lib/theme-utils";
 import type { PromiseExtractionStatus, ThemeCategory } from "@/types";
@@ -18,6 +19,7 @@ export function PromiseModerationActions({ promiseId, currentTheme, currentStatu
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState<ThemeCategory>(currentTheme);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   async function callPatch(body: Record<string, unknown>) {
     setBusy(true);
@@ -66,7 +68,7 @@ export function PromiseModerationActions({ promiseId, currentTheme, currentStatu
   }
 
   async function remove() {
-    if (!confirm("Supprimer définitivement cette promesse ?")) return;
+    setDeleteOpen(false);
     setBusy(true);
     try {
       const res = await fetch(`/api/admin/promises/${promiseId}`, { method: "DELETE" });
@@ -129,10 +131,19 @@ export function PromiseModerationActions({ promiseId, currentTheme, currentStatu
         <Button variant="destructive" onClick={reject} disabled={busy}>
           Rejeter
         </Button>
-        <Button variant="destructive" onClick={remove} disabled={busy}>
+        <Button variant="destructive" onClick={() => setDeleteOpen(true)} disabled={busy}>
           Supprimer
         </Button>
       </div>
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onConfirm={() => void remove()}
+        title="Supprimer cette promesse ?"
+        description="La promesse sera supprimée définitivement."
+        confirmLabel="Supprimer"
+        variant="destructive"
+      />
     </div>
   );
 }

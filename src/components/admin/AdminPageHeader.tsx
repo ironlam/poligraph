@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { AdminBreadcrumb } from "@/components/admin/AdminBreadcrumb";
 
 export function AdminPageHeader({
   title,
@@ -13,8 +12,8 @@ export function AdminPageHeader({
   help?: string;
 }) {
   return (
+    // No breadcrumb here: the admin layout already shows it in its top bar, on every page.
     <header className="space-y-2">
-      <AdminBreadcrumb />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-display font-bold tracking-tight">{title}</h1>

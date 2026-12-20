@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { POLICY_TITLE_CONFIDENCE_LABELS } from "@/config/labels";
+import type { PolicyTitleConfidence } from "@/generated/prisma";
 import type { GenerationWarning, QualitySignals } from "@/services/scrutin-policy-title/types";
 
 type ChipColor = "green" | "amber" | "red";
@@ -71,7 +73,11 @@ export function ReviewHealthBanner({
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        <Chip color={confidenceColor(confidence)} label="Confiance" value={confidence} />
+        <Chip
+          color={confidenceColor(confidence)}
+          label="Confiance"
+          value={POLICY_TITLE_CONFIDENCE_LABELS[confidence as PolicyTitleConfidence] ?? confidence}
+        />
         <Chip
           color={depthColor(depth)}
           label="Profondeur"
