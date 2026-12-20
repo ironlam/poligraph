@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { QueueRow as QueueRowData, QueueFilters } from "../_data/queue-query";
 import { QueueRow } from "./QueueRow";
 import { BulkActionsBar } from "./BulkActionsBar";
+import { ExportFilteredButton } from "./ExportFilteredButton";
 
 export function QueueTable({
   rows,
@@ -44,6 +45,7 @@ export function QueueTable({
           <span className="text-sm text-muted-foreground">
             {total} titre{total !== 1 ? "s" : ""} dans la file
           </span>
+          <ExportFilteredButton filters={filters} />
         </div>
 
         {rows.length > 0 ? (
@@ -99,12 +101,7 @@ export function QueueTable({
         )}
       </CardContent>
 
-      <BulkActionsBar
-        rows={rows}
-        selectedIds={selectedIds}
-        onClearSelection={clearSelection}
-        filters={filters}
-      />
+      <BulkActionsBar rows={rows} selectedIds={selectedIds} onClearSelection={clearSelection} />
     </Card>
   );
 }

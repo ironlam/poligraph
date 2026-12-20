@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import type { QueueRow, QueueFilters } from "../_data/queue-query";
-import { batchApprove, batchRegenerate, exportPolicyTitlesCsv } from "../actions";
+import type { QueueRow } from "../_data/queue-query";
+import { batchApprove, batchRegenerate } from "../actions";
 
 interface BulkActionsBarProps {
   /** The full visible rows, keyed by scrutinId, so the bar can read confidence/
@@ -13,10 +13,6 @@ interface BulkActionsBarProps {
   rows: QueueRow[];
   selectedIds: string[];
   onClearSelection: () => void;
-  /** The active on-screen queue filters, so the CSV export covers exactly the
-   *  filtered set rather than every status. Pagination (skip/take) is ignored
-   *  server-side: the export always pulls the full filtered set. */
-  filters: QueueFilters;
 }
 
 /**
@@ -34,12 +30,7 @@ function looksBatchEligible(row: QueueRow): boolean {
   );
 }
 
-export function BulkActionsBar({
-  rows,
-  selectedIds,
-  onClearSelection,
-  filters,
-}: BulkActionsBarProps) {
+export function BulkActionsBar({ rows, selectedIds, onClearSelection }: BulkActionsBarProps) {
   const [pending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -95,25 +86,6 @@ export function BulkActionsBar({
     });
   }
 
-  function runExport() {
-    startTransition(async () => {
-      try {
-        const csv = await exportPolicyTitlesCsv(filters);
-        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `policy-titles-${new Date().toISOString().slice(0, 10)}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Erreur lors de l'export CSV");
-      }
-    });
-  }
-
   return (
     <>
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.06)] backdrop-blur">
@@ -137,9 +109,6 @@ export function BulkActionsBar({
             onClick={runRegenerate}
           >
             Régénérer {count}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={runExport}>
-            Exporter CSV
           </Button>
           <Button
             type="button"
