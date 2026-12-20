@@ -296,9 +296,12 @@ describe("AffairEventsCard", () => {
 
   it("« Supprimer » envoie un DELETE après confirmation", async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { eventId: "ev_1" }));
-    vi.stubGlobal("confirm", () => true);
     renderCard([event({})]);
     await userEvent.click(screen.getByRole("button", { name: "Supprimer" }));
+    // Rien ne part avant la confirmation dans la boîte de dialogue.
+    expect(fetchMock).not.toHaveBeenCalled();
+    const dialog = screen.getByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Supprimer" }));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/admin/affaires/aff_1/etapes/ev_1",
       expect.objectContaining({ method: "DELETE" })

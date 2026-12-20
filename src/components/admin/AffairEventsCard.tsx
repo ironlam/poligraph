@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { AffairEventStatus, EventOutcome, EventSourceKind } from "@/generated/prisma";
 import {
   AFFAIR_EVENT_TYPE_LABELS,
@@ -72,6 +73,7 @@ function EventRow({
 }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [reason, setReason] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirm, setConfirm] = useState({
     sourceUrl: "",
     sourceTitle: "",
@@ -174,12 +176,22 @@ function EventRow({
                 variant="destructive"
                 className="min-h-11"
                 disabled={pending}
-                onClick={() => {
-                  if (window.confirm("Supprimer ce brouillon d'étape ?")) void act("DELETE");
-                }}
+                onClick={() => setDeleteOpen(true)}
               >
                 Supprimer
               </Button>
+              <ConfirmDialog
+                open={deleteOpen}
+                onOpenChange={setDeleteOpen}
+                onConfirm={() => {
+                  setDeleteOpen(false);
+                  void act("DELETE");
+                }}
+                title="Supprimer ce brouillon d'étape ?"
+                description={`« ${event.title} » sera supprimé.`}
+                confirmLabel="Supprimer"
+                variant="destructive"
+              />
             </>
           )}
           {event.status === "PUBLISHED" && (

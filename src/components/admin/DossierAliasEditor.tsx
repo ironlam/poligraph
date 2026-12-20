@@ -9,6 +9,7 @@ import {
   updateDossierAliasSources,
 } from "@/app/admin/dossiers/[id]/alias-actions";
 import { getDossierAliasSources, type DossierAliasSource } from "@/lib/legislation/alias";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DOSSIER_ALIAS_KIND_LABELS } from "@/config/labels";
 import type { DossierAliasKind } from "@/generated/prisma";
 
@@ -112,6 +113,9 @@ export function DossierAliasEditor({
     });
   }
 
+  // Deleting asks first, like every other deletion of the admin.
+  const [aliasToDelete, setAliasToDelete] = useState<Alias | null>(null);
+
   function addAlias(formData: FormData) {
     runMutation(
       () =>
@@ -194,14 +198,27 @@ export function DossierAliasEditor({
             type="button"
             className="min-h-11 px-2 text-sm text-destructive underline"
             disabled={pending}
-            onClick={() => {
-              runMutation(() => deleteDossierAlias(alias.id), "Alias supprimé.");
-            }}
+            onClick={() => setAliasToDelete(alias)}
           >
             Supprimer
           </button>
         </div>
       ))}
+      <ConfirmDialog
+        open={aliasToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setAliasToDelete(null);
+        }}
+        onConfirm={() => {
+          const alias = aliasToDelete;
+          setAliasToDelete(null);
+          if (alias) runMutation(() => deleteDossierAlias(alias.id), "Alias supprimé.");
+        }}
+        title="Supprimer ce nom d’usage ?"
+        description={`« ${aliasToDelete?.label ?? ""} » sera supprimé, avec ses références.`}
+        confirmLabel="Supprimer"
+        variant="destructive"
+      />
       <form action={addAlias} className="grid gap-2 md:grid-cols-2">
         <label className="text-sm">
           Nom d’usage
