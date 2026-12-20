@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { PublicChrome } from "@/components/layout/PublicChrome";
 import { MobileMenuProvider } from "@/components/layout/MobileMenuProvider";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { BackToTop } from "@/components/layout/BackToTop";
@@ -153,7 +154,10 @@ export default async function RootLayout({
                 aria-hidden="true"
               />
               <MobileMenuProvider>
-                <Header />
+                {/* The admin console has its own layout: no public header or footer there. */}
+                <PublicChrome>
+                  <Header />
+                </PublicChrome>
                 <main
                   id="main-content"
                   role="main"
@@ -162,7 +166,9 @@ export default async function RootLayout({
                 >
                   {children}
                 </main>
-                <Footer />
+                <PublicChrome>
+                  <Footer />
+                </PublicChrome>
                 <MobileTabBar />
                 <BackToTop raised={chatEnabled} />
               </MobileMenuProvider>
