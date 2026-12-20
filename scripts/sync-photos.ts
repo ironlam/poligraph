@@ -28,6 +28,12 @@ const handler: SyncHandler = {
       description:
         "Only these politicians, comma-separated slugs (e.g. jordan-bardella,bally-bagayoko)",
     },
+    {
+      name: "--max-minutes",
+      type: "number",
+      description:
+        "Stop cleanly after this many minutes; the next run resumes where this one stopped",
+    },
   ],
 
   showHelp() {
@@ -64,12 +70,17 @@ Photo sources (priority order):
       validate = false,
       limit,
       slug,
+      maxMinutes,
     } = options as {
       dryRun?: boolean;
       validate?: boolean;
       limit?: number;
       slug?: string;
+      maxMinutes?: number;
     };
+    if (maxMinutes !== undefined && !(maxMinutes > 0)) {
+      throw new Error(`--max-minutes doit être un nombre positif (reçu : ${maxMinutes}).`);
+    }
     const slugs = slug
       ?.split(",")
       .map((s) => s.trim())
@@ -88,7 +99,15 @@ Photo sources (priority order):
     const target = slugs?.length ? ` (${slugs.length} slug(s))` : "";
     console.log(`Mode: ${validate ? "Validate existing photos" : "Sync missing only"}${target}`);
 
-    const result = await syncPhotos({ validateExisting: validate as boolean, limit, slugs });
+    let maxDurationMs: number | undefined;
+    if (maxMinutes !== undefined) maxDurationMs = maxMinutes * 60 * 1000;
+
+    const result = await syncPhotos({
+      validateExisting: validate as boolean,
+      limit,
+      slugs,
+      maxDurationMs,
+    });
 
     const stats: Record<string, number> = {
       checked: result.checked,

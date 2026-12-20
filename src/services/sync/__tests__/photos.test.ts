@@ -192,6 +192,43 @@ describe("syncPhotos : sélection", () => {
   });
 });
 
+describe("syncPhotos : budget de temps", () => {
+  afterEach(() => vi.useRealTimers());
+
+  // The weekly run walks 2 000 politicians inside a 15-minute step. On a slow day the step
+  // timeout killed it at 1 800 and marked the whole sync failed (2026-12-20), although every
+  // checked politician was already stamped and the next run would have resumed.
+  it("stops cleanly once the budget is spent and reports it", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(0);
+    h.findMany.mockResolvedValue([
+      politician({ id: "pol-1", photoUrl: null }),
+      politician({ id: "pol-2", photoUrl: null }),
+      politician({ id: "pol-3", photoUrl: null }),
+    ]);
+    h.get.mockImplementation(async () => {
+      vi.setSystemTime(Date.now() + 40_000);
+      return { ok: true, status: 200, data: { claims: {} } };
+    });
+
+    const result = await syncPhotos({ maxDurationMs: 60_000 });
+
+    expect(result).toMatchObject({ success: true, checked: 2, stoppedOnBudget: true });
+    expect(
+      h.update.mock.calls.map(([args]) => (args as unknown as { where: { id: string } }).where.id)
+    ).toEqual(["pol-1", "pol-2"]);
+  });
+
+  it("walks the whole list without a budget", async () => {
+    h.findMany.mockResolvedValue([politician({ photoUrl: null }), politician({ photoUrl: null })]);
+    h.get.mockResolvedValue({ ok: true, status: 200, data: { claims: {} } });
+
+    const result = await syncPhotos();
+
+    expect(result).toMatchObject({ checked: 2, stoppedOnBudget: false });
+  });
+});
+
 describe("syncPhotos : suites de la revue Codex", () => {
   const HTML_INTERSTITIAL = Buffer.from(
     "<!DOCTYPE html><html>Vérification en cours</html>".padEnd(5000)
