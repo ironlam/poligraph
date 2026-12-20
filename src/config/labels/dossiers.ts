@@ -1,4 +1,4 @@
-import type { AmendmentStatus, DossierStatus } from "@/generated/prisma";
+import type { AmendmentStatus, DossierAliasKind, DossierStatus } from "@/generated/prisma";
 
 export const DOSSIER_STATUS_LABELS: Record<DossierStatus, string> = {
   DEPOSE: "Déposé",
@@ -135,4 +135,12 @@ export const TIMELINE_CHAMBER_LABELS: Record<string, string> = {
   CC: "Conseil constitutionnel",
   GOV: "Gouvernement",
   UNKNOWN: "",
+};
+
+/** Kind of a usage name given to a legislative dossier (admin alias editor). */
+export const DOSSIER_ALIAS_KIND_LABELS: Record<DossierAliasKind, string> = {
+  COMMON: "Courant",
+  MEDIA: "Médiatique",
+  OFFICIAL_SHORT: "Court officiel",
+  HISTORICAL: "Historique",
 };

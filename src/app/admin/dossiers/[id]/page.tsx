@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
+  AMENDMENT_STATUS_LABELS,
   DOSSIER_STATUS_LABELS,
   DOSSIER_STATUS_COLORS,
   DOSSIER_CATEGORY_COLORS,
@@ -200,7 +201,7 @@ export default async function AdminDossierDetailPage({ params }: PageProps) {
                           : "bg-gray-100 text-gray-800"
                     }
                   >
-                    {amendment.status}
+                    {AMENDMENT_STATUS_LABELS[amendment.status] ?? amendment.status}
                   </Badge>
                 </li>
               ))}

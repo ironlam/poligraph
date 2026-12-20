@@ -1,5 +1,6 @@
 "use client";
 
+import type { PublicationStatus } from "@/generated/prisma";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AlertTriangle, CheckCircle2, ExternalLink, Loader2, ShieldAlert } from "lucide-react";
 import type { OfficialDecisionVerificationStatus } from "@/lib/affairs/official-decision-verification";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { AFFAIR_EVENT_TYPE_LABELS } from "@/config/labels";
+import { AFFAIR_EVENT_TYPE_LABELS, PUBLICATION_STATUS_LABELS } from "@/config/labels";
 import type { AffairEventType } from "@/generated/prisma";
 import { acceptFeedback, type AcceptResponse, type Feedback } from "./accept-feedback";
 
@@ -373,7 +374,7 @@ export default function PropositionsPage() {
                       )}
                       <p className="text-muted-foreground text-sm">
                         {row.affair
-                          ? `${row.affair.politician.fullName} · ${row.affair.publicationStatus}`
+                          ? `${row.affair.politician.fullName} · ${PUBLICATION_STATUS_LABELS[row.affair.publicationStatus as PublicationStatus] ?? row.affair.publicationStatus}`
                           : `${row.affairSnapshot.politicianName ?? "personnalité inconnue"} · affaire supprimée${
                               row.affairSnapshot.publicId ? ` (${row.affairSnapshot.publicId})` : ""
                             }`}

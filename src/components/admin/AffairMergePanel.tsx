@@ -6,7 +6,11 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AFFAIR_STATUS_LABELS, AFFAIR_CATEGORY_LABELS } from "@/config/labels";
+import {
+  AFFAIR_STATUS_LABELS,
+  AFFAIR_CATEGORY_LABELS,
+  PUBLICATION_STATUS_LABELS,
+} from "@/config/labels";
 import type { AffairStatus, AffairCategory } from "@/types";
 import type { PublicationStatus } from "@/generated/prisma";
 
@@ -149,7 +153,8 @@ export function AffairMergePanel({ affairId, affairTitle, affairIsPublished, sib
                   </Link>
                   <p className="text-xs text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className={STATUS_TONE[s.publicationStatus]}>
-                      {s.publicationStatus}
+                      {PUBLICATION_STATUS_LABELS[s.publicationStatus as PublicationStatus] ??
+                        s.publicationStatus}
                     </Badge>
                     <span>{AFFAIR_STATUS_LABELS[s.status]}</span>
                     <span aria-hidden>&bull;</span>

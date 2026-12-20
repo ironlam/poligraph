@@ -9,6 +9,10 @@ import {
   updateDossierAliasSources,
 } from "@/app/admin/dossiers/[id]/alias-actions";
 import { getDossierAliasSources, type DossierAliasSource } from "@/lib/legislation/alias";
+import { DOSSIER_ALIAS_KIND_LABELS } from "@/config/labels";
+import type { DossierAliasKind } from "@/generated/prisma";
+
+const ALIAS_KINDS = Object.keys(DOSSIER_ALIAS_KIND_LABELS) as DossierAliasKind[];
 
 type Alias = {
   id: string;
@@ -126,7 +130,9 @@ export function DossierAliasEditor({
       {aliases.map((alias) => (
         <div key={alias.id} className="flex flex-wrap items-center gap-2 border-b pb-2">
           <span className="font-medium">{alias.label}</span>
-          <span className="text-xs text-muted-foreground">{alias.kind}</span>
+          <span className="text-xs text-muted-foreground">
+            {DOSSIER_ALIAS_KIND_LABELS[alias.kind as DossierAliasKind] ?? alias.kind}
+          </span>
           <span className="text-xs">{alias.status === "PUBLISHED" ? "Publié" : "Brouillon"}</span>
           {alias.isPreferred && <span className="text-xs font-medium">Principal</span>}
           <ul className="w-full">
@@ -210,10 +216,11 @@ export function DossierAliasEditor({
         <label className="text-sm">
           Type
           <select name="kind" className="mt-1 min-h-11 w-full rounded border p-2">
-            <option value="COMMON">Courant</option>
-            <option value="MEDIA">Médiatique</option>
-            <option value="OFFICIAL_SHORT">Court officiel</option>
-            <option value="HISTORICAL">Historique</option>
+            {ALIAS_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {DOSSIER_ALIAS_KIND_LABELS[kind]}
+              </option>
+            ))}
           </select>
         </label>
         <SourcesFields />

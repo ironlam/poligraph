@@ -58,7 +58,9 @@ describe("AffairMergePanel", () => {
   it("liste les autres affaires avec ce qui permet de les reconnaître", () => {
     setup([DRAFT]);
     expect(screen.getByText("Plainte classée sans suite")).toBeInTheDocument();
-    expect(screen.getByText("DRAFT")).toBeInTheDocument();
+    // Le libellé, jamais le code de l'énumération.
+    expect(screen.getByText("Brouillon")).toBeInTheDocument();
+    expect(screen.queryByText("DRAFT")).not.toBeInTheDocument();
     expect(screen.getByText(/1 source/)).toBeInTheDocument();
   });
 

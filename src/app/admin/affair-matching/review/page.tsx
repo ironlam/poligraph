@@ -9,6 +9,8 @@ import { ChevronLeft, ChevronRight, LinkIcon, Loader2, Search } from "lucide-rea
 import { BlockedAffairs } from "@/components/admin/BlockedAffairs";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { PoliticianPicker } from "@/components/admin/PoliticianPicker";
+import { PUBLICATION_STATUS_LABELS } from "@/config/labels";
+import type { PublicationStatus } from "@/generated/prisma";
 
 // ─── Types ───────────────────────────────────────────────────────
 
@@ -57,7 +59,7 @@ type TabValue = "UNDECIDED" | "NO_MATCH" | "SAME";
 const TABS: { key: TabValue; label: string }[] = [
   { key: "UNDECIDED", label: "En attente" },
   { key: "NO_MATCH", label: "Sans candidat" },
-  { key: "SAME", label: "SAME à confirmer" },
+  { key: "SAME", label: "Rattachements automatiques à confirmer" },
 ];
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -192,7 +194,7 @@ export default function AffairMatchingReviewPage() {
       <AdminPageHeader
         title="Révision des décisions de liaison"
         description="Confirmer ou rejeter les rapprochements qui empêchent une publication."
-        help="La file En attente correspond aux décisions UNDECIDED non révisées."
+        help="La file En attente réunit les décisions où le résolveur a hésité et que personne n'a relues."
       />
 
       {/* What actually has to be settled, before the full registry. */}
@@ -525,7 +527,8 @@ function DecisionCard({
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-sm">{row.affair.title}</p>
                   <Badge variant="outline" className="text-[11px] shrink-0">
-                    {row.affair.publicationStatus}
+                    {PUBLICATION_STATUS_LABELS[row.affair.publicationStatus as PublicationStatus] ??
+                      row.affair.publicationStatus}
                   </Badge>
                 </div>
               </div>

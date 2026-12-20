@@ -35,6 +35,9 @@ describe("revue des sources des alias", () => {
         ]}
       />
     );
+    // Le type s'affiche par son libellé (sur la ligne et dans la liste de choix), jamais par son code.
+    expect(screen.getAllByText("Courant")).toHaveLength(2);
+    expect(screen.queryByText("COMMON")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Sénat (source externe)" })).toHaveAttribute(
       "href",
       sources[0]!.url

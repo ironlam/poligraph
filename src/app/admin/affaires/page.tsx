@@ -7,7 +7,7 @@ import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AFFAIR_CATEGORY_LABELS } from "@/config/labels";
+import { AFFAIR_CATEGORY_LABELS, PUBLICATION_STATUS_LABELS } from "@/config/labels";
 import { AffairProcedureStatus } from "@/components/admin/AffairProcedureStatus";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -632,7 +632,8 @@ function AffairTableRow({
       </td>
       <td className="px-4 py-3">
         <Badge variant="outline" className={PUB_STATUS_STYLES[affair.publicationStatus] || ""}>
-          {affair.publicationStatus}
+          {PUBLICATION_STATUS_LABELS[affair.publicationStatus as PublicationStatus] ??
+            affair.publicationStatus}
         </Badge>
       </td>
       <td className="px-4 py-3 text-center text-muted-foreground">
