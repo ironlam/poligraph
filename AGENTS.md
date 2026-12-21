@@ -294,6 +294,17 @@ Two distinct resolver systems:
 - **`/politiques/[slug]` reads a precomputed document** (`PoliticianProfileSnapshot`, tag `politician:<slug>` only). A write that changes data shown on the profile must call `requestProfileRefresh` (async, Inngest) or `refreshProfilesForModeration` (publication changes, synchronous); enforced by `src/__tests__/architecture/profile-refresh-write-points.test.ts`.
 - **Never combine `generateStaticParams` with `searchParams`** on a page with `useCache: true` — it crashes with `DYNAMIC_SERVER_USAGE`. Use `revalidate = N` alone.
 
+### Downstream work follows real changes
+
+A sync, an import, a cron or an admin action triggers downstream work (Inngest events, profile recomputes, `revalidateTag` / `revalidatePath`, CDN purges, Blob uploads, emails) only for what it actually changed. Each of these is billed or rewrites cached pages, and a job that fans out on everything it _read_ multiplies the cost by the size of the dataset on every run.
+
+- **Compare before writing.** Read the stored row, skip the write when nothing differs, and have the writer return whether it changed something (`"created" | "updated" | "unchanged"`, or a boolean). An unconditional `update` or `upsert` also moves `updatedAt`, which other gates read as a change.
+- **Collect the changed ids, not the matched ids.** The list passed to `requestProfileRefresh`, to a purge or to `inngest.send` is built from writes that reported a change.
+- **Rerunning a job on identical input is a no-op downstream**: no event, no recompute, no purge. Retries and manual reruns rely on it.
+- **Fan-out has a bound.** Past a threshold, one batched job replaces one event per row (see `PROFILE_INVALIDATION_CAP`).
+- **Generated values are not changes.** A random suffix, a fresh timestamp or a new upload URL for identical content changes every page that renders it: reuse the stored value when the content is the same.
+- **In review**, ask of each sync: what does a second run with the same source data trigger?
+
 ### Plan for content growth
 
 Every list on a public page grows: affairs, dossiers communs, measures, fact-checks, press, amendments. A design that reads well with today's ten items must still read well, load fast and stay crawlable with a hundred times more. Before shipping a page, a section or a data function:

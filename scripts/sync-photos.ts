@@ -112,6 +112,7 @@ Photo sources (priority order):
     const stats: Record<string, number> = {
       checked: result.checked,
       updated: result.updated,
+      unchanged: result.unchanged,
     };
 
     if (validate) {

@@ -37,21 +37,30 @@ export async function buildExternalIdMap(source: DataSource): Promise<Map<string
 }
 
 /**
- * Upsert an external ID for a politician
+ * Upsert an external ID for a politician. Returns whether a row was created or changed: a call
+ * that finds the same row writes nothing.
  */
 export async function upsertPoliticianExternalId(
   politicianId: string,
   source: DataSource,
   externalId: string,
   url?: string
-): Promise<void> {
+): Promise<boolean> {
+  const where = { source_externalId: { source, externalId } };
+  const existing = await db.externalId.findUnique({
+    where,
+    select: { politicianId: true, url: true },
+  });
+  // Same row already stored: no write, so a sync run that changes nothing moves no `updatedAt`.
+  if (
+    existing &&
+    existing.politicianId === politicianId &&
+    (url === undefined || existing.url === url)
+  ) {
+    return false;
+  }
   await db.externalId.upsert({
-    where: {
-      source_externalId: {
-        source,
-        externalId,
-      },
-    },
+    where,
     create: {
       politicianId,
       source,
@@ -63,6 +72,7 @@ export async function upsertPoliticianExternalId(
       url,
     },
   });
+  return true;
 }
 
 /**
