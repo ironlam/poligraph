@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { resetCompareSearchIndexForTests, useSearchIndex } from "@/hooks/useSearchIndex";
