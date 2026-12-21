@@ -105,7 +105,11 @@ npm run format         # Prettier fix
 npm run test           # Vitest watch
 npm run test:run       # Vitest single run (CI)
 npm run test:coverage  # Vitest with coverage
+npm run test:changed   # Only the tests reached by files changed since origin/main
+npm run test:related -- src/lib/foo.ts  # Only the tests that import these files
 ```
+
+Locally, run `test:changed` (or `test:related` on the files you touched), never the full suite: CI runs it in three shards on every PR. Tests run in two Vitest projects: `node` for `*.test.ts`, `dom` (jsdom) for `*.test.tsx`. A `.test.ts` that needs a DOM starts with `// @vitest-environment jsdom`.
 
 ### Database
 

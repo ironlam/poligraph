@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { PROFILE_TABS_ANCHOR_ID, revealProfileTabs } from "../profile-tabs-anchor";
 

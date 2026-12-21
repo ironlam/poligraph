@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
 import { citeAnchorId, buildAnchorUrl, scrutinPermalink } from "@/lib/cite";
 import { SITE_URL } from "@/config/site";
