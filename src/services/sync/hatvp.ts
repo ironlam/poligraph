@@ -287,35 +287,42 @@ async function syncDeclaration(
 }
 
 /**
- * Update politician photo from HATVP if available and not already set
+ * Update politician photo from HATVP if available and not already set. Returns whether the row
+ * changed: a run that finds the same photo writes nothing, so it moves no `updatedAt` and asks
+ * for no recompute.
  */
-async function updatePhotoFromHATVP(politicianId: string, photoUrl: string | null): Promise<void> {
-  if (!photoUrl || photoUrl.trim() === "") return;
+async function updatePhotoFromHATVP(
+  politicianId: string,
+  photoUrl: string | null
+): Promise<boolean> {
+  if (!photoUrl || photoUrl.trim() === "") return false;
 
   const politician = await db.politician.findUnique({
     where: { id: politicianId },
     select: { photoUrl: true, photoSource: true },
   });
+  if (politician?.photoUrl === photoUrl && politician.photoSource === "hatvp") return false;
 
   // Only update if the new source has equal or higher priority than the current one
-  if (shouldUpdatePhoto(politician?.photoSource, "hatvp")) {
-    await db.politician.update({
-      where: { id: politicianId },
-      data: {
-        photoUrl,
-        photoSource: "hatvp",
-      },
-    });
-  }
+  if (!shouldUpdatePhoto(politician?.photoSource, "hatvp")) return false;
+  await db.politician.update({
+    where: { id: politicianId },
+    data: {
+      photoUrl,
+      photoSource: "hatvp",
+    },
+  });
+  return true;
 }
 
+/** Writes one declarant. Returns whether anything the profile shows was created or changed. */
 async function writePerson(
   person: HatvpPerson,
   politicianId: string,
   result: HATVPSyncResult
-): Promise<void> {
+): Promise<boolean> {
   const first = person.published[0]!;
-  await updatePhotoFromHATVP(
+  let changed = await updatePhotoFromHATVP(
     politicianId,
     person.rows.find((row) => row.url_photo)?.url_photo ?? null
   );
@@ -325,7 +332,11 @@ async function writePerson(
     const hatvpUrl = first.url_dossier
       ? `https://www.hatvp.fr${first.url_dossier}`
       : `https://www.hatvp.fr/fiche-nominative/?declarant=${person.classement}`;
-    await upsertPoliticianExternalId(politicianId, DataSource.HATVP, person.classement, hatvpUrl);
+    if (
+      await upsertPoliticianExternalId(politicianId, DataSource.HATVP, person.classement, hatvpUrl)
+    ) {
+      changed = true;
+    }
   }
 
   for (const planned of planDeclarations(person.published)) {
@@ -336,7 +347,9 @@ async function writePerson(
     else if (status === "updated") result.declarationsUpdated++;
     else if (status === "error")
       result.errors.push(`Declaration for ${person.prenom} ${person.nom}`);
+    if (status === "created" || status === "updated") changed = true;
   }
+  return changed;
 }
 
 /**
@@ -511,7 +524,10 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
     const conflicts: BirthDateConflict[] = [];
     // Two namesakes can reach the same page: the declarant is the key, not the name.
     const conflicting = new Set<HatvpPerson>();
-    const written: string[] = [];
+    // Declarants whose profile data changed in this run, not every declarant matched: a weekly run
+    // that finds nothing new must ask for no recompute (AGENTS.md, "Downstream work follows real
+    // changes").
+    const changedIds: string[] = [];
     let nationalMatched = 0;
     let nationalUnmatched = 0;
 
@@ -572,9 +588,8 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
       const plan = planDeclarations(person.published);
       for (const { type, year } of plan) planned.add(declarationKey(politicianId, type, year));
       result.declarationsPlanned += plan.length;
-      if (!dryRun) {
-        await writePerson(person, politicianId, result);
-        written.push(politicianId);
+      if (!dryRun && (await writePerson(person, politicianId, result))) {
+        changedIds.push(politicianId);
       }
     }
 
@@ -606,7 +621,9 @@ export async function syncHATVP(options: { dryRun?: boolean } = {}): Promise<HAT
 
     // The profile page reads a precomputed document: without this, a new declaration stays
     // invisible there until the next reconcile.
-    if (written.length > 0) await requestProfileRefresh({ politicianIds: written }, "sync:hatvp");
+    if (changedIds.length > 0) {
+      await requestProfileRefresh({ politicianIds: changedIds }, "sync:hatvp");
+    }
 
     let publicationJudged = true;
     // Read after the writes, and only on a list that passed the threshold: a truncated or

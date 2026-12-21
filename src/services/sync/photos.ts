@@ -18,6 +18,8 @@ interface PhotoSyncResult {
   success: boolean;
   checked: number;
   updated: number;
+  /** Same photo, same source, same bytes as the stored copy: nothing written but the stamp. */
+  unchanged: number;
   validated: number;
   invalidUrls: number;
   errors: string[];
@@ -72,6 +74,21 @@ async function copyToBlob(
     // photos without their copy. Without one (a local run), keep the photo and skip the copy.
     if (env.BLOB_READ_WRITE_TOKEN) throw error;
     return null;
+  }
+}
+
+/**
+ * Whether the stored Blob copy holds exactly these bytes. Any doubt (no copy, unreadable copy)
+ * answers false, so the photo is copied again rather than kept stale.
+ */
+async function sameAsStoredCopy(blobUrl: string | null, buffer: Buffer): Promise<boolean> {
+  if (!blobUrl) return false;
+  try {
+    const response = await fetch(blobUrl);
+    if (!response.ok) return false;
+    return Buffer.from(await response.arrayBuffer()).equals(buffer);
+  } catch {
+    return false;
   }
 }
 
@@ -207,6 +224,7 @@ export async function syncPhotos(
     success: false,
     checked: 0,
     updated: 0,
+    unchanged: 0,
     validated: 0,
     invalidUrls: 0,
     errors: [],
@@ -297,6 +315,18 @@ export async function syncPhotos(
       for (const { url, source } of potentialUrls) {
         const candidate = await fetchPhoto(url);
         if (candidate.kind === "photo") {
+          // The same photo found again is no change: no new Blob copy (each upload gets a new
+          // URL, which would change every profile and page showing the avatar), no recompute.
+          // Left to the stamp below.
+          if (
+            !currentIsNotAPhoto &&
+            url === politician.photoUrl &&
+            source === politician.photoSource &&
+            (await sameAsStoredCopy(politician.blobPhotoUrl, candidate.buffer))
+          ) {
+            result.unchanged++;
+            break;
+          }
           // Check if this is a better source than current
           // A real photo beats a placeholder whatever its source rank.
           if (currentIsNotAPhoto || shouldUpdatePhoto(politician.photoSource, source)) {

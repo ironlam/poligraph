@@ -281,6 +281,7 @@ Ouvrez une [Discussion](https://github.com/ironlam/poligraph/discussions) sur Gi
 - **Fiabilité** : sources officielles uniquement, ne jamais inventer de données
 - **Présomption d'innocence** : obligatoire pour les affaires en cours
 - **Accessibilité** : WCAG AA minimum
+- **Travail en aval seulement pour ce qui a changé** : une synchro, un import ou une tâche planifiée ne déclenche d'événement Inngest, de recalcul, de purge de cache ou d'envoi que pour les lignes qu'il a réellement modifiées. Relancer une synchro sur les mêmes données ne doit rien déclencher. Comparer avant d'écrire, et faire remonter par l'écriture si elle a changé quelque chose (détails dans `AGENTS.md`, section « Downstream work follows real changes »)
 
 ## Code de conduite
 
