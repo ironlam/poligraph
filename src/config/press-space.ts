@@ -2,7 +2,7 @@
 // Every entry was read at its source on the date given in consultedAt. Adding a mention or a
 // contributor is a one-line change here; bump PRESS_SPACE_UPDATED_AT with it (sitemap lastmod).
 
-export const PRESS_SPACE_UPDATED_AT = "2026-11-02";
+export const PRESS_SPACE_UPDATED_AT = "2026-12-21";
 
 export type PressMentionKind = "article" | "site";
 
@@ -198,6 +198,25 @@ export const CONTRIBUTORS: Contributor[] = [
         label:
           "à la séparation des thèmes « Culture » et « Éducation et recherche » des mesures présidentielles",
         url: `${REPO}/pull/1606`,
+        state: "livré",
+      },
+    ],
+  },
+  {
+    handle: "floriananceau",
+    firstContributionAt: "2026-12-11",
+    consentedAt: "2026-12-21",
+    contributions: [
+      {
+        verb: "a contribué",
+        label: "à la balise canonical des pages thème de la présidentielle 2027",
+        url: `${REPO}/pull/1646`,
+        state: "livré",
+      },
+      {
+        verb: "a contribué",
+        label: "à la protection des tests d'intégration, limités à une base locale",
+        url: `${REPO}/pull/1648`,
         state: "livré",
       },
     ],
