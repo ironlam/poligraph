@@ -4,7 +4,8 @@
  */
 
 import { db } from "@/lib/db";
-import { DataSource, PoliticalPosition } from "@/generated/prisma";
+import { DataSource } from "@/generated/prisma";
+import { resolvePartyPosition } from "@/lib/parties/political-position";
 import {
   ASSEMBLY_GROUP_PARTY_MAPPING,
   SENATE_GROUP_PARTY_MAPPING,
@@ -33,17 +34,6 @@ const ALL_GROUP_PARTY_MAPPINGS: Record<string, GroupPartyMapping> = {
 
 const WIKIDATA_ENDPOINT = "https://query.wikidata.org/sparql";
 
-const POLITICAL_POSITION_MAP: Record<string, PoliticalPosition> = {
-  Q49768: PoliticalPosition.FAR_RIGHT,
-  Q3909293: PoliticalPosition.RIGHT,
-  Q844984: PoliticalPosition.CENTER_RIGHT,
-  Q28738992: PoliticalPosition.CENTER,
-  Q1293577: PoliticalPosition.CENTER,
-  Q844839: PoliticalPosition.CENTER_LEFT,
-  Q2169699: PoliticalPosition.LEFT,
-  Q214503: PoliticalPosition.FAR_LEFT,
-};
-
 interface WikidataPartyResult {
   party: { value: string };
   partyLabel: { value: string };
@@ -55,7 +45,7 @@ interface WikidataPartyResult {
   website?: { value: string };
   headquarters?: { value: string };
   ideology?: { value: string };
-  position?: { value: string };
+  positions?: { value: string };
 }
 
 /**
@@ -149,7 +139,7 @@ async function fetchWikidataParties(): Promise<WikidataPartyResult[]> {
   const query = `
     SELECT DISTINCT ?party ?partyLabel ?shortName ?foundedDate ?dissolvedDate ?color ?logo ?website ?headquarters
            (GROUP_CONCAT(DISTINCT ?ideologyLabel; SEPARATOR=", ") AS ?ideology)
-           (SAMPLE(?positionId) AS ?position)
+           (GROUP_CONCAT(DISTINCT STRAFTER(STR(?positionId), "/entity/"); SEPARATOR=" ") AS ?positions)
     WHERE {
       ?party wdt:P31/wdt:P279* wd:Q7278 .
       ?party wdt:P17 wd:Q142 .
@@ -161,7 +151,7 @@ async function fetchWikidataParties(): Promise<WikidataPartyResult[]> {
       OPTIONAL { ?party wdt:P856 ?website }
       OPTIONAL { ?party wdt:P159 ?hq . ?hq rdfs:label ?headquarters . FILTER(LANG(?headquarters) = "fr") }
       OPTIONAL { ?party wdt:P1142 ?ideologyItem . ?ideologyItem rdfs:label ?ideologyLabel . FILTER(LANG(?ideologyLabel) = "fr") }
-      OPTIONAL { ?party wdt:P1387 ?positionId }
+      OPTIONAL { ?party p:P1387 ?positionStatement . ?positionStatement ps:P1387 ?positionId ; wikibase:rank ?positionRank . FILTER(?positionRank != wikibase:DeprecatedRank) }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en" }
     }
     GROUP BY ?party ?partyLabel ?shortName ?foundedDate ?dissolvedDate ?color ?logo ?website ?headquarters
@@ -221,8 +211,7 @@ async function enrichFromWikidata(): Promise<{
     const website = result.website?.value || null;
     const headquarters = result.headquarters?.value || null;
     const ideology = result.ideology?.value || null;
-    const positionId = result.position?.value?.split("/").pop() || "";
-    const politicalPosition = POLITICAL_POSITION_MAP[positionId] || null;
+    const positionIds = result.positions?.value?.split(" ").filter(Boolean) ?? [];
 
     try {
       const existingByWikidata = await db.externalId.findUnique({
@@ -247,13 +236,7 @@ async function enrichFromWikidata(): Promise<{
             website: website || party.website,
             headquarters: headquarters || party.headquarters,
             ideology: ideology || party.ideology,
-            ...(!party.politicalPositionOverride && politicalPosition
-              ? {
-                  politicalPosition,
-                  politicalPositionSource: "wikidata",
-                  politicalPositionSourceUrl: `https://www.wikidata.org/wiki/${wikidataId}`,
-                }
-              : {}),
+            ...(resolvePartyPosition(positionIds, wikidataId, party) ?? {}),
           },
         });
         updated++;
@@ -289,13 +272,7 @@ async function enrichFromWikidata(): Promise<{
             website: website || party.website,
             headquarters: headquarters || party.headquarters,
             ideology: ideology || party.ideology,
-            ...(!party.politicalPositionOverride && politicalPosition
-              ? {
-                  politicalPosition,
-                  politicalPositionSource: "wikidata",
-                  politicalPositionSourceUrl: `https://www.wikidata.org/wiki/${wikidataId}`,
-                }
-              : {}),
+            ...(resolvePartyPosition(positionIds, wikidataId, party) ?? {}),
           },
         });
 
@@ -353,11 +330,7 @@ async function enrichFromWikidata(): Promise<{
           website,
           headquarters,
           ideology,
-          politicalPosition,
-          politicalPositionSource: politicalPosition ? "wikidata" : null,
-          politicalPositionSourceUrl: politicalPosition
-            ? `https://www.wikidata.org/wiki/${wikidataId}`
-            : null,
+          ...(resolvePartyPosition(positionIds, wikidataId, null) ?? {}),
         },
       });
 

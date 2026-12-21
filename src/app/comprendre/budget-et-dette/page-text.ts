@@ -18,6 +18,7 @@ import {
   textRejectedByMotion,
 } from "@/lib/budget/textes";
 import { formatDate } from "@/lib/utils";
+import { decisionOutcome } from "@/lib/legislation/constitutional-decision";
 
 /** Title, description and derived values of the budget and debt page: counts and dates only. */
 
@@ -75,10 +76,38 @@ export function showsDossierBadge(texte: BudgetTexteData, year: number): boolean
  */
 export function adoptionSources(data: BudgetData): Array<{ label: string; url: string }> {
   return data.textes.flatMap((t) => {
+    const sources: Array<{ label: string; url: string }> = [];
     const official = officialBudgetAdoption(t.texte, data.year);
-    if (!official || adoptedWithoutVoteOn(t, data.year) === null) return [];
-    return [{ label: official.source.label, url: official.source.url }];
+    if (official && adoptedWithoutVoteOn(t, data.year) !== null) {
+      sources.push({ label: official.source.label, url: official.source.url });
+    }
+    const decision = t.dossier?.constitutionalDecision;
+    if (decision?.url) {
+      sources.push({
+        label: `Conseil constitutionnel : décision${decision.reference ? ` n° ${decision.reference}` : ""} (${BUDGET_TEXTE_LABELS[t.texte]} ${data.year})`,
+        url: decision.url,
+      });
+    }
+    return sources;
   });
+}
+
+/**
+ * The Conseil constitutionnel's decision on a text, as the end of a sentence, once the AN records
+ * it. A text judged non conforme is not promulgated; any other decision leaves the promulgation.
+ */
+function decisionStatus(texte: BudgetTexteData): string | null {
+  const decision = texte.dossier?.constitutionalDecision;
+  if (!decision) return null;
+  const on = decision.date ? ` le ${formatDate(decision.date)}` : "";
+  const reference = decision.reference ? ` (décision n° ${decision.reference})` : "";
+  if (decision.code === "TCD04") {
+    return `adopté par le Parlement, puis jugé non conforme à la Constitution par le Conseil constitutionnel${on}${reference} : il ne peut pas être promulgué.`;
+  }
+  const judged = `${on ? `${on.trim()}, ` : ""}le Conseil constitutionnel l'a jugé ${decisionOutcome(decision)}${reference}`;
+  return texte.dossier?.status === "ADOPTE"
+    ? `adopté définitivement ; ${judged}.`
+    : `adopté par le Parlement ; ${judged}. Il lui reste à être promulgué.`;
 }
 
 /**
@@ -87,6 +116,8 @@ export function adoptionSources(data: BudgetData): Array<{ label: string; url: s
  * reading and the promulgation, which is when the 49-3 reading above answers.
  */
 export function adoptionStatus(texte: BudgetTexteData, year: number): string | null {
+  const decided = decisionStatus(texte);
+  if (decided) return decided;
   const status = texte.dossier?.status;
   if (status === "ADOPTE") return "adopté définitivement.";
   if (status === "CONSEIL_CONSTITUTIONNEL") {

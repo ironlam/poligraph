@@ -11,6 +11,10 @@ import {
   type BudgetEtape,
   type BudgetTexte,
 } from "@/lib/budget/textes";
+import {
+  toConstitutionalDecision,
+  type ConstitutionalDecision,
+} from "@/lib/legislation/constitutional-decision";
 
 /**
  * Data of the budget and debt page and of the budget block on a politician's votes: the
@@ -44,6 +48,8 @@ export interface BudgetDossier {
   slug: string;
   title: string;
   status: DossierStatus;
+  /** Decision of the Conseil constitutionnel, once the AN records it in the dossier. */
+  constitutionalDecision?: ConstitutionalDecision | null;
 }
 
 export interface BudgetTexteData {
@@ -76,6 +82,8 @@ interface DecisionRow {
   /** Official title of the dossier, which names the text when the scrutin title does not. */
   dossierOfficialTitle: string | null;
   dossierStatus: DossierStatus | null;
+  /** CC-CONCLUSION entry of the dossier timeline, found in SQL so the timeline is not fetched. */
+  ccConclusion?: unknown;
   /** Title the scrutin's own AN file gives to its dossier (Scrutin.officialDossierTitle). */
   engagementTitle: string | null;
 }
@@ -101,6 +109,7 @@ async function queryDecisionRows(year: number): Promise<DecisionRow[]> {
            COALESCE(d."shortTitle", d."title") AS "dossierTitle",
            d."title" AS "dossierOfficialTitle",
            d."status"::text AS "dossierStatus",
+           jsonb_path_query_first(d."timeline", 'lax $.** ? (@.code == "CC-CONCLUSION")') AS "ccConclusion",
            s."officialDossierTitle" AS "engagementTitle"
     FROM "Scrutin" s
     LEFT JOIN "LegislativeDossier" d ON d."id" = s."dossierLegislatifId"
@@ -171,6 +180,7 @@ export function buildBudgetData(rows: DecisionRow[], year: number): BudgetData {
         slug: row.dossierSlug,
         title: row.dossierTitle,
         status: row.dossierStatus,
+        constitutionalDecision: toConstitutionalDecision(row.ccConclusion),
       };
     }
   }
