@@ -19,6 +19,7 @@ import { classifyDossierOrigin } from "@/lib/legislation/origine";
 import { resolveFilingDate } from "@/lib/legislation/dossier-dates";
 import { rejectionStatus } from "@/lib/legislation/dossier-decision";
 import { extractDossierVoteRefs } from "@/lib/legislation/timeline-vote-refs";
+import { constitutionalConclusion } from "@/lib/legislation/constitutional-decision";
 import { createSyncLogger } from "@/lib/sync/logger";
 
 const log = createSyncLogger("legislation");
@@ -102,6 +103,10 @@ interface ANActe {
   voteRefs?: unknown;
   /** Conclusion d'un acte de décision : seule source de l'adoption ou du rejet. */
   statutConclusion?: { fam_code?: string; libelle?: string | null } | null;
+  /** CC-CONCLUSION : lien, numéro et année de la décision du Conseil constitutionnel. */
+  urlConclusion?: string | null;
+  numDecision?: string | null;
+  anneeDecision?: string | null;
 }
 
 function findAllCodes(actes: ANActe | ANActe[] | undefined | null): string[] {
@@ -175,6 +180,7 @@ function buildTimeline(actes: ANActe | ANActe[] | undefined | null): DossierTime
     };
     const voteRefs = extractDossierVoteRefs(acte.voteRefs);
     if (voteRefs.length > 0) entry.voteRefs = voteRefs;
+    Object.assign(entry, constitutionalConclusion(acte));
     if (acte.actesLegislatifs?.acteLegislatif) {
       const children = buildTimeline(acte.actesLegislatifs.acteLegislatif);
       if (children.length > 0) {

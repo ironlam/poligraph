@@ -3,6 +3,8 @@ import type { BudgetData, BudgetDecision } from "@/lib/data/budget";
 import type { DossierStatus } from "@/generated/prisma";
 import {
   adoptedWithoutVoteOn,
+  adoptionSources,
+  adoptionStatus,
   budgetFaq,
   pageDescription,
   pageTitle,
@@ -239,5 +241,60 @@ describe("texte considéré comme adopté après un 49.3 en lecture définitive"
       /motion de procédure, Sénat, .*, motion adoptée, texte rejeté par le Sénat \(185 pour, 54 contre\)\./
     );
     expect(text).not.toMatch(/, adopté \(/);
+  });
+});
+
+describe("décision du Conseil constitutionnel sur un texte budgétaire", () => {
+  const texte = (
+    status: DossierStatus,
+    code: string,
+    label: string
+  ): BudgetData["textes"][number] => ({
+    texte: "PLF",
+    dossier: {
+      slug: "plf",
+      title: "PLF 2031",
+      status,
+      constitutionalDecision: {
+        code,
+        label,
+        date: "2030-12-29T00:00:00.000+01:00",
+        url: "https://www.conseil-constitutionnel.fr/decision/2030/2030900DC.htm",
+        reference: "2030-900 DC",
+      },
+    },
+    decisions: [],
+  });
+
+  it("dit la censure partielle tant que le texte n'est pas promulgué", () => {
+    expect(
+      adoptionStatus(texte("CONSEIL_CONSTITUTIONNEL", "TCD02", "Partiellement conforme"), 2031)
+    ).toBe(
+      "adopté par le Parlement ; le 29 décembre 2030, le Conseil constitutionnel l'a jugé partiellement conforme à la Constitution : des dispositions sont censurées (décision n° 2030-900 DC). Il lui reste à être promulgué."
+    );
+  });
+
+  it("garde la décision après la promulgation", () => {
+    expect(adoptionStatus(texte("ADOPTE", "TCD01", "Conforme"), 2031)).toMatch(
+      /^adopté définitivement ; le 29 décembre 2030, le Conseil constitutionnel l'a jugé conforme à la Constitution/
+    );
+  });
+
+  it("ne parle pas de promulgation pour un texte non conforme", () => {
+    expect(adoptionStatus(texte("CONSEIL_CONSTITUTIONNEL", "TCD04", "Non conforme"), 2031)).toMatch(
+      /non conforme à la Constitution .* : il ne peut pas être promulgué\.$/
+    );
+  });
+
+  it("cite la décision parmi les sources", () => {
+    const data: BudgetData = {
+      year: 2031,
+      textes: [texte("CONSEIL_CONSTITUTIONNEL", "TCD03", "Conforme avec réserve")],
+      total: 0,
+    };
+    expect(adoptionSources(data)).toContainEqual({
+      label: "Conseil constitutionnel : décision n° 2030-900 DC (Budget de l'État 2031)",
+      url: "https://www.conseil-constitutionnel.fr/decision/2030/2030900DC.htm",
+    });
   });
 });

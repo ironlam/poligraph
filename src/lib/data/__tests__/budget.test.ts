@@ -117,7 +117,12 @@ describe("buildBudgetData", () => {
     const [plf, plfss] = data.textes;
     expect(plf?.texte).toBe("PLF");
     expect(plf?.decisions.map((d) => [d.id, d.etape])).toEqual([["a", "PARTIE_1"]]);
-    expect(plf?.dossier).toEqual({ slug: "plf-2027", title: "PLF 2027", status: "EN_COURS" });
+    expect(plf?.dossier).toEqual({
+      slug: "plf-2027",
+      title: "PLF 2027",
+      status: "EN_COURS",
+      constitutionalDecision: null,
+    });
     expect(plfss?.decisions.map((d) => [d.id, d.etape])).toEqual([["b", "ENSEMBLE"]]);
     expect(plfss?.dossier).toBeNull();
   });
