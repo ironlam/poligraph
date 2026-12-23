@@ -23,10 +23,14 @@ export const PRESIDENTIAL_HATVP_DECLARATIONS_PATH = `/elections/${PRESIDENTIELLE
 /**
  * The official calendar, from the HATVP (« Présidentielle 2027 : le rôle de la Haute Autorité »,
  * 17 November 2026): the candidates' declarations are published at least fifteen days before the
- * first round, held on Sunday 18 April 2027.
+ * first round. The first round is held on Sunday 11 April 2027, a week earlier than first set
+ * (announced by the Élysée on 23 December 2026).
  */
-export const PRESIDENTIAL_2027_FIRST_ROUND = new Date(Date.UTC(2027, 3, 18));
-export const PRESIDENTIAL_2027_DECLARATIONS_DEADLINE = new Date(Date.UTC(2027, 3, 3));
+export const PRESIDENTIAL_2027_FIRST_ROUND = new Date(Date.UTC(2027, 3, 11));
+const HATVP_PUBLICATION_DAYS_BEFORE_FIRST_ROUND = 15;
+export const PRESIDENTIAL_2027_DECLARATIONS_DEADLINE = new Date(
+  PRESIDENTIAL_2027_FIRST_ROUND.getTime() - HATVP_PUBLICATION_DAYS_BEFORE_FIRST_ROUND * 86_400_000
+);
 export const HATVP_PRESIDENTIAL_ROLE_URL =
   "https://www.hatvp.fr/presse/presidentielle-2027-le-role-de-la-haute-autorite/";
 

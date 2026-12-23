@@ -48,8 +48,8 @@ describe("seed élections : présidentielle 2027", () => {
   const presidentielle = ELECTIONS.find((e) => e.slug === "presidentielle-2027");
 
   it("porte les dates officielles des deux tours", () => {
-    expect(presidentielle?.round1Date?.toISOString().slice(0, 10)).toBe("2027-04-18");
-    expect(presidentielle?.round2Date?.toISOString().slice(0, 10)).toBe("2027-05-02");
+    expect(presidentielle?.round1Date?.toISOString().slice(0, 10)).toBe("2027-04-11");
+    expect(presidentielle?.round2Date?.toISOString().slice(0, 10)).toBe("2027-04-25");
   });
 
   it("indique que les dates sont confirmées par le ministère de l'Intérieur", () => {
