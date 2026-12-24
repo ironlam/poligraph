@@ -164,14 +164,19 @@ describe("marketplace legal pages", () => {
     );
   });
 
-  it("points newsletter consent at the privacy page", () => {
+  it("sends recap readers to the Substack newsletter without loading it", () => {
     const { document } = renderPage(NewsletterCTA);
-    const privacyLink = document.querySelector<HTMLAnchorElement>(
-      'a[href="/confidentialite#newsletter"]'
+    const link = document.querySelector<HTMLAnchorElement>(
+      'a[href^="https://poligraph.substack.com/"]'
     );
 
-    expect(privacyLink).not.toBeNull();
-    expect(document.querySelector('a[href="/mentions-legales#newsletter"]')).toBeNull();
+    expect(link).not.toBeNull();
+    const url = new URL(link!.href);
+    expect(url.searchParams.get("utm_source")).toBe("poligraph");
+    expect(url.searchParams.get("utm_campaign")).toBe("recap");
+    expect(link!.getAttribute("rel")).toContain("noopener");
+    expect(document.querySelector("form")).toBeNull();
+    expect(document.querySelector("iframe")).toBeNull();
   });
 
   it("includes all four public legal pages in the sitemap", async () => {

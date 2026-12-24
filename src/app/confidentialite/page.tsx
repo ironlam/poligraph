@@ -119,6 +119,12 @@ export default function ConfidentialitePage() {
               stockage applicatif associé. L&apos;adresse email est traitée par ces services dans la
               mesure nécessaire à leur rôle.
             </p>
+            <p>
+              La newsletter éditoriale de Poligraph, publiée tous les quinze jours, est hébergée par
+              Substack. L&apos;abonnement se fait directement sur Substack, qui traite alors
+              l&apos;adresse email selon sa propre politique de confidentialité. Le site ne transmet
+              aucune donnée à Substack et ne charge rien depuis ce service avant un clic.
+            </p>
           </div>
         </section>
 
@@ -207,7 +213,11 @@ export default function ConfidentialitePage() {
               sur la page d&apos;accueil MCP.
             </li>
             <li>
-              <strong>Mailjet :</strong> inscription et envoi de la newsletter.
+              <strong>Mailjet :</strong> inscription et envoi de la newsletter hebdomadaire.
+            </li>
+            <li>
+              <strong>Substack :</strong> abonnement et envoi de la newsletter éditoriale, depuis le
+              site de Substack.
             </li>
             <li>
               <strong>HelloAsso :</strong> traitement du don lorsqu&apos;un utilisateur choisit
