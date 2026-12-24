@@ -193,11 +193,11 @@ const SCRUTIN_PAGE_CACHE_TAGS: ReadonlySet<string> = new Set([
   "feature-flags",
 ]);
 
-/** Same dependencies as `SCRUTIN_PAGE_CACHE_TAGS`, in the entity vocabulary. */
+/** Same dependencies as `SCRUTIN_PAGE_CACHE_TAGS`, in the entity vocabulary. A mandate purges them
+ * in `invalidateEntity` only when it affects the listings, like the "politicians" tag. */
 const SCRUTIN_PAGE_ENTITIES: ReadonlySet<EntityType> = new Set<EntityType>([
   "politician",
   "party",
-  "mandate",
   "vote",
   "dossier",
 ]);
@@ -276,6 +276,8 @@ export function invalidateEntity(
         revalidateTag("politicians", DEFAULT_PROFILE);
         // The vote readers of the profile read deputy mandates and do not carry "politicians".
         revalidateTag(POLITICIAN_VOTES_TAG, DEFAULT_PROFILE);
+        // The voter list of the scrutin pages shows the current parliamentary group.
+        purgeScrutinPages();
       }
       // No-listings path: nothing to invalidate beyond the audit log row.
       // Mandate URL/title/dates are not surfaced on any cached listing.

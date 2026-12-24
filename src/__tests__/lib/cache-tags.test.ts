@@ -76,9 +76,10 @@ describe("cache invalidation scopes", () => {
 
   it("passes a cacheLife profile as the second arg to revalidateTag", () => {
     invalidateEntity("politician", "marine-le-pen");
+    // A named profile, or an inline cacheLife such as { expire: 0 } (immediate expiry).
     for (const call of revalidateTagSpy.mock.calls) {
-      expect(typeof call[1]).toBe("string");
-      expect(call[1].length).toBeGreaterThan(0);
+      if (typeof call[1] === "string") expect(call[1].length).toBeGreaterThan(0);
+      else expect(call[1]).toEqual({ expire: 0 });
     }
   });
 });

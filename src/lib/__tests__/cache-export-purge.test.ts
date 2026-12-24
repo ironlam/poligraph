@@ -281,6 +281,12 @@ describe("purge des pages de scrutin gardées par le CDN", () => {
     }
   );
 
+  it("ne les touche pas pour un mandat qui ne change pas les listes", async () => {
+    invalidateEntity("mandate", undefined, { affectsListings: false });
+    await flushAfter();
+    expect(purged()).not.toContain(SCRUTIN_PAGE_CDN_TAG);
+  });
+
   it.each([["politician"], ["party"], ["mandate"], ["vote"], ["dossier"]] as const)(
     "les supprime après l'écriture d'un %s",
     async (type) => {
