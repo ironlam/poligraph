@@ -76,12 +76,14 @@ vi.mock("@/lib/data/hub", async (importOriginal) => ({
 
 import { generateMetadata as votesGenerateMetadata } from "@/app/parlement/votes/page";
 import { generateMetadata as presidentialAffairsGenerateMetadata } from "@/app/elections/presidentielle-2027/affaires-judiciaires/page";
+import { generateMetadata as presidentialAffairsViewGenerateMetadata } from "@/app/elections/presidentielle-2027/affaires-judiciaires/vue/[candidat]/[tri]/[page]/page";
 import { getPresidentialAffairs } from "@/lib/data/presidentielle-affaires";
 import { metadata as presidentialComparisonMetadata } from "@/app/elections/presidentielle-2027/comparer/page";
 import { metadata as presidentialMeasuresMethodologyMetadata } from "@/app/methodologie/mesures-presidentielle-2027/page";
 import { generateMetadata as candidateFicheGenerateMetadata } from "@/app/elections/presidentielle-2027/candidats/[slug]/page";
 import { getPoliticianPresidentialCandidacy } from "@/lib/data/politician-candidacy";
 import { getPoliticianProfile } from "@/lib/data/politician-profile";
+import { LISTING_VARIANT_NOINDEX_HEADERS } from "@/lib/seo/listing-variant-robots";
 import { generateMetadata as candidatesDirectoryGenerateMetadata } from "@/app/elections/presidentielle-2027/candidats/page";
 import { getHubCandidacyField } from "@/lib/data/hub";
 
@@ -171,7 +173,7 @@ describe("doctrine — strong surfaces stay indexable", () => {
       candidat: null,
       tri: "recentes",
     });
-    const metadata = await presidentialAffairsGenerateMetadata({});
+    const metadata = await presidentialAffairsGenerateMetadata();
     expect(metadata.robots).toBeUndefined();
     expect(metadata.alternates?.canonical).toBe(
       "/elections/presidentielle-2027/affaires-judiciaires"
@@ -229,21 +231,25 @@ describe("doctrine — strong surfaces stay indexable", () => {
         recordedAt: new Date("2026-11-20T10:00:00Z"),
       },
     ]);
-    const metadata = await candidatesDirectoryGenerateMetadata({
-      searchParams: Promise.resolve({}),
-    });
+    const metadata = await candidatesDirectoryGenerateMetadata();
     expect(metadata.robots).toBeUndefined();
     expect(metadata.alternates?.canonical).toBe("/elections/presidentielle-2027/candidats");
     expect(metadata.title).toEqual({
       absolute: "Candidats présidentielle 2027 : 1 déclaré (liste à jour)",
     });
     expect(String(metadata.description)).toContain("20 novembre 2026");
+  });
 
-    const filtered = await candidatesDirectoryGenerateMetadata({
-      searchParams: Promise.resolve({ [PRESIDENTIAL_CANDIDATES_FILTER_KEYS[0]!]: "x" }),
-    });
-    expect(filtered.robots).toEqual(NOINDEX_FOLLOW.robots);
-    expect(filtered.alternates?.canonical).toBe("/elections/presidentielle-2027/candidats");
+  // The directory is statically rendered (#1572): one HTML for every address, so its filtered
+  // variants are kept out of the index by a header set at the edge, one rule per filter key.
+  it("filtered presidential candidates directory is noindex,follow by X-Robots-Tag", () => {
+    for (const key of PRESIDENTIAL_CANDIDATES_FILTER_KEYS) {
+      expect(LISTING_VARIANT_NOINDEX_HEADERS).toContainEqual({
+        source: "/elections/presidentielle-2027/candidats",
+        has: [{ type: "query", key }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      });
+    }
   });
 
   it("rich politician (député)", () => {
@@ -413,8 +419,10 @@ describe("doctrine — thin/duplicate surfaces stay out of the index", () => {
       candidat: null,
       tri: "recentes",
     });
-    const metadata = await presidentialAffairsGenerateMetadata({
-      searchParams: Promise.resolve({ candidat: "jean-dupont" }),
+    // The listing page reads no query string (#1572): src/proxy.ts rewrites ?candidat= to the
+    // internal view route, which carries the verdict.
+    const metadata = await presidentialAffairsViewGenerateMetadata({
+      params: Promise.resolve({ candidat: "jean-dupont", tri: "recentes", page: "1" }),
     });
     expect(metadata.robots).toEqual(NOINDEX_FOLLOW.robots);
     expect(metadata.alternates?.canonical).toBe(
@@ -1435,18 +1443,6 @@ describe("doctrine : un listing ne lit aucun paramètre d'adresse sans verdict d
       decidedInPage: ["page", "filter"],
     },
     {
-      route: "/elections/presidentielle-2027/affaires-judiciaires",
-      page: "src/app/elections/presidentielle-2027/affaires-judiciaires/page.tsx",
-      keys: PRESIDENTIAL_AFFAIRS_FILTER_KEYS,
-      decidedInPage: ["page"],
-    },
-    {
-      route: "/elections/presidentielle-2027/affaires-judiciaires",
-      page: "src/app/elections/presidentielle-2027/affaires-judiciaires/page.tsx",
-      keys: PRESIDENTIAL_AFFAIRS_FILTER_KEYS,
-      decidedInPage: ["page"],
-    },
-    {
       route: "/parlement/dossiers",
       page: "src/app/parlement/dossiers/page.tsx",
       keys: DOSSIERS_LISTING_FILTER_KEYS,
@@ -1481,6 +1477,25 @@ describe("doctrine : un listing ne lit aucun paramètre d'adresse sans verdict d
       expect(decidedInPage.filter((key) => !declared.has(key))).toEqual([]);
     }
   );
+
+  // The presidential affairs listing is statically rendered (#1572): the page reads no query
+  // string, src/proxy.ts sends every view to the internal route, which is noindex,follow. The keys
+  // the rewrite reads are the ones this guard watches instead.
+  it("/elections/presidentielle-2027/affaires-judiciaires : la réécriture ne lit que des paramètres hors index", () => {
+    const strip = (path: string) =>
+      readFileSync(join(process.cwd(), path), "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+    expect(
+      strip("src/app/elections/presidentielle-2027/affaires-judiciaires/page.tsx")
+    ).not.toContain("searchParams");
+    const listing = strip("src/lib/presidentielle/affaires-listing.ts");
+    const rewrite = listing.slice(
+      listing.indexOf("export function presidentialAffairsRewritePath")
+    );
+    const read = [...rewrite.matchAll(/searchParams\.get\("([^"]+)"\)/g)].map((m) => m[1]!);
+    expect(new Set(read)).toEqual(new Set([...PRESIDENTIAL_AFFAIRS_FILTER_KEYS, "page"]));
+  });
 });
 
 describe("dates publiques des affaires (#1526)", () => {

@@ -12,9 +12,14 @@ interface BreadcrumbItem {
 
 interface BreadcrumbProps {
   items: BreadcrumbItem[];
+  /**
+   * `false` turns off the prefetch of the trail's links. For a page whose parents are heavy and
+   * already linked from its body: each link to the same page prefetched it again (#1571).
+   */
+  prefetch?: false;
 }
 
-export function Breadcrumb({ items }: BreadcrumbProps) {
+export function Breadcrumb({ items, prefetch }: BreadcrumbProps) {
   const allItems: BreadcrumbItem[] = [{ label: "Accueil", href: "/" }, ...items];
 
   return (
@@ -54,6 +59,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
                 ) : (
                   <Link
                     href={item.href!}
+                    prefetch={prefetch}
                     className="inline-flex items-center gap-1 hover:text-primary transition-colors max-sm:min-h-11 max-sm:font-medium max-sm:text-primary"
                   >
                     {isParent && (

@@ -57,7 +57,7 @@ describe("comparaison présidentielle", () => {
       lastReviewedAt: new Date("2026-08-29T00:00:00Z"),
     });
 
-    const { default: Page } = await import("./page");
+    const { default: Page } = await import("./selection/page");
     render(
       await Page({
         searchParams: Promise.resolve({ candidat: ["alice-martin", "bruno-zola"], theme: "sante" }),
@@ -139,7 +139,7 @@ describe("comparaison présidentielle", () => {
       lastReviewedAt: null,
     });
 
-    const { default: Page } = await import("./page");
+    const { default: Page } = await import("./selection/page");
     render(
       await Page({
         searchParams: Promise.resolve({
@@ -183,5 +183,26 @@ describe("comparaison présidentielle", () => {
     const { metadata } = await import("./page");
     expect(metadata.robots).toEqual({ index: false, follow: true });
     expect(metadata.alternates?.canonical).toBe("/elections/presidentielle-2027/comparer");
+  });
+});
+
+describe("comparaison présidentielle : page nue statique", () => {
+  // The bare page reads no query string, so it stays cached (#1572); selections go through the
+  // rewrite to the `selection` route.
+  it("rend le formulaire vide sans lire de paramètre", async () => {
+    getComparison.mockResolvedValue({
+      candidateOptions: [],
+      themes: [],
+      subjects: [],
+      selectedTheme: null,
+      selectedSubject: null,
+      selectedCandidates: [],
+      lastReviewedAt: null,
+    });
+    const { default: Page } = await import("./page");
+    render(await Page());
+    expect(getComparison).toHaveBeenLastCalledWith(
+      expect.objectContaining({ candidateSlugs: [], themeSlug: undefined })
+    );
   });
 });

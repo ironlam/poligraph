@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
+import { CollectionPageJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
+import { SITE_URL } from "@/config/site";
 import { THEME_CATEGORY_LABELS } from "@/config/labels";
 import { getSubjectPageData } from "@/lib/data/subject-page";
 import { parseThemeSlug, PRESIDENTIELLE_2027_SLUG, themeToSlug } from "@/lib/presidentielle/themes";
@@ -66,8 +68,37 @@ export default async function SubjectPage({ params }: PageProps) {
   const data = await getSubjectPageData(PRESIDENTIELLE_2027_SLUG, theme);
   if (data === null) notFound();
 
+  const label = THEME_CATEGORY_LABELS[theme];
+  const pageUrl = `${SITE_URL}/elections/${PRESIDENTIELLE_2027_SLUG}/themes/${themeToSlug(theme)}`;
+  // The candidates who propose something on the theme, one entry each: bounded by the field of
+  // candidacies, whatever the number of measures grows to (the count goes in numberOfItems).
+  const candidatesWithMeasures = data.candidates.filter(
+    (entry) => entry.measures.length > 0 && entry.candidate.politicianSlug !== null
+  );
+
   return (
     <div className="container mx-auto space-y-4 px-4 pt-4 pb-8">
+      {/* Structured data only once the page is indexable (#1573): below the publication gate it
+          shows a "not yet available" state, not a collection. */}
+      {data.publishable && (
+        <>
+          <CollectionPageJsonLd
+            name={`${label} : les mesures des candidats à la présidentielle 2027`}
+            description={`Ce que les candidats à la présidentielle 2027 proposent sur le thème ${label}.`}
+            url={pageUrl}
+            numberOfItems={data.totalMeasuresOnTheme}
+            dateModified={data.lastReviewedAt?.toISOString()}
+          />
+          <ItemListJsonLd
+            name={`Candidats ayant des mesures publiées sur le thème ${label}`}
+            url={pageUrl}
+            items={candidatesWithMeasures.map((entry) => ({
+              name: entry.candidate.candidateName,
+              url: `${SITE_URL}/elections/${PRESIDENTIELLE_2027_SLUG}/candidats/${entry.candidate.politicianSlug}`,
+            }))}
+          />
+        </>
+      )}
       <Breadcrumb
         items={[
           { label: "Élections", href: "/elections" },

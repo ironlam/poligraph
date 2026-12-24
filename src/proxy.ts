@@ -21,6 +21,8 @@ import { getLegacyMeasureId } from "@/lib/presidentielle/measure-route";
 import { departementCommunesRewritePath } from "@/lib/territoires/departement-communes";
 import { legacyCommunePath, TERRITOIRES_SEARCH_PATH } from "@/lib/territoires/paths";
 import { isCdnCachedPage, withBlockingMetadataMarker } from "@/lib/cache/cdn-cache-headers";
+import { presidentialAffairsRewritePath } from "@/lib/presidentielle/affaires-listing";
+import { presidentialComparisonRewritePath } from "@/lib/presidentielle/comparison-rewrite";
 
 // ─── Rate limit tiers ────────────────────────────────────────────
 
@@ -476,6 +478,26 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     const target = request.nextUrl.clone();
     target.pathname = communesPath;
     target.search = "";
+    return NextResponse.rewrite(target);
+  }
+
+  // A filtered, sorted or paginated view of the presidential affairs listing is served by its own
+  // cached segment, so the listing page never reads searchParams. See affaires-listing.ts.
+  const affairsPath = presidentialAffairsRewritePath(pathname, request.nextUrl.searchParams);
+  if (affairsPath !== null) {
+    const target = request.nextUrl.clone();
+    target.pathname = affairsPath;
+    target.search = "";
+    return NextResponse.rewrite(target);
+  }
+
+  // A comparison URL that selects candidates or a subject is served by its own route, so the bare
+  // comparison page never reads searchParams and stays cached. See comparison-rewrite.ts. The query
+  // is kept: that route reads it.
+  const comparisonPath = presidentialComparisonRewritePath(pathname, request.nextUrl.searchParams);
+  if (comparisonPath !== null) {
+    const target = request.nextUrl.clone();
+    target.pathname = comparisonPath;
     return NextResponse.rewrite(target);
   }
 

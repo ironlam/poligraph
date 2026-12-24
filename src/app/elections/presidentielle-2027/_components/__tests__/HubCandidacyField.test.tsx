@@ -3,12 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HubCandidacy } from "@/lib/data/hub";
 import { CandidacyCard, CandidacyFieldBrowser } from "../CandidacyFieldBrowser";
 
-const navigation = vi.hoisted(() => ({
-  searchParams: new URLSearchParams(),
-}));
+const PATH = "/elections/presidentielle-2027/candidats";
+
+/** The browser reads the address itself, once mounted. */
+function setAddress(search: string) {
+  window.history.replaceState(null, "", search ? `${PATH}?${search}` : PATH);
+}
 
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => navigation.searchParams,
   usePathname: () => "/elections/presidentielle-2027/candidats",
 }));
 
@@ -35,8 +37,7 @@ function candidacy(over: Partial<HubCandidacy> = {}): HubCandidacy {
 
 describe("annuaire présidentiel", () => {
   beforeEach(() => {
-    navigation.searchParams = new URLSearchParams();
-    window.history.replaceState(null, "", "/elections/presidentielle-2027/candidats");
+    setAddress("");
   });
 
   afterEach(() => {
@@ -73,7 +74,7 @@ describe("annuaire présidentiel", () => {
     expect(screen.queryByRole("region")).toBeNull();
     unmount();
 
-    navigation.searchParams = new URLSearchParams("statut=officielles");
+    setAddress("statut=officielles");
     render(
       <CandidacyFieldBrowser
         candidacies={[
@@ -316,8 +317,7 @@ describe("annuaire présidentiel", () => {
 
 describe("annuaire présidentiel : filtres repliés sur mobile", () => {
   beforeEach(() => {
-    navigation.searchParams = new URLSearchParams();
-    window.history.replaceState(null, "", "/elections/presidentielle-2027/candidats");
+    setAddress("");
   });
 
   it("replie les statuts derrière un bouton qui dit s'il est ouvert", () => {
@@ -334,9 +334,7 @@ describe("annuaire présidentiel : filtres repliés sur mobile", () => {
   });
 
   it("compte les filtres actifs sur le bouton, recherche exclue", () => {
-    navigation.searchParams = new URLSearchParams(
-      "statut=pressenties&propositions=publiees&q=alix"
-    );
+    setAddress("statut=pressenties&propositions=publiees&q=alix");
     render(<CandidacyFieldBrowser candidacies={[candidacy()]} />);
 
     expect(screen.getByRole("button", { name: "Filtrer (2)" })).toBeInTheDocument();
@@ -367,8 +365,7 @@ describe("annuaire présidentiel : ordre", () => {
       .filter(Boolean);
 
   beforeEach(() => {
-    navigation.searchParams = new URLSearchParams();
-    window.history.replaceState(null, "", "/elections/presidentielle-2027/candidats");
+    setAddress("");
   });
 
   it("garde l'ordre reçu par défaut et nomme Poligraph dans le tri par mesures", () => {
@@ -426,5 +423,49 @@ describe("annuaire présidentiel : ordre", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /propositions publiées/i }));
 
     expect(new URLSearchParams(window.location.search).get("tri")).toBe("recentes");
+  });
+});
+
+describe("annuaire présidentiel : adresse lue après le montage", () => {
+  beforeEach(() => {
+    setAddress("");
+  });
+
+  // The page is statically rendered: the served HTML must hold every candidacy, whatever filter
+  // a shared address carries. Effects do not run on the server, so the address cannot narrow it.
+  it("rend toute la liste côté serveur, même sous une adresse filtrée", async () => {
+    setAddress("q=zzz&statut=officielles");
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(
+      <CandidacyFieldBrowser
+        candidacies={[
+          candidacy({ id: "a", candidateName: "Alix Dupont" }),
+          candidacy({ id: "b", candidateName: "Bea Martin", politicianSlug: "bea-martin" }),
+        ]}
+      />
+    );
+    expect(html).toContain("Alix Dupont");
+    expect(html).toContain("Bea Martin");
+  });
+
+  it("applique les filtres de l'adresse une fois monté, et les suit au retour arrière", () => {
+    setAddress("q=bea");
+    render(
+      <CandidacyFieldBrowser
+        candidacies={[
+          candidacy({ id: "a", candidateName: "Alix Dupont" }),
+          candidacy({ id: "b", candidateName: "Bea Martin", politicianSlug: "bea-martin" }),
+        ]}
+      />
+    );
+    expect(screen.getByRole("searchbox")).toHaveValue("bea");
+    expect(screen.getByText("1 personnalité affichée")).toBeInTheDocument();
+
+    act(() => {
+      setAddress("");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.getByText("2 personnalités affichées")).toBeInTheDocument();
   });
 });
