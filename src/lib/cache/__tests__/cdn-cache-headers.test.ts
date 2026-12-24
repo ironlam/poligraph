@@ -5,6 +5,7 @@ import {
   BLOCKING_METADATA_UA_MARKER,
   CDN_CACHED_PAGE_SOURCES,
   CDN_PAGE_CACHE_HEADERS,
+  SCRUTIN_PAGE_CDN_TAG,
   isCdnCachedPage,
   withBlockingMetadataMarker,
 } from "../cdn-cache-headers";
@@ -31,6 +32,8 @@ const CACHED = [
   "/territoires/cantons/brest-1-2901",
   "/territoires/intercommunalites/brest-metropole-242900314",
   "/territoires/intercommunalites/brest-metropole-242900314/budget",
+  "/parlement/votes/scrutin-public-sur-l-ensemble-du-projet-de-loi",
+  "/parlement/votes/2026-03-04",
 ];
 
 // Listings, hubs, share images and every page whose freshness relies on revalidateTag stay out.
@@ -45,13 +48,27 @@ const NOT_CACHED = [
   "/elections/presidentielle-2027",
   "/politiques/emmanuel-macron",
   "/affaires/une-affaire",
+  "/parlement/votes",
+  "/parlement/votes/une-loi/opengraph-image",
+  "/politiques/emmanuel-macron/votes",
 ];
 
-describe("cache CDN de la longue traîne territoriale", () => {
-  it("pose uniquement l'en-tête lu par le CDN de Vercel", () => {
+describe("cache CDN de la longue traîne", () => {
+  it("pose uniquement les en-têtes lus par le CDN de Vercel", () => {
     for (const rule of CDN_PAGE_CACHE_HEADERS) {
-      expect(rule.headers.map((h) => h.key)).toEqual(["Vercel-CDN-Cache-Control"]);
+      expect(rule.headers[0]?.key).toBe("Vercel-CDN-Cache-Control");
+      for (const { key } of rule.headers.slice(1)) expect(key).toBe("Vercel-Cache-Tag");
     }
+  });
+
+  it("étiquette les pages de scrutin pour les purger avec la synchro des votes", () => {
+    const tagged = CDN_PAGE_CACHE_HEADERS.filter((rule) =>
+      rule.headers.some((h) => h.key === "Vercel-Cache-Tag")
+    );
+    expect(tagged.map((rule) => rule.source)).toEqual(["/parlement/votes/:slug"]);
+    expect(tagged[0]?.headers.find((h) => h.key === "Vercel-Cache-Tag")?.value).toBe(
+      SCRUTIN_PAGE_CDN_TAG
+    );
   });
 
   it.each(CACHED)("couvre %s, en-tête et proxy d'accord", (path) => {

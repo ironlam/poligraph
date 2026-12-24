@@ -7,6 +7,7 @@ import {
 } from "@/lib/presidentielle/themes";
 import { ALL_TAGS, POLITICIAN_VOTES_TAG } from "@/lib/cache-tags";
 import { EXPORT_CACHE_TAGS, EXPORT_ROLLUP_TAG } from "@/lib/api/export-cache-tags";
+import { SCRUTIN_PAGE_CDN_TAG } from "@/lib/cache/cdn-cache-headers";
 
 // ─── Cache tiers for API responses ────────────────────────────────
 
@@ -97,7 +98,7 @@ function syncProfileFor(tag: string): string {
 }
 
 /**
- * Purge one export tag at the edge.
+ * Purge one CDN tag at the edge: a CSV export, or the scrutin pages (`SCRUTIN_PAGE_CDN_TAG`).
  *
  * Hard delete, not invalidate: called with no options, `dangerouslyDeleteByTag` defaults
  * `revalidationDeadlineSeconds` to 0 (immediate delete). `invalidateByTag`, and
@@ -119,7 +120,7 @@ function syncProfileFor(tag: string): string {
  * `@vercel/functions` is imported dynamically: 38 route files import this module, and a
  * top-level import would pull the package into every test that touches them.
  */
-function purgeExportTag(tag: string): void {
+function purgeCdnTag(tag: string): void {
   // No VERCEL env: local dev, tests, one-off scripts. There is no edge to purge.
   if (!process.env.VERCEL) return;
 
@@ -173,6 +174,40 @@ const EXPORT_TAGS_BY_ENTITY: Partial<Record<EntityType, readonly string[]>> = {
 };
 
 /**
+ * The scrutin pages sit in the CDN cache, not the ISR cache (src/lib/cache/cdn-cache-headers.ts),
+ * so `revalidateTag` does not reach them: their copy is deleted by its CDN tag whenever a cache
+ * tag read by their data readers is purged. Verified against the page and its readers
+ * (src/lib/data/groupes.ts, scrutin-context.ts, scrutin-departements.ts,
+ * scrutin-official-groups.ts, historical-group-positions.ts, src/lib/feature-flags.ts). The voter
+ * list (names, current party) is read without "use cache": "politicians" and "parties" cover it.
+ * `scrutin-analysis:<id>` is matched by its prefix.
+ */
+const SCRUTIN_PAGE_CACHE_TAGS: ReadonlySet<string> = new Set([
+  "votes",
+  "politicians",
+  "parties",
+  "dossiers",
+  "groupes",
+  "scrutin-analysis",
+  "historical-group-positions",
+  "feature-flags",
+]);
+
+/** Same dependencies as `SCRUTIN_PAGE_CACHE_TAGS`, in the entity vocabulary. */
+const SCRUTIN_PAGE_ENTITIES: ReadonlySet<EntityType> = new Set<EntityType>([
+  "politician",
+  "party",
+  "mandate",
+  "vote",
+  "dossier",
+]);
+
+function readByScrutinPages(tag: string): boolean {
+  const [base = tag] = tag.split(":");
+  return SCRUTIN_PAGE_CACHE_TAGS.has(base);
+}
+
+/**
  * Invalidate CDN cache and data cache for a given entity.
  * Call after admin mutations or sync operations.
  */
@@ -182,8 +217,9 @@ export function invalidateEntity(
   options: InvalidateOptions = {}
 ): void {
   for (const exportTag of EXPORT_TAGS_BY_ENTITY[type] ?? []) {
-    purgeExportTag(exportTag);
+    purgeCdnTag(exportTag);
   }
+  if (SCRUTIN_PAGE_ENTITIES.has(type)) purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
 
   switch (type) {
     case "politician":
@@ -309,7 +345,8 @@ export function revalidateAll(): void {
   }
   // The sync path never goes through `invalidateEntity`, so the exports would otherwise
   // stay cached for the full 24h tier after each daily sync.
-  purgeExportTag(EXPORT_ROLLUP_TAG);
+  purgeCdnTag(EXPORT_ROLLUP_TAG);
+  purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
 }
 
 /**
@@ -352,17 +389,20 @@ export function revalidateTags(
   // Deduplicated: a sync posting several tags that share an export must purge it once.
   const exportTags = new Set(tags.flatMap((tag) => EXPORT_TAGS_BY_CACHE_TAG[tag] ?? []));
   for (const exportTag of exportTags) {
-    purgeExportTag(exportTag);
+    purgeCdnTag(exportTag);
   }
+  if (tags.some(readByScrutinPages)) purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
 }
 
 /** Immediate, read-your-write tag refresh. Server-Action context only.
  *  updateTag takes ONLY a tag (no cacheLife profile), unlike revalidateTag.
  *
- *  Does not purge any export: none of this function's callers (the policy-titles Server
+ *  Does not purge any CSV export: none of this function's callers (the policy-titles Server
  *  Actions) write a field a CSV export currently exposes. Harmless today, but it will need
- *  wiring into `purgeExportTag` the day a CSV export exposes a field written through this
+ *  wiring into `purgeCdnTag` the day a CSV export exposes a field written through this
  *  path (e.g. votes.csv exposing the editorialised policy title instead of the raw one). */
 export function updateTags(tags: string[]): void {
   for (const tag of tags) updateTag(tag);
+  // The editorialised title is shown on the scrutin pages, kept in the CDN cache.
+  if (tags.some(readByScrutinPages)) purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
 }

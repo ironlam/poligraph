@@ -91,20 +91,11 @@ function formatExternalId(externalId: string, chamber: string): string {
   return `Scrutin ${chamber === "AN" ? "AN" : "Sénat"} ${externalId}`;
 }
 
-export const revalidate = 86400; // ISR: 24h backstop; real changes propagate on-demand via revalidateTag
-
-// ISR-only: return [] so no page is prerendered at build (too many scrutins to
-// prerender, and it would OOM on Vercel), but the presence of generateStaticParams
-// makes the route ISR-cacheable instead of fully dynamic. Each URL is rendered on
-// first request, then served from cache until the next revalidation.
-//
-// This is only safe because the route does NOT access `searchParams`: combining
-// generateStaticParams + searchParams + the "use cache" data functions triggers
-// DYNAMIC_SERVER_USAGE. The date archive renders every scrutin of the day for that reason,
-// with no tab to read from the URL.
-export async function generateStaticParams() {
-  return [];
-}
+// Rendered per request and kept in Vercel's CDN cache, not in the ISR cache: one page per scrutin
+// or per day of votes, written by the vote sync and then read rarely. The copy is deleted by its
+// CDN tag when a cache tag read here is purged. See src/lib/cache/cdn-cache-headers.ts.
+// The page reads no `searchParams`: a query would split the cached copy.
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;

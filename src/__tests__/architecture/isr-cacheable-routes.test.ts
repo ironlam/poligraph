@@ -16,8 +16,7 @@ import { join, relative } from "node:path";
  *
  * The remedy is `generateStaticParams` returning an empty array: its mere
  * presence makes the route ISR-cacheable without prerendering anything at build
- * time. See the comment on /parlement/votes/[slug], which documents both that
- * and the constraint below.
+ * time.
  *
  * The exemption is `searchParams`: a page that reads it varies per query string
  * and cannot be a single cache entry, so Next keeps it dynamic whatever else it
