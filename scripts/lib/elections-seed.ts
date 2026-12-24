@@ -134,9 +134,11 @@ export const ELECTIONS: ElectionSeed[] = [
     title: "Élection présidentielle de 2027",
     shortTitle: "Présidentielle 2027",
     scope: "NATIONAL",
-    // Dates officielles publiées par le ministère de l'Intérieur.
-    round1Date: new Date("2027-04-18"),
-    round2Date: new Date("2027-05-02"),
+    // Dates avancées d'une semaine par le communiqué de l'Élysée du 23 décembre 2026 (18 avril et
+    // 2 mai auparavant). Le décret de convocation n'est pas encore paru : y lire les dates et
+    // renseigner decreeUrl à sa publication.
+    round1Date: new Date("2027-04-11"),
+    round2Date: new Date("2027-04-25"),
     dateConfirmed: true,
     totalSeats: 1,
     suffrage: "DIRECT",
