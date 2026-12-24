@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Landmark } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils";
+import { Fold } from "@/components/ui/Fold";
 import { DataProvenance } from "./DataProvenance";
 import { HubStats } from "./HubStats";
 
@@ -35,37 +36,23 @@ export function HubCorpusState({
       : `${comparableThemeCount} comparable${comparableThemeCount === 1 ? "" : "s"}`;
 
   return (
-    <section aria-labelledby="hub-corpus" className="space-y-4">
-      <h2 id="hub-corpus" className="font-display text-xl font-bold tracking-tight md:text-2xl">
-        État du corpus
-      </h2>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="gap-4 rounded-2xl p-5">
-          <div className="grid grid-cols-2 gap-4">
-            <HubStats verifiedMeasureCount={verifiedMeasureCount} lastReviewedAt={lastReviewedAt} />
-            <div>
-              <p className="font-display text-3xl font-extrabold tabular-nums tracking-tight text-primary">
-                {themeCount}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground-strong">
-                thématiques suivies, {comparableLabel}
-              </p>
-            </div>
+    <section aria-labelledby="hub-corpus" className="h-full">
+      <Card className="h-full gap-4 rounded-2xl p-4 sm:p-5">
+        <h2 id="hub-corpus" className="font-display text-xl font-bold tracking-tight">
+          État du corpus
+        </h2>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <HubStats verifiedMeasureCount={verifiedMeasureCount} lastReviewedAt={lastReviewedAt} />
+          <div>
+            <p className="font-display text-3xl font-extrabold tabular-nums tracking-tight text-primary">
+              {themeCount}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground-strong">
+              thématiques suivies, {comparableLabel}
+            </p>
           </div>
-          <p className="border-t border-border pt-4 text-sm text-muted-foreground">
-            Les compteurs décrivent le corpus Poligraph, pas la totalité de la campagne.
-          </p>
-          <ActionLink href="/elections/presidentielle-2027/themes" className="self-start">
-            Couverture par thématique
-          </ActionLink>
-        </Card>
-
-        <div className="space-y-4">
-          <Card className="flex-row items-center gap-3 rounded-2xl p-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Landmark aria-hidden="true" className="h-5 w-5" />
-            </span>
+          <div className="col-span-2 flex items-start gap-3 border-t border-border pt-4 sm:col-span-1 sm:border-t-0 sm:pt-0">
+            <Landmark aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold">{electionTitle}</p>
               {(round1Date !== null || round2Date !== null) && (
@@ -82,10 +69,21 @@ export function HubCorpusState({
                 {calendarLink}
               </div>
             )}
-          </Card>
-          <DataProvenance />
+          </div>
         </div>
-      </div>
+        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+          Les compteurs décrivent le corpus Poligraph, pas la totalité de la campagne.
+        </p>
+        <div className="flex flex-wrap items-center gap-x-6">
+          <ActionLink href="/elections/presidentielle-2027/themes">
+            Couverture par thématique
+          </ActionLink>
+          {/* Folded: the sources are one tap away, the method page carries the detail. */}
+          <Fold summary="D'où viennent les données" className="w-full sm:w-auto">
+            <DataProvenance titled={false} />
+          </Fold>
+        </div>
+      </Card>
     </section>
   );
 }

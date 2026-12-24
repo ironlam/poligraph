@@ -14,8 +14,15 @@ function sourceLine(source: HubLatestMeasure["source"]): string | null {
 }
 
 const ROW =
-  "grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 px-4 py-4 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none";
+  "grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3 px-4 py-3 transition-colors sm:py-4 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none";
 const META = "flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground-strong";
+/** Rows shown on a phone; the others stay in the HTML, hidden below `sm`. */
+const VISIBLE_ON_PHONE = 3;
+
+function rowClass(index: number): string | undefined {
+  return index >= VISIBLE_ON_PHONE ? "max-sm:hidden" : undefined;
+}
+
 const PILL =
   "inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 font-semibold text-foreground";
 
@@ -38,7 +45,7 @@ export function HubLatestUpdates({
   if (updates.length === 0) return null;
 
   return (
-    <section aria-labelledby="hub-latest-title" className="space-y-4">
+    <section aria-labelledby="hub-latest-title" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2
           id="hub-latest-title"
@@ -55,7 +62,7 @@ export function HubLatestUpdates({
       </div>
 
       <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
-        {updates.map((update) => {
+        {updates.map((update, index) => {
           const avatar = (
             <span aria-hidden="true">
               <PoliticianAvatar
@@ -69,7 +76,7 @@ export function HubLatestUpdates({
           );
           if (update.kind === "status") {
             return (
-              <li key={`statut-${update.candidacyId}`}>
+              <li key={`statut-${update.candidacyId}`} className={rowClass(index)}>
                 <Link
                   href={`${BASE_PATH}/candidats/${update.politicianSlug}`}
                   prefetch={false}
@@ -83,7 +90,7 @@ export function HubLatestUpdates({
                       <span>mis à jour le {formatDate(update.changedAt)}</span>
                     </span>
                     <span className="block font-semibold leading-snug">{update.statusLabel}</span>
-                    <span className="line-clamp-2 block text-xs text-muted-foreground">
+                    <span className="line-clamp-2 text-xs text-muted-foreground">
                       Source : {update.sourceLabel}
                       {update.sourceHost !== null && ` (${update.sourceHost})`}
                     </span>
@@ -94,7 +101,7 @@ export function HubLatestUpdates({
           }
           const source = sourceLine(update.source);
           return (
-            <li key={update.slug}>
+            <li key={update.slug} className={rowClass(index)}>
               <Link href={`${BASE_PATH}/mesures/${update.slug}`} prefetch={false} className={ROW}>
                 {avatar}
                 <span className="min-w-0 space-y-1.5">
@@ -109,7 +116,7 @@ export function HubLatestUpdates({
                     </span>
                     <span>publiée le {formatDate(update.publishedAt)}</span>
                   </span>
-                  <span className="line-clamp-3 block font-semibold leading-snug">
+                  <span className="line-clamp-2 font-semibold leading-snug sm:line-clamp-3">
                     {update.text}
                   </span>
                   {source !== null && (

@@ -94,7 +94,10 @@ async function queryThemesIndex(
     themes,
     featuredSubtopics: selectFeaturedSubtopicsFromAggregates(subtopics),
     subtopics,
-    publishableSubjectPageCount: themes.filter((t) => t.publishable).length,
+    // A historical theme is a leftover of the old taxonomy, not a subject: it never counts as one.
+    publishableSubjectPageCount: themes.filter(
+      (t) => t.publishable && !isHistoricalPresidentialTheme(t.theme)
+    ).length,
   };
 }
 
