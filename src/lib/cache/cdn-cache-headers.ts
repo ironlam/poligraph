@@ -22,7 +22,10 @@
  *
  * Freshness: `revalidateTag` does not purge this cache. A page may lag the database by up to
  * `max-age`, then is served stale for at most `stale-while-revalidate` while it re-renders in
- * the background. The data behind these pages changes once a day at most.
+ * the background. The data behind the territorial pages changes once a day at most. A page that
+ * must follow the syncs carries a `cdnTag`, sent as `Vercel-Cache-Tag`: `revalidateTags` and
+ * `invalidateEntity` (src/lib/cache.ts) delete it from the CDN when one of the cache tags its
+ * data readers carry is purged.
  */
 
 // Structural subset of Next's custom-route Header type.
@@ -32,14 +35,25 @@ type NextHeaderRule = {
 };
 
 /**
+ * CDN tag of the scrutin pages (/parlement/votes/:slug, scrutins and days of votes). Deleted by
+ * src/lib/cache.ts when "votes" or another cache tag read by those pages is purged.
+ */
+export const SCRUTIN_PAGE_CDN_TAG = "page:scrutins";
+
+/**
  * The long tail of territorial pages: one page per commune, canton or intercommunality, read
  * rarely and mostly by robots. Each entry pairs the custom-route `source` that sets the CDN
  * header with the pattern the proxy uses to mark the user agent: both must cover the same pages.
  *
+ * The scrutin pages are the same shape: one page per scrutin (or per day of votes), written
+ * once by the vote sync, then read rarely. Their copy is deleted with the sync that changes them
+ * (`SCRUTIN_PAGE_CDN_TAG`).
+ *
  * Kept out on purpose: listings, hubs and every page that shows judicial affairs or the 2027
- * presidential election, whose freshness depends on `revalidateTag`, which this cache ignores.
+ * presidential election. A depublished affair must leave every page at once (AGENTS.md,
+ * principe 9), which only the ISR cache guarantees today.
  */
-const CDN_CACHED_PAGES: ReadonlyArray<{ source: string; path: RegExp }> = [
+const CDN_CACHED_PAGES: ReadonlyArray<{ source: string; path: RegExp; cdnTag?: string }> = [
   { source: "/territoires/communes/:code", path: /^\/territoires\/communes\/[^/]+\/?$/ },
   {
     source: "/territoires/communes/:code/:suite(budget|elections|decisions)",
@@ -59,16 +73,26 @@ const CDN_CACHED_PAGES: ReadonlyArray<{ source: string; path: RegExp }> = [
     source: "/territoires/intercommunalites/:slug/budget",
     path: /^\/territoires\/intercommunalites\/[^/]+\/budget\/?$/,
   },
+  {
+    source: "/parlement/votes/:slug",
+    path: /^\/parlement\/votes\/[^/]+\/?$/,
+    cdnTag: SCRUTIN_PAGE_CDN_TAG,
+  },
 ];
 
 export const CDN_CACHED_PAGE_SOURCES: readonly string[] = CDN_CACHED_PAGES.map((p) => p.source);
 
 export const CDN_PAGE_CACHE_CONTROL = "max-age=86400, stale-while-revalidate=86400";
 
-export const CDN_PAGE_CACHE_HEADERS: NextHeaderRule[] = CDN_CACHED_PAGES.map(({ source }) => ({
-  source,
-  headers: [{ key: "Vercel-CDN-Cache-Control", value: CDN_PAGE_CACHE_CONTROL }],
-}));
+export const CDN_PAGE_CACHE_HEADERS: NextHeaderRule[] = CDN_CACHED_PAGES.map(
+  ({ source, cdnTag }) => ({
+    source,
+    headers: [
+      { key: "Vercel-CDN-Cache-Control", value: CDN_PAGE_CACHE_CONTROL },
+      ...(cdnTag ? [{ key: "Vercel-Cache-Tag", value: cdnTag }] : []),
+    ],
+  })
+);
 
 /** The pages served from the CDN cache: one copy for every visitor. */
 export function isCdnCachedPage(pathname: string): boolean {

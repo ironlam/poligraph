@@ -10,8 +10,9 @@ vi.mock("@vercel/functions", () => ({
   dangerouslyDeleteByTag: (...args: unknown[]) => dangerouslyDeleteByTag(...args),
 }));
 
+const revalidateTag = vi.fn();
 vi.mock("next/cache", () => ({
-  revalidateTag: vi.fn(),
+  revalidateTag: (...args: unknown[]) => revalidateTag(...args),
   revalidatePath: vi.fn(),
   updateTag: vi.fn(),
 }));
@@ -28,12 +29,25 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));
 
-import { invalidateEntity, revalidateAll, revalidateTags } from "@/lib/cache";
+import { invalidateEntity, revalidateAll, revalidateTags, updateTags } from "@/lib/cache";
+import { SCRUTIN_PAGE_CDN_TAG } from "@/lib/cache/cdn-cache-headers";
+import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
 /** Run what `after()` collected, the way the platform would after the response. */
 async function flushAfter() {
   const callbacks = scheduled.splice(0);
   for (const callback of callbacks) await callback();
+}
+
+/** The CSV export tags purged so far. The scrutin pages' CDN tag is tested on its own below. */
+function exportPurges(): string[] {
+  return dangerouslyDeleteByTag.mock.calls
+    .map((call) => call[0] as string)
+    .filter((tag) => tag.startsWith("export"));
+}
+
+function purged(): string[] {
+  return dangerouslyDeleteByTag.mock.calls.map((call) => call[0] as string);
 }
 
 describe("purge des exports depuis invalidateEntity, revalidateAll et revalidateTags", () => {
@@ -73,11 +87,11 @@ describe("purge des exports depuis invalidateEntity, revalidateAll et revalidate
     expect(dangerouslyDeleteByTag).toHaveBeenCalledWith(tag);
   });
 
-  it("purges nothing for an entity that has no CSV export", async () => {
+  it("purges no export for an entity that has no CSV export", async () => {
     invalidateEntity("dossier");
     invalidateEntity("stats");
     await flushAfter();
-    expect(dangerouslyDeleteByTag).not.toHaveBeenCalled();
+    expect(exportPurges()).toEqual([]);
   });
 
   it("purges the three party-bearing exports when a party is written", async () => {
@@ -86,14 +100,14 @@ describe("purge des exports depuis invalidateEntity, revalidateAll et revalidate
     // renamed party visible in two public CSV files for the whole tier.
     invalidateEntity("party", "un-parti");
     await flushAfter();
-    const purged = dangerouslyDeleteByTag.mock.calls.map((call) => call[0]).sort();
+    const purged = exportPurges().sort();
     expect(purged).toEqual(["export:affairs", "export:factchecks", "export:politicians"]);
   });
 
   it("purges the affaires and factchecks exports when a politician changes party", async () => {
     invalidateEntity("politician", "un-politique");
     await flushAfter();
-    const purged = dangerouslyDeleteByTag.mock.calls.map((call) => call[0]).sort();
+    const purged = exportPurges().sort();
     expect(purged).toEqual([
       "export:affairs",
       "export:factchecks",
@@ -105,14 +119,14 @@ describe("purge des exports depuis invalidateEntity, revalidateAll et revalidate
   it("purges the politiques export when an affair is written, for its affairs count", async () => {
     invalidateEntity("affair", "une-affaire");
     await flushAfter();
-    const purged = dangerouslyDeleteByTag.mock.calls.map((call) => call[0]).sort();
+    const purged = exportPurges().sort();
     expect(purged).toEqual(["export:affairs", "export:politicians"]);
   });
 
   it("leaves the votes export alone, it carries no politician and no party", async () => {
     invalidateEntity("vote");
     await flushAfter();
-    expect(dangerouslyDeleteByTag.mock.calls.map((call) => call[0])).toEqual(["export:votes"]);
+    expect(exportPurges()).toEqual(["export:votes"]);
   });
 
   it("does not throw when `after()` has no request scope (script, sync job)", () => {
@@ -143,7 +157,7 @@ describe("purge des exports depuis invalidateEntity, revalidateAll et revalidate
   it("purges the rollup tag once, not once per tag in ALL_TAGS", async () => {
     revalidateAll();
     await flushAfter();
-    expect(dangerouslyDeleteByTag).toHaveBeenCalledTimes(1);
+    expect(exportPurges()).toEqual(["exports"]);
   });
 
   it("hard-deletes the votes export on the tag the daily sync actually posts", async () => {
@@ -155,7 +169,7 @@ describe("purge des exports depuis invalidateEntity, revalidateAll et revalidate
   it("purges every export the second sync batch touches, and only those", async () => {
     revalidateTags(["dossiers", "stats", "politicians", "factchecks"]);
     await flushAfter();
-    const purged = dangerouslyDeleteByTag.mock.calls.map((call) => call[0]).sort();
+    const purged = exportPurges().sort();
     expect(purged).toEqual([
       "export:affairs",
       "export:factchecks",
@@ -168,7 +182,7 @@ describe("purge des exports depuis invalidateEntity, revalidateAll et revalidate
     // "politicians" and "factchecks" both depend on export:politicians and export:factchecks.
     revalidateTags(["politicians", "factchecks"]);
     await flushAfter();
-    const purged = dangerouslyDeleteByTag.mock.calls.map((call) => call[0]).sort();
+    const purged = exportPurges().sort();
     expect(purged).toEqual([
       "export:affairs",
       "export:factchecks",
@@ -177,34 +191,28 @@ describe("purge des exports depuis invalidateEntity, revalidateAll et revalidate
     ]);
   });
 
-  it("purges nothing for a tag with no export behind it", async () => {
+  it("purges no export for a tag with no export behind it", async () => {
     revalidateTags(["elections", "dossiers", "stats"]);
     await flushAfter();
-    expect(dangerouslyDeleteByTag).not.toHaveBeenCalled();
+    expect(exportPurges()).toEqual([]);
   });
 
   it("hard-deletes the territoires export when the territoires tag is refreshed", async () => {
     revalidateTags(["territoires"]);
     await flushAfter();
-    expect(dangerouslyDeleteByTag.mock.calls.map((call) => call[0])).toEqual([
-      "export:territories",
-    ]);
+    expect(exportPurges()).toEqual(["export:territories"]);
   });
 
   it("hard-deletes the territoires export when a mandate is written, a mayor may change", async () => {
     invalidateEntity("mandate");
     await flushAfter();
-    expect(dangerouslyDeleteByTag.mock.calls.map((call) => call[0])).toEqual([
-      "export:territories",
-    ]);
+    expect(exportPurges()).toEqual(["export:territories"]);
   });
 
   it("hard-deletes the governments export when the gouvernements tag is refreshed", async () => {
     revalidateTags(["gouvernements"]);
     await flushAfter();
-    expect(dangerouslyDeleteByTag.mock.calls.map((call) => call[0])).toEqual([
-      "export:governments",
-    ]);
+    expect(exportPurges()).toEqual(["export:governments"]);
   });
 
   // The two lookup tables are keyed on different vocabularies (entity type vs cache tag
@@ -220,14 +228,103 @@ describe("purge des exports depuis invalidateEntity, revalidateAll et revalidate
   ] as const)("describes %s the same way as the %s tag", async (entity, cacheTag) => {
     invalidateEntity(entity);
     await flushAfter();
-    const fromEntity = dangerouslyDeleteByTag.mock.calls.map((call) => call[0]).sort();
+    const fromEntity = exportPurges().sort();
 
     dangerouslyDeleteByTag.mockClear();
     revalidateTags([cacheTag]);
     await flushAfter();
-    const fromCacheTag = dangerouslyDeleteByTag.mock.calls.map((call) => call[0]).sort();
+    const fromCacheTag = exportPurges().sort();
 
     expect(fromEntity).toEqual(fromCacheTag);
     expect(fromEntity.length).toBeGreaterThan(0);
+  });
+});
+
+describe("purge des pages de scrutin gardées par le CDN", () => {
+  beforeEach(() => {
+    vi.stubEnv("VERCEL", "1");
+    dangerouslyDeleteByTag.mockClear();
+    revalidateTag.mockClear();
+    scheduled.length = 0;
+    afterThrows = false;
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    ["votes"],
+    ["politicians"],
+    ["parties"],
+    ["dossiers"],
+    ["groupes"],
+    ["scrutin-analysis"],
+    ["scrutin-analysis:cm123"],
+    ["historical-group-positions"],
+    ["feature-flags"],
+  ])("supprime leur copie quand %s est purgé", async (tag) => {
+    revalidateTags([tag]);
+    await flushAfter();
+    expect(purged()).toContain(SCRUTIN_PAGE_CDN_TAG);
+  });
+
+  it("les supprime une seule fois pour plusieurs tags lus", async () => {
+    revalidateTags(["votes", "politicians", "scrutin-analysis:cm123"]);
+    await flushAfter();
+    expect(purged().filter((tag) => tag === SCRUTIN_PAGE_CDN_TAG)).toHaveLength(1);
+  });
+
+  it.each([["affairs"], ["elections"], ["stats"], ["territoires"], ["changelog"]])(
+    "ne les touche pas pour %s, qu'elles ne lisent pas",
+    async (tag) => {
+      revalidateTags([tag]);
+      await flushAfter();
+      expect(purged()).not.toContain(SCRUTIN_PAGE_CDN_TAG);
+    }
+  );
+
+  it("ne les touche pas pour un mandat qui ne change pas les listes", async () => {
+    invalidateEntity("mandate", undefined, { affectsListings: false });
+    await flushAfter();
+    expect(purged()).not.toContain(SCRUTIN_PAGE_CDN_TAG);
+  });
+
+  it.each([["politician"], ["party"], ["mandate"], ["vote"], ["dossier"]] as const)(
+    "les supprime après l'écriture d'un %s",
+    async (type) => {
+      invalidateEntity(type);
+      await flushAfter();
+      expect(purged()).toContain(SCRUTIN_PAGE_CDN_TAG);
+    }
+  );
+
+  it.each([["affair"], ["factcheck"], ["stats"]] as const)(
+    "ne les touche pas après l'écriture d'un %s",
+    async (type) => {
+      invalidateEntity(type);
+      await flushAfter();
+      expect(purged()).not.toContain(SCRUTIN_PAGE_CDN_TAG);
+    }
+  );
+
+  it("les supprime après une synchro complète et un titre éditorialisé", async () => {
+    revalidateAll();
+    updateTags(["votes"]);
+    await flushAfter();
+    expect(purged().filter((tag) => tag === SCRUTIN_PAGE_CDN_TAG)).toHaveLength(2);
+  });
+
+  // A "max" purge serves stale entries to a dynamic render: the first render after the deletion
+  // would put them back in the CDN for a day. Their readers must be expired before the deletion.
+  it("expire d'abord les lecteurs de la page, puis supprime la copie CDN", async () => {
+    revalidateTags(["votes"]);
+    expect(revalidateTag).toHaveBeenCalledWith("votes", "max");
+    expect(revalidateTag).toHaveBeenCalledWith(SCRUTIN_PAGE_DATA_TAG, { expire: 0 });
+    expect(purged()).not.toContain(SCRUTIN_PAGE_CDN_TAG);
+    await flushAfter();
+    expect(purged()).toContain(SCRUTIN_PAGE_CDN_TAG);
+  });
+
+  it("n'expire pas les lecteurs de la page pour un tag qu'elle ne lit pas", () => {
+    revalidateTags(["affairs"]);
+    expect(revalidateTag).not.toHaveBeenCalledWith(SCRUTIN_PAGE_DATA_TAG, expect.anything());
   });
 });

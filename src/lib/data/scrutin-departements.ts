@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { getDepartmentName, getDepartmentSlug } from "@/config/departments";
 import type { DepartementTally } from "@/lib/votes/departement-tally";
+import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
 /**
  * « Le vote par département » of one scrutin (Territoires v2, lot B): the recorded positions
@@ -34,7 +35,7 @@ export async function getScrutinVotesParDepartement(
 ): Promise<ScrutinDepartement[]> {
   "use cache";
   cacheLife("synced");
-  cacheTag("votes", "politicians");
+  cacheTag("votes", "politicians", SCRUTIN_PAGE_DATA_TAG);
 
   // Every member of the two chambers at most: bounded by the 101 departments times 5 positions.
   const rows = await db.$queryRaw<Row[]>(Prisma.sql`

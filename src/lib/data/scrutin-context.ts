@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import type { AmendmentStatus, Chamber, DossierStatus } from "@/generated/prisma";
 import type { DossierTimelineEntry } from "@/types/legislation";
 import type { BandScrutin } from "@/lib/votes/seance-band";
+import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
 /**
  * Reads of the scrutin page that situate the vote: the dossier it belongs to, and the other
@@ -31,7 +32,7 @@ export async function getScrutinDossierProgress(
   cacheLife("synced");
   // "politicians": the author names are those of published profiles, and an edit or an
   // unpublication purges that tag, not "votes" or "dossiers".
-  cacheTag("votes", "dossiers", "politicians");
+  cacheTag("votes", "dossiers", "politicians", SCRUTIN_PAGE_DATA_TAG);
 
   const d = await db.legislativeDossier.findUnique({
     where: { id: dossierId },
@@ -75,7 +76,7 @@ export async function getSeanceScrutins(
 ): Promise<BandScrutin[]> {
   "use cache";
   cacheLife("synced");
-  cacheTag("votes");
+  cacheTag("votes", SCRUTIN_PAGE_DATA_TAG);
 
   return db.scrutin.findMany({
     where: officialSeanceRef
@@ -113,7 +114,7 @@ export async function getScrutinPrincipalAmendment(
 ): Promise<ScrutinPrincipalAmendment | null> {
   "use cache";
   cacheLife("synced");
-  cacheTag("votes", "dossiers");
+  cacheTag("votes", "dossiers", SCRUTIN_PAGE_DATA_TAG);
 
   const link = await db.scrutinAmendment.findFirst({
     where: { scrutinId, role: "PRINCIPAL" },
@@ -151,7 +152,7 @@ export async function getArticleAmendmentStats(
 ): Promise<{ status: AmendmentStatus; count: number }[]> {
   "use cache";
   cacheLife("synced");
-  cacheTag("votes", "dossiers");
+  cacheTag("votes", "dossiers", SCRUTIN_PAGE_DATA_TAG);
 
   const rows = await db.amendment.groupBy({
     by: ["status"],

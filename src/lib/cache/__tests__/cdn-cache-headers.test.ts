@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { HTML_LIMITED_BOTS } from "../../../../next.config";
@@ -5,6 +6,7 @@ import {
   BLOCKING_METADATA_UA_MARKER,
   CDN_CACHED_PAGE_SOURCES,
   CDN_PAGE_CACHE_HEADERS,
+  SCRUTIN_PAGE_CDN_TAG,
   isCdnCachedPage,
   withBlockingMetadataMarker,
 } from "../cdn-cache-headers";
@@ -31,6 +33,8 @@ const CACHED = [
   "/territoires/cantons/brest-1-2901",
   "/territoires/intercommunalites/brest-metropole-242900314",
   "/territoires/intercommunalites/brest-metropole-242900314/budget",
+  "/parlement/votes/scrutin-public-sur-l-ensemble-du-projet-de-loi",
+  "/parlement/votes/2026-03-04",
 ];
 
 // Listings, hubs, share images and every page whose freshness relies on revalidateTag stay out.
@@ -45,13 +49,27 @@ const NOT_CACHED = [
   "/elections/presidentielle-2027",
   "/politiques/emmanuel-macron",
   "/affaires/une-affaire",
+  "/parlement/votes",
+  "/parlement/votes/une-loi/opengraph-image",
+  "/politiques/emmanuel-macron/votes",
 ];
 
-describe("cache CDN de la longue traîne territoriale", () => {
-  it("pose uniquement l'en-tête lu par le CDN de Vercel", () => {
+describe("cache CDN de la longue traîne", () => {
+  it("pose uniquement les en-têtes lus par le CDN de Vercel", () => {
     for (const rule of CDN_PAGE_CACHE_HEADERS) {
-      expect(rule.headers.map((h) => h.key)).toEqual(["Vercel-CDN-Cache-Control"]);
+      expect(rule.headers[0]?.key).toBe("Vercel-CDN-Cache-Control");
+      for (const { key } of rule.headers.slice(1)) expect(key).toBe("Vercel-Cache-Tag");
     }
+  });
+
+  it("étiquette les pages de scrutin pour les purger avec la synchro des votes", () => {
+    const tagged = CDN_PAGE_CACHE_HEADERS.filter((rule) =>
+      rule.headers.some((h) => h.key === "Vercel-Cache-Tag")
+    );
+    expect(tagged.map((rule) => rule.source)).toEqual(["/parlement/votes/:slug"]);
+    expect(tagged[0]?.headers.find((h) => h.key === "Vercel-Cache-Tag")?.value).toBe(
+      SCRUTIN_PAGE_CDN_TAG
+    );
   });
 
   it.each(CACHED)("couvre %s, en-tête et proxy d'accord", (path) => {
@@ -81,5 +99,32 @@ describe("une seule copie pour tous les visiteurs", () => {
   it("donne au navigateur marqué les métadonnées dans <head>, comme aux robots", () => {
     expect(HTML_LIMITED_BOTS.test(withBlockingMetadataMarker("Mozilla/5.0 Chrome/131"))).toBe(true);
     expect(HTML_LIMITED_BOTS.test(withBlockingMetadataMarker(null))).toBe(true);
+  });
+});
+
+// The scrutin page is purged by its CDN tag, after its readers are expired (src/lib/cache.ts).
+// A reader without SCRUTIN_PAGE_DATA_TAG would put a stale entry back in the CDN copy for a day.
+describe("lecteurs de la page de scrutin", () => {
+  const READERS: Array<[string, string]> = [
+    ["src/lib/data/groupes.ts", "getScrutinGroupPositions"],
+    ["src/lib/data/groupes.ts", "getScrutinAnalysis"],
+    ["src/lib/data/scrutin-official-groups.ts", "getScrutinOfficialGroups"],
+    ["src/lib/data/scrutin-departements.ts", "getScrutinVotesParDepartement"],
+    ["src/lib/data/historical-group-positions.ts", "getHistoricalGroupPositions"],
+    ["src/lib/data/scrutin-context.ts", "getScrutinDossierProgress"],
+    ["src/lib/data/scrutin-context.ts", "getSeanceScrutins"],
+    ["src/lib/data/scrutin-context.ts", "getScrutinPrincipalAmendment"],
+    ["src/lib/data/scrutin-context.ts", "getArticleAmendmentStats"],
+    ["src/lib/data/scrutins.ts", "getScrutinsByDate"],
+    ["src/lib/data/scrutins.ts", "getAdjacentVoteDates"],
+  ];
+
+  it.each(READERS)("%s : %s porte SCRUTIN_PAGE_DATA_TAG", (file, fn) => {
+    const src = readFileSync(file, "utf8");
+    const start = src.indexOf(`export async function ${fn}(`);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const next = src.indexOf("\nexport ", start + 1);
+    const body = src.slice(start, next === -1 ? undefined : next);
+    expect(body).toMatch(/cacheTag\([^;]*SCRUTIN_PAGE_DATA_TAG/);
   });
 });
