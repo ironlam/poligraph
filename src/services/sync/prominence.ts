@@ -1,19 +1,17 @@
 /**
- * Prominence score recalculation service.
+ * Prominence score recalculation service. The formula lives in config/prominence.ts.
  *
  * Score range: 0–1000
  * Components:
  *   mandateWeight  (0–400) — highest mandate/party-role weight, current vs past
- *   activityScore  (0–200) — votes, press mentions, fact-check mentions
- *   mediaScore     (0–150) — recent press coverage (last 3 months)
- *   affairsScore   (0–100) — judicial affairs count
+ *   activityScore  (0–200) — votes, press mentions over 12 months, fact-check mentions
+ *   mediaScore     (0–150) — press coverage over the last 3 months
  *   recencyBonus   (0–150) — bonus for currently active politicians
  *   candidacyBonus (0–300) — declared or official 2027 presidential candidate
  */
 
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
-import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 import {
   MANDATE_WEIGHTS,
   PARTY_ROLE_WEIGHTS,
@@ -21,10 +19,10 @@ import {
   PAST_MANDATE_MULTIPLIER,
   ACTIVITY_CONFIG,
   MEDIA_CONFIG,
-  AFFAIRS_CONFIG,
   RECENCY_CONFIG,
   CANDIDACY_CONFIG,
   SCORE_CAPS,
+  pressPoints,
 } from "@/config/prominence";
 import { PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE } from "@/lib/data/presidential-candidacy-policy";
 import { getElectionIdBySlug } from "@/lib/elections/election-id";
@@ -58,7 +56,6 @@ interface PoliticianData {
   }[];
   _count: {
     votes: number;
-    pressMentions: number;
     factCheckMentions: number;
   };
 }
@@ -91,34 +88,26 @@ function calcMandateWeight(p: PoliticianData): number {
   return cap(Math.max(bestMandateScore, bestRoleScore), SCORE_CAPS.mandate);
 }
 
-function calcActivityScore(p: PoliticianData): number {
+function calcActivityScore(p: PoliticianData, yearMentionCount: number): number {
   const votePoints = cap(
     p._count.votes * ACTIVITY_CONFIG.pointsPerVote,
     ACTIVITY_CONFIG.maxVotePoints
   );
-  const pressPoints = cap(
-    p._count.pressMentions * ACTIVITY_CONFIG.pointsPerPressMention,
-    ACTIVITY_CONFIG.maxPressPoints
+  const yearPressPoints = pressPoints(
+    yearMentionCount,
+    ACTIVITY_CONFIG.maxPressPoints,
+    ACTIVITY_CONFIG.pressSaturation
   );
   const factCheckPoints = cap(
     p._count.factCheckMentions * ACTIVITY_CONFIG.pointsPerFactCheck,
     ACTIVITY_CONFIG.maxFactCheckPoints
   );
 
-  return cap(votePoints + pressPoints + factCheckPoints, SCORE_CAPS.activity);
+  return cap(votePoints + yearPressPoints + factCheckPoints, SCORE_CAPS.activity);
 }
 
 function calcMediaScore(recentMentionCount: number): number {
-  return cap(recentMentionCount * MEDIA_CONFIG.pointsPerRecentMention, SCORE_CAPS.media);
-}
-
-function calcAffairsScore(severityCounts: Record<string, number>): number {
-  let total = 0;
-  for (const [severity, count] of Object.entries(severityCounts)) {
-    const points = AFFAIRS_CONFIG.pointsBySeverity[severity] ?? 5;
-    total += count * points;
-  }
-  return cap(total, SCORE_CAPS.affairs);
+  return pressPoints(recentMentionCount, SCORE_CAPS.media, MEDIA_CONFIG.saturation);
 }
 
 function calcRecencyBonus(p: PoliticianData): number {
@@ -143,9 +132,7 @@ function calcRecencyBonus(p: PoliticianData): number {
 // ---------------------------------------------------------------------------
 
 /** Politicians with a public, declared or official 2027 presidential candidacy. */
-async function loadPresidentialCandidateIds(
-  politicianScope: { in: string[] } | undefined
-): Promise<Set<string>> {
+async function loadPresidentialCandidateIds(): Promise<Set<string>> {
   const electionId = await getElectionIdBySlug(PRESIDENTIELLE_2027_SLUG);
   if (electionId === null) return new Set();
   const where: Prisma.CandidacyWhereInput = {
@@ -153,17 +140,26 @@ async function loadPresidentialCandidateIds(
     electionId,
     status: { in: ["DECLARE", "OFFICIAL"] },
   };
-  if (politicianScope) where.AND = [{ politicianId: politicianScope }];
   const rows = await db.candidacy.findMany({ where, select: { politicianId: true } });
   return new Set(rows.flatMap((r) => (r.politicianId ? [r.politicianId] : [])));
 }
 
-async function queryProminenceScores(
-  politicianIds?: string[]
-): Promise<{ id: string; score: number }[]> {
-  const politicianScope = politicianIds ? { in: politicianIds } : undefined;
+/** Press mentions per politician for articles published within the last `months` months. */
+async function countPressMentionsSince(months: number): Promise<Map<string, number>> {
+  const since = new Date();
+  since.setMonth(since.getMonth() - months);
+  const rows = await db.pressArticleMention.groupBy({
+    by: ["politicianId"],
+    where: { article: { publishedAt: { gte: since } } },
+    _count: { politicianId: true },
+  });
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(r.politicianId, r._count.politicianId);
+  return counts;
+}
+
+async function queryProminenceScores(): Promise<{ id: string; score: number }[]> {
   const politicians = await db.politician.findMany({
-    where: politicianScope ? { id: politicianScope } : undefined,
     select: {
       id: true,
       mandates: {
@@ -175,54 +171,22 @@ async function queryProminenceScores(
       _count: {
         select: {
           votes: true,
-          pressMentions: true,
           factCheckMentions: true,
         },
       },
     },
   });
 
-  // 2. Fetch recent press mention counts
-  const threeMonthsAgo = new Date();
-  threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - MEDIA_CONFIG.recentMonths);
-
-  const [recentMentions, affairsBySeverity, presidentialCandidates] = await Promise.all([
-    db.pressArticleMention.groupBy({
-      by: ["politicianId"],
-      where: {
-        politicianId: politicianScope,
-        article: { publishedAt: { gte: threeMonthsAgo } },
-      },
-      _count: { politicianId: true },
-    }),
-    db.affair.groupBy({
-      by: ["politicianId", "severity"],
-      where: { ...getPublishedAffairWhere(), politicianId: politicianScope, involvement: "DIRECT" },
-      _count: true,
-    }),
-    loadPresidentialCandidateIds(politicianScope),
+  const [recentMentionMap, yearMentionMap, presidentialCandidates] = await Promise.all([
+    countPressMentionsSince(MEDIA_CONFIG.recentMonths),
+    countPressMentionsSince(ACTIVITY_CONFIG.pressMonths),
+    loadPresidentialCandidateIds(),
   ]);
-
-  const recentMentionMap = new Map<string, number>();
-  for (const r of recentMentions) {
-    recentMentionMap.set(r.politicianId, r._count.politicianId);
-  }
-
-  // Build severity counts per politician
-  const affairSeverityMap = new Map<string, Record<string, number>>();
-  for (const row of affairsBySeverity) {
-    const existing = affairSeverityMap.get(row.politicianId) || {};
-    existing[row.severity] = row._count;
-    affairSeverityMap.set(row.politicianId, existing);
-  }
 
   return politicians.map((p) => {
     const mandateWeight = calcMandateWeight(p);
-    const activityScore = calcActivityScore(p);
-    const recentCount = recentMentionMap.get(p.id) ?? 0;
-    const mediaScore = calcMediaScore(recentCount);
-    const severityCounts = affairSeverityMap.get(p.id) || {};
-    const affairsScore = calcAffairsScore(severityCounts);
+    const activityScore = calcActivityScore(p, yearMentionMap.get(p.id) ?? 0);
+    const mediaScore = calcMediaScore(recentMentionMap.get(p.id) ?? 0);
     const recencyBonus = calcRecencyBonus(p);
     let candidacyBonus = 0;
     if (presidentialCandidates.has(p.id)) {
@@ -230,26 +194,12 @@ async function queryProminenceScores(
     }
 
     const total = cap(
-      mandateWeight + activityScore + mediaScore + affairsScore + recencyBonus + candidacyBonus,
+      mandateWeight + activityScore + mediaScore + recencyBonus + candidacyBonus,
       SCORE_CAPS.total
     );
 
     return { id: p.id, score: total };
   });
-}
-
-/** The public CSV needs a current score, including only affairs still published at read time. */
-export async function getExportProminenceScores(
-  politicianIds: string[]
-): Promise<Map<string, number>> {
-  const scores = new Map<string, number>();
-  // Keep the ID filter below PostgreSQL's parameter limit, including for a full 50k-row CSV.
-  const batchSize = 10000;
-  for (let start = 0; start < politicianIds.length; start += batchSize) {
-    const batch = await queryProminenceScores(politicianIds.slice(start, start + batchSize));
-    for (const { id, score } of batch) scores.set(id, score);
-  }
-  return scores;
 }
 
 export async function recalculateProminence(

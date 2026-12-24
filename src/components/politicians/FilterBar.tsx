@@ -111,7 +111,14 @@ export function FilterBar({
             className="text-sm text-muted-foreground whitespace-nowrap flex items-center gap-1"
           >
             Tri:
-            {currentSort === "prominence" && <InfoTooltip term="prominence" side="bottom" />}
+            {currentSort === "prominence" && (
+              <InfoTooltip
+                term="prominence"
+                side="bottom"
+                label="classement par notoriété"
+                href="/methodologie#classement-notoriete"
+              />
+            )}
           </label>
           <SelectFilter
             id="sort-select"

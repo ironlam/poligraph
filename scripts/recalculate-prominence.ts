@@ -4,10 +4,10 @@
  * Score range: 0–1000
  * Components:
  *   mandateWeight  (0–400)  — highest mandate/party-role weight, current vs past
- *   activityScore  (0–200)  — votes, press mentions, fact-check mentions
- *   mediaScore     (0–150)  — recent press coverage (last 3 months)
- *   affairsScore   (0–100)  — judicial affairs count
+ *   activityScore  (0–200)  — votes, press mentions over 12 months, fact-check mentions
+ *   mediaScore     (0–150)  — press coverage over the last 3 months
  *   recencyBonus   (0–150)  — bonus for currently active politicians
+ *   candidacyBonus (0–300)  — declared or official 2027 presidential candidate
  *
  * Usage:
  *   set -a && source .env && set +a && npx tsx scripts/recalculate-prominence.ts

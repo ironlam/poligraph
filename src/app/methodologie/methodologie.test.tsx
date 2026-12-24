@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import { CANDIDATS_BLUESKY } from "@/config/candidats-bluesky";
 import { OFFICIAL_SOURCE_HOSTS, PRESS_SOURCE_HOSTS } from "@/lib/affairs/events/sources";
 import MethodologiePage, { metadata as indexMetadata } from "./page";
+import { CANDIDACY_CONFIG, SCORE_CAPS } from "@/config/prominence";
+import { GLOSSARY } from "@/config/glossary";
 import PresidentialMeasuresMethodologyPage, {
   metadata as measuresMetadata,
 } from "./mesures-presidentielle-2027/page";
@@ -171,5 +173,29 @@ describe("pages de méthodologie", () => {
     expect(
       within(screen.getByRole("list", { name: "Matières du socle" })).getAllByRole("listitem")
     ).toHaveLength(8);
+  });
+
+  it("explique le classement par notoriété avec les chiffres du calcul", () => {
+    const { container } = render(<MethodologiePage />);
+
+    const section = container.querySelector("#classement-notoriete") as HTMLElement;
+    expect(section).toBeInTheDocument();
+    expect(
+      within(section).getByRole("heading", { name: "Classement par notoriété" })
+    ).toBeInTheDocument();
+    const cells = within(section)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => Number(row.lastElementChild?.textContent));
+    expect(cells).toEqual([
+      SCORE_CAPS.mandate,
+      CANDIDACY_CONFIG.presidentialDeclaredBonus,
+      SCORE_CAPS.activity,
+      SCORE_CAPS.media,
+      SCORE_CAPS.recency,
+    ]);
+    expect(section.textContent).toMatch(/ne compte pas : les affaires\s+judiciaires/);
+    expect(section.textContent).toMatch(/ordre alphabétique/);
+    expect(GLOSSARY.prominence).toMatch(/Les affaires judiciaires n'y entrent pas/);
   });
 });
