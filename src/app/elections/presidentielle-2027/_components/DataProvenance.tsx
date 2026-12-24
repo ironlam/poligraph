@@ -1,17 +1,16 @@
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 /**
  * What the hub is built from, and where to check the method. No claim of neutrality here
  * (no "sans jugement", no "nous ne classons pas") : the provenance carries that weight on
  * its own.
  */
-export function DataProvenance() {
-  return (
-    <section aria-labelledby="provenance-heading" className="rounded-2xl border border-border p-4">
-      <h3 id="provenance-heading" className="text-base font-semibold">
-        D&apos;où viennent les données
-      </h3>
-      <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+export function DataProvenance({ titled = true }: { titled?: boolean }) {
+  // Untitled inside a fold whose summary already names it.
+  const content = (
+    <>
+      <ul className={cn("space-y-1 text-sm text-muted-foreground", titled && "mt-2")}>
         <li>Programmes officiels publiés par les candidatures.</li>
         <li>Scrutins publics à l&apos;Assemblée nationale et au Sénat.</li>
         <li>Rapports publics et déclarations sourcées.</li>
@@ -24,6 +23,15 @@ export function DataProvenance() {
           Méthode et sources
         </Link>
       </p>
+    </>
+  );
+  if (!titled) return content;
+  return (
+    <section aria-labelledby="provenance-heading" className="rounded-2xl border border-border p-4">
+      <h3 id="provenance-heading" className="text-base font-semibold">
+        D&apos;où viennent les données
+      </h3>
+      {content}
     </section>
   );
 }

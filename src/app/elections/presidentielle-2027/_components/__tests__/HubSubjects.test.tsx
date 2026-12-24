@@ -82,4 +82,63 @@ describe("HubSubjects", () => {
     expect(screen.queryByText(/mesures? document/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /index des thématiques/i })).not.toBeInTheDocument();
   });
+
+  it("laisse l'ancien classement hors de la liste et du compte", () => {
+    render(
+      <HubSubjects
+        themes={[
+          theme({ theme: "SANTE", label: "Santé", slug: "sante", publishable: true }),
+          theme({ publishable: true }),
+          theme({
+            theme: "EDUCATION_CULTURE",
+            label: "Éducation et culture (ancien classement)",
+            slug: "education-culture",
+            publishable: true,
+          }),
+        ]}
+      />
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "2 thématiques, toutes comparables" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ancien classement/)).not.toBeInTheDocument();
+  });
+
+  it("garde toutes les thématiques dans le HTML, au-delà de six derrière un dépli", () => {
+    const many = Array.from({ length: 8 }, (_, index) =>
+      theme({ slug: `sujet-${index}`, label: `Sujet ${index}`, theme: "SANTE" })
+    );
+    const { container } = render(<HubSubjects themes={many} />);
+
+    expect(screen.getAllByRole("link", { name: /Sujet/ })).toHaveLength(8);
+    const fold = container.querySelector("details");
+    expect(fold).not.toBeNull();
+    expect(fold).toHaveTextContent("Voir les 2 autres thématiques");
+  });
+
+  it("propose les sous-thèmes comme raccourcis de recherche, avec leur thématique", () => {
+    render(
+      <HubSubjects
+        themes={[theme()]}
+        subtopics={[
+          {
+            slug: "acces-aux-soins",
+            label: "Accès aux soins",
+            theme: "SANTE",
+            themeLabel: "Santé",
+            measureCount: 12,
+            candidacyCount: 7,
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: "Sujets précis" })).toBeInTheDocument();
+    expect(screen.getByText("Santé")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Accès aux soins/ })).toHaveAttribute(
+      "href",
+      "/elections/presidentielle-2027/recherche?sous-theme=acces-aux-soins"
+    );
+  });
 });

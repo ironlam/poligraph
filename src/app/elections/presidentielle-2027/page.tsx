@@ -13,13 +13,17 @@ import { AddToCalendar } from "@/components/elections/AddToCalendar";
 import { CollectionPageJsonLd, EventJsonLd } from "@/components/seo/JsonLd";
 import { getHubCandidacyField, getHubLatestUpdates, getHubMeasureContext } from "@/lib/data/hub";
 import { getHubPress, type HubPressArticle } from "@/lib/data/hub-press";
-import { PRESIDENTIELLE_2027_SLUG, THEMES_IN_ORDER } from "@/lib/presidentielle/themes";
+import {
+  isHistoricalPresidentialTheme,
+  PRESIDENTIELLE_2027_SLUG,
+  THEMES_IN_ORDER,
+} from "@/lib/presidentielle/themes";
 import { presidentialHubCopy } from "@/lib/presidentielle/candidacy-field-summary";
 import { daysUntil } from "@/lib/elections/countdown";
 import { formatDate } from "@/lib/utils";
 import { SITE_URL } from "@/config/site";
 import { isFeatureEnabled } from "@/lib/feature-flags";
-import { HubPrimaryPaths, HubSecondaryPaths } from "./_components/HubPrimaryPaths";
+import { HubExplore } from "./_components/HubPrimaryPaths";
 import { DaysUntilBadge } from "./_components/DaysUntilBadge";
 import { HubClosedState } from "./_components/HubClosedState";
 import { HubCorpusState } from "./_components/HubCorpusState";
@@ -27,7 +31,6 @@ import { HubLatestUpdates } from "./_components/HubLatestUpdates";
 import { HubPress } from "./_components/HubPress";
 import { HubComparisonLauncher } from "./_components/HubComparisonLauncher";
 import { HubSubjects } from "./_components/HubSubjects";
-import { HubTopics } from "./_components/HubTopics";
 import { HubReaderGuides } from "./_components/HubReaderGuides";
 import { PresidentialHubNav } from "./_components/PresidentialHubNav";
 import { PresidentialCorpusSearch } from "./_components/PresidentialCorpusSearch";
@@ -80,6 +83,8 @@ export default async function PresidentialHubPage() {
   }
 
   const themeCount = THEMES_IN_ORDER.length;
+  // The old taxonomy's themes stay readable on their own pages, never offered from the hub.
+  const subjects = context.themes.filter((theme) => !isHistoricalPresidentialTheme(theme.theme));
   const copy = presidentialHubCopy(countOfficial(field));
 
   const calendarLink = context.round1Date && (
@@ -151,19 +156,10 @@ export default async function PresidentialHubPage() {
       <div className="container mx-auto space-y-8 px-4 pt-4 pb-8">
         <PresidentialHubNav active="overview" />
 
-        <div className={activityLayout}>
-          <HubLatestUpdates updates={latestUpdates} lastReviewedAt={context.lastReviewedAt} />
-          <HubPress articles={press} />
-        </div>
-
-        {/* From sm up: below it, the hub navigation above already carries the first three paths,
-            and the entries it has no tab for are shown on their own. */}
-        <div className="hidden sm:block">
-          <HubPrimaryPaths candidacies={field} themeCount={themeCount} />
-        </div>
-        <div className="sm:hidden">
-          <HubSecondaryPaths />
-        </div>
+        <HubExplore
+          candidacies={field}
+          comparison={<HubComparisonLauncher candidacies={field} themes={subjects} />}
+        />
 
         {/* Below the gate the body says so too, instead of leaving the state in a meta tag. */}
         {!context.hubPublishable && (
@@ -173,64 +169,71 @@ export default async function PresidentialHubPage() {
           />
         )}
 
-        <HubTopics subtopics={context.featuredSubtopics} />
+        <HubSubjects themes={context.themes} subtopics={context.featuredSubtopics} />
 
-        <HubSubjects themes={context.themes} />
+        <div className={activityLayout}>
+          <HubLatestUpdates updates={latestUpdates} lastReviewedAt={context.lastReviewedAt} />
+          <HubPress articles={press} />
+        </div>
 
         <HubReaderGuides guides={context.featuredReaderGuides} />
 
-        <HubComparisonLauncher candidacies={field} themes={context.themes} />
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <HubCorpusState
+            electionTitle={context.electionTitle}
+            round1Date={context.round1Date}
+            round2Date={context.round2Date}
+            dateConfirmed={context.dateConfirmed}
+            verifiedMeasureCount={context.verifiedMeasureCount}
+            themeCount={themeCount}
+            comparableThemeCount={context.publishableSubjectPageCount}
+            lastReviewedAt={context.lastReviewedAt}
+            calendarLink={calendarLink}
+          />
 
-        {programmesEnabled && (
-          // The hub carries the candidates' programmes; /programmes carries the party platforms.
-          // The anchor names the parties so the two pages do not compete for the same search.
-          <p className="text-sm text-muted-foreground">
-            Les positions des partis, axe par axe, sont sur la page{" "}
-            <Link
-              href="/programmes"
-              className="font-semibold text-primary underline underline-offset-4 hover:no-underline"
-            >
-              programmes politiques des partis
-            </Link>
-            .
-          </p>
-        )}
-
-        <section
-          aria-labelledby="campaign-contact-title"
-          className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div>
-            <h2 id="campaign-contact-title" className="font-display text-base font-bold sm:text-lg">
-              Vous représentez une équipe de campagne ?
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground max-sm:hidden">
-              Envoyez-nous le programme officiel, une correction ou une source. Chaque ajout reste
-              soumis à la même vérification éditoriale.
-            </p>
-          </div>
-          <a
-            href="mailto:contact@poligraph.fr?subject=Présidentielle%202027%20-%20programme%20ou%20correction"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-primary px-4 font-display text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          <section
+            aria-labelledby="campaign-contact-title"
+            className="flex flex-col justify-center gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
           >
-            <Mail aria-hidden="true" className="h-4 w-4" />
-            Contacter Poligraph
-          </a>
-        </section>
-
-        <HubCorpusState
-          electionTitle={context.electionTitle}
-          round1Date={context.round1Date}
-          round2Date={context.round2Date}
-          dateConfirmed={context.dateConfirmed}
-          verifiedMeasureCount={context.verifiedMeasureCount}
-          themeCount={themeCount}
-          comparableThemeCount={context.publishableSubjectPageCount}
-          lastReviewedAt={context.lastReviewedAt}
-          calendarLink={calendarLink}
-        />
+            <div>
+              {/* Non-breaking spaces: the question mark never wraps alone on a phone. */}
+              <h2
+                id="campaign-contact-title"
+                className="font-display text-base font-bold sm:text-lg"
+              >
+                Vous représentez une équipe de{"\u00a0"}campagne{"\u00a0"}?
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground max-sm:hidden">
+                Envoyez-nous le programme officiel, une correction ou une source. Chaque ajout reste
+                soumis à la même vérification éditoriale.
+              </p>
+            </div>
+            <a
+              href="mailto:contact@poligraph.fr?subject=Présidentielle%202027%20-%20programme%20ou%20correction"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-primary px-4 font-display text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <Mail aria-hidden="true" className="h-4 w-4" />
+              Contacter Poligraph
+            </a>
+          </section>
+        </div>
 
         <p className="text-sm text-muted-foreground">
+          {programmesEnabled && (
+            // The hub carries the candidates' programmes; /programmes carries the party platforms.
+            // The anchor names the parties so the two pages do not compete for the same search.
+            <>
+              Les positions des partis, axe par axe, sont sur la page{" "}
+              <Link
+                href="/programmes"
+                prefetch={false}
+                className="font-semibold text-primary underline underline-offset-4 hover:no-underline"
+              >
+                programmes politiques des partis
+              </Link>
+              .{" "}
+            </>
+          )}
           Sénatoriales, municipales, scrutins précédents :{" "}
           <Link
             href="/elections"

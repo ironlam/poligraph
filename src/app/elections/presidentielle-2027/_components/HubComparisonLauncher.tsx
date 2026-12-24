@@ -21,20 +21,21 @@ export function HubComparisonLauncher({
   return (
     <section
       aria-labelledby="hub-comparison-title"
-      className="rounded-2xl border border-border bg-card p-5 md:p-6"
+      className="h-full rounded-2xl border border-border bg-card p-4"
     >
       <div className="max-w-3xl">
-        <h2 id="hub-comparison-title" className="font-display text-xl font-bold md:text-2xl">
+        {/* A sub-entry of « Explorer la présidentielle », hence the h3. */}
+        <h3 id="hub-comparison-title" className="font-display font-bold">
           Comparer deux candidats
-        </h2>
-        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+        </h3>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           Choisissez deux candidats et un thème pour placer leurs mesures publiées côte à côte.
         </p>
       </div>
       <form
         action={COMPARISON_PATH}
         method="get"
-        className="mt-5 grid items-end gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]"
+        className="mt-3 grid items-end gap-3 md:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]"
       >
         {[0, 1].map((index) => (
           <div key={index}>

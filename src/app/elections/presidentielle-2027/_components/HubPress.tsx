@@ -13,7 +13,7 @@ export function HubPress({ articles }: { articles: HubPressArticle[] }) {
   if (articles.length === 0) return null;
 
   return (
-    <section aria-labelledby="hub-press-title" className="space-y-4">
+    <section aria-labelledby="hub-press-title" className="space-y-3">
       <h2
         id="hub-press-title"
         className="font-display text-xl font-bold tracking-tight md:text-2xl"
@@ -24,7 +24,7 @@ export function HubPress({ articles }: { articles: HubPressArticle[] }) {
       <div className="rounded-2xl border border-border bg-card">
         <ul className="divide-y divide-border">
           {articles.map((article) => (
-            <li key={article.id} className="space-y-1.5 px-4 py-4">
+            <li key={article.id} className="space-y-1 px-4 py-3 sm:space-y-1.5 sm:py-4">
               <p className="text-xs text-muted-foreground-strong">
                 <span className="font-bold">{article.outlet}</span> ·{" "}
                 {formatDate(article.publishedAt)}
@@ -36,7 +36,8 @@ export function HubPress({ articles }: { articles: HubPressArticle[] }) {
                 aria-label={`${article.title}, ${article.outlet} (lien externe)`}
                 className="group inline-flex items-start gap-1.5 font-semibold leading-snug hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                <span>{article.title}</span>
+                {/* Clamped on a phone only: the full title stays in the HTML and the label. */}
+                <span className="max-sm:line-clamp-2">{article.title}</span>
                 <ExternalLink
                   aria-hidden="true"
                   className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground"
