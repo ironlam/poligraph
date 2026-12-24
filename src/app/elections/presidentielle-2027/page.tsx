@@ -182,13 +182,15 @@ export default async function PresidentialHubPage() {
         <HubComparisonLauncher candidacies={field} themes={context.themes} />
 
         {programmesEnabled && (
+          // The hub carries the candidates' programmes; /programmes carries the party platforms.
+          // The anchor names the parties so the two pages do not compete for the same search.
           <p className="text-sm text-muted-foreground">
-            Les programmes des partis, classés par thème, sont sur la page{" "}
+            Les positions des partis, axe par axe, sont sur la page{" "}
             <Link
               href="/programmes"
               className="font-semibold text-primary underline underline-offset-4 hover:no-underline"
             >
-              Programmes
+              programmes politiques des partis
             </Link>
             .
           </p>

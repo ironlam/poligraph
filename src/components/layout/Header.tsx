@@ -42,9 +42,11 @@ export async function Header() {
     ...(enabledFlags.has("PROGRAMMES_ENABLED")
       ? [
           {
+            // Inside the presidential menu, a bare "Programmes" read as the candidates'
+            // programmes and sent that search to the party page instead of the hub.
             href: "/programmes",
-            label: "Programmes",
-            description: "Programmes des partis par thème",
+            label: "Programmes des partis",
+            description: "Positions des partis, axe par axe",
           },
         ]
       : []),

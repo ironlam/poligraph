@@ -94,7 +94,7 @@ export const NAV_PRIMARY: NavItem[] = [
   },
   {
     href: "/programmes",
-    label: "Programmes",
+    label: "Programmes des partis",
     icon: "bookOpen",
     description: "Programmes des partis par axe thématique",
     featureFlag: "PROGRAMMES_ENABLED",
@@ -216,7 +216,7 @@ export const NAV_MENU_GROUPS: NavGroup[] = [
     items: [
       { href: "/statistiques", label: "Statistiques", featureFlag: "STATISTIQUES_SECTION" },
       { href: "/factchecks", label: "Fact-checks" },
-      { href: "/programmes", label: "Programmes", featureFlag: "PROGRAMMES_ENABLED" },
+      { href: "/programmes", label: "Programmes des partis", featureFlag: "PROGRAMMES_ENABLED" },
       { href: "/partis", label: "Partis" },
       { href: "/comparer", label: "Comparer", featureFlag: "COMPARISON_TOOL" },
       { href: "/politiques/gouvernements", label: "Gouvernements", featureFlag: "gouvernements" },
@@ -352,7 +352,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     links: [
       { href: "/recap", label: "Le Recap" },
       { href: "/procedures-baillons", label: "Procédures-bâillons" },
-      { href: "/programmes", label: "Programmes", featureFlag: "PROGRAMMES_ENABLED" },
+      { href: "/programmes", label: "Programmes des partis", featureFlag: "PROGRAMMES_ENABLED" },
       { href: "/presse", label: "Revue de presse", featureFlag: "PRESS_SECTION" },
       { href: TERRITOIRES_PATH, label: "Territoires" },
       { href: TERRITOIRES_DEPARTEMENTS_PATH, label: "Départements" },
