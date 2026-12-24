@@ -99,7 +99,7 @@ export default async function PartyProgrammePage({ params }: PageProps) {
     <div className="container mx-auto px-4 pt-4 pb-8">
       <Breadcrumb
         items={[
-          { label: "Programmes", href: "/programmes" },
+          { label: "Programmes des partis", href: "/programmes" },
           { label: party.shortName || party.name, href: `/partis/${slug}` },
           { label: "Programme" },
         ]}

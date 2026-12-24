@@ -22,9 +22,13 @@ type NextHeaderRule = {
 };
 
 export const PRESIDENTIAL_CANDIDATES_PATH = "/elections/presidentielle-2027/candidats";
+export const PROGRAMMES_PATH = "/programmes";
 
 const STATIC_LISTINGS: ReadonlyArray<{ source: string; keys: readonly string[] }> = [
   { source: PRESIDENTIAL_CANDIDATES_PATH, keys: PRESIDENTIAL_CANDIDATES_FILTER_KEYS },
+  // The presidential directory used to be embedded in /programmes: its filters may still reach
+  // that address from old links, and the page no longer reads its query string.
+  { source: PROGRAMMES_PATH, keys: PRESIDENTIAL_CANDIDATES_FILTER_KEYS },
 ];
 
 export const LISTING_VARIANT_NOINDEX_HEADERS: NextHeaderRule[] = STATIC_LISTINGS.flatMap(

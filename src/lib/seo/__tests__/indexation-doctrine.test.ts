@@ -252,6 +252,18 @@ describe("doctrine — strong surfaces stay indexable", () => {
     }
   });
 
+  // /programmes no longer reads its query string: the filters of the directory it used to embed
+  // stay out of the index by the same header, while the bare page stays indexable.
+  it("old directory filters on /programmes are noindex,follow by X-Robots-Tag", () => {
+    for (const key of PRESIDENTIAL_CANDIDATES_FILTER_KEYS) {
+      expect(LISTING_VARIANT_NOINDEX_HEADERS).toContainEqual({
+        source: "/programmes",
+        has: [{ type: "query", key }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      });
+    }
+  });
+
   it("rich politician (député)", () => {
     expect(politicianRobotsMetadata(RICH_DEPUTE)).toEqual(INDEXABLE);
   });

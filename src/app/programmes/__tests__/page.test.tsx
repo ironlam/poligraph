@@ -12,7 +12,7 @@ vi.mock("@/lib/data/hub", () => ({
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { getLatestPlatformsPerParty } from "@/lib/data/platforms";
 import { getHubCandidacyField, getHubMeasureContext } from "@/lib/data/hub";
-import ProgrammesPage, { generateMetadata } from "../page";
+import ProgrammesPage, { metadata } from "../page";
 
 const context: HubMeasureContext = {
   electionTitle: "Présidentielle 2027",
@@ -62,29 +62,24 @@ function platformFor(slug: string, shortName: string, sourceUrl: string | null) 
 }
 
 describe("page programmes", () => {
-  it("centre les métadonnées sur les programmes des partis", () => {
-    return generateMetadata({}).then((metadata) => {
-      expect(metadata.title).toBe("Programmes politiques 2027 et programmes des partis");
-      expect(metadata.description).toContain("partis politiques");
-      expect(metadata.alternates?.canonical).toBe("/programmes");
-      expect(metadata.robots).toBeUndefined();
-    });
-  });
-
-  it("noindexe les variantes filtrées du répertoire présidentiel", async () => {
-    const metadata = await generateMetadata({
-      searchParams: Promise.resolve({ statut: "annoncees" }),
-    });
-    expect(metadata.robots).toEqual({ index: false, follow: true });
+  it("centre les métadonnées sur les programmes des partis, sans le mot présidentielle", () => {
+    expect(metadata.title).toBe("Programmes politiques des partis, en vue de 2027");
+    expect(metadata.description).toContain("programmes politiques des partis");
+    // The hub carries "programme présidentielle 2027": this page must not compete for it.
+    for (const text of [metadata.title, metadata.description]) {
+      expect(String(text).toLowerCase()).not.toContain("présidentielle");
+    }
+    expect(metadata.alternates?.canonical).toBe("/programmes");
+    expect(metadata.robots).toBeUndefined();
   });
 
   it("renvoie vers la comparaison du hub au lieu de reprendre ses compteurs", async () => {
-    render(await ProgrammesPage({ searchParams: Promise.resolve({}) }));
+    render(await ProgrammesPage());
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Programmes politiques : partis et présidentielle 2027",
+        name: "Programmes politiques des partis, en vue de 2027",
       })
     ).toBeInTheDocument();
     expect(
@@ -102,7 +97,7 @@ describe("page programmes", () => {
       publishableSubjectPageCount: 0,
     });
 
-    render(await ProgrammesPage({ searchParams: Promise.resolve({}) }));
+    render(await ProgrammesPage());
 
     expect(screen.getByRole("link", { name: /voir les candidatures/ })).toHaveAttribute(
       "href",
@@ -117,7 +112,7 @@ describe("page programmes", () => {
       platformFor("b", "BBB", "https://example.org/b.pdf"),
     ] as unknown as Platforms);
 
-    render(await ProgrammesPage({ searchParams: Promise.resolve({}) }));
+    render(await ProgrammesPage());
 
     expect(screen.getByRole("heading", { name: "Où se situent les partis" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Économie" })).toHaveAttribute("aria-selected", "true");
@@ -134,7 +129,7 @@ describe("page programmes", () => {
       platformFor("b", "BBB", null),
     ] as unknown as Platforms);
 
-    render(await ProgrammesPage({ searchParams: Promise.resolve({}) }));
+    render(await ProgrammesPage());
 
     expect(screen.queryByRole("heading", { name: "Où se situent les partis" })).toBeNull();
   });
@@ -162,7 +157,7 @@ describe("page programmes", () => {
       },
     ]);
 
-    render(await ProgrammesPage({ searchParams: Promise.resolve({}) }));
+    render(await ProgrammesPage());
 
     expect(screen.getByRole("heading", { name: "Les partis de la campagne" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Parti Exemple/ })).toHaveAttribute(

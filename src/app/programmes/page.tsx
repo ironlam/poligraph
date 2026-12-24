@@ -16,23 +16,28 @@ import { buildAxisComparisons } from "@/lib/programmes/axis-comparison";
 import { buildCampaignCoverage } from "@/lib/programmes/campaign-coverage";
 import { PartyAxisComparison } from "@/components/programmes/PartyAxisComparison";
 import { CampaignPartyCoverage } from "@/components/programmes/CampaignPartyCoverage";
-import { hasActiveListingFilter, listingRobotsMetadata } from "@/lib/seo/listing-robots";
-import { PRESIDENTIAL_CANDIDATES_FILTER_KEYS } from "@/lib/seo/listing-filters";
 
+// No searchParams read: the page renders once and is refreshed by ISR. Filter parameters left over
+// from the old embedded directory are kept out of the index by an X-Robots-Tag header
+// (listing-variant-robots.ts), not by metadata computed per request.
 export const revalidate = 300;
 
 const PRESIDENTIAL_HUB_PATH = `/elections/${PRESIDENTIELLE_2027_SLUG}`;
 
-// The title and the h1 keep the words people search this page with ("programmes politiques",
-// the election year). A narrower wording, limited to party platforms, cost the page its place on
-// those searches without the presidential hub taking them over.
-const PAGE_TITLE = "Programmes politiques 2027 et programmes des partis";
-const PAGE_HEADING = "Programmes politiques : partis et présidentielle 2027";
+// One page per search intent, no cross canonical. The presidential hub carries "programme(s)
+// présidentielle 2027" and the candidates' programmes; this page carries the party platforms
+// ("programmes politiques", "programmes des partis"), with the year people add to it. The word
+// "présidentielle" stays out of the title, the h1 and the description: when both pages used it,
+// search engines alternated between them and neither held its place. The visible link below
+// sends presidential readers to the hub.
+const PAGE_TITLE = "Programmes politiques des partis, en vue de 2027";
+const PAGE_HEADING = PAGE_TITLE;
+const PAGE_DESCRIPTION =
+  "Les programmes politiques des partis français, comparés axe par axe avec leurs sources, et ce que chaque parti en campagne pour 2027 a déjà publié.";
 
-const baseMetadata: Metadata = {
+export const metadata: Metadata = {
   title: PAGE_TITLE,
-  description:
-    "Les programmes des partis politiques français, axe par axe, avec l'élection de référence. Pour 2027, comparez les programmes politiques des candidats à la présidentielle.",
+  description: PAGE_DESCRIPTION,
   alternates: { canonical: "/programmes" },
 };
 
@@ -53,30 +58,7 @@ function getPresidentialLink(hubPublishable: boolean): { href: string; label: st
   };
 }
 
-type ProgrammesPageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-};
-
-export async function generateMetadata({ searchParams }: ProgrammesPageProps): Promise<Metadata> {
-  const params = await searchParams;
-  const flatParams = Object.fromEntries(
-    Object.entries(params ?? {}).map(([key, value]) => [
-      key,
-      Array.isArray(value) ? value[0] : value,
-    ])
-  );
-
-  return {
-    ...baseMetadata,
-    // The presidential directory used to be embedded here. Its filter parameters may still reach
-    // this address from old links: they stay out of the index, the bare page stays indexable.
-    ...listingRobotsMetadata(
-      hasActiveListingFilter(flatParams, PRESIDENTIAL_CANDIDATES_FILTER_KEYS)
-    ),
-  };
-}
-
-export default async function ProgrammesPage({}: ProgrammesPageProps) {
+export default async function ProgrammesPage() {
   if (!(await isFeatureEnabled("PROGRAMMES_ENABLED"))) notFound();
 
   const [platforms, presidentialContext, candidacies] = await Promise.all([
@@ -92,11 +74,11 @@ export default async function ProgrammesPage({}: ProgrammesPageProps) {
     <div className="container mx-auto px-4 pt-4 pb-8">
       <CollectionPageJsonLd
         name={PAGE_TITLE}
-        description="Les derniers programmes politiques officiels documentés des partis français, avec l'élection de référence, et l'accès aux programmes de la présidentielle 2027."
+        description={PAGE_DESCRIPTION}
         url={`${SITE_URL}/programmes`}
         numberOfItems={platforms.length}
       />
-      <Breadcrumb items={[{ label: "Programmes" }]} />
+      <Breadcrumb items={[{ label: "Programmes des partis" }]} />
 
       <main className="mt-6 space-y-10">
         <header className="max-w-3xl space-y-2">
