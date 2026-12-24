@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import type { HubCandidacy } from "@/lib/data/hub";
 import {
@@ -31,21 +31,49 @@ export function CandidacyCard({
   return <CandidacyDirectoryLink candidacy={candidacy} onNavigate={onNavigate} />;
 }
 
+/**
+ * The address is read in an effect, never through `useSearchParams`: on a statically rendered page
+ * that hook bails the component out to client rendering, and the served HTML would carry an empty
+ * placeholder instead of the list and its links (#1572). The server renders the unfiltered list,
+ * which is what crawlers should read; the filters of a shared address apply once mounted.
+ */
+function readAddress() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    q: params.get("q") ?? "",
+    statut: parseCandidacyFilter(params.get("statut")),
+    publishedOnly: params.get("propositions") === "publiees",
+    tri: parseCandidacySort(params.get("tri")),
+  };
+}
+
 export function CandidacyFieldBrowser({ candidacies }: { candidacies: HubCandidacy[] }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const urlQuery = searchParams.get("q") ?? "";
-  const urlStatus = parseCandidacyFilter(searchParams.get("statut"));
-  const urlPublishedOnly = searchParams.get("propositions") === "publiees";
-  const [query, setQuery] = useState(urlQuery);
-  const [status, setStatus] = useState<CandidacyFilter>(urlStatus);
-  const [publishedOnly, setPublishedOnly] = useState(urlPublishedOnly);
-  const [sort, setSort] = useState<CandidacySort>(parseCandidacySort(searchParams.get("tri")));
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<CandidacyFilter>("toutes");
+  const [publishedOnly, setPublishedOnly] = useState(false);
+  const [sort, setSort] = useState<CandidacySort>("alphabetique");
   // Below sm the status pills and the checkbox are folded behind one button, so the first
   // candidates show without scrolling. From sm up they are always visible.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const pendingQuerySync = useRef<number | null>(null);
-  const lastWrittenQuery = useRef<string | null>(null);
+  // The search last found in, or written to, the address: the delayed sync skips it.
+  const lastWrittenQuery = useRef("");
+
+  useEffect(() => {
+    function applyAddress() {
+      const address = readAddress();
+      lastWrittenQuery.current = address.q.trim();
+      setQuery(address.q);
+      setStatus(address.statut);
+      setPublishedOnly(address.publishedOnly);
+      setSort(address.tri);
+    }
+    applyAddress();
+    // Back and forward between two filtered addresses of the same page.
+    window.addEventListener("popstate", applyAddress);
+    return () => window.removeEventListener("popstate", applyAddress);
+  }, []);
 
   const counts = Object.fromEntries(
     CANDIDACY_FILTERS.map((key) => [
@@ -78,11 +106,8 @@ export function CandidacyFieldBrowser({ candidacies }: { candidacies: HubCandida
   const writeUrl = useCallback(
     (next: { statut: CandidacyFilter; q: string; publishedOnly: boolean }) => {
       lastWrittenQuery.current = next.q.trim();
-      const params = new URLSearchParams(searchParams.toString());
-      // The order is written by `selectSort`, outside of this snapshot: carry it over.
-      const tri = new URLSearchParams(window.location.search).get("tri");
-      if (tri === null) params.delete("tri");
-      else params.set("tri", tri);
+      // From the current address, so the order written by `selectSort` is carried over.
+      const params = new URLSearchParams(window.location.search);
       if (next.statut === "toutes") params.delete("statut");
       else params.set("statut", next.statut);
       if (next.q.trim() === "") params.delete("q");
@@ -92,11 +117,11 @@ export function CandidacyFieldBrowser({ candidacies }: { candidacies: HubCandida
       const value = params.toString();
       window.history.replaceState(null, "", value === "" ? pathname : `${pathname}?${value}`);
     },
-    [pathname, searchParams]
+    [pathname]
   );
 
   useEffect(() => {
-    if (query === urlQuery || query.trim() === lastWrittenQuery.current) return;
+    if (query.trim() === lastWrittenQuery.current) return;
     const timeout = window.setTimeout(() => {
       pendingQuerySync.current = null;
       writeUrl({ statut: status, q: query, publishedOnly });
@@ -106,7 +131,7 @@ export function CandidacyFieldBrowser({ candidacies }: { candidacies: HubCandida
       window.clearTimeout(timeout);
       if (pendingQuerySync.current === timeout) pendingQuerySync.current = null;
     };
-  }, [publishedOnly, query, status, urlQuery, writeUrl]);
+  }, [publishedOnly, query, status, writeUrl]);
 
   function selectStatus(nextStatus: CandidacyFilter) {
     cancelPendingQuerySync();

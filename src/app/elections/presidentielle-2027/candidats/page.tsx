@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { SupportAppeal } from "@/components/donation/SupportAppeal";
-import { BreadcrumbJsonLd, CollectionPageJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
+import { CollectionPageJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/config/site";
 import { formatDate } from "@/lib/utils";
 import { getHubCandidacyField } from "@/lib/data/hub";
@@ -14,36 +14,27 @@ import {
   summarizeCandidacyField,
 } from "@/lib/presidentielle/candidacy-field-summary";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
-import { PRESIDENTIAL_CANDIDATES_FILTER_KEYS } from "@/lib/seo/listing-filters";
-import { hasActiveListingFilter } from "@/lib/seo/listing-robots";
+import { PRESIDENTIAL_CANDIDATES_PATH } from "@/lib/seo/listing-variant-robots";
 import { HubCandidacyField } from "../_components/HubCandidacyField";
 import { HubParrainagesEntry } from "../_components/HubPrimaryPaths";
 import { PresidentialHubNav } from "../_components/PresidentialHubNav";
 
+// ISR: rendered once, then served from cache; data writes purge it through the tags of its readers.
+// Nothing here reads `searchParams` (#1572): that would render the page on every request whatever
+// `revalidate` says. The filters live in the browser (CandidacyFieldBrowser reads the address once
+// mounted), and their variants are kept out of the index by an `X-Robots-Tag` header set at the
+// edge (src/lib/seo/listing-variant-robots.ts).
 export const revalidate = 86400;
 
-const PAGE_PATH = "/elections/presidentielle-2027/candidats";
+const PAGE_PATH = PRESIDENTIAL_CANDIDATES_PATH;
 const getCandidacies = cache(() => getHubCandidacyField(PRESIDENTIELLE_2027_SLUG));
 
 const DEFAULT_TITLE = "Candidats à l'élection présidentielle 2027 : liste et programmes";
 const DEFAULT_DESCRIPTION =
   "Liste des candidats et candidatures à l'élection présidentielle 2027, avec leur statut sourcé et les programmes publiés sur Poligraph.";
 
-type PageProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
-
-export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
-  const [params, candidacies] = await Promise.all([searchParams, getCandidacies()]);
-  // Filtered and searched variants are useful navigation surfaces, but duplicate the same finite
-  // directory. Keep discovery through their links without asking search engines to index them.
-  const normalizedParams = Object.fromEntries(
-    Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value])
-  );
-  const hasUtilityParams = hasActiveListingFilter(
-    normalizedParams,
-    PRESIDENTIAL_CANDIDATES_FILTER_KEYS
-  );
+export async function generateMetadata(): Promise<Metadata> {
+  const candidacies = await getCandidacies();
 
   // The count leads the title and the description: the page answers "how many" before the list.
   const summary = summarizeCandidacyField(candidacies);
@@ -53,8 +44,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     // Absolute: the count and the freshness only fit in 60 characters without the site suffix.
     title: title ? { absolute: title } : DEFAULT_TITLE,
     description: candidacyFieldDescription(summary) ?? DEFAULT_DESCRIPTION,
-    robots:
-      hasUtilityParams || candidacies.length === 0 ? { index: false, follow: true } : undefined,
+    robots: candidacies.length === 0 ? { index: false, follow: true } : undefined,
     alternates: { canonical: PAGE_PATH },
   };
 }
@@ -66,12 +56,6 @@ export default async function PresidentialCandidatesPage() {
   const faq = candidacyFieldFaq(summary);
   return (
     <main className="container mx-auto space-y-3 px-4 pb-10 pt-4 sm:space-y-8">
-      <BreadcrumbJsonLd
-        items={[
-          { name: "Présidentielle 2027", url: `${SITE_URL}/elections/presidentielle-2027` },
-          { name: "Candidatures", url: `${SITE_URL}${PAGE_PATH}` },
-        ]}
-      />
       <ItemListJsonLd
         name="Candidatures et personnalités suivies pour la présidentielle 2027"
         description="Liste alphabétique des candidatures sourcées et des personnalités suivies par Poligraph."
@@ -90,7 +74,8 @@ export default async function PresidentialCandidatesPage() {
         dateModified={summary.lastUpdatedAt?.toISOString()}
       />
       {/* From sm up: on a phone the hub tabs right below are the way back, and the lone back link
-          pushed the page down. The breadcrumb JSON-LD is emitted at every width. */}
+          pushed the page down. Hidden by CSS only, so its BreadcrumbList, the page's only one
+          (#1573), is emitted at every width. */}
       <div className="max-sm:hidden">
         <Breadcrumb
           items={[

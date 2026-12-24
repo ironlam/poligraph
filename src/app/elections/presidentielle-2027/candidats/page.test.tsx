@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/data/hub", () => ({ getHubCandidacyField: vi.fn() }));
 
 import { getHubCandidacyField } from "@/lib/data/hub";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { LISTING_VARIANT_NOINDEX_HEADERS } from "@/lib/seo/listing-variant-robots";
 import { generateMetadata } from "./page";
 
 const mockGetCandidacies = vi.mocked(getHubCandidacyField);
@@ -32,7 +35,7 @@ beforeEach(() => {
 
 describe("metadata de l'annuaire présidentiel", () => {
   it("indexe la liste nue avec son canonical", async () => {
-    const metadata = await generateMetadata({ searchParams: Promise.resolve({}) });
+    const metadata = await generateMetadata();
 
     expect(metadata.robots).toBeUndefined();
     expect(metadata.alternates?.canonical).toBe("/elections/presidentielle-2027/candidats");
@@ -45,32 +48,35 @@ describe("metadata de l'annuaire présidentiel", () => {
     const [entry] = await getHubCandidacyField("presidentielle-2027");
     mockGetCandidacies.mockResolvedValue([{ ...entry!, status: "PRESSENTI" }]);
 
-    const metadata = await generateMetadata({ searchParams: Promise.resolve({}) });
+    const metadata = await generateMetadata();
 
     expect(metadata.title).toBe("Candidats à l'élection présidentielle 2027 : liste et programmes");
   });
 
-  it("passe les variantes filtrées en noindex,follow", async () => {
-    const metadata = await generateMetadata({
-      searchParams: Promise.resolve({ statut: "annoncees" }),
-    });
-
-    expect(metadata.robots).toEqual({ index: false, follow: true });
-    expect(metadata.alternates?.canonical).toBe("/elections/presidentielle-2027/candidats");
-  });
-
-  it.each(["recentes", "mesures"])(
-    "passe l'annuaire trié par %s en noindex,follow",
-    async (tri) => {
-      const metadata = await generateMetadata({ searchParams: Promise.resolve({ tri }) });
-
-      expect(metadata.robots).toEqual({ index: false, follow: true });
+  // The page is statically rendered (#1572): one HTML for every address. The filtered and sorted
+  // variants are kept out of the index by an X-Robots-Tag header set at the edge.
+  it.each(["statut", "q", "propositions", "tri"])(
+    "passe la variante ?%s en noindex,follow par en-tête",
+    (key) => {
+      expect(LISTING_VARIANT_NOINDEX_HEADERS).toContainEqual({
+        source: "/elections/presidentielle-2027/candidats",
+        has: [{ type: "query", key }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      });
     }
   );
 
+  it("ne lit aucun paramètre d'adresse, pour rester en cache", () => {
+    const source = readFileSync(
+      join(process.cwd(), "src/app/elections/presidentielle-2027/candidats/page.tsx"),
+      "utf8"
+    ).replace(/^\s*\/\/.*$/gm, "");
+    expect(source).not.toContain("searchParams");
+  });
+
   it("n'indexe pas un annuaire vide", async () => {
     mockGetCandidacies.mockResolvedValue([]);
-    const metadata = await generateMetadata({ searchParams: Promise.resolve({}) });
+    const metadata = await generateMetadata();
 
     expect(metadata.robots).toEqual({ index: false, follow: true });
   });

@@ -6,8 +6,6 @@ import { getParty } from "@/lib/data/partis";
 import { getPartyPlatform } from "@/lib/data/platforms";
 import { getPartyPresidentialProgramme } from "@/lib/data/party-presidentielle";
 import { PartyPresidentialSection } from "@/components/partis/PartyPresidentialSection";
-import { BreadcrumbJsonLd } from "@/components/seo/JsonLd";
-import { SITE_URL } from "@/config/site";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { RadarChart } from "@/components/programmes/RadarChart";
 import { PositionChart } from "@/components/programmes/PositionChart";
@@ -99,14 +97,6 @@ export default async function PartyProgrammePage({ params }: PageProps) {
 
   return (
     <div className="container mx-auto px-4 pt-4 pb-8">
-      <BreadcrumbJsonLd
-        items={[
-          { name: "Accueil", url: SITE_URL },
-          { name: "Programmes", url: `${SITE_URL}/programmes` },
-          { name: party.name, url: `${SITE_URL}/partis/${slug}` },
-          { name: "Programme", url: `${SITE_URL}/partis/${slug}/programme` },
-        ]}
-      />
       <Breadcrumb
         items={[
           { label: "Programmes", href: "/programmes" },

@@ -8,7 +8,7 @@ import { SupportAppeal } from "@/components/donation/SupportAppeal";
 import { ShareBar } from "@/components/ui/ShareBar";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { CandidateShareSheet } from "@/components/share/CandidateShareSheet";
-import { BreadcrumbJsonLd, PersonJsonLd } from "@/components/seo/JsonLd";
+import { PersonJsonLd } from "@/components/seo/JsonLd";
 import { candidacyRoleLabel } from "@/config/labels";
 import { hasPublishedProgramme, isFicheCandidatPublishable } from "@/config/publication-gates";
 import { SITE_URL } from "@/config/site";
@@ -225,16 +225,6 @@ export default async function CandidateFichePage({ params }: PageProps) {
         affiliation={candidacy.partyLabel ?? undefined}
         image={politician.blobPhotoUrl ?? politician.photoUrl ?? undefined}
         url={`${SITE_URL}${fichePath(slug)}`}
-      />
-      <BreadcrumbJsonLd
-        items={[
-          { name: "Élections", url: `${SITE_URL}/elections` },
-          {
-            name: "Présidentielle 2027",
-            url: `${SITE_URL}/elections/${candidacy.electionSlug}`,
-          },
-          { name: politician.fullName, url: `${SITE_URL}${fichePath(slug)}` },
-        ]}
       />
       {/* Sharing a fiche is the same gesture as sharing any other Poligraph page, so it is the same
           bar, with the same platforms and the same copy control. It used to be held back on a fiche

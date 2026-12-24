@@ -453,6 +453,8 @@ describe("page présidentielle d'une personne", () => {
     expect(jsonLd.map((entry) => entry["@type"])).toEqual(
       expect.arrayContaining(["Person", "BreadcrumbList"])
     );
+    // One trail only, the visible one (#1573): two contradictory lists left the choice to Google.
+    expect(jsonLd.filter((entry) => entry["@type"] === "BreadcrumbList")).toHaveLength(1);
   });
 
   it("laisse le gabarit du layout ajouter la marque, une seule fois", async () => {

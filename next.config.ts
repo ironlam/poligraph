@@ -5,6 +5,7 @@ import { assertProductionEnv } from "./src/config/env/schema";
 import { OG_IMAGE_NOINDEX_HEADERS } from "./src/lib/seo/og-image-robots";
 import { API_NOINDEX_HEADERS } from "./src/lib/seo/api-robots";
 import { NEXT_STATIC_NOINDEX_HEADERS } from "./src/lib/seo/next-static-robots";
+import { LISTING_VARIANT_NOINDEX_HEADERS } from "./src/lib/seo/listing-variant-robots";
 import {
   BLOCKING_METADATA_UA_MARKER,
   CDN_PAGE_CACHE_HEADERS,
@@ -130,6 +131,9 @@ const nextConfig: NextConfig = {
       // rules above. Does not touch Next's own immutable Cache-Control on these
       // files: different header key, so both are sent together.
       ...NEXT_STATIC_NOINDEX_HEADERS,
+      // Filtered variants of a statically rendered listing: the page cannot read its query string,
+      // the edge marks them noindex instead. See listing-variant-robots.ts.
+      ...LISTING_VARIANT_NOINDEX_HEADERS,
       // The long tail of territorial pages is rendered per request and cached by the CDN, not by ISR.
       ...CDN_PAGE_CACHE_HEADERS,
     ];

@@ -31,7 +31,7 @@ import {
   THEME_CATEGORY_LABELS,
 } from "@/config/labels";
 import { getPublicPresidentialMeasureDetail } from "@/lib/data/presidential-measure-detail";
-import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/seo/JsonLd";
+import { ArticleJsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/config/site";
 import {
   formatTimecode,
@@ -39,7 +39,11 @@ import {
   isYouTubeUrl,
   videoSourceHref,
 } from "@/config/video-source";
-import { buildMeasureSeoDescription, truncateAtWord } from "@/lib/presidentielle/measure-seo";
+import {
+  buildMeasureSeoDescription,
+  buildMeasureSeoTitle,
+  truncateAtWord,
+} from "@/lib/presidentielle/measure-seo";
 import { themeToSlug } from "@/lib/presidentielle/themes";
 import {
   presidentialReaderGuidePath,
@@ -83,7 +87,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const canonical = "/elections/" + ELECTION_SLUG + "/mesures/" + measure.slug;
   const themeLabel = THEME_CATEGORY_LABELS[measure.theme];
   return {
-    title: `${measure.candidate.name} : ${truncateAtWord(measure.text, 72)} | Présidentielle 2027`,
+    // Fits the results page once the site suffix is added (#1573): see buildMeasureSeoTitle.
+    title: buildMeasureSeoTitle(measure.candidate.name, measure.text),
     description: buildMeasureSeoDescription({
       candidateName: measure.candidate.name,
       themeLabel,
@@ -124,13 +129,6 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
 
   return (
     <main className="pb-14">
-      <BreadcrumbJsonLd
-        items={[
-          { name: "Présidentielle 2027", url: `${SITE_URL}/elections/${ELECTION_SLUG}` },
-          { name: themeLabel, url: `${SITE_URL}${themeUrl}` },
-          { name: measure.text, url: `${SITE_URL}${canonical}` },
-        ]}
-      />
       <ArticleJsonLd
         headline={measure.text}
         description={seoDescription}
@@ -139,7 +137,11 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
         url={`${SITE_URL}${canonical}`}
         about={{ name: measure.candidate.name, url: `${SITE_URL}${candidateUrl}` }}
       />
+      {/* The page's only BreadcrumbList is the one this trail emits, matching what is shown (#1573).
+          No prefetch on the trail or on the candidate and theme links below: the theme page is
+          heavy, and each of these links prefetched it once more on every measure read (#1571). */}
       <Breadcrumb
+        prefetch={false}
         items={[
           { label: "Élections", href: "/elections" },
           { label: "Présidentielle 2027", href: "/elections/presidentielle-2027" },
@@ -153,6 +155,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
         <header className="pb-6 pt-2 lg:col-start-1">
           <Link
             href={candidateUrl}
+            prefetch={false}
             className="inline-flex min-h-11 items-center gap-3 rounded-lg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <PoliticianAvatar
@@ -172,6 +175,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
           </Link>
           <Link
             href={themeUrl}
+            prefetch={false}
             className="mt-2 flex min-h-11 w-fit items-center gap-2 text-sm font-bold link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <ThemeIcon theme={measure.theme} />
