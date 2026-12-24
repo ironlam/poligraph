@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
 const mocks = vi.hoisted(() => ({ queryRaw: vi.fn(), cacheTag: vi.fn(), cacheLife: vi.fn() }));
 
@@ -179,7 +180,11 @@ describe("getHistoricalGroupPositions", () => {
   it("étiquette le cache sur les votes, sur l'étiquette étroite, et le profil synchronisé", async () => {
     answer([STATUS], [ROW]);
     await getHistoricalGroupPositions("VTANR5L16V2978");
-    expect(mocks.cacheTag).toHaveBeenCalledWith("votes", "historical-group-positions");
+    expect(mocks.cacheTag).toHaveBeenCalledWith(
+      "votes",
+      "historical-group-positions",
+      SCRUTIN_PAGE_DATA_TAG
+    );
     expect(mocks.cacheLife).toHaveBeenCalledWith("synced");
   });
 });

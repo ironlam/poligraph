@@ -10,8 +10,9 @@ vi.mock("@vercel/functions", () => ({
   dangerouslyDeleteByTag: (...args: unknown[]) => dangerouslyDeleteByTag(...args),
 }));
 
+const revalidateTag = vi.fn();
 vi.mock("next/cache", () => ({
-  revalidateTag: vi.fn(),
+  revalidateTag: (...args: unknown[]) => revalidateTag(...args),
   revalidatePath: vi.fn(),
   updateTag: vi.fn(),
 }));
@@ -30,6 +31,7 @@ vi.mock("@sentry/nextjs", () => ({
 
 import { invalidateEntity, revalidateAll, revalidateTags, updateTags } from "@/lib/cache";
 import { SCRUTIN_PAGE_CDN_TAG } from "@/lib/cache/cdn-cache-headers";
+import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
 /** Run what `after()` collected, the way the platform would after the response. */
 async function flushAfter() {
@@ -242,6 +244,7 @@ describe("purge des pages de scrutin gardées par le CDN", () => {
   beforeEach(() => {
     vi.stubEnv("VERCEL", "1");
     dangerouslyDeleteByTag.mockClear();
+    revalidateTag.mockClear();
     scheduled.length = 0;
     afterThrows = false;
   });
@@ -301,5 +304,21 @@ describe("purge des pages de scrutin gardées par le CDN", () => {
     updateTags(["votes"]);
     await flushAfter();
     expect(purged().filter((tag) => tag === SCRUTIN_PAGE_CDN_TAG)).toHaveLength(2);
+  });
+
+  // A "max" purge serves stale entries to a dynamic render: the first render after the deletion
+  // would put them back in the CDN for a day. Their readers must be expired before the deletion.
+  it("expire d'abord les lecteurs de la page, puis supprime la copie CDN", async () => {
+    revalidateTags(["votes"]);
+    expect(revalidateTag).toHaveBeenCalledWith("votes", "max");
+    expect(revalidateTag).toHaveBeenCalledWith(SCRUTIN_PAGE_DATA_TAG, { expire: 0 });
+    expect(purged()).not.toContain(SCRUTIN_PAGE_CDN_TAG);
+    await flushAfter();
+    expect(purged()).toContain(SCRUTIN_PAGE_CDN_TAG);
+  });
+
+  it("n'expire pas les lecteurs de la page pour un tag qu'elle ne lit pas", () => {
+    revalidateTags(["affairs"]);
+    expect(revalidateTag).not.toHaveBeenCalledWith(SCRUTIN_PAGE_DATA_TAG, expect.anything());
   });
 });

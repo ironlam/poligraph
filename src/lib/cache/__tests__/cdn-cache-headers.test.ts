@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { HTML_LIMITED_BOTS } from "../../../../next.config";
@@ -98,5 +99,32 @@ describe("une seule copie pour tous les visiteurs", () => {
   it("donne au navigateur marqué les métadonnées dans <head>, comme aux robots", () => {
     expect(HTML_LIMITED_BOTS.test(withBlockingMetadataMarker("Mozilla/5.0 Chrome/131"))).toBe(true);
     expect(HTML_LIMITED_BOTS.test(withBlockingMetadataMarker(null))).toBe(true);
+  });
+});
+
+// The scrutin page is purged by its CDN tag, after its readers are expired (src/lib/cache.ts).
+// A reader without SCRUTIN_PAGE_DATA_TAG would put a stale entry back in the CDN copy for a day.
+describe("lecteurs de la page de scrutin", () => {
+  const READERS: Array<[string, string]> = [
+    ["src/lib/data/groupes.ts", "getScrutinGroupPositions"],
+    ["src/lib/data/groupes.ts", "getScrutinAnalysis"],
+    ["src/lib/data/scrutin-official-groups.ts", "getScrutinOfficialGroups"],
+    ["src/lib/data/scrutin-departements.ts", "getScrutinVotesParDepartement"],
+    ["src/lib/data/historical-group-positions.ts", "getHistoricalGroupPositions"],
+    ["src/lib/data/scrutin-context.ts", "getScrutinDossierProgress"],
+    ["src/lib/data/scrutin-context.ts", "getSeanceScrutins"],
+    ["src/lib/data/scrutin-context.ts", "getScrutinPrincipalAmendment"],
+    ["src/lib/data/scrutin-context.ts", "getArticleAmendmentStats"],
+    ["src/lib/data/scrutins.ts", "getScrutinsByDate"],
+    ["src/lib/data/scrutins.ts", "getAdjacentVoteDates"],
+  ];
+
+  it.each(READERS)("%s : %s porte SCRUTIN_PAGE_DATA_TAG", (file, fn) => {
+    const src = readFileSync(file, "utf8");
+    const start = src.indexOf(`export async function ${fn}(`);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const next = src.indexOf("\nexport ", start + 1);
+    const body = src.slice(start, next === -1 ? undefined : next);
+    expect(body).toMatch(/cacheTag\([^;]*SCRUTIN_PAGE_DATA_TAG/);
   });
 });

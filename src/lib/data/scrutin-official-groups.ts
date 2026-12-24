@@ -1,6 +1,7 @@
 import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 import type { AnOrganLabel, OfficialGroupSnapshot } from "@/lib/votes/scrutin-provenance";
+import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
 export interface ScrutinOfficialGroups {
   snapshot: OfficialGroupSnapshot;
@@ -19,7 +20,7 @@ export async function getScrutinOfficialGroups(
   legislature: number
 ): Promise<ScrutinOfficialGroups> {
   "use cache";
-  cacheTag("votes");
+  cacheTag("votes", SCRUTIN_PAGE_DATA_TAG);
   cacheLife("synced");
 
   const scrutin = await db.scrutin.findUnique({

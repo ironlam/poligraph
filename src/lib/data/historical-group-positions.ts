@@ -19,6 +19,7 @@ import type {
   HistoricalPositionsData,
   HistoricalScrutinStatus,
 } from "@/lib/votes/historical-positions";
+import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
 /** A legislature seats fewer than twenty groups. The cap is a bound, not a target. */
 export const MAX_GROUP_ROWS = 40;
@@ -89,7 +90,7 @@ export async function getHistoricalGroupPositions(
   "use cache";
   // "votes" so that the daily sync refreshes it with the rest, the narrow tag so that a revoked run
   // can be expired alone (see NARROW_TAGS).
-  cacheTag("votes", "historical-group-positions");
+  cacheTag("votes", "historical-group-positions", SCRUTIN_PAGE_DATA_TAG);
   cacheLife("synced");
 
   if (!SCRUTIN_EXTERNAL_ID.test(scrutinExternalId)) return { status: null, rows: [] };

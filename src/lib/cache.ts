@@ -5,7 +5,7 @@ import {
   PRESIDENTIAL_ELECTION_ID_TAG,
   PRESIDENTIELLE_2027_SLUG,
 } from "@/lib/presidentielle/themes";
-import { ALL_TAGS, POLITICIAN_VOTES_TAG } from "@/lib/cache-tags";
+import { ALL_TAGS, POLITICIAN_VOTES_TAG, SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 import { EXPORT_CACHE_TAGS, EXPORT_ROLLUP_TAG } from "@/lib/api/export-cache-tags";
 import { SCRUTIN_PAGE_CDN_TAG } from "@/lib/cache/cdn-cache-headers";
 
@@ -202,6 +202,17 @@ const SCRUTIN_PAGE_ENTITIES: ReadonlySet<EntityType> = new Set<EntityType>([
   "dossier",
 ]);
 
+/**
+ * Delete the CDN copy of the scrutin pages, after expiring their data readers at once
+ * (`SCRUTIN_PAGE_DATA_TAG`). The tags those readers carry are purged with the "max" profile, which
+ * serves a stale entry to a dynamic render: without the expiry, the first render after the
+ * deletion would put the stale data back in the CDN for a day.
+ */
+function purgeScrutinPages(): void {
+  revalidateTag(SCRUTIN_PAGE_DATA_TAG, { expire: 0 });
+  purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
+}
+
 function readByScrutinPages(tag: string): boolean {
   const [base = tag] = tag.split(":");
   return SCRUTIN_PAGE_CACHE_TAGS.has(base);
@@ -219,7 +230,7 @@ export function invalidateEntity(
   for (const exportTag of EXPORT_TAGS_BY_ENTITY[type] ?? []) {
     purgeCdnTag(exportTag);
   }
-  if (SCRUTIN_PAGE_ENTITIES.has(type)) purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
+  if (SCRUTIN_PAGE_ENTITIES.has(type)) purgeScrutinPages();
 
   switch (type) {
     case "politician":
@@ -346,7 +357,7 @@ export function revalidateAll(): void {
   // The sync path never goes through `invalidateEntity`, so the exports would otherwise
   // stay cached for the full 24h tier after each daily sync.
   purgeCdnTag(EXPORT_ROLLUP_TAG);
-  purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
+  purgeScrutinPages();
 }
 
 /**
@@ -391,7 +402,7 @@ export function revalidateTags(
   for (const exportTag of exportTags) {
     purgeCdnTag(exportTag);
   }
-  if (tags.some(readByScrutinPages)) purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
+  if (tags.some(readByScrutinPages)) purgeScrutinPages();
 }
 
 /** Immediate, read-your-write tag refresh. Server-Action context only.
@@ -404,5 +415,5 @@ export function revalidateTags(
 export function updateTags(tags: string[]): void {
   for (const tag of tags) updateTag(tag);
   // The editorialised title is shown on the scrutin pages, kept in the CDN cache.
-  if (tags.some(readByScrutinPages)) purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
+  if (tags.some(readByScrutinPages)) purgeScrutinPages();
 }

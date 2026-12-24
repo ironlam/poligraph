@@ -18,7 +18,7 @@ import { POLITICAL_POSITION_ORDER } from "@/config/labels";
 import type { HemicyclePlacement } from "@/lib/share-card";
 import { currentPresidencies } from "@/lib/parlement/group-presidencies";
 import { getParliamentaryGroupConfig } from "@/config/parliamentaryGroups";
-import { scrutinAnalysisTag } from "@/lib/cache-tags";
+import { SCRUTIN_PAGE_DATA_TAG, scrutinAnalysisTag } from "@/lib/cache-tags";
 import {
   getGovernmentProjectPositionDataset,
   type GovernmentProjectGroupSummary,
@@ -46,7 +46,7 @@ export async function getScrutinGroupPositions(
   scrutinId: string
 ): Promise<ScrutinGroupPositionData[]> {
   "use cache";
-  cacheTag("votes");
+  cacheTag("votes", SCRUTIN_PAGE_DATA_TAG);
   cacheLife("synced");
 
   const rows = await db.scrutinGroupPosition.findMany({
@@ -227,7 +227,7 @@ async function resolveReasons(payload: ReasonsPayload, votingDate: Date): Promis
 
 export async function getScrutinAnalysis(scrutinId: string): Promise<ScrutinAnalysisData | null> {
   "use cache";
-  cacheTag("votes", "scrutin-analysis", scrutinAnalysisTag(scrutinId));
+  cacheTag("votes", "scrutin-analysis", scrutinAnalysisTag(scrutinId), SCRUTIN_PAGE_DATA_TAG);
   cacheLife("synced");
 
   const row = await db.scrutinAnalysis.findUnique({

@@ -77,6 +77,15 @@ export const NARROW_TAGS = [
 
 export const POLITICIAN_VOTES_TAG = "politician-votes" satisfies (typeof NARROW_TAGS)[number];
 
+/**
+ * Carried by every "use cache" reader of the scrutin page (/parlement/votes/[slug]), which is kept
+ * in the CDN cache, not the ISR cache. A purge with the "max" profile serves a stale entry to a
+ * dynamic render, and that render would refill the CDN copy with it for a day: when the copy is
+ * deleted, src/lib/cache.ts expires this tag at once, so the next render reads fresh data. Not an
+ * operator tag: it only ever follows a purge of a tag those readers already carry.
+ */
+export const SCRUTIN_PAGE_DATA_TAG = "scrutin-page";
+
 /** Per-scrutin tag of the debate analysis, so one regenerated analysis restales one page. */
 export function scrutinAnalysisTag(scrutinId: string): string {
   return `scrutin-analysis:${scrutinId}`;

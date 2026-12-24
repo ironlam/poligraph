@@ -28,6 +28,7 @@ import {
 import type { PolicyForView } from "@/lib/votes/to-public-title-view";
 import { scoreExplainedVote, diversify } from "@/lib/votes/explained-scoring";
 import { selectKeyVotes } from "@/lib/votes/key-vote-selection";
+import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -119,7 +120,7 @@ const DAILY_SELECT = {
  */
 export async function getScrutinsByDate(dateStr: string): Promise<DailyVotesData> {
   "use cache";
-  cacheTag("votes", "votes-daily");
+  cacheTag("votes", "votes-daily", SCRUTIN_PAGE_DATA_TAG);
   cacheLife("synced");
 
   const { start, end } = parseDateRange(dateStr);
@@ -151,7 +152,7 @@ export async function getAdjacentVoteDates(
   dateStr: string
 ): Promise<{ prevDate: string | null; nextDate: string | null }> {
   "use cache";
-  cacheTag("votes");
+  cacheTag("votes", SCRUTIN_PAGE_DATA_TAG);
   cacheLife("synced");
 
   const { start, end } = parseDateRange(dateStr);
