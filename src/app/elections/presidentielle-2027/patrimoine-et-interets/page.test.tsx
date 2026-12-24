@@ -176,8 +176,8 @@ describe("patrimoine et intérêts des candidats", () => {
     const { default: Page, generateMetadata } = await import("./page");
     render(await Page());
 
-    expect(screen.getByText(/premier tour du 18 avril 2027/)).toBeInTheDocument();
-    expect(screen.getByText(/soit le 3 avril 2027 au plus tard/)).toBeInTheDocument();
+    expect(screen.getByText(/premier tour du 11 avril 2027/)).toBeInTheDocument();
+    expect(screen.getByText(/soit le 27 mars 2027 au plus tard/)).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "2 déclarations publiées pour 1 candidature sur 3" })
     ).toBeInTheDocument();
