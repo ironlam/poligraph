@@ -27,6 +27,7 @@ API publique pour accéder aux données des représentants politiques français.
 | \`/api/elections\` | Liste des élections |
 | \`/api/elections/{slug}\` | Détails d'une élection |
 | \`/api/elections/{slug}/measures\` | Mesures de programme d'une présidentielle |
+| \`/api/fraicheur\` | Fraîcheur de chaque jeu de données (dernière synchro, dernière modification) |
 
 ## Pagination
 
@@ -101,6 +102,10 @@ Le paramètre \`limit\` plafonne chaque export à 50 000 enregistrements par req
         name: "Exports",
         description: "Exports CSV en masse pour l'analyse statistique",
       },
+      {
+        name: "Fraîcheur",
+        description: "Date de la dernière synchronisation et de la dernière modification par jeu",
+      },
     ],
   },
   apis: [
@@ -124,6 +129,7 @@ Le paramètre \`limit\` plafonne chaque export à 50 000 enregistrements par req
     "./src/app/api/export/politiques/route.ts",
     "./src/app/api/export/factchecks/route.ts",
     "./src/app/api/export/votes/route.ts",
+    "./src/app/api/fraicheur/route.ts",
     "./src/app/api/export/territoires/communes/[[]departement[]]/route.ts",
     "./src/app/api/export/territoires/departements/route.ts",
     "./src/app/api/export/territoires/regions/route.ts",

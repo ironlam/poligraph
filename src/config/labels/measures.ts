@@ -391,6 +391,7 @@ export const CHANGELOG_TYPE_LABELS: Record<ChangelogType, string> = {
   AMELIORATION: "Amélioration",
   CORRECTION: "Correction",
   DONNEES: "Données",
+  API: "API",
 };
 
 /**

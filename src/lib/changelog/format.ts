@@ -1,9 +1,10 @@
+import type { ChangelogType } from "@/generated/prisma";
 import { SITE_URL } from "@/config/site";
 import { buildRss, type RssItem } from "@/lib/rss";
 
 export type PublicChangelogEntry = {
   id: string;
-  type: "NOUVEAUTE" | "AMELIORATION" | "CORRECTION" | "DONNEES";
+  type: ChangelogType;
   /** Calendar day, `AAAA-MM-JJ`. */
   date: string;
   title: string;
@@ -23,10 +24,32 @@ export function formatChangelogDay(isoDay: string): string {
   return DAY_FORMAT.format(new Date(`${isoDay}T00:00:00Z`));
 }
 
+export interface ChangelogFeed {
+  title: string;
+  /** Path of the feed itself. */
+  feedPath: string;
+  description: string;
+}
+
+export const CHANGELOG_FEEDS = {
+  all: {
+    title: "Journal des évolutions de Poligraph",
+    feedPath: "/changelog/rss.xml",
+    description: "Les changements apportés à Poligraph, avec leur source.",
+  },
+  api: {
+    title: "Évolutions de l'API Poligraph",
+    feedPath: "/changelog/api/rss.xml",
+    description:
+      "Routes et champs de l'API publique ajoutés, modifiés ou retirés, annoncés avec préavis.",
+  },
+} as const satisfies Record<string, ChangelogFeed>;
+
 export function buildChangelogRss(
   entries: readonly PublicChangelogEntry[],
   typeLabels: Record<PublicChangelogEntry["type"], string>,
-  siteUrl: string = SITE_URL
+  siteUrl: string = SITE_URL,
+  feed: ChangelogFeed = CHANGELOG_FEEDS.all
 ): string {
   const items: RssItem[] = entries.map((entry) => {
     const link = `${siteUrl}/changelog#${entry.id}`;
@@ -42,10 +65,10 @@ export function buildChangelogRss(
 
   return buildRss(
     {
-      title: "Journal des évolutions de Poligraph",
+      title: feed.title,
       link: `${siteUrl}/changelog`,
-      feedUrl: `${siteUrl}/changelog/rss.xml`,
-      description: "Les changements apportés à Poligraph, avec leur source.",
+      feedUrl: `${siteUrl}${feed.feedPath}`,
+      description: feed.description,
     },
     items
   );

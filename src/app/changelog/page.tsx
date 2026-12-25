@@ -26,13 +26,22 @@ export default async function ChangelogPage() {
             Nouvelles pages, corrections et mises à jour de données. Chaque entrée renvoie à sa
             source : vous pouvez vérifier ce qui a été modifié, et quand.
           </p>
-          <a
-            href="/changelog/rss.xml"
-            className="inline-flex min-h-11 items-center gap-2 text-sm link-inline"
-          >
-            <Rss className="h-4 w-4" aria-hidden="true" />
-            S&apos;abonner au flux RSS
-          </a>
+          <div className="flex flex-wrap gap-x-6">
+            <a
+              href="/changelog/rss.xml"
+              className="inline-flex min-h-11 items-center gap-2 text-sm link-inline"
+            >
+              <Rss className="h-4 w-4" aria-hidden="true" />
+              S&apos;abonner au flux RSS
+            </a>
+            <a
+              href="/changelog/api/rss.xml"
+              className="inline-flex min-h-11 items-center gap-2 text-sm link-inline"
+            >
+              <Rss className="h-4 w-4" aria-hidden="true" />
+              Évolutions de l&apos;API seules
+            </a>
+          </div>
         </header>
         <ChangelogList entries={entries} />
       </div>

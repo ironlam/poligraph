@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildChangelogRss, formatChangelogDay, type PublicChangelogEntry } from "../format";
+import {
+  buildChangelogRss,
+  CHANGELOG_FEEDS,
+  formatChangelogDay,
+  type PublicChangelogEntry,
+} from "../format";
 import { isChangelogPublishable } from "../publish-guard";
 
 const LABELS = {
@@ -7,6 +12,7 @@ const LABELS = {
   AMELIORATION: "Amélioration",
   CORRECTION: "Correction",
   DONNEES: "Données",
+  API: "API",
 } as const;
 
 const entry: PublicChangelogEntry = {
@@ -46,6 +52,20 @@ describe("buildChangelogRss", () => {
 
   it("dates an item at midnight UTC of its calendar day", () => {
     expect(xml).toContain("<pubDate>Sun, 25 Oct 2026 00:00:00 GMT</pubDate>");
+  });
+
+  it("names the API feed and points its self link at it", () => {
+    const apiXml = buildChangelogRss(
+      [{ ...entry, type: "API" }],
+      LABELS,
+      "https://poligraph.fr",
+      CHANGELOG_FEEDS.api
+    );
+    expect(apiXml).toContain(
+      '<atom:link href="https://poligraph.fr/changelog/api/rss.xml" rel="self" type="application/rss+xml"/>'
+    );
+    expect(apiXml).toContain("<title>Évolutions de l&apos;API Poligraph</title>");
+    expect(apiXml).toContain("<category>API</category>");
   });
 
   it("produces a valid empty channel", () => {
