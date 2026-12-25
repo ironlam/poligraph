@@ -101,6 +101,7 @@ else
     src/lib/search \
     src/lib/measures \
     src/app/admin/mesures \
+    src/services/measures \
     "src/app/elections/[slug]/__tests__/static-params.integration.test.ts" \
     src/test/fixtures/__tests__ \
     src/services/affairs/monitoring/__tests__/reconcile.integration.test.ts \
