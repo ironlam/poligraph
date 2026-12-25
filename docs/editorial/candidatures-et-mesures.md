@@ -222,6 +222,19 @@ version publique ne bouge qu'à la publication de la correction relue. Une candi
 proposition déclenche un **retrait de mesure**, qui change l'état sans effacer le texte. Deux candidates
 qui portent une proposition équivalente donnent une **évaluation de similarité** datée, jamais une fusion.
 
+**Deux positions différentes d'une même candidature.** Quand deux mesures publiées et sourcées d'une même
+candidature disent des choses différentes sur le même sujet, et que rien n'indique laquelle remplace
+l'autre, les deux restent en ligne et un relecteur les relie depuis la fiche d'administration (« Autres
+positions sur ce sujet »). Chaque page affiche alors l'encart « Autre position sur ce sujet » : le texte de
+l'autre mesure, sa date, son origine et sa source.
+
+- Le mot « contradiction » n'apparaît jamais sur le site, et l'encart ne dit pas quelle position l'emporte.
+- Le lien est écrit à la main, avec une justification interne. Aucun score ne le crée.
+- Si la personne a clairement changé d'avis, pas de lien : une nouvelle révision, ou un retrait.
+- Deux mesures compatibles (un objectif et un moyen, deux volets d'un même plan) ne se relient pas.
+- Le lien vaut pour les deux textes relus. Si l'un change, l'encart se masque sur les deux pages jusqu'à ce
+  que le lien soit confirmé dans l'administration.
+
 ### Extracteur et relecteur, même quand c'est la même personne
 
 L'extraction et la relecture sont deux actes distincts, même exercés temporairement par une seule
