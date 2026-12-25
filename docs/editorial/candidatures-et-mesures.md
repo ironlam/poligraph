@@ -6,6 +6,9 @@ pouvons représenter, et cette déclaration est-elle une mesure que nous pouvons
 donne les réponses opposables aux deux. Il s'appuie sur l'enum `CandidacyStatus` livré au lot 0A et sur
 les garanties propres au modèle de mesure (sources, précision, révisions).
 
+Le mode opératoire (repérer les sources, extraire, saisir, relire) est dans
+[`import-mesures-methode.md`](./import-mesures-methode.md).
+
 Il ne fixe aucun seuil chiffré de publication : ceux de la section 4 de la spec sont un chantier distinct,
 à arbitrer avant le lot 3.
 
