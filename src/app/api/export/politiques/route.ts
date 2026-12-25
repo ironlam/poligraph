@@ -14,7 +14,6 @@ import {
 import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 import { parsePagination } from "@/lib/api/pagination";
 import { readInPages } from "@/lib/api/paged-read";
-import { getExportProminenceScores } from "@/services/sync/prominence";
 
 export const dynamic = "force-dynamic";
 
@@ -166,7 +165,6 @@ export const GET = withPublicRoute(async (request) => {
     console.warn(`[export] plafond de ${limit} politiques atteint, l'export est tronqué`);
   }
 
-  const scores = await getExportProminenceScores(politicians.map(({ id }) => id));
   const data = politicians.map((p) => {
     const mandate = p.mandates[0];
     const gender = p.civility === "M." ? "M" : p.civility === "Mme" ? "F" : "";
@@ -198,7 +196,9 @@ export const GET = withPublicRoute(async (request) => {
       departmentCode: mandate?.departmentCode ?? "",
       affairsCount: p._count.affairs,
       factcheckMentionsCount: p._count.factCheckMentions,
-      prominenceScore: scores.get(p.id) ?? 0,
+      // The stored score is enough: judicial affairs no longer enter it, so withdrawing one changes
+      // nothing here. See config/prominence.ts.
+      prominenceScore: p.prominenceScore,
       wikidataId: p.externalIds[0]?.externalId ?? "",
       photoUrl: p.blobPhotoUrl ?? p.photoUrl ?? "",
       profileUrl: `${SITE_URL}/politiques/${p.slug}`,

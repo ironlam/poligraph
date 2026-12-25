@@ -3,6 +3,8 @@
  * Utilisé par les composants InfoTooltip pour expliquer le jargon aux citoyens.
  */
 
+import { MEDIA_CONFIG, SCORE_CAPS } from "./prominence";
+
 // ============================================
 // TERMES JURIDIQUES (peines & procédures)
 // ============================================
@@ -86,8 +88,7 @@ export const INSTITUTION_TERMS = {
 // already being served.
 
 export const METRIC_TERMS = {
-  prominence:
-    "Score de notoriété calculé à partir de l'activité parlementaire, de la couverture médiatique et du rôle institutionnel.",
+  prominence: `Score sur ${SCORE_CAPS.total.toLocaleString("fr-FR")} qui mesure le poids politique et médiatique, pas la popularité. Il additionne le mandat le plus important, une candidature déclarée à la présidentielle, l'activité (votes, presse, fact-checks), la presse des ${MEDIA_CONFIG.recentMonths} derniers mois et un mandat en cours. Les affaires judiciaires n'y entrent pas. À égalité, ordre alphabétique.`,
   participationRate:
     "Pour l'Assemblée nationale, part des scrutins éligibles du mandat avec un vote pour, contre ou une abstention enregistré. Cet indicateur est indisponible sans périmètre applicable.",
   portefeuilleTotal:

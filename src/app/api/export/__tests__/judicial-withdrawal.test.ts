@@ -21,8 +21,6 @@ vi.mock("@/lib/db", () => ({
     pressArticleMention: { groupBy: h.recentPress },
   },
 }));
-// The prominence score adds a bonus for 2027 presidential candidates: none in this fixture.
-vi.mock("@/lib/elections/election-id", () => ({ getElectionIdBySlug: async () => null }));
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
@@ -46,7 +44,7 @@ const person = {
   mandates: [],
   partyHistory: [],
   externalIds: [],
-  prominenceScore: 9, // The persisted value is deliberately never updated.
+  prominenceScore: 9, // The persisted value, exported as is.
 };
 const affair = {
   publicId: "PG900002",
@@ -162,16 +160,9 @@ describe("SEC-08 retrait des données judiciaires des exports CSV", () => {
         expect(beforeRow?.[scoreColumn]).toBe("9");
         expect(row).toContain(marker);
         expect(row?.split(",")[countColumn]).toBe("0");
-        expect(row?.split(",")[scoreColumn]).toBe("4");
-        expect(h.affairsBySeverity).toHaveBeenLastCalledWith({
-          by: ["politicianId", "severity"],
-          where: {
-            politicianId: { in: [person.id] },
-            publicationStatus: "PUBLISHED",
-            involvement: "DIRECT",
-          },
-          _count: true,
-        });
+        // Affairs no longer enter the score: the stored value is exported as is.
+        expect(row?.split(",")[scoreColumn]).toBe("9");
+        expect(h.affairsBySeverity).not.toHaveBeenCalled();
       } else if (path === "affaires") {
         expect(row).toContain(otherAffair.title);
         expect(row).not.toContain(marker);

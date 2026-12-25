@@ -13,6 +13,7 @@ import {
   HISTORICAL_POSITIONS_SECTION_ID,
   HistoricalPositionsMethodology,
 } from "./HistoricalPositionsMethodology";
+import { PROMINENCE_SECTION_ID, ProminenceMethodology } from "./ProminenceMethodology";
 
 export const metadata: Metadata = {
   title: "Méthodologie de Poligraph",
@@ -142,6 +143,16 @@ export default function MethodologiePage() {
             Statuts de déclaration, sources et distinction avec la candidature officielle.
           </span>
         </Link>
+        <Link
+          href={`#${PROMINENCE_SECTION_ID}`}
+          className="rounded-xl border border-border p-4 hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span className="block font-bold">Classement par notoriété</span>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            Les critères du score qui ordonne la liste des politiques, et ce qu{"'"}il ne compte
+            pas.
+          </span>
+        </Link>
         {HISTORICAL_GROUP_POSITIONS_PUBLIC && (
           <Link
             href={`#${HISTORICAL_POSITIONS_SECTION_ID}`}
@@ -156,6 +167,8 @@ export default function MethodologiePage() {
       </nav>
 
       {HISTORICAL_GROUP_POSITIONS_PUBLIC && <HistoricalPositionsMethodology />}
+
+      <ProminenceMethodology />
 
       <section
         id="candidatures-presidentielle-2027"

@@ -1,16 +1,18 @@
 import type { MandateType, PartyRole } from "@/generated/prisma";
 
 /**
- * Prominence scoring configuration.
+ * Prominence scoring configuration ("notoriété" on the site).
  *
- * Total score range: 0–1000
+ * Total score range: 0–1000. It measures political and media weight, never popularity.
  * Components:
  *   mandateWeight  (0–400) — current/past mandates, weighted by importance
- *   activityScore  (0–200) — votes, press mentions, fact-checks
- *   mediaScore     (0–150) — recent press coverage volume
- *   affairsScore   (0–100) — judicial affairs (controversial but newsworthy)
+ *   activityScore  (0–200) — votes, press mentions over 12 months, fact-checks
+ *   mediaScore     (0–150) — press coverage over the last 3 months
  *   recencyBonus   (0–150) — boost for currently active politicians
  *   candidacyBonus (0–300) — declared or official candidate in the 2027 presidential election
+ *
+ * Judicial affairs play no part: a neutral site cannot rank someone higher because of them.
+ * The public explanation on /methodologie#classement-notoriete is built from these constants.
  */
 
 // === Mandate weights (higher = more important role) ===
@@ -57,37 +59,40 @@ export const PARTY_ROLE_WEIGHTS: Record<PartyRole, number> = {
   MEMBRE: 0,
 };
 
+// === Press scale ===
+
+/**
+ * Press mentions follow a logarithmic scale: the first articles count the most, then each one adds
+ * less, and the maximum is only reached at `saturation` mentions. A linear scale saturated at 30
+ * articles, so a figure cited 30 times scored like one cited 1 300 times.
+ */
+export function pressPoints(mentions: number, max: number, saturation: number): number {
+  if (mentions <= 0) return 0;
+  const points = (max * Math.log1p(mentions)) / Math.log1p(saturation);
+  return Math.min(Math.round(points), max);
+}
+
 // === Activity scoring ===
 
 export const ACTIVITY_CONFIG = {
   // Points per vote (parliamentary participation)
   pointsPerVote: 0.5,
   maxVotePoints: 80,
-  // Points per press mention (last 6 months)
-  pointsPerPressMention: 3,
+  // Press mentions over the last 12 months, logarithmic (see pressPoints)
+  pressMonths: 12,
+  pressSaturation: 1000,
   maxPressPoints: 100,
   // Points per fact-check mention
   pointsPerFactCheck: 8,
   maxFactCheckPoints: 60,
 };
 
-// === Media scoring (recent press mentions, last 3 months) ===
+// === Media scoring (press mentions over the last 3 months, logarithmic) ===
 
 export const MEDIA_CONFIG = {
-  pointsPerRecentMention: 5,
   maxMediaPoints: 150,
   recentMonths: 3,
-};
-
-// === Affairs scoring (newsworthy signal, weighted by severity) ===
-
-export const AFFAIRS_CONFIG = {
-  pointsBySeverity: {
-    CRITIQUE: 25, // Atteintes à la probité — most newsworthy
-    GRAVE: 15,
-    SIGNIFICATIF: 5,
-  } as Record<string, number>,
-  maxAffairsPoints: 100,
+  saturation: 500,
 };
 
 // === Recency bonus ===
@@ -115,7 +120,6 @@ export const SCORE_CAPS = {
   mandate: 400,
   activity: 200,
   media: 150,
-  affairs: 100,
   recency: 150,
   total: 1000,
 };
