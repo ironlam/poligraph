@@ -45,3 +45,20 @@ export function invalidateMeasureTags(
     console.error("[measures] cache invalidation failed for", measureId, error);
   }
 }
+
+/**
+ * Refreshes the public pages of these measures and nothing else, for a write that no listing, count
+ * or fact-check shows. Expires at once: a link removed by a reviewer must not be served one more time.
+ * Same best effort as above: the transaction is already committed.
+ */
+export function invalidateMeasurePages(measureIds: string[]): void {
+  try {
+    revalidateTags(
+      measureIds.map((id) => `measure:${id}`),
+      { expire: 0 }
+    );
+  } catch (error) {
+    // eslint-disable-next-line no-console -- deliberate ops signal
+    console.error("[measures] cache invalidation failed for", measureIds.join(", "), error);
+  }
+}
