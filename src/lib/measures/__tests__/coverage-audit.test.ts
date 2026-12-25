@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   estPageDeContenu,
   formaterRapportCouverture,
+  lecturesDesSources,
   liensInternes,
   lireSitemap,
   normaliserUrlSource,
@@ -173,5 +174,30 @@ describe("formaterRapportCouverture", () => {
     expect(rapport).toContain("aucun site enregistré");
     expect(rapport).toContain("et 1 autres pages");
     expect(rapport).not.toContain("## Candidat C");
+  });
+});
+
+describe("lecturesDesSources", () => {
+  it("counts a source copied into a later revision as no new reading", () => {
+    const lue = new Date("2026-10-31");
+    const copie = new Date("2026-12-20");
+    const ajout = new Date("2026-12-22");
+    const lectures = lecturesDesSources([
+      [
+        // Given out of order on purpose: creation order decides.
+        {
+          createdAt: copie,
+          sources: [
+            { url: "https://exemple.fr/sante/", createdAt: copie },
+            { url: "https://exemple.fr/discours", createdAt: ajout },
+          ],
+        },
+        { createdAt: lue, sources: [{ url: "https://exemple.fr/sante", createdAt: lue }] },
+      ],
+    ]);
+    expect(lectures).toEqual([
+      { url: "https://exemple.fr/sante", createdAt: lue },
+      { url: "https://exemple.fr/discours", createdAt: ajout },
+    ]);
   });
 });
