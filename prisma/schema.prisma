@@ -96,31 +96,31 @@ model Politician {
   currentPartyId String?
 
   // Relations
-  mandates                  Mandate[]
-  groupPresidencies         ParliamentaryGroupPresidency[]
-  affairs                   Affair[]
-  declarations              Declaration[]
-  hatvpPendingDeclarations  HatvpPendingDeclaration[]
-  partyHistory              PartyMembership[]
-  externalIds               ExternalId[] // IDs from all external sources
-  votes                     Vote[] // Parliamentary votes
-  pressMentions             PressArticleMention[] // Mentions in press articles
-  pressRejections           PressAnalysisRejection[] // Low-confidence press analysis rejections
+  mandates                   Mandate[]
+  groupPresidencies          ParliamentaryGroupPresidency[]
+  affairs                    Affair[]
+  declarations               Declaration[]
+  hatvpPendingDeclarations   HatvpPendingDeclaration[]
+  partyHistory               PartyMembership[]
+  externalIds                ExternalId[] // IDs from all external sources
+  votes                      Vote[] // Parliamentary votes
+  pressMentions              PressArticleMention[] // Mentions in press articles
+  pressRejections            PressAnalysisRejection[] // Low-confidence press analysis rejections
   financialFactCheckContexts FactCheckFinancialContext[]
-  factCheckMentions         FactCheckMention[] // Mentions in fact-checks
-  promises                  Promise[] // Tracker promesses 2027 (Q4 prototype)
-  candidacies               Candidacy[] // Election candidacies
-  parrainages               Parrainage[] // Presidential presentations made as an elected official
-  regionalListMemberships   RegionalListMember[]
-  candidates                Candidate[] // Local election candidates linked to this politician
-  participation             PoliticianParticipation? // Pre-computed participation stats
-  profileSnapshot           PoliticianProfileSnapshot? // Pre-computed politician profile document
-  identityDecisions         IdentityDecision[] // Identity resolution audit trail
-  affairPoliticianDecisions AffairPoliticianDecision[]     @relation("AffairDecisionPolitician")
-  newsletterEditions        NewsletterEdition[] // Weeks featured as "politician of the week"
-  dossierAuthors            DossierAuthor[] // Dossiers authored/initiated by this politician
-  measures                  Measure[] // Programme measures attributed to this politician (lot 1)
-  primeMinisterOf           Government[] // Gouvernements dirigés (Premier ministre)
+  factCheckMentions          FactCheckMention[] // Mentions in fact-checks
+  promises                   Promise[] // Tracker promesses 2027 (Q4 prototype)
+  candidacies                Candidacy[] // Election candidacies
+  parrainages                Parrainage[] // Presidential presentations made as an elected official
+  regionalListMemberships    RegionalListMember[]
+  candidates                 Candidate[] // Local election candidates linked to this politician
+  participation              PoliticianParticipation? // Pre-computed participation stats
+  profileSnapshot            PoliticianProfileSnapshot? // Pre-computed politician profile document
+  identityDecisions          IdentityDecision[] // Identity resolution audit trail
+  affairPoliticianDecisions  AffairPoliticianDecision[]     @relation("AffairDecisionPolitician")
+  newsletterEditions         NewsletterEdition[] // Weeks featured as "politician of the week"
+  dossierAuthors             DossierAuthor[] // Dossiers authored/initiated by this politician
+  measures                   Measure[] // Programme measures attributed to this politician (lot 1)
+  primeMinisterOf            Government[] // Gouvernements dirigés (Premier ministre)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -934,7 +934,6 @@ model AffairReply {
   @@index([affairId, publishedAt])
 }
 
-
 /// Dossier commun (#1479) : une même procédure qui vise plusieurs personnes.
 /// Aucun statut de publication propre : le dossier n'est visible que par ses affaires
 /// publiées, et n'en publie aucune. Pas d'implication ni de statut ici (RGPD art. 10).
@@ -1306,12 +1305,12 @@ model Declaration {
   totalNet     Decimal? @db.Decimal(12, 2)
 
   // Source
-  hatvpUrl String // Link to HATVP page
-  pdfUrl   String? // Direct PDF link
-  details  Json? // Structured data parsed from HATVP XML (DIA)
+  hatvpUrl          String // Link to HATVP page
+  pdfUrl            String? // Direct PDF link
+  details           Json? // Structured data parsed from HATVP XML (DIA)
   // Day a sync found the declaration gone from the HATVP's published list. The row is kept: what
   // was once public stays on record, dated, and the link to a document that may be gone is dropped.
-  unpublishedAt DateTime?
+  unpublishedAt     DateTime?
   factCheckContexts FactCheckFinancialContext[]
 
   createdAt DateTime @default(now())
@@ -2286,9 +2285,9 @@ model FactCheck {
   themeReviewedAt   DateTime? // Validé dans l'admin ; nul = proposition du modèle seulement
 
   financialContexts FactCheckFinancialContext[]
-  mentions  FactCheckMention[]
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
+  mentions          FactCheckMention[]
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
 
   @@index([publishedAt])
   @@index([source])
@@ -2298,23 +2297,23 @@ model FactCheck {
 
 /// A human-selected documentary reference, never a financial amount or an indexation signal.
 model FactCheckFinancialContext {
-  id                      String @id @default(cuid())
+  id                      String          @id @default(cuid())
   factCheckId             String
-  factCheck               FactCheck @relation(fields: [factCheckId], references: [id], onDelete: Cascade)
+  factCheck               FactCheck       @relation(fields: [factCheckId], references: [id], onDelete: Cascade)
   politicianId            String
-  politician              Politician @relation(fields: [politicianId], references: [id], onDelete: Cascade)
+  politician              Politician      @relation(fields: [politicianId], references: [id], onDelete: Cascade)
   declarationId           String
-  declaration             Declaration @relation(fields: [declarationId], references: [id], onDelete: Cascade)
+  declaration             Declaration     @relation(fields: [declarationId], references: [id], onDelete: Cascade)
   topic                   String
   periodStartYear         Int
   periodEndYear           Int
   /// Internal rationale, never passed to the public DTO.
-  rationale               String @db.Text
+  rationale               String          @db.Text
   reviewedAt              DateTime
   /// The shared admin account; the audit log also records request metadata.
   reviewedBy              String
   /// Metadata snapshots make a changed document require another human review.
-  reviewedClaimText       String @db.Text
+  reviewedClaimText       String          @db.Text
   reviewedHatvpUrl        String
   reviewedPdfUrl          String
   reviewedDeclarationType DeclarationType
@@ -2327,19 +2326,19 @@ model FactCheckFinancialContext {
 }
 
 model FactCheckMention {
-  id           String     @id @default(cuid())
-  factCheckId  String
-  factCheck    FactCheck  @relation(fields: [factCheckId], references: [id], onDelete: Cascade)
-  politicianId String
-  politician   Politician @relation(fields: [politicianId], references: [id])
-  matchedName  String?
-  isClaimant   Boolean    @default(false)
+  id            String     @id @default(cuid())
+  factCheckId   String
+  factCheck     FactCheck  @relation(fields: [factCheckId], references: [id], onDelete: Cascade)
+  politicianId  String
+  politician    Politician @relation(fields: [politicianId], references: [id])
+  matchedName   String?
+  isClaimant    Boolean    @default(false)
   /// True when the name was found as the politician's full name. A last name alone, particle
   /// included ("Le Maire" in "le maire de Nice"), stays false: see src/lib/factchecks/mention-review.ts.
-  fullNameMatch Boolean   @default(false)
+  fullNameMatch Boolean    @default(false)
   /// Admin validation of a mention not matched on the full name. Such a mention feeds no
   /// indexation signal while null: see src/lib/factchecks/mention-review.ts.
-  reviewedAt   DateTime?
+  reviewedAt    DateTime?
 
   @@unique([factCheckId, politicianId])
   @@index([politicianId])
@@ -4183,6 +4182,9 @@ model Measure {
   voteLinks    MeasureVoteLink[]    @relation("MeasureVoteLinks")
   dossierLinks MeasureDossierLink[] @relation("MeasureDossierLinks")
 
+  positionLinksAsFirst  MeasurePositionLink[] @relation("PositionLinkFirstMeasure")
+  positionLinksAsSecond MeasurePositionLink[] @relation("PositionLinkSecondMeasure")
+
   latestRevision      MeasureRevision? @relation("MeasureLatest", fields: [latestRevisionId], references: [id], onDelete: SetNull)
   latestRevisionId    String?          @unique
   publishedRevision   MeasureRevision? @relation("MeasurePublished", fields: [publishedRevisionId], references: [id], onDelete: SetNull)
@@ -4254,6 +4256,8 @@ model MeasureRevision {
   equivalentOf             MeasureSimilarityMatch[]         @relation("EquivalentRevision")
   applicableVoteLinks      MeasureVoteLink[]                @relation("ApplicableRevisionVoteLinks")
   applicableDossierLinks   MeasureDossierLink[]             @relation("ApplicableRevisionDossierLinks")
+  positionLinksAsFirst     MeasurePositionLink[]            @relation("PositionLinkFirstRevision")
+  positionLinksAsSecond    MeasurePositionLink[]            @relation("PositionLinkSecondRevision")
   subtopics                MeasureRevisionSubtopic[]
   budgetEffect             MeasureBudgetEffect?
   readerGuideMentions      MeasureRevisionReaderGuide[]     @relation("MeasureRevisionReaderGuides")
@@ -4429,6 +4433,34 @@ model MeasureDossierLink {
   @@unique([applicableRevisionId, dossierId])
   @@index([measureId])
   @@index([dossierId])
+}
+
+// Two published measures of one candidacy that take different positions on the same subject,
+// written by a reviewer and shown on both pages (« Autre position sur ce sujet »). Symmetric and
+// stored once: the smaller id is firstMeasureId (orderMeasurePair). The two revisions are the
+// wordings the reviewer read; when either is replaced, the block hides until it is confirmed.
+model MeasurePositionLink {
+  id String @id @default(cuid())
+
+  firstMeasure    Measure @relation("PositionLinkFirstMeasure", fields: [firstMeasureId], references: [id], onDelete: Cascade)
+  firstMeasureId  String
+  secondMeasure   Measure @relation("PositionLinkSecondMeasure", fields: [secondMeasureId], references: [id], onDelete: Cascade)
+  secondMeasureId String
+
+  firstRevision    MeasureRevision @relation("PositionLinkFirstRevision", fields: [firstRevisionId], references: [id], onDelete: Cascade)
+  firstRevisionId  String
+  secondRevision   MeasureRevision @relation("PositionLinkSecondRevision", fields: [secondRevisionId], references: [id], onDelete: Cascade)
+  secondRevisionId String
+
+  rationale  String
+  reviewedBy String
+  checkedAt  DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([firstMeasureId, secondMeasureId])
+  @@index([secondMeasureId])
 }
 
 // Attached to the revision and not to the measure: this is what represents the ordinary
