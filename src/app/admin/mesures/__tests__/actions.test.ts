@@ -63,6 +63,13 @@ const dossierLinksMock = {
 };
 vi.mock("@/lib/measures/dossier-links", () => dossierLinksMock);
 
+const positionLinksMock = {
+  createMeasurePositionLink: vi.fn(async () => ({ id: "pl-1" })),
+  confirmMeasurePositionLink: vi.fn(async () => undefined),
+  deleteMeasurePositionLink: vi.fn(async () => ({ measureIds: ["m-1", "m-2"] })),
+};
+vi.mock("@/services/measures/position-links", () => positionLinksMock);
+
 const subtopicsMock = {
   proposeMeasureRevisionSubtopics: vi.fn(async () => ({
     revisionId: "rev-1",
@@ -1264,6 +1271,69 @@ describe("attachVoteLinkAction : rattachement manuel à un scrutin (#662)", () =
       message: "La date de vérification n'est pas une date valide",
     });
     expect(voteLinksMock.createMeasureVoteLink).not.toHaveBeenCalled();
+  });
+});
+
+describe("liens « autre position »", () => {
+  const pair = {
+    measureId: "m-1",
+    revisionId: "rev-1",
+    otherMeasureId: "m-2",
+    otherRevisionId: "rev-2",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("refuse sans session et n'écrit rien", async () => {
+    isAuthenticatedMock.mockResolvedValue(false);
+    const a = await actions();
+
+    await expect(a.createPositionLinkAction({ ...pair, rationale: "x" })).rejects.toThrow(
+      "Non autorisé"
+    );
+    await expect(a.confirmPositionLinkAction({ ...pair, linkId: "pl-1" })).rejects.toThrow(
+      "Non autorisé"
+    );
+    await expect(a.deletePositionLinkAction({ linkId: "pl-1" })).rejects.toThrow("Non autorisé");
+    for (const [name, mock] of Object.entries(positionLinksMock)) {
+      expect(mock, name).not.toHaveBeenCalled();
+    }
+  });
+
+  it("crée le lien et rafraîchit les deux fiches d'administration", async () => {
+    isAuthenticatedMock.mockResolvedValue(true);
+    const { createPositionLinkAction } = await actions();
+
+    await expect(
+      createPositionLinkAction({ ...pair, rationale: "L'une supprime, l'autre double." })
+    ).resolves.toEqual({ ok: true, measureId: "m-1" });
+    expect(positionLinksMock.createMeasurePositionLink).toHaveBeenCalledWith({
+      ...pair,
+      rationale: "L'une supprime, l'autre double.",
+      reviewedBy: "admin",
+    });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/mesures/m-1");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/admin/mesures/m-2");
+  });
+
+  it("refuse une justification vide avant d'écrire, et rend l'erreur métier à l'écran", async () => {
+    isAuthenticatedMock.mockResolvedValue(true);
+    const { createPositionLinkAction } = await actions();
+
+    expect(await createPositionLinkAction({ ...pair, rationale: "  " })).toMatchObject({
+      ok: false,
+    });
+    expect(positionLinksMock.createMeasurePositionLink).not.toHaveBeenCalled();
+
+    positionLinksMock.createMeasurePositionLink.mockRejectedValueOnce(
+      new MeasureValidationError("Ces deux mesures sont déjà reliées")
+    );
+    expect(await createPositionLinkAction({ ...pair, rationale: "x" })).toEqual({
+      ok: false,
+      message: "Ces deux mesures sont déjà reliées",
+    });
   });
 });
 
