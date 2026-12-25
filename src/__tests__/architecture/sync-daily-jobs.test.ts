@@ -84,6 +84,11 @@ describe("Daily : un job par groupe d'étapes", () => {
     expect(script).toContain('deferredOutput: "senat_deferred"');
   });
 
+  it("les résumés et les scores attendent le second essai du Sénat", () => {
+    expect(jobs.legislation!.needs).toContain("votes-senat");
+    expect(jobs.scores!.needs).toContain("votes-senat");
+  });
+
   it("l'analyse de presse attend l'import", () => {
     expect(jobs["press-analysis"]!.needs).toContain("press-import");
   });

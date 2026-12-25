@@ -90,8 +90,8 @@ jobs:
   legislation:
     name: Législation et résumés
     # After the votes: the scrutin summaries cover what the votes job just imported.
-    # Runs even when that job failed.
-    needs: [votes]
+    # Runs even when that job failed, and after the Sénat retry when there is one.
+    needs: [votes, votes-senat]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -164,7 +164,7 @@ jobs:
   scores:
     name: Scores, statuts, statistiques
     # Reads what every job above wrote. Runs whatever their outcome.
-    needs: [votes, legislation, press-analysis, factchecks]
+    needs: [votes, votes-senat, legislation, press-analysis, factchecks]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 25

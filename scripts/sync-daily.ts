@@ -422,7 +422,7 @@ async function main() {
         deferred: true,
       });
       console.warn(`\n↷ ${step.name} reporté : source injoignable depuis ce runner`);
-      if (process.env.GITHUB_ACTIONS) {
+      if (process.env.GITHUB_OUTPUT) {
         console.log(`::warning title=${step.name}::Source injoignable depuis ce runner, reporté`);
       }
       if (step.deferredOutput && process.env.GITHUB_OUTPUT) {
