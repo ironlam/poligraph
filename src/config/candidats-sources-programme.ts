@@ -54,6 +54,9 @@ export const CANDIDATS_SOURCES_PROGRAMME: Readonly<Record<string, readonly SiteP
   "francois-asselineau": [{ origine: "https://upr.fr" }],
   "gabriel-attal": [{ origine: "https://attalpresident.fr" }],
   "jean-luc-melenchon": [{ origine: "https://melenchon2027.fr" }],
+  // lafranceadulte.fr, source of the measures in base, redirects there since December 2026;
+  // the site calls itself official and names La France Adulte.
+  "joel-cheve": [{ origine: "https://joelcheve.fr" }],
   "juan-branco": [{ origine: "https://ruches.org" }],
   "natacha-polony": [{ origine: "https://www.npolony.fr" }],
   "nicolas-dupont-aignan": [
@@ -70,7 +73,6 @@ export const CANDIDATS_SOURCES_PROGRAMME: Readonly<Record<string, readonly SiteP
   // that refuses our crawler shows in the report as « aucune page lue ».
   "anasse-kazib": [{ origine: "https://www.revolutionpermanente.fr", contient: ["kazib"] }],
   "emmanuel-dubuisson": [{ origine: "https://dubuisson2027.fr" }],
-  "joel-cheve": [{ origine: "https://www.lafranceadulte.fr" }],
   "marine-le-pen": [
     { origine: "https://www.marinelepen.com" },
     { origine: "https://rassemblementnational.fr" },

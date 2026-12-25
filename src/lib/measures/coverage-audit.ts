@@ -31,6 +31,37 @@ export interface PageAuditee extends PageSite {
   derniereLecture: Date | null;
 }
 
+/** One revision of a measure with its sources, as stored. */
+export interface RevisionSources {
+  createdAt: Date;
+  sources: readonly { url: string; createdAt: Date }[];
+}
+
+/**
+ * Readings of pages, from the revisions of the candidacy's measures. A new revision copies the
+ * sources of the previous one into fresh rows (context regeneration, wording fix) without
+ * anyone opening the page again, so only the first appearance of an address in a measure's
+ * history counts as a reading. Revisions are taken in creation order whatever order they come in.
+ */
+export function lecturesDesSources(
+  mesures: readonly (readonly RevisionSources[])[]
+): SourceConnue[] {
+  const lectures: SourceConnue[] = [];
+  for (const revisions of mesures) {
+    const vues = new Set<string>();
+    const ordre = [...revisions].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    for (const revision of ordre) {
+      for (const source of revision.sources) {
+        const cle = normaliserUrlSource(source.url) ?? source.url;
+        if (vues.has(cle)) continue;
+        vues.add(cle);
+        lectures.push({ url: source.url, createdAt: source.createdAt });
+      }
+    }
+  }
+  return lectures;
+}
+
 /** Tracking parameters that never change what a page says. */
 const PARAMETRES_SUIVI = /^(utm_[a-z]+|fbclid|gclid|mc_[a-z]+|ref|xtor)$/i;
 

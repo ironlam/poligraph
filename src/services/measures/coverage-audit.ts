@@ -8,10 +8,12 @@ import {
   CANDIDATS_SOURCES_PROGRAMME,
   type SiteProgramme,
 } from "@/config/candidats-sources-programme";
-import { HTTPClient } from "@/lib/api/http-client";
+import { estAdresseDuSite, lireTexteSiteCampagne } from "@/lib/api/site-campagne";
 import { db } from "@/lib/db";
+import { getElectionIdBySlug } from "@/lib/elections/election-id";
 import {
   estPageDeContenu,
+  lecturesDesSources,
   liensInternes,
   lireSitemap,
   pagesARelire,
@@ -28,35 +30,20 @@ const MAX_SITEMAPS_PAR_SITE = 40;
 const MAX_PAGES_PAR_SITE = 20_000;
 const SITEMAPS_USUELS = ["/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml"];
 
-const http = new HTTPClient({
-  timeout: 20_000,
-  retries: 1,
-  rateLimitMs: 250,
-  sourceName: "audit couverture mesures",
-});
+/** Pause between two requests to the same site: an audit, not a crawl race. */
+const PAUSE_MS = 250;
 
-async function lireTexte(url: string): Promise<string | null> {
-  try {
-    return (await http.getText(url, { skipCache: true })).data;
-  } catch {
-    return null;
-  }
+async function lireTexte(url: string, origine: string): Promise<string | null> {
+  await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+  // Old robots.txt files still declare http sitemaps: the same address over https.
+  return lireTexteSiteCampagne(url.replace(/^http:\/\//i, "https://"), origine);
 }
-
-const memeSite = (url: string, origine: string) => {
-  try {
-    const hote = (u: string) => new URL(u).hostname.replace(/^www\./, "");
-    return hote(url) === hote(origine);
-  } catch {
-    return false;
-  }
-};
 
 /** Every content page a site declares (sitemaps) or links from its entry pages. */
 export async function lirePagesSite(
   site: SiteProgramme
 ): Promise<{ pages: PageSite[]; erreur: string | null }> {
-  const robots = await lireTexte(`${site.origine}/robots.txt`);
+  const robots = await lireTexte(`${site.origine}/robots.txt`, site.origine);
   let aLire = [...(site.sitemaps ?? []), ...(robots ? sitemapsDeRobots(robots) : [])];
   if (aLire.length === 0) aLire = SITEMAPS_USUELS.map((chemin) => `${site.origine}${chemin}`);
 
@@ -66,7 +53,7 @@ export async function lirePagesSite(
     const sitemap = aLire.shift()!;
     if (lus.has(sitemap) || sitemap.endsWith(".gz")) continue;
     lus.add(sitemap);
-    const xml = await lireTexte(sitemap);
+    const xml = await lireTexte(sitemap, site.origine);
     if (!xml) continue;
     const contenu = lireSitemap(xml);
     aLire.push(...contenu.sitemaps);
@@ -76,7 +63,7 @@ export async function lirePagesSite(
   }
 
   for (const entree of site.pages ?? [`${site.origine}/`]) {
-    const html = await lireTexte(entree);
+    const html = await lireTexte(entree, site.origine);
     if (!html) continue;
     for (const url of liensInternes(html, entree)) {
       const connue = pages.get(url);
@@ -86,7 +73,8 @@ export async function lirePagesSite(
 
   const retenues = [...pages.values()].filter(
     (page) =>
-      memeSite(page.url, site.origine) && estPageDeContenu(page.url, site.inclure, site.contient)
+      estAdresseDuSite(page.url, site.origine) &&
+      estPageDeContenu(page.url, site.inclure, site.contient)
   );
   return {
     pages: retenues.slice(0, MAX_PAGES_PAR_SITE),
@@ -104,10 +92,12 @@ export interface OptionsAuditCouverture {
 export async function auditerCouvertureMesures(
   options: OptionsAuditCouverture = {}
 ): Promise<AuditCandidature[]> {
+  const electionId = await getElectionIdBySlug(ELECTION_SLUG);
+  if (!electionId) throw new Error(`Élection ${ELECTION_SLUG} introuvable.`);
   // About forty declared candidacies in December 2026: one row each.
   const candidatures = await db.candidacy.findMany({
     where: {
-      election: { slug: ELECTION_SLUG },
+      electionId,
       status: { in: ["DECLARE", "OFFICIAL"] },
       ...(options.candidat ? { politician: { slug: options.candidat } } : {}),
     },
@@ -118,7 +108,7 @@ export async function auditerCouvertureMesures(
   for (const candidature of candidatures) {
     if (!candidature.politician) continue;
     const { slug, fullName } = candidature.politician;
-    const [mesuresPubliees, mesuresEnAttente, sources] = await Promise.all([
+    const [mesuresPubliees, mesuresEnAttente, historique] = await Promise.all([
       db.measure.count({
         where: {
           candidacyId: candidature.id,
@@ -127,13 +117,19 @@ export async function auditerCouvertureMesures(
         },
       }),
       db.measure.count({ where: { candidacyId: candidature.id, publishedRevisionId: null } }),
-      // Every source of every revision, rejected ones included: a page read and refused is a
-      // page read. Bounded by the candidacy's corpus (largest on 2026-12-25: about 3,000 rows).
-      db.measureSource.findMany({
-        where: { measureRevision: { measure: { candidacyId: candidature.id } } },
-        select: { url: true, createdAt: true },
+      // Every revision of every measure, rejected ones included: a page read and refused is a
+      // page read. Bounded by the candidacy's corpus (largest on 2026-12-25: about 3,000 source
+      // rows over every revision).
+      db.measure.findMany({
+        where: { candidacyId: candidature.id },
+        select: {
+          revisions: {
+            select: { createdAt: true, sources: { select: { url: true, createdAt: true } } },
+          },
+        },
       }),
     ]);
+    const sources = lecturesDesSources(historique.map((mesure) => mesure.revisions));
     const derniereLecture = sources.reduce<Date | null>(
       (max, s) => (!max || s.createdAt > max ? s.createdAt : max),
       null
