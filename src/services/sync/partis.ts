@@ -136,27 +136,33 @@ async function fetchWikidataParties(): Promise<WikidataPartyResult[]> {
     rateLimitMs: WIKIDATA_SPARQL_RATE_LIMIT_MS,
   });
 
+  // One row per party: grouping by every optional column returned one row per combination
+  // (a party with four short names came back four times), and the 500-row limit then cut the list.
+  // Short names are kept only in French (or language-neutral), so a party is never matched
+  // or created under a foreign acronym.
   const query = `
-    SELECT DISTINCT ?party ?partyLabel ?shortName ?foundedDate ?dissolvedDate ?color ?logo ?website ?headquarters
+    SELECT ?party ?partyLabel
+           (SAMPLE(?shortName_) AS ?shortName) (SAMPLE(?foundedDate_) AS ?foundedDate)
+           (SAMPLE(?dissolvedDate_) AS ?dissolvedDate) (SAMPLE(?color_) AS ?color)
+           (SAMPLE(?logo_) AS ?logo) (SAMPLE(?website_) AS ?website)
+           (SAMPLE(?headquarters_) AS ?headquarters)
            (GROUP_CONCAT(DISTINCT ?ideologyLabel; SEPARATOR=", ") AS ?ideology)
            (GROUP_CONCAT(DISTINCT STRAFTER(STR(?positionId), "/entity/"); SEPARATOR=" ") AS ?positions)
     WHERE {
       ?party wdt:P31/wdt:P279* wd:Q7278 .
       ?party wdt:P17 wd:Q142 .
-      OPTIONAL { ?party wdt:P1813 ?shortName }
-      OPTIONAL { ?party wdt:P571 ?foundedDate }
-      OPTIONAL { ?party wdt:P576 ?dissolvedDate }
-      OPTIONAL { ?party wdt:P465 ?color }
-      OPTIONAL { ?party wdt:P154 ?logo }
-      OPTIONAL { ?party wdt:P856 ?website }
-      OPTIONAL { ?party wdt:P159 ?hq . ?hq rdfs:label ?headquarters . FILTER(LANG(?headquarters) = "fr") }
+      OPTIONAL { ?party wdt:P1813 ?shortName_ . FILTER(LANG(?shortName_) IN ("fr", "mul", "")) }
+      OPTIONAL { ?party wdt:P571 ?foundedDate_ }
+      OPTIONAL { ?party wdt:P576 ?dissolvedDate_ }
+      OPTIONAL { ?party wdt:P465 ?color_ }
+      OPTIONAL { ?party wdt:P154 ?logo_ }
+      OPTIONAL { ?party wdt:P856 ?website_ }
+      OPTIONAL { ?party wdt:P159 ?hq . ?hq rdfs:label ?headquarters_ . FILTER(LANG(?headquarters_) = "fr") }
       OPTIONAL { ?party wdt:P1142 ?ideologyItem . ?ideologyItem rdfs:label ?ideologyLabel . FILTER(LANG(?ideologyLabel) = "fr") }
       OPTIONAL { ?party p:P1387 ?positionStatement . ?positionStatement ps:P1387 ?positionId ; wikibase:rank ?positionRank . FILTER(?positionRank != wikibase:DeprecatedRank) }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en" }
     }
-    GROUP BY ?party ?partyLabel ?shortName ?foundedDate ?dissolvedDate ?color ?logo ?website ?headquarters
-    ORDER BY DESC(?foundedDate)
-    LIMIT 500
+    GROUP BY ?party ?partyLabel
   `;
 
   const url = new URL(WIKIDATA_ENDPOINT);
