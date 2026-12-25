@@ -339,7 +339,7 @@
     "lint-staged": "^16.2.7",
     "playwright": "^1.58.1",
     "prettier": "^3.8.1",
-    "prisma": "^7.9.0",
+    "prisma": "^8.0.1",
     "sharp": "^0.35.5",
     "storybook": "^10.5.5",
     "tailwindcss": "^4",
