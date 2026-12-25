@@ -19,6 +19,7 @@ import { ChapterHeading } from "@/components/ui/ChapterHeading";
 import { ThemeIcon } from "@/components/ui/ThemeIcon";
 import { SupportAppeal } from "@/components/donation/SupportAppeal";
 import { MarkdownText } from "@/components/ui/markdown";
+import { MeasureOtherPositions } from "@/components/measures/MeasureOtherPositions";
 import { MeasureParliamentLinks } from "@/components/measures/MeasureParliamentLinks";
 import { VoteRelationBadge } from "@/components/measures/VoteRelationBadge";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
@@ -33,12 +34,7 @@ import {
 import { getPublicPresidentialMeasureDetail } from "@/lib/data/presidential-measure-detail";
 import { ArticleJsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/config/site";
-import {
-  formatTimecode,
-  isVideoSource,
-  isYouTubeUrl,
-  videoSourceHref,
-} from "@/config/video-source";
+import { measureSourceLink } from "@/lib/measures/source-link";
 import {
   buildMeasureSeoDescription,
   buildMeasureSeoTitle,
@@ -278,18 +274,8 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
             <ChapterHeading icon={FileText} id="sources-title" title="Sources" className="mt-0" />
             <ul className="mt-4 space-y-3">
               {measure.sources.map((source) => {
-                const isVideo = isVideoSource(source.url, source.startAtSeconds);
-                const timecode =
-                  source.startAtSeconds == null ? null : formatTimecode(source.startAtSeconds);
+                const { href, label: linkLabel, timecode, isVideo } = measureSourceLink(source);
                 const kindLabel = MEASURE_SOURCE_KIND_LABELS[source.sourceKind];
-                // Only YouTube opens at the passage. Elsewhere the link opens the page, so the label
-                // must not promise a jump the player will not make.
-                const jumpsToPassage = timecode !== null && isYouTubeUrl(source.url);
-                const linkLabel = jumpsToPassage
-                  ? "Voir le passage à " + timecode
-                  : timecode
-                    ? "Consulter la vidéo (passage à " + timecode + ")"
-                    : "Consulter la source";
                 return (
                   <li key={source.id} className="rounded-2xl border border-border bg-card p-5">
                     <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
@@ -329,7 +315,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
                       </figure>
                     ) : null}
                     <a
-                      href={videoSourceHref(source.url, source.startAtSeconds)}
+                      href={href}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={
@@ -347,6 +333,13 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
               })}
             </ul>
           </section>
+
+          <MeasureOtherPositions
+            candidateName={measure.candidate.name}
+            measureDate={measure.validFrom}
+            electionSlug={ELECTION_SLUG}
+            positions={measure.otherPositions}
+          />
 
           {measure.relatedMeasures.length > 0 && (
             <section aria-labelledby="related-title" className="py-6">

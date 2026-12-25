@@ -20,6 +20,10 @@ import {
   getMeasureParliamentLinks,
   type MeasureParliamentLink,
 } from "@/lib/data/measure-parliament-links";
+import {
+  getMeasureOtherPositions,
+  type MeasureOtherPosition,
+} from "@/lib/data/measure-other-positions";
 import { readEvidenceSnapshot } from "@/lib/measures/evidence-snapshot";
 import {
   GENERATED_CONTEXT_DRAFT_ACTION,
@@ -42,6 +46,8 @@ export type PublicPresidentialMeasureDetail = {
   attribution: MeasureAttribution;
   reviewedAt: Date;
   publishedAt: Date;
+  /** When the candidate's wording applies. */
+  validFrom: Date;
   programEdition: {
     label: string;
     publishedAt: Date;
@@ -93,6 +99,7 @@ export type PublicPresidentialMeasureDetail = {
     } | null;
   }>;
   parliamentLinks: MeasureParliamentLink[];
+  otherPositions: MeasureOtherPosition[];
   relatedMeasures: Array<{
     slug: string;
     text: string;
@@ -133,6 +140,7 @@ async function loadPublicPresidentialMeasureDetail(electionId: string, measureSl
           precision: true,
           reviewedAt: true,
           publishedAt: true,
+          validFrom: true,
           sources: {
             orderBy: { publishedAt: "asc" },
             select: {
@@ -235,7 +243,7 @@ async function loadPublicPresidentialMeasureDetail(electionId: string, measureSl
   const currentSubtopics = revision.subtopics.map(({ subtopic }) => subtopic);
   const currentSubtopicSlugs = new Set(currentSubtopics.map((subtopic) => subtopic.slug));
 
-  const [contextAudit, relatedRows, parliamentLinks] = await Promise.all([
+  const [contextAudit, relatedRows, parliamentLinks, otherPositions] = await Promise.all([
     revision.details === null
       ? Promise.resolve(null)
       : db.auditLog.findFirst({
@@ -296,6 +304,7 @@ async function loadPublicPresidentialMeasureDetail(electionId: string, measureSl
       take: 100,
     }),
     getMeasureParliamentLinks(row.id, publishedRevisionId, candidate.politician.id),
+    getMeasureOtherPositions(row.id, publishedRevisionId),
   ]);
 
   const evidence = readEvidenceSnapshot(revision.evidenceSnapshot);
@@ -345,6 +354,9 @@ async function loadPublicPresidentialMeasureDetail(electionId: string, measureSl
     .slice(0, 6);
 
   cacheTag(`measure:${row.id}`, `candidacy-measure-visibility:${candidate.id}`);
+  for (const linkedMeasureId of otherPositions.linkedMeasureIds) {
+    cacheTag(`measure:${linkedMeasureId}`);
+  }
   for (const related of relatedMeasuresWithCandidacy) {
     cacheTag(`candidacy-measure-visibility:${related.candidacyId}`);
   }
@@ -361,6 +373,7 @@ async function loadPublicPresidentialMeasureDetail(electionId: string, measureSl
     attribution: row.attribution,
     reviewedAt: revision.reviewedAt,
     publishedAt: revision.publishedAt,
+    validFrom: revision.validFrom,
     programEdition:
       row.programEdition?.publicationStatus === "PUBLISHED"
         ? {
@@ -386,6 +399,7 @@ async function loadPublicPresidentialMeasureDetail(electionId: string, measureSl
     ),
     sources: revision.sources,
     parliamentLinks,
+    otherPositions: otherPositions.positions,
     votes: row.voteLinks.map((link) => ({
       id: link.id,
       relation: deriveVoteRelation(
