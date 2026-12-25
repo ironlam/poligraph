@@ -26,6 +26,7 @@ import { MeasureReaderGuidesPanel } from "../_components/MeasureReaderGuidesPane
 import { ModerationStateBadge } from "../_components/ModerationStateBadge";
 import { PublicVisibilityCard } from "../_components/PublicVisibilityCard";
 import { RevisionTimeline } from "../_components/RevisionTimeline";
+import { PositionLinksPanel } from "../_components/PositionLinksPanel";
 import { VoteLinkForm } from "../_components/VoteLinkForm";
 import { availableActions, hasAmbiguousPointers } from "../_data/available-actions";
 import {
@@ -33,6 +34,10 @@ import {
   listAddableSubtopics,
   listReaderGuidesForModeration,
 } from "../_data/detail-query";
+import {
+  getPositionLinksForModeration,
+  searchLinkableMeasures,
+} from "../_data/position-links-query";
 import { getMeasureVoteLinksForModeration } from "../_data/vote-links-query";
 
 export const metadata = {
@@ -42,6 +47,7 @@ export const metadata = {
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 type ModerationRead = NonNullable<Awaited<ReturnType<typeof getMeasureForModeration>>>;
@@ -77,7 +83,7 @@ function shorten(text: string): string {
   return text.length > 70 ? `${text.slice(0, 70)}…` : text;
 }
 
-export default async function AdminMeasureDetailPage({ params }: PageProps) {
+export default async function AdminMeasureDetailPage({ params, searchParams }: PageProps) {
   if (!(await isAuthenticated())) redirect("/admin/login");
 
   const { id } = await params;
@@ -109,6 +115,24 @@ export default async function AdminMeasureDetailPage({ params }: PageProps) {
     context.theme,
     referenceSubtopics.filter((item) => item.status !== "REJECTED").map((item) => item.subtopicId)
   );
+
+  // Only a measure the public can see may be linked to another one.
+  const linkableRevisionId =
+    measure.publicationStatus === "PUBLISHED" && measure.withdrawnAt === null && context.candidacy
+      ? measure.publishedRevisionId
+      : null;
+  const rawSearch = (await searchParams)?.relier;
+  const positionSearch = typeof rawSearch === "string" ? rawSearch.trim().slice(0, 200) : "";
+  const [positionLinks, linkable] = await Promise.all([
+    getPositionLinksForModeration(id, measure.publishedRevisionId),
+    linkableRevisionId !== null && context.candidacy && positionSearch !== ""
+      ? searchLinkableMeasures({
+          measureId: id,
+          candidacyId: context.candidacy.id,
+          search: positionSearch,
+        })
+      : { results: [], total: 0 },
+  ]);
 
   const actions = availableActions({
     state,
@@ -325,6 +349,44 @@ export default async function AdminMeasureDetailPage({ params }: PageProps) {
             publishedRevisionId={measure.publishedRevisionId}
             latestRevisionId={measure.latestRevisionId}
             documentLabel={context.programEdition?.label ?? null}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="positions-heading">
+        <h2 id="positions-heading" className="text-base font-semibold">
+          Autres positions sur ce sujet
+          <span className="ml-2 text-sm font-normal text-muted-foreground">
+            affichées sur les deux fiches, après validation
+          </span>
+        </h2>
+        <div className="mt-3">
+          <PositionLinksPanel
+            measureId={id}
+            revisionId={linkableRevisionId}
+            candidateName={context.candidacy?.candidateName ?? null}
+            links={positionLinks.map((link) => ({
+              id: link.id,
+              state: link.state,
+              rationale: link.rationale,
+              checkedAt: dateFormat.format(link.checkedAt),
+              otherMeasureId: link.otherMeasureId,
+              otherRevisionId: link.otherRevisionId,
+              otherText: link.otherText,
+              otherDate: link.otherValidFrom && dateFormat.format(link.otherValidFrom),
+            }))}
+            search={positionSearch}
+            results={linkable.results.map((item) => ({
+              id: item.id,
+              revisionId: item.revisionId,
+              text: item.text,
+              meta: [
+                dateFormat.format(item.validFrom),
+                MEASURE_ATTRIBUTION_LABELS[item.attribution],
+                THEME_CATEGORY_LABELS[item.theme],
+              ].join(" · "),
+            }))}
+            total={linkable.total}
           />
         </div>
       </section>

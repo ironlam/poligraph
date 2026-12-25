@@ -17,7 +17,7 @@ export async function getMeasureContext(measureId: string) {
       updatedAt: true,
       politician: { select: { fullName: true, slug: true } },
       election: { select: { title: true, slug: true } },
-      candidacy: { select: { candidateName: true, status: true } },
+      candidacy: { select: { id: true, candidateName: true, status: true } },
       programEdition: { select: { label: true, version: true } },
       precedingMeasureId: true,
     },

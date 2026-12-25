@@ -83,6 +83,11 @@ vi.mock("../_data/detail-query", () => ({
   getMeasureContext: vi.fn(async () => null),
 }));
 
+vi.mock("../_data/position-links-query", () => ({
+  getPositionLinksForModeration: vi.fn(async () => []),
+  searchLinkableMeasures: vi.fn(async () => ({ results: [], total: 0 })),
+}));
+
 vi.mock("../_data/vote-links-query", () => ({
   getMeasureVoteLinksForModeration: vi.fn(async () => []),
 }));
