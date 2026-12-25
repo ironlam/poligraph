@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen, Database, FileDown, Link2, ShieldCheck } from "lucide-react";
+import { BookOpen, Clock, Database, FileDown, Link2, Rss, ShieldCheck } from "lucide-react";
 import { SwaggerUIWrapper } from "./_components/SwaggerUIWrapper";
 import { QuickstartTabs } from "./_components/QuickstartTabs";
 import { DataDictionary } from "./_components/DataDictionary";
 import { CodeBlock } from "./_components/CodeBlock";
+import { DataFreshness } from "./_components/DataFreshness";
 import { DataReuseTerms } from "@/components/legal/DataReuseTerms";
+import { API_BREAKING_CHANGE_NOTICE_DAYS } from "@/config/data-freshness";
+import { getDataFreshness } from "@/lib/data/data-freshness";
 
 export const metadata: Metadata = {
   title: "API et données Poligraph : documentation",
@@ -13,9 +16,12 @@ export const metadata: Metadata = {
     "Guide complet pour utiliser les données Poligraph (affaires judiciaires, politiques, fact-checks, votes) en Python, R ou curl. Exports CSV, pagination, dictionnaire des données et identifiants stables poligraphId.",
 };
 
-export const revalidate = 3600; // 1 hour — doc content is static, refresh hourly
+// 1 hour: the freshness section reads the database (see src/lib/data/data-freshness.ts).
+export const revalidate = 3600;
 
-export default function ApiDocsPage() {
+export default async function ApiDocsPage() {
+  const freshness = await getDataFreshness();
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto max-w-5xl px-4 py-10">
@@ -56,6 +62,18 @@ export default function ApiDocsPage() {
               className="inline-flex items-center rounded-full border bg-card px-3 py-1 hover:bg-muted transition-colors"
             >
               poligraphId
+            </a>
+            <a
+              href="#fraicheur"
+              className="inline-flex items-center rounded-full border bg-card px-3 py-1 hover:bg-muted transition-colors"
+            >
+              Fraîcheur
+            </a>
+            <a
+              href="#evolutions"
+              className="inline-flex items-center rounded-full border bg-card px-3 py-1 hover:bg-muted transition-colors"
+            >
+              Évolutions de l{"'"}API
             </a>
             <a
               href="#dictionary"
@@ -212,6 +230,61 @@ join = affaires.merge(
     suffixes=("_affaire", "_pol"),
 )`}
           />
+        </section>
+
+        {/* Data freshness */}
+        <section id="fraicheur" className="mb-12 scroll-mt-20">
+          <div className="flex items-center gap-2 mb-3">
+            <Clock className="h-5 w-5 text-primary" aria-hidden="true" />
+            <h2 className="text-2xl font-display font-bold">Fraîcheur des données</h2>
+          </div>
+          <p className="text-muted-foreground mb-4">
+            Pour chaque jeu de données : la dernière synchronisation réussie avec la source, le jour
+            de la dernière modification des données publiées et, quand il existe, la date du dernier
+            élément couvert. Une synchronisation peut réussir sans rien changer : comparez les deux
+            dates avant de retélécharger un export.
+          </p>
+          <DataFreshness report={freshness} />
+          <p className="text-sm text-muted-foreground mt-4">
+            Le même relevé en JSON, pour un script ou une surveillance :{" "}
+            <a href="/api/fraicheur" className="link-inline font-mono">
+              /api/fraicheur
+            </a>
+            . Les dates sont globales à chaque jeu de données : Poligraph ne publie pas de liste des
+            fiches modifiées.
+          </p>
+        </section>
+
+        {/* API changes */}
+        <section id="evolutions" className="mb-12 scroll-mt-20">
+          <div className="flex items-center gap-2 mb-3">
+            <Rss className="h-5 w-5 text-primary" aria-hidden="true" />
+            <h2 className="text-2xl font-display font-bold">Évolutions de l{"'"}API</h2>
+          </div>
+          <ul className="space-y-3 text-muted-foreground mb-4">
+            <li>
+              <strong className="text-foreground">Changement incompatible.</strong> Un champ ou une
+              route supprimés ou renommés, un type ou un sens modifiés : annonce au moins{" "}
+              {API_BREAKING_CHANGE_NOTICE_DAYS} jours avant, avec la date d{"'"}effet et la marche à
+              suivre.
+            </li>
+            <li>
+              <strong className="text-foreground">Ajout.</strong> Un nouveau champ ou une nouvelle
+              route sont annoncés le jour de leur mise en ligne. Votre code doit ignorer les champs
+              qu{"'"}il ne connaît pas.
+            </li>
+          </ul>
+          <p className="text-sm text-muted-foreground">
+            Ces annonces paraissent dans la catégorie « API » du{" "}
+            <Link href="/changelog" className="link-inline">
+              journal des évolutions
+            </Link>
+            . Pour ne suivre qu{"'"}elles, abonnez-vous au flux{" "}
+            <a href="/changelog/api/rss.xml" className="link-inline font-mono">
+              /changelog/api/rss.xml
+            </a>
+            .
+          </p>
         </section>
 
         {/* Data dictionary */}

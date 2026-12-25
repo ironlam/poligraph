@@ -525,7 +525,11 @@ export default function SourcesPage() {
                 </li>
                 <li>
                   <strong>Délai de mise à jour</strong> : les données sont synchronisées
-                  quotidiennement, un décalage de quelques heures est possible
+                  quotidiennement, un décalage de quelques heures est possible. Les dates réelles
+                  par jeu de données sont dans la{" "}
+                  <Link href="/docs/api#fraicheur" className="link-inline">
+                    documentation de l&apos;API
+                  </Link>
                 </li>
               </ul>
             </CardContent>

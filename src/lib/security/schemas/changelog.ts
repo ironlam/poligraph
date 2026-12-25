@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 
-const CHANGELOG_TYPES = ["NOUVEAUTE", "AMELIORATION", "CORRECTION", "DONNEES"] as const;
+const CHANGELOG_TYPES = ["NOUVEAUTE", "AMELIORATION", "CORRECTION", "DONNEES", "API"] as const;
 
 const isoDay = z
   .string()

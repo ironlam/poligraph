@@ -14,6 +14,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "AMELIORATION", label: "Améliorations" },
   { value: "CORRECTION", label: "Corrections" },
   { value: "DONNEES", label: "Données" },
+  { value: "API", label: "API" },
 ];
 
 export function ChangelogList({ entries }: { entries: PublicChangelogEntry[] }) {

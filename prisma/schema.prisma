@@ -1404,6 +1404,8 @@ enum ChangelogType {
   AMELIORATION
   CORRECTION
   DONNEES
+  /// Évolution de l'API publique (route ou champ ajouté, modifié ou retiré), annoncée avec préavis.
+  API
 }
 
 /// Entrée du journal des évolutions (/changelog et flux RSS).
