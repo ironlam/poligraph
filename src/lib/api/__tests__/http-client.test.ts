@@ -1,6 +1,12 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { USER_AGENT } from "@/config/site";
-import { describeError, HTTPClient, HTTPError, isUnresolvableHostError } from "../http-client";
+import {
+  describeError,
+  HTTPClient,
+  HTTPError,
+  isConnectionFailure,
+  isUnresolvableHostError,
+} from "../http-client";
 
 describe("describeError", () => {
   it("returns the message of a plain error", () => {
@@ -334,5 +340,41 @@ describe("HTTPClient crawler identity", () => {
     expect(headers.get("user-agent")).toBe(USER_AGENT);
     expect(headers.get("accept")).toBe("application/json");
     expect(headers.get("x-trace")).toBe("trace");
+  });
+});
+
+describe("isConnectionFailure", () => {
+  it("detects every address of the host timing out (senat.fr from some runners)", () => {
+    const attempts = Object.assign(
+      new AggregateError(
+        [
+          Object.assign(new Error("connect ETIMEDOUT 45.85.54.126:443"), { code: "ETIMEDOUT" }),
+          Object.assign(new Error("connect ENETUNREACH 2a0e::aa:443"), { code: "ENETUNREACH" }),
+        ],
+        ""
+      ),
+      { code: "ETIMEDOUT" }
+    );
+
+    expect(isConnectionFailure(new TypeError("fetch failed", { cause: attempts }))).toBe(true);
+  });
+
+  it("detects a refused connection", () => {
+    const refused = Object.assign(new Error("connect ECONNREFUSED 1.2.3.4:443"), {
+      code: "ECONNREFUSED",
+    });
+    expect(isConnectionFailure(new Error("fetch failed", { cause: refused }))).toBe(true);
+  });
+
+  it("does not treat an HTTP answer, our own timeout or a DNS miss as a connection failure", () => {
+    expect(
+      isConnectionFailure(new HTTPError("HTTP 503: Service Unavailable", 503, "https://x.fr"))
+    ).toBe(false);
+    expect(isConnectionFailure(new DOMException("This operation was aborted", "AbortError"))).toBe(
+      false
+    );
+    const dns = Object.assign(new Error("getaddrinfo ENOTFOUND x.fr"), { code: "ENOTFOUND" });
+    expect(isConnectionFailure(new Error("fetch failed", { cause: dns }))).toBe(false);
+    expect(isConnectionFailure(undefined)).toBe(false);
   });
 });

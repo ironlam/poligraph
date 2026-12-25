@@ -17,6 +17,8 @@
 
 import "dotenv/config";
 import { execSync } from "child_process";
+import { appendFileSync } from "fs";
+import { DEFERRED_EXIT_CODE } from "../src/lib/sync/exit-codes";
 import { revalidateRemoteCache } from "./lib/revalidate-cache";
 import { createScrutinWriteGate } from "./lib/scrutin-write-gate";
 import { createPoliticiansPurgeGate } from "./lib/politicians-purge-gate";
@@ -34,6 +36,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // group: the scrutin gate keeps its marker in memory between the two steps.
 const SYNC_GROUPS = [
   "votes",
+  "votes-senat",
   "legislation",
   "press-import",
   "press-analysis",
@@ -57,7 +60,8 @@ const GROUP = parseGroup(process.argv);
 
 interface SyncStep {
   name: string;
-  group: SyncGroup;
+  /** Several groups when a step also runs in a second-chance job (votes-senat). */
+  group: SyncGroup | readonly SyncGroup[];
   command: string;
   run?: () => Promise<void>;
   /**
@@ -73,6 +77,20 @@ interface SyncStep {
    * #442) where a plain re-run succeeds.
    */
   retries?: number;
+  /**
+   * GitHub Actions output set to "true" when the step exits with DEFERRED_EXIT_CODE: its source
+   * was out of reach from this runner and a later run catches up. The workflow reads it to try
+   * again on another runner. Such an exit is never retried here: same runner, same answer.
+   */
+  deferredOutput?: string;
+}
+
+function inGroup(step: SyncStep, group: SyncGroup): boolean {
+  return typeof step.group === "string" ? step.group === group : step.group.includes(group);
+}
+
+function isDeferredExit(err: unknown): boolean {
+  return (err as { status?: unknown } | null)?.status === DEFERRED_EXIT_CODE;
 }
 
 const AN_RECENT_DAYS = 7;
@@ -85,7 +103,7 @@ const allSteps: SyncStep[] = [
     ? [
         {
           name: "Repère des scrutins",
-          group: "votes" as const,
+          group: ["votes", "votes-senat"] as const,
           command: "max(Scrutin.updatedAt)",
           run: () => scrutinWriteGate.capture(),
         },
@@ -109,8 +127,10 @@ const allSteps: SyncStep[] = [
     // Current session, cursor-based: picks up every scrutin published since the last
     // run, even one senat.fr posts a day late.
     name: "Votes Sénat (session en cours)",
-    group: "votes",
+    // votes-senat: second try on another runner, since senat.fr turns some runners away.
+    group: ["votes", "votes-senat"] as const,
     command: `npx tsx scripts/sync-scrutins-senat.ts${dryRunFlag}`,
+    deferredOutput: "senat_deferred",
   },
   ...(!DRY_RUN
     ? [
@@ -118,7 +138,7 @@ const allSteps: SyncStep[] = [
           // "votes" is carried by most readers of the site: purging it when both syncs found
           // nothing new regenerated every profile and listing three times a day for no change.
           name: "Votes cache revalidation",
-          group: "votes" as const,
+          group: ["votes", "votes-senat"] as const,
           command: "POST /api/cron/revalidate (votes), si un scrutin a été écrit",
           run: async () => {
             if (await scrutinWriteGate.scrutinsWritten()) {
@@ -315,7 +335,8 @@ const allSteps: SyncStep[] = [
     : []),
 ];
 
-const steps = GROUP ? allSteps.filter((step) => step.group === GROUP) : allSteps;
+// Without a group (local run), a step listed in several groups still runs once.
+const steps = GROUP ? allSteps.filter((step) => inGroup(step, GROUP)) : allSteps;
 
 async function main() {
   const startTime = Date.now();
@@ -334,6 +355,7 @@ async function main() {
     duration: number;
     error?: string;
     allowFailure: boolean;
+    deferred: boolean;
   }[] = [];
 
   for (const step of steps) {
@@ -350,6 +372,7 @@ async function main() {
     const retryIfFailedUnderMs = 5 * 60 * 1000;
     let lastError: string | undefined;
     let success = false;
+    let deferred = false;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       if (attempt > 1) {
@@ -369,6 +392,10 @@ async function main() {
         success = true;
         break;
       } catch (err) {
+        if (isDeferredExit(err)) {
+          deferred = true;
+          break;
+        }
         const attemptDuration = Date.now() - attemptStart;
         lastError = err instanceof Error ? err.message : String(err);
         console.error(`\n✗ ${step.name} attempt ${attempt}/${maxAttempts} failed: ${lastError}`);
@@ -386,12 +413,28 @@ async function main() {
     }
 
     const duration = (Date.now() - stepStart) / 1000;
-    if (success) {
+    if (deferred) {
+      results.push({
+        name: step.name,
+        success: false,
+        duration,
+        allowFailure: true,
+        deferred: true,
+      });
+      console.warn(`\n↷ ${step.name} reporté : source injoignable depuis ce runner`);
+      if (process.env.GITHUB_ACTIONS) {
+        console.log(`::warning title=${step.name}::Source injoignable depuis ce runner, reporté`);
+      }
+      if (step.deferredOutput && process.env.GITHUB_OUTPUT) {
+        appendFileSync(process.env.GITHUB_OUTPUT, `${step.deferredOutput}=true\n`);
+      }
+    } else if (success) {
       results.push({
         name: step.name,
         success: true,
         duration,
         allowFailure: step.allowFailure === true,
+        deferred: false,
       });
       console.log(`\n✓ ${step.name} completed in ${duration.toFixed(1)}s`);
     } else {
@@ -401,6 +444,7 @@ async function main() {
         duration,
         error: lastError,
         allowFailure: step.allowFailure === true,
+        deferred: false,
       });
       const icon = step.allowFailure ? "⚠" : "✗";
       const suffix = step.allowFailure ? " (non-blocking)" : "";
@@ -415,18 +459,19 @@ async function main() {
   const totalDuration = (Date.now() - startTime) / 1000;
   const succeeded = results.filter((r) => r.success).length;
   const hardFailed = results.filter((r) => !r.success && !r.allowFailure).length;
-  const softFailed = results.filter((r) => !r.success && r.allowFailure).length;
+  const softFailed = results.filter((r) => !r.success && r.allowFailure && !r.deferred).length;
+  const deferredCount = results.filter((r) => r.deferred).length;
 
   console.log("\n" + "=".repeat(60));
   console.log("Daily Sync Summary");
   console.log("=".repeat(60));
   console.log(`Total duration: ${totalDuration.toFixed(1)}s`);
   console.log(
-    `Steps: ${succeeded} succeeded, ${hardFailed} failed, ${softFailed} non-blocking failures\n`
+    `Steps: ${succeeded} succeeded, ${hardFailed} failed, ${softFailed} non-blocking failures, ${deferredCount} deferred\n`
   );
 
   for (const r of results) {
-    const icon = r.success ? "✓" : r.allowFailure ? "⚠" : "✗";
+    const icon = r.success ? "✓" : r.deferred ? "↷" : r.allowFailure ? "⚠" : "✗";
     const time = `${r.duration.toFixed(1)}s`;
     const suffix = r.error ? ` — ${r.error}` : "";
     console.log(`  ${icon} ${r.name} (${time})${suffix}`);

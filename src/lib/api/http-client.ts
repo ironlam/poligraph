@@ -170,6 +170,36 @@ export function isUnresolvableHostError(error: unknown): boolean {
   });
 }
 
+/**
+ * errno codes of a TCP connection that never opened: no HTTP answer came back at all.
+ *
+ * `ECONNRESET` is left out (a dropped connection can come mid-response), and so is
+ * our own request timeout, which fires on a server that accepted the connection.
+ */
+const CONNECTION_FAILURE_CODES = new Set([
+  "ETIMEDOUT",
+  "ECONNREFUSED",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+/**
+ * True when the host could not be reached at all, as opposed to answering with an error.
+ *
+ * senat.fr drops the connections of some GitHub runners (several cloud IP ranges): from
+ * such a runner every attempt times out, while another runner reads the page in a second.
+ * Callers use this to tell "unreachable from here" from a real failure of the source.
+ */
+export function isConnectionFailure(error: unknown): boolean {
+  const errors = flattenErrors(error);
+  if (errors.some((err) => err instanceof HTTPError)) return false;
+  return errors.some((err) => {
+    const code = (err as { code?: unknown }).code;
+    return typeof code === "string" && CONNECTION_FAILURE_CODES.has(code);
+  });
+}
+
 const DEFAULT_OPTIONS: Required<HTTPClientOptions> = {
   baseUrl: "",
   timeout: 30000,

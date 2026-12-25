@@ -24,6 +24,7 @@ import { db } from "../db";
 import { parseCLIOptions } from "../cli/parse-options";
 import { formatHeader, formatResults } from "./result-formatter";
 import type { CLIOptionDefinition, SyncHandler, SyncOptions, SyncResult } from "./types";
+import { DEFERRED_EXIT_CODE } from "./exit-codes";
 import { createSyncLogger } from "@/lib/sync/logger";
 
 const log = createSyncLogger("cli-runner");
@@ -122,6 +123,11 @@ export function createCLI(handler: SyncHandler): void {
 
       if (!result.success) {
         process.exit(1);
+      }
+
+      if (result.deferred) {
+        log.warn(`\nReporté : ${result.deferred}`);
+        process.exit(DEFERRED_EXIT_CODE);
       }
     } catch (error) {
       log.error("\nFatal error", { error });

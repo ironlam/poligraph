@@ -22,6 +22,11 @@ export interface SyncResult {
   duration: number;
   stats: Record<string, number>;
   errors: string[];
+  /**
+   * Set when the source was unreachable and a later run catches up with no loss. The CLI then
+   * exits with DEFERRED_EXIT_CODE instead of 0 (see exit-codes.ts). Ignored when success is false.
+   */
+  deferred?: string;
 }
 
 /**

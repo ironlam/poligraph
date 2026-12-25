@@ -23,7 +23,8 @@ function readJobs(source: string): Record<string, Job> {
     const id = block.match(/^ {2}([a-z-]+):/)![1]!;
     const timeout = block.match(/^ {4}timeout-minutes: (\d+)$/m)?.[1];
     jobs[id] = {
-      needs: block.match(/^ {4}needs: \[(.*)\]$/m)?.[1]?.split(", ") ?? [],
+      // Prettier moves a long list to the next line: `needs:\n      [a, b]`.
+      needs: block.match(/^ {4}needs:\s+\[(.*)\]$/m)?.[1]?.split(", ") ?? [],
       if: block.match(/^ {4}if: (.*)$/m)?.[1],
       timeoutMinutes: timeout ? Number(timeout) : undefined,
       runs: [...block.matchAll(/^ {8}run: (.+)$/gm)].map((match) => match[1]!),
@@ -39,15 +40,18 @@ const declaredGroups = [
     .slice(script.indexOf("const SYNC_GROUPS = ["), script.indexOf("] as const;"))
     .matchAll(/"([a-z-]+)"/g),
 ].map((match) => match[1]!);
-const stepGroups = [...script.matchAll(/^\s+group: "([a-z-]+)"(?: as const)?,$/gm)].map(
-  (match) => match[1]!
+// A step names one group (`group: "votes"`) or several (`group: ["votes", "votes-senat"]`).
+const stepGroups = [
+  ...script.matchAll(/^\s+group: (?:"([a-z-]+)"|\[([^\]]+)\])(?: as const)?,$/gm),
+].flatMap((match) =>
+  match[1] ? [match[1]] : [...match[2]!.matchAll(/"([a-z-]+)"/g)].map((inner) => inner[1]!)
 );
 
 const syncJobs = Object.entries(jobs).filter(([id]) => id !== "notify");
 
 describe("Daily : un job par groupe d'étapes", () => {
   it("lit bien les groupes et les étapes du script", () => {
-    expect(declaredGroups).toHaveLength(7);
+    expect(declaredGroups).toHaveLength(8);
     expect(stepGroups.length).toBeGreaterThanOrEqual(22);
   });
 
@@ -65,11 +69,19 @@ describe("Daily : un job par groupe d'étapes", () => {
 
   it("un job qui dépend d'un autre tourne même si celui-ci a échoué", () => {
     for (const [id, job] of syncJobs) {
-      if (job.needs.length === 0) continue;
+      if (job.needs.length === 0 || id === "votes-senat") continue;
       expect(job.if, `${id} serait sauté après un échec en amont`).toMatch(
         /^\$\{\{ (!cancelled\(\)|always\(\)) \}\}$/
       );
     }
+  });
+
+  it("le second essai du Sénat ne tourne que si le premier a été reporté", () => {
+    const retry = jobs["votes-senat"]!;
+    expect(retry.needs).toEqual(["votes"]);
+    expect(retry.if).toBe("${{ !cancelled() && needs.votes.outputs.senat_deferred == 'true' }}");
+    expect(workflowSource).toContain("senat_deferred: ${{ steps.sync.outputs.senat_deferred }}");
+    expect(script).toContain('deferredOutput: "senat_deferred"');
   });
 
   it("l'analyse de presse attend l'import", () => {

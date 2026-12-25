@@ -131,6 +131,7 @@ Features:
         senatorsNotFound: result.senatorsNotFound.size,
       },
       errors: result.errors,
+      deferred: result.deferred,
     };
   },
 };
