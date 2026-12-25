@@ -56,6 +56,8 @@ export const SEARCH_FIELDS = {
   affairTitle: Prisma.sql`(public.search_name_normalize(a."title") || ' ' || COALESCE(pol."searchName", ''))`,
   /** Dossiers communs: small table, matched on the neutral procedure title. */
   affairCaseTitle: Prisma.sql`public.search_name_normalize(c."title")`,
+  /** Texte publié d'une mesure, toujours filtré par candidature : pas d'index. */
+  measureText: Prisma.sql`public.search_name_normalize(mr."text")`,
 } as const;
 
 export type SearchField = keyof typeof SEARCH_FIELDS;

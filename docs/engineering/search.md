@@ -63,6 +63,7 @@ Chaque champ cherchable y est déclaré une fois. Sur une grande table, son expr
 | `partyName`      | nom et sigle                                  | aucun                                      |
 | `groupName`      | nom, code et sigle du groupe                  | aucun                                      |
 | `affairTitle`    | titre de l'affaire et nom de la personne      | aucun                                      |
+| `measureText`    | texte publié d'une mesure, par candidature    | aucun                                      |
 
 ### API
 
