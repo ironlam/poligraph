@@ -251,6 +251,10 @@ const FACTCHECK_SURFACES = [
   "src/app/api/search/factchecks/route.ts",
   "src/app/api/search/global/route.ts",
   "src/app/api/stats/route.ts",
+  // Data freshness (src/lib/data/data-freshness.ts): one max date over getPublicFactCheckWhere(),
+  // no record, no count.
+  "src/app/api/fraicheur/route.ts",
+  "src/app/docs/api/page.tsx",
   // Theme fact-checks of the budget page and of the presidential subject pages, read by
   // factcheck-theme.ts through getPublicFactCheckWhere(), with mentions of published politicians.
   "src/app/comprendre/budget-et-dette/page.tsx",
@@ -312,6 +316,10 @@ const AFFAIR_SURFACES = [
   "src/app/api/search/global/route.ts",
   "src/app/api/search/popular/route.ts",
   "src/app/api/stats/route.ts",
+  // Data freshness (src/lib/data/data-freshness.ts): one max day over getPublishedAffairWhere()
+  // and PUBLIC_POLITICIAN_WHERE. No record, no count, no person.
+  "src/app/api/fraicheur/route.ts",
+  "src/app/docs/api/page.tsx",
   // Flagged only through getPresidentialElectionId, whose module (politician-candidacy.ts) also
   // holds the fiche readers that count affairs. The budget page and the theme fact-checks call
   // that one function and read no affair.
