@@ -47,7 +47,7 @@ export const revalidate = 3600;
  *                         enum: [on_schedule, late, not_tracked]
  *                         description: >
  *                           not_tracked quand le jeu n'a pas de passage automatique
- *                           enregistré (validation humaine, tâche hebdomadaire).
+ *                           enregistré comme réussi (validation humaine, tâche hebdomadaire).
  *                       lastSuccessfulSync:
  *                         type: string
  *                         format: date-time
