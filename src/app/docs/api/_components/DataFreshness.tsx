@@ -99,7 +99,8 @@ export function DataFreshness({ report }: { report: DataFreshnessReport }) {
       <p className="text-sm text-muted-foreground">
         Relevé du <time dateTime={report.generatedAt}>{formatInstant(report.generatedAt)}</time>,
         recalculé au plus une fois par heure. « Non suivie » : le jeu n{"'"}a pas de passage
-        automatique enregistré (validation humaine fiche par fiche, ou tâche hebdomadaire).
+        automatique dont la réussite est enregistrée (validation humaine fiche par fiche, tâche
+        hebdomadaire ou passage sans marqueur de réussite).
       </p>
     </div>
   );

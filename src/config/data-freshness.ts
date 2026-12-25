@@ -26,7 +26,8 @@ export interface FreshnessDatasetConfig {
   /**
    * `SyncMetadata.sourceKey` prefixes whose `lastSyncAt` is written by a successful pass. Keys are
    * suffixed per legislature or session (`votes-an-zip:17`, `votes-senat:2026`), hence prefixes.
-   * Empty when no pass is recorded.
+   * Only keys written by a pass that actually read its source belong here. Empty when no such
+   * pass is recorded.
    */
   syncKeyPrefixes: readonly string[];
   /** Hours without a successful pass after which the dataset is `late`. Null when not tracked. */
@@ -66,8 +67,10 @@ export const FRESHNESS_DATASETS: readonly FreshnessDatasetConfig[] = [
     id: "factchecks",
     label: "Fact-checks",
     cadence: "Quotidienne",
-    syncKeyPrefixes: ["factchecks:"],
-    lateAfterHours: 120,
+    // The sync writes only its rotation cursor, advanced even when every search failed: that is
+    // not a successful pass. Untracked until the sync records one.
+    syncKeyPrefixes: [],
+    lateAfterHours: null,
     endpoints: ["/api/factchecks", "/api/export/factchecks"],
   },
 ];

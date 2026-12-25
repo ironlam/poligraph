@@ -38,7 +38,8 @@ async function queryContentFacts(): Promise<
   Record<FreshnessDatasetId, Omit<FreshnessFacts, "lastSuccessfulSync">>
 > {
   const [scrutins, affairs, profiles, factchecks] = await Promise.all([
-    // A new scrutin is a real change; `updatedAt` also moves when an analysis is regenerated.
+    // A new scrutin is the change that matters here. `updatedAt` moves every day as analyses are
+    // regenerated, which would make the date useless.
     db.scrutin.aggregate({ _max: { createdAt: true, votingDate: true } }),
     db.affair.aggregate({
       where: { ...getPublishedAffairWhere(), politician: PUBLIC_POLITICIAN_WHERE },
@@ -49,9 +50,10 @@ async function queryContentFacts(): Promise<
       where: { politician: PUBLIC_POLITICIAN_WHERE },
       _max: { contentUpdatedAt: true },
     }),
+    // `updatedAt`, not `createdAt`: a corrected verdict or a late publication is a change.
     db.factCheck.aggregate({
       where: getPublicFactCheckWhere(),
-      _max: { createdAt: true, publishedAt: true },
+      _max: { updatedAt: true, publishedAt: true },
     }),
   ]);
 
@@ -63,7 +65,7 @@ async function queryContentFacts(): Promise<
     affaires: { lastContentChange: affairs._max.updatedAt, latestItemDate: null },
     elus: { lastContentChange: profiles._max.contentUpdatedAt, latestItemDate: null },
     factchecks: {
-      lastContentChange: factchecks._max.createdAt,
+      lastContentChange: factchecks._max.updatedAt,
       latestItemDate: factchecks._max.publishedAt,
     },
   };
