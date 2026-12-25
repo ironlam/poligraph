@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { syncMetadata, hashContent, hashVotes, ProgressTracker } from "@/lib/sync";
 import { computeGroupPositionsForScrutin } from "@/services/sync/compute-group-positions";
 import { writeVotesForScrutin } from "@/services/sync/scrutins-vote-writer";
-import { HTTPClient } from "@/lib/api/http-client";
+import { HTTPClient, isConnectionFailure } from "@/lib/api/http-client";
 import { decodeHtmlEntities, parseFrenchDate } from "@/lib/parsing";
 import { removeTags } from "@/lib/parsing/html-utils";
 import { generateUniqueSlug } from "@/lib/utils";
@@ -99,6 +99,31 @@ export interface ScrutinsSenatSyncStats {
   cursorSkipped: number;
   errors: string[];
   senatorsNotFound: Set<string>;
+  /** senat.fr could not be reached from this machine; the next run catches up (cursor). */
+  deferred?: string;
+}
+
+/**
+ * Written each time the scrutin list is read, so that an outage can be told from a runner
+ * that senat.fr does not let in.
+ */
+const SENATE_REACHED_KEY = "votes-senat:reachable";
+
+/**
+ * How long senat.fr may stay out of reach before the sync fails instead of waiting. Three daily
+ * runs, each with a second try on another runner: missing a whole day means more than a few
+ * blocked runners.
+ */
+export const SENATE_MAX_UNREACHABLE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a run that could not connect to senat.fr may report "deferred" rather than fail.
+ * The cursor makes the next run pick up every scrutin missed in between, so nothing is lost
+ * while the last successful read stays recent. With no record, the outage cannot be dated: fail.
+ */
+export function shouldDeferSenateOutage(lastReachedAt: Date | null, now: Date): boolean {
+  if (!lastReachedAt) return false;
+  return now.getTime() - lastReachedAt.getTime() < SENATE_MAX_UNREACHABLE_MS;
 }
 
 // ---------------------------------------------------------------------------
@@ -391,12 +416,25 @@ export async function syncScrutinsSenat(
         // Une session illisible n'est pas une session vide : le sync doit échouer, sinon
         // le workflow finit en succès avec 0 scrutin traité (constaté le 2026-11-08).
         const message = error instanceof Error ? error.message : String(error);
+        // Sauf quand senat.fr refuse simplement la connexion à cette machine : le passage
+        // suivant, depuis un autre runner, rattrape tout grâce au curseur.
+        if (session !== null && isConnectionFailure(error)) {
+          const lastReachedAt = (await syncMetadata.get(SENATE_REACHED_KEY))?.lastSyncAt ?? null;
+          const lastReached = lastReachedAt?.toISOString() ?? "jamais";
+          if (shouldDeferSenateOutage(lastReachedAt, new Date())) {
+            stats.deferred = `senat.fr injoignable depuis cette machine (${message}). Dernière lecture réussie : ${lastReached}.`;
+            log.warn(`⚠️ ${stats.deferred}`);
+            continue;
+          }
+          log.error(`⚠️ senat.fr injoignable, dernière lecture réussie : ${lastReached}`);
+        }
         log.error(`⚠️ Could not fetch session ${currentSession}: ${message}`);
         stats.errors.push(`Session ${currentSession} : liste des scrutins illisible (${message})`);
         continue;
       }
 
       log.info(`✓ Found ${scrutinNumbers.length} scrutins for session ${currentSession}\n`);
+      if (!dryRun) await syncMetadata.set(SENATE_REACHED_KEY, {});
 
       if (scrutinNumbers.length === 0) continue;
 

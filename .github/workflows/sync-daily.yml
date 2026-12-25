@@ -53,6 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
+    outputs:
+      senat_deferred: ${{ steps.sync.outputs.senat_deferred }}
 
     steps:
       - name: Checkout repository
@@ -62,13 +64,34 @@ jobs:
         uses: ./.github/actions/setup-sync
 
       - name: Run daily sync (votes)
+        id: sync
         run: npm run sync:daily -- --group=votes
+
+  votes-senat:
+    name: Votes Sénat (second essai)
+    # senat.fr turns away the connections of some runners (cloud IP ranges), while another
+    # runner reads it at once. When the votes job could not reach it, try again from a new one.
+    needs: [votes]
+    if: ${{ !cancelled() && needs.votes.outputs.senat_deferred == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup
+        uses: ./.github/actions/setup-sync
+
+      - name: Run daily sync (votes-senat)
+        run: npm run sync:daily -- --group=votes-senat
 
   legislation:
     name: Législation et résumés
     # After the votes: the scrutin summaries cover what the votes job just imported.
-    # Runs even when that job failed.
-    needs: [votes]
+    # Runs even when that job failed, and after the Sénat retry when there is one.
+    needs: [votes, votes-senat]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -141,7 +164,7 @@ jobs:
   scores:
     name: Scores, statuts, statistiques
     # Reads what every job above wrote. Runs whatever their outcome.
-    needs: [votes, legislation, press-analysis, factchecks]
+    needs: [votes, votes-senat, legislation, press-analysis, factchecks]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -161,7 +184,7 @@ jobs:
     name: Purge du cache
     # Last, and even after a failure or a cancellation: a job that failed halfway
     # still wrote rows the site should show.
-    needs: [votes, legislation, press-import, press-analysis, factchecks, scores]
+    needs: [votes, votes-senat, legislation, press-import, press-analysis, factchecks, scores]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -180,7 +203,8 @@ jobs:
   notify:
     name: Notify on Failure
     runs-on: ubuntu-latest
-    needs: [votes, legislation, press-import, press-analysis, factchecks, scores, purge]
+    needs:
+      [votes, votes-senat, legislation, press-import, press-analysis, factchecks, scores, purge]
     if: failure() && !cancelled()
 
     steps:
