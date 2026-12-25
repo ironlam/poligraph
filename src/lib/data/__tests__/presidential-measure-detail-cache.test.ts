@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   measureFindFirst: vi.fn(),
   measureFindMany: vi.fn(),
   auditLogFindFirst: vi.fn(),
+  getMeasureOtherPositions: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -21,6 +22,9 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/data/measure-parliament-links", () => ({
   getMeasureParliamentLinks: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("@/lib/data/measure-other-positions", () => ({
+  getMeasureOtherPositions: mocks.getMeasureOtherPositions,
 }));
 
 import { getPublicPresidentialMeasureDetail } from "@/lib/data/presidential-measure-detail";
@@ -63,6 +67,19 @@ describe("page mesure : tags de cache", () => {
     vi.clearAllMocks();
     mocks.electionFindUnique.mockResolvedValue({ id: "election-1" });
     mocks.measureFindMany.mockResolvedValue([]);
+    mocks.getMeasureOtherPositions.mockResolvedValue({ positions: [], linkedMeasureIds: [] });
+  });
+
+  it("porte le tag des mesures reliées, y compris masquées, pour suivre leur reformulation", async () => {
+    mocks.measureFindFirst.mockResolvedValue(publishedRow);
+    mocks.getMeasureOtherPositions.mockResolvedValue({
+      positions: [],
+      linkedMeasureIds: ["measure-9"],
+    });
+
+    await getPublicPresidentialMeasureDetail("presidentielle-2027", "une-mesure");
+
+    expect(tags()).toContain("measure:measure-9");
   });
 
   // A batch busts `election-measures` once per revision: carrying it would regenerate every

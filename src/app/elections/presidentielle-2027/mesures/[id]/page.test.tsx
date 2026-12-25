@@ -35,6 +35,7 @@ const detail = {
   attribution: "PERSONAL",
   reviewedAt: new Date("2026-08-20T00:00:00Z"),
   publishedAt: new Date("2026-08-21T00:00:00Z"),
+  validFrom: new Date("2026-08-10T00:00:00Z"),
   programEdition: {
     label: "Programme pour 2027",
     publishedAt: new Date("2026-08-10T00:00:00Z"),
@@ -69,6 +70,7 @@ const detail = {
   ],
   votes: [],
   parliamentLinks: [],
+  otherPositions: [],
   relatedMeasures: [],
 };
 
@@ -167,6 +169,46 @@ describe("page publique d'une mesure présidentielle", () => {
       "href",
       "/elections/presidentielle-2027/recherche?sous-theme=encadrement-loyers"
     );
+  });
+
+  it("affiche l'autre position de la même personne, datée et sourcée, sans la juger", async () => {
+    getDetail.mockResolvedValue({
+      ...detail,
+      otherPositions: [
+        {
+          slug: "camille-riviere-geler-les-constructions",
+          text: "Geler les constructions neuves",
+          validFrom: new Date("2026-12-02T00:00:00Z"),
+          attribution: "PARTY_PROGRAM",
+          programLabel: null,
+          checkedAt: new Date("2026-12-25T00:00:00Z"),
+          source: {
+            sourceKind: "INTERVIEW_PRESSE",
+            url: "https://www.youtube.com/watch?v=abc",
+            page: null,
+            startAtSeconds: 1389,
+          },
+        },
+      ],
+    });
+    const { default: Page } = await import("./page");
+    render(
+      <TooltipProvider>
+        {await Page({ params: Promise.resolve({ id: "measure-1" }) })}
+      </TooltipProvider>
+    );
+    expect(
+      screen.getByRole("heading", { name: "Autre position sur ce sujet" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Geler les constructions neuves" })).toHaveAttribute(
+      "href",
+      "/elections/presidentielle-2027/mesures/camille-riviere-geler-les-constructions"
+    );
+    expect(screen.getByRole("link", { name: /^Voir le passage à 23:09/ })).toHaveAttribute(
+      "href",
+      "https://www.youtube.com/watch?v=abc&t=1389s"
+    );
+    expect(document.body.textContent).not.toMatch(/contradict/i);
   });
 
   it("affiche un repère sourcé dans le contenu plutôt que dans une infobulle", async () => {
