@@ -25,6 +25,9 @@ export const CANDIDATS_SITES: Readonly<Record<string, readonly string[]>> = {
   "marine-le-pen": ["marinelepen.com"], // /deplacements
   "olivier-becht": ["becht2027.fr"], // /tour-de-france/les-etapes-du-tour
   "teddy-riner": ["riner2027.fr"], // /agenda
+  // Read on 2026-12-26: the site of her campaign financing association, an agenda of her own
+  // appearances, none announced that day (a January meeting is announced without date or place).
+  "natacha-polony": ["npolony.fr"], // /agenda
 };
 
 /** True when the address is a plain https page of a site admitted for this candidate. */
