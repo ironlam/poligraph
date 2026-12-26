@@ -29,7 +29,10 @@ vi.mock("@/lib/data/territoires", () => ({
 vi.mock("@/lib/data/elections", () => ({
   getElections: (type: string) => mocks.getElections(type),
 }));
-vi.mock("next/navigation", () => ({ notFound: () => mocks.notFound() }));
+vi.mock("next/navigation", () => ({
+  notFound: () => mocks.notFound(),
+  usePathname: () => "/territoires/regions/bretagne",
+}));
 vi.mock("next/og", () => ({
   ImageResponse: class {
     constructor(element: ReactNode) {
