@@ -313,12 +313,12 @@ export const TERRITOIRES_SOURCES: readonly TerritoireSource[] = [
   },
   {
     id: "insee-structure-age",
-    name: "Évolution et structure de la population en 2022 (base communale)",
+    name: "Population en 2023 : population par sexe et âge détaillé (base des tableaux détaillés, POP1)",
     producer: "Insee",
-    url: "https://www.insee.fr/fr/statistiques/8581696",
+    url: "https://www.insee.fr/fr/statistiques/9006235",
     licence: { ...LICENCE_OUVERTE_2, verifiedOn: INSEE_LEGAL_NOTICE, verifiedAt: "2026-10-13" },
     attribution: INSEE_ATTRIBUTION,
-    reuse: "Effectifs par tranche d'âge de chaque commune, ramenés à six tranches.",
+    reuse: "Effectifs par âge détaillé de chaque commune, regroupés en six tranches.",
     status: "PREVU",
   },
   {

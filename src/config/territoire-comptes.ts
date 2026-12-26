@@ -104,12 +104,13 @@ export const COMPTES_DATASETS: Record<ComptesScale, { datasetId: string; sourceI
 export const COMPTES_PREMIER_EXERCICE = 2018;
 
 /**
- * Last exercise shown, the same at every scale. On 2026-11-21 the communes' 2025 accounts still
- * missed 97 communes, which OFGL adds "fin décembre" with the DGFiP's final balances; 2024 got that
- * update on 2025-12-18. Raise to 2025 only after reading the December 2026 update in the
- * `historique-maj-jeux-donnees` dataset.
+ * Last exercise shown, the same at every scale. OFGL publishes an exercise in July with the
+ * first balances, then completes it "fin décembre" with the DGFiP's final ones. The 2025 update
+ * landed on 2026-12-14 (groupements) and 2026-12-16 (communes), read in the
+ * `historique-maj-jeux-donnees` dataset on 2026-12-26; departments and regions carry 2025 since
+ * 2026-07-17. Raise to 2026 only after the December 2027 update.
  */
-export const COMPTES_DERNIER_EXERCICE = 2024;
+export const COMPTES_DERNIER_EXERCICE = 2025;
 
 /**
  * The `RepereSource` row of one scale, built from the licence registry. A source without an

@@ -80,7 +80,7 @@ describe("configuration des comptes de la collectivité", () => {
   it("borne la série entre 2018 et un exercice définitif", () => {
     expect(COMPTES_PREMIER_EXERCICE).toBe(2018);
     expect(COMPTES_DERNIER_EXERCICE).toBeGreaterThanOrEqual(COMPTES_PREMIER_EXERCICE);
-    // 2025 is provisional until OFGL's December 2026 update (97 communes missing on 2026-11-21).
-    expect(COMPTES_DERNIER_EXERCICE).toBe(2024);
+    // 2025 became final with OFGL's December 2026 update (read on 2026-12-26).
+    expect(COMPTES_DERNIER_EXERCICE).toBe(2025);
   });
 });

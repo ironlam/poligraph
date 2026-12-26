@@ -10,8 +10,6 @@ import { createWriteStream, existsSync, mkdirSync, renameSync, statSync } from "
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { parse } from "csv-parse";
-import yauzl from "yauzl";
 import { db } from "@/lib/db";
 import { USER_AGENT } from "@/config/site";
 import { EAU_NITRATES_LIMIT_MG_L } from "@/config/territoire-reperes";
@@ -31,6 +29,7 @@ import {
   type UdiCount,
 } from "@/lib/territoires/eau-nitrates";
 import { licenceOfSource } from "./reperes-age";
+import { zipCsvRows } from "./zip-csv";
 
 const SOURCE_ID = "sante-eau-distribuee";
 const DATASET_API = "https://www.data.gouv.fr/api/1/datasets/5cf8d9ed8b4c4110294c841d/";
@@ -115,29 +114,6 @@ async function ensureZip(
   return dest;
 }
 
-/** Streams the rows of one file of a zip, parsed as CSV with a header. Never loaded whole. */
-async function* rowsOf(zipPath: string, name: string): AsyncGenerator<Record<string, string>> {
-  const zip = await new Promise<yauzl.ZipFile>((resolve, reject) =>
-    yauzl.open(zipPath, { lazyEntries: true }, (e, z) => (e || !z ? reject(e) : resolve(z)))
-  );
-  try {
-    const stream = await new Promise<Readable>((resolve, reject) => {
-      zip.on("entry", (entry: yauzl.Entry) => {
-        if (entry.fileName !== name) return zip.readEntry();
-        zip.openReadStream(entry, (e, s) => (e || !s ? reject(e) : resolve(s)));
-      });
-      zip.on("end", () => reject(new Error(`Fichier absent de l'archive : ${name}`)));
-      zip.readEntry();
-    });
-    const parser = stream.pipe(
-      parse({ columns: true, relax_quotes: true, skip_empty_lines: true })
-    );
-    for await (const row of parser) yield row as Record<string, string>;
-  } finally {
-    zip.close();
-  }
-}
-
 /**
  * One sampling reference can concern several distribution units: every unit it lists is kept.
  * Keeping only the last line of a reference attributes its results to a single unit.
@@ -151,7 +127,7 @@ async function samplesOf(zipPath: string, year: number, policy: SamplePolicy, w?
   const map = new Map<string, SampleEntry>();
   let latest = "";
   let dropped = 0;
-  for await (const r of rowsOf(zipPath, `DIS_PLV_${year}.txt`)) {
+  for await (const r of zipCsvRows(zipPath, `DIS_PLV_${year}.txt`)) {
     const date = r.dateprel ?? "";
     if (date > latest) latest = date;
     if (w && !inWindow(date, w)) continue;
@@ -201,7 +177,7 @@ export async function syncReperesEau(opts: {
       droppedLines += other.dropped;
     }
     log(`Résultats ${year} (${samples.size} prélèvements dans la fenêtre)`);
-    for await (const r of rowsOf(zip, `DIS_RESULT_${year}.txt`)) {
+    for await (const r of zipCsvRows(zip, `DIS_RESULT_${year}.txt`)) {
       if (r.cdparametresiseeaux !== NITRATES) continue;
       const s = samples.get(r.referenceprel as string);
       if (!s || !inWindow(s.date, window)) continue;
@@ -217,7 +193,7 @@ export async function syncReperesEau(opts: {
 
   log("Liens commune et unité");
   const links: CommuneUdiLink[] = [];
-  for await (const r of rowsOf(currentZip, `DIS_COM_UDI_${currentYear}.txt`)) {
+  for await (const r of zipCsvRows(currentZip, `DIS_COM_UDI_${currentYear}.txt`)) {
     links.push({
       commune: r.inseecommune as string,
       udi: r.cdreseau as string,
