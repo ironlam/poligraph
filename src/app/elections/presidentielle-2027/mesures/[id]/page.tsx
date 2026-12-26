@@ -118,6 +118,8 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
   const cardSource =
     measure.sources.find((source) => source.tier === "PRIMARY") ?? measure.sources[0] ?? null;
 
+  const hasExplanations = measure.details !== null || measure.readerGuides.length > 0;
+
   return (
     <main className="pb-14">
       <ArticleJsonLd
@@ -140,8 +142,8 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
           { label: "Mesure", href: canonical },
         ]}
       />
-      {/* L'ordre du DOM suit les questions du lecteur (qui, quoi, d'où, et les autres) : sur mobile,
-          la colonne « En bref » passe juste sous l'en-tête, avant le détail. */}
+      {/* L'ordre du DOM suit les questions du lecteur : qui, quoi, ce que cela veut dire, d'où, et
+          les autres. Sur mobile, les explications passent donc avant la colonne « En bref ». */}
       <article className="container mx-auto grid max-w-6xl gap-x-10 px-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <header className="pb-6 pt-2 lg:col-start-1">
           <Link
@@ -182,6 +184,17 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
               Voir la méthode
             </Link>
           </p>
+          {measure.sources.length > 0 && (
+            <Link
+              href="#sources"
+              className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <FileText aria-hidden="true" className="h-4 w-4" />
+              {measure.sources.length === 1
+                ? "Voir la source"
+                : `Voir les ${measure.sources.length} sources`}
+            </Link>
+          )}
           <MeasureShareSheet
             slug={measure.slug}
             className="mt-4"
@@ -204,9 +217,74 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
           />
         </header>
 
+        {hasExplanations && (
+          <div className="lg:col-start-1">
+            {measure.details !== null && (
+              <section aria-labelledby="details-title" className="py-6">
+                <ChapterHeading
+                  icon={Info}
+                  id="details-title"
+                  title="Contexte et précisions"
+                  className="mt-0"
+                />
+                <MarkdownText className="mt-4 max-w-[80ch] leading-relaxed text-foreground">
+                  {measure.details}
+                </MarkdownText>
+                {measure.contextClaims.length > 0 ? (
+                  <details className="group mt-5 max-w-[80ch] rounded-xl border border-border bg-card">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 py-3 font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                      Vérifier les affirmations dans la source
+                    </summary>
+                    <ol className="space-y-4 border-t border-border px-4 py-4">
+                      {measure.contextClaims.map((claim, claimIndex) => (
+                        <li key={`${claim.text}-${claimIndex}`}>
+                          <p className="text-sm leading-relaxed text-foreground">{claim.text}</p>
+                          <ul className="mt-2 flex flex-wrap gap-3">
+                            {claim.references
+                              .filter(
+                                (reference, index, references) =>
+                                  references.findIndex(
+                                    (candidate) => candidate.page === reference.page
+                                  ) === index
+                              )
+                              .map((reference) => (
+                                <li key={reference.page ?? "unknown-page"}>
+                                  <a
+                                    href={claim.documentUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Consulter l'extrait source${reference.page === null ? "" : `, page ${reference.page}`}, lien externe`}
+                                    className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                                  >
+                                    Extrait source
+                                    {reference.page === null ? "" : `, page ${reference.page}`}
+                                    <ExternalLink aria-hidden="true" className="h-4 w-4" />
+                                  </a>
+                                </li>
+                              ))}
+                          </ul>
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                ) : measure.sources.length > 0 ? (
+                  <Link
+                    href="#sources"
+                    className="mt-3 inline-flex min-h-11 items-center font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    Voir les sources utilisées pour ce contexte
+                  </Link>
+                ) : null}
+              </section>
+            )}
+
+            <MeasureReaderGuides guides={measure.readerGuides} />
+          </div>
+        )}
+
         <aside
           aria-label="En bref"
-          className="flex flex-col gap-4 self-start pb-2 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-2"
+          className="flex flex-col gap-4 self-start pb-2 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:pt-2"
         >
           {measure.programEdition !== null && (
             <section
@@ -395,67 +473,6 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
               </p>
             </section>
           )}
-
-          {measure.details !== null && (
-            <section aria-labelledby="details-title" className="py-6">
-              <ChapterHeading
-                icon={Info}
-                id="details-title"
-                title="Contexte et précisions"
-                className="mt-0"
-              />
-              <MarkdownText className="mt-4 max-w-[80ch] leading-relaxed text-foreground">
-                {measure.details}
-              </MarkdownText>
-              {measure.contextClaims.length > 0 ? (
-                <details className="group mt-5 max-w-[80ch] rounded-xl border border-border bg-card">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 py-3 font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-                    Vérifier les affirmations dans la source
-                  </summary>
-                  <ol className="space-y-4 border-t border-border px-4 py-4">
-                    {measure.contextClaims.map((claim, claimIndex) => (
-                      <li key={`${claim.text}-${claimIndex}`}>
-                        <p className="text-sm leading-relaxed text-foreground">{claim.text}</p>
-                        <ul className="mt-2 flex flex-wrap gap-3">
-                          {claim.references
-                            .filter(
-                              (reference, index, references) =>
-                                references.findIndex(
-                                  (candidate) => candidate.page === reference.page
-                                ) === index
-                            )
-                            .map((reference) => (
-                              <li key={reference.page ?? "unknown-page"}>
-                                <a
-                                  href={claim.documentUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={`Consulter l'extrait source${reference.page === null ? "" : `, page ${reference.page}`}, lien externe`}
-                                  className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                                >
-                                  Extrait source
-                                  {reference.page === null ? "" : `, page ${reference.page}`}
-                                  <ExternalLink aria-hidden="true" className="h-4 w-4" />
-                                </a>
-                              </li>
-                            ))}
-                        </ul>
-                      </li>
-                    ))}
-                  </ol>
-                </details>
-              ) : measure.sources.length > 0 ? (
-                <Link
-                  href="#sources"
-                  className="mt-3 inline-flex min-h-11 items-center font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  Voir les sources utilisées pour ce contexte
-                </Link>
-              ) : null}
-            </section>
-          )}
-
-          <MeasureReaderGuides guides={measure.readerGuides} />
 
           {measure.votes.length > 0 && (
             <section aria-labelledby="votes-title" className="py-6">

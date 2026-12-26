@@ -44,6 +44,20 @@ describe("MeasureReaderGuides", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("garde deux repères visibles et replie les suivants sans les retirer de la page", () => {
+    render(<MeasureReaderGuides guides={[1, 2, 3, 4].map(guide)} />);
+    expect(screen.getByText("Définition du repère 2.").closest("details")).toBeNull();
+    const folded = screen.getByText("Définition du repère 3.").closest("details");
+    expect(folded).not.toBeNull();
+    expect(folded).not.toHaveAttribute("open");
+    expect(screen.getByText("Afficher 2 autres repères")).toBeInTheDocument();
+  });
+
+  it("n'ajoute aucun repli jusqu'à deux repères", () => {
+    render(<MeasureReaderGuides guides={[1, 2].map(guide)} />);
+    expect(screen.queryByText(/^Afficher/)).not.toBeInTheDocument();
+  });
+
   it("signale la vue du bloc quand son titre devient visible", () => {
     render(<MeasureReaderGuides guides={[guide(1)]} />);
     expect(trackUmami).not.toHaveBeenCalled();
