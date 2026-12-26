@@ -209,8 +209,8 @@ export default function ConfidentialitePage() {
               publique. Le serveur MCP ne se connecte pas directement à cette base.
             </li>
             <li>
-              <strong>Umami :</strong> mesure d&apos;audience sans cookie sur le site principal, pas
-              sur la page d&apos;accueil MCP.
+              <strong>Umami :</strong> mesure d&apos;audience et de vitesse d&apos;affichage des
+              pages, sans cookie, sur le site principal, pas sur la page d&apos;accueil MCP.
             </li>
             <li>
               <strong>Mailjet :</strong> inscription et envoi de la newsletter hebdomadaire.

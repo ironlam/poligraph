@@ -1,10 +1,8 @@
-import { ActionLink } from "@/components/ui/ActionLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
-  BookMarked,
   ExternalLink,
   FileText,
   Info,
@@ -21,6 +19,7 @@ import { SupportAppeal } from "@/components/donation/SupportAppeal";
 import { MarkdownText } from "@/components/ui/markdown";
 import { MeasureOtherPositions } from "@/components/measures/MeasureOtherPositions";
 import { MeasureParliamentLinks } from "@/components/measures/MeasureParliamentLinks";
+import { MeasureReaderGuides } from "@/components/measures/MeasureReaderGuides";
 import { VoteRelationBadge } from "@/components/measures/VoteRelationBadge";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { MeasureShareSheet } from "@/components/share/MeasureShareSheet";
@@ -41,10 +40,6 @@ import {
   truncateAtWord,
 } from "@/lib/presidentielle/measure-seo";
 import { themeToSlug } from "@/lib/presidentielle/themes";
-import {
-  presidentialReaderGuidePath,
-  presidentialReaderGuidesPath,
-} from "@/lib/presidentielle/reader-guide-paths";
 import { formatDate } from "@/lib/utils";
 import { PresidentialSubtopicLink } from "../../_components/PresidentialSubtopicLink";
 
@@ -460,51 +455,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
             </section>
           )}
 
-          {measure.readerGuides.length > 0 && (
-            <section aria-labelledby="reader-guides-title" className="py-6">
-              <ChapterHeading
-                icon={BookMarked}
-                id="reader-guides-title"
-                title="Repères pour comprendre"
-                className="mt-0"
-              />
-              <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-muted-foreground">
-                Des définitions factuelles pour comprendre les dispositifs cités, sans évaluer la
-                mesure.
-              </p>
-              <div className="mt-5 grid gap-4 lg:grid-cols-2">
-                {measure.readerGuides.map((guide) => (
-                  <article
-                    key={guide.slug}
-                    className="rounded-2xl border border-border bg-teinte p-5"
-                  >
-                    <h3 className="font-display text-lg font-bold">
-                      <Link
-                        href={presidentialReaderGuidePath(guide.slug)}
-                        className="inline-flex min-h-11 items-center link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                      >
-                        {guide.label}
-                      </Link>
-                    </h3>
-                    <p className="mt-2 leading-relaxed text-foreground">{guide.definition}</p>
-                    <a
-                      href={guide.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Consulter la source ${guide.sourceLabel} publiée par ${guide.sourcePublisher}, lien externe`}
-                      className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    >
-                      Source : {guide.sourcePublisher}, vérifiée le {formatDate(guide.reviewedAt)}
-                      <ExternalLink aria-hidden="true" className="h-4 w-4" />
-                    </a>
-                  </article>
-                ))}
-              </div>
-              <ActionLink href={presidentialReaderGuidesPath()} className="mt-4">
-                Consulter tous les repères de la présidentielle 2027
-              </ActionLink>
-            </section>
-          )}
+          <MeasureReaderGuides guides={measure.readerGuides} />
 
           {measure.votes.length > 0 && (
             <section aria-labelledby="votes-title" className="py-6">
