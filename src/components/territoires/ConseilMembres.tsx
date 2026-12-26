@@ -57,7 +57,8 @@ export function ConseilMembres({
         <strong>{conseil.recordedCount}</strong> {conseil.recordedCount > 1 ? "élus" : "élu"} en
         fonction selon le registre
         {conseil.registerDate ? ` du ${formatDate(conseil.registerDate)}` : ""}. Les sièges vacants
-        n{"'"}y figurent pas.
+        n{"'"}y figurent pas. Ce registre officiel peut avoir plusieurs mois de retard sur les
+        démissions et les changements de fonction.
       </p>
       <details className="rounded-xl border">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold">
