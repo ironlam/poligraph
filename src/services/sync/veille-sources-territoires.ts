@@ -89,7 +89,7 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 /**
- * Whether a file is published. Only a definitive "absent" answer means no: any other failure
+ * Whether a file is published. Only a definitive "absent" answer means no: every other failure
  * (429, 503, network) throws, so the source is reported unreadable rather than up to date.
  * `absent` is the producer's own answer for a file that does not exist, read on 2026-12-26:
  * 400 on the INSEE Melodi API, 500 on insee.fr/fr/statistiques/fichier.
