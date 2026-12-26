@@ -9,7 +9,11 @@
  * failed run.
  */
 import { USER_AGENT } from "@/config/site";
-import { COMPTES_DATASETS, COMPTES_DERNIER_EXERCICE } from "@/config/territoire-comptes";
+import {
+  COMPTES_DATASETS,
+  COMPTES_DERNIER_EXERCICE,
+  type ComptesScale,
+} from "@/config/territoire-comptes";
 import { intercommunalitesFileUrl } from "@/config/intercommunalites";
 import { TERRITOIRES_SOURCES } from "@/config/territoires-sources";
 import { db } from "@/lib/db";
@@ -19,6 +23,12 @@ const RNE_DATASET_API = "https://www.data.gouv.fr/api/1/datasets/repertoire-nati
 const RNE_FILES =
   /^elus-(maires-mai|conseillers-(municipaux-cm|communautaires-epci|departementaux-cd|regionaux-cr))\.csv$/;
 const EAU_DATASET_API = "https://www.data.gouv.fr/api/1/datasets/5cf8d9ed8b4c4110294c841d/";
+const COMPTES_ECHELLE_LABEL: Record<ComptesScale, string> = {
+  COM: "communes",
+  DEP: "départements",
+  REG: "régions",
+  EPCI: "intercommunalités",
+};
 const OFGL_HISTORY_API =
   "https://data.ofgl.fr/api/explore/v2.1/catalog/datasets/historique-maj-jeux-donnees/records";
 /** INSEE single-year age table of a census year (Melodi API): answers 200 once published. */
@@ -78,10 +88,20 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function exists(url: string): Promise<boolean> {
+/**
+ * Whether a file is published. Only a definitive "absent" answer means no: any other failure
+ * (429, 503, network) throws, so the source is reported unreadable rather than up to date.
+ * `absent` is the producer's own answer for a file that does not exist, read on 2026-12-26:
+ * 400 on the INSEE Melodi API, 500 on insee.fr/fr/statistiques/fichier.
+ */
+async function exists(url: string, absent: readonly number[]): Promise<boolean> {
   const res = await fetch(url, { method: "HEAD", headers: { "User-Agent": USER_AGENT } });
-  return res.ok;
+  if (res.ok) return true;
+  if (absent.includes(res.status)) return false;
+  throw new Error(`HTTP ${res.status}`);
 }
+const MELODI_ABSENT = [400, 404] as const;
+const INSEE_FICHIER_ABSENT = [404, 500] as const;
 
 async function check(
   base: Omit<VeilleSourceCheck, "sourceDate" | "heldDate">,
@@ -136,19 +156,29 @@ export async function runVeilleSourcesTerritoires(): Promise<VeilleReport> {
         return { sourceDate: day(dates.sort().at(-1)), heldDate: day(held._max.registerDate) };
       }
     ),
-    check(
-      {
-        label: "Comptes des collectivités (OFGL)",
-        action: `\`npx tsx --env-file=.env scripts/sync-reperes-comptes.ts --echelle=COM\` (puis DEP, REG, EPCI) en aperçu, puis \`--write\`, relecture dans /admin/territoires/reperes. Série affichée jusqu'à ${COMPTES_DERNIER_EXERCICE} (src/config/territoire-comptes.ts).`,
-      },
-      async () => {
-        const datasets = Object.values(COMPTES_DATASETS).map((d) => d.datasetId);
-        const where = `jeu_donnees in (${datasets.map((d) => JSON.stringify(d)).join(",")})`;
-        const q = new URLSearchParams({ where, order_by: "date desc", limit: "1" });
-        const r = await getJson<{ results: { date: string }[] }>(`${OFGL_HISTORY_API}?${q}`);
-        const urls = Object.values(COMPTES_DATASETS).map((d) => sourceUrl(d.sourceId));
-        return { sourceDate: r.results[0]?.date ?? null, heldDate: await lastImportOf(urls) };
-      }
+    // One check per scale: each scale is imported as its own batch, so a fresh import of the
+    // communes says nothing of the departments.
+    ...(
+      Object.entries(COMPTES_DATASETS) as [ComptesScale, (typeof COMPTES_DATASETS)[ComptesScale]][]
+    ).map(([scale, dataset]) =>
+      check(
+        {
+          label: `Comptes des collectivités (OFGL, ${COMPTES_ECHELLE_LABEL[scale]})`,
+          action: `\`npx tsx --env-file=.env scripts/sync-reperes-comptes.ts --echelle=${scale}\` en aperçu, puis \`--write\`, relecture dans /admin/territoires/reperes. Série affichée jusqu'à ${COMPTES_DERNIER_EXERCICE} (src/config/territoire-comptes.ts).`,
+        },
+        async () => {
+          const q = new URLSearchParams({
+            where: `jeu_donnees = ${JSON.stringify(dataset.datasetId)}`,
+            order_by: "date desc",
+            limit: "1",
+          });
+          const r = await getJson<{ results: { date: string }[] }>(`${OFGL_HISTORY_API}?${q}`);
+          return {
+            sourceDate: r.results[0]?.date ?? null,
+            heldDate: await lastImportOf([sourceUrl(dataset.sourceId)]),
+          };
+        }
+      )
     ),
     check(
       {
@@ -181,7 +211,9 @@ export async function runVeilleSourcesTerritoires(): Promise<VeilleReport> {
         const next = heldYear + 1;
         // The edition found is dated by its census year: newer than the year held.
         return {
-          sourceDate: (await exists(inseeAgeFileUrl(next))) ? `${next}-12-31` : `${heldYear}-12-31`,
+          sourceDate: (await exists(inseeAgeFileUrl(next), MELODI_ABSENT))
+            ? `${next}-12-31`
+            : `${heldYear}-12-31`,
           heldDate: `${heldYear}-12-31`,
         };
       }
@@ -198,7 +230,7 @@ export async function runVeilleSourcesTerritoires(): Promise<VeilleReport> {
         if (!heldDay) return { sourceDate: null, heldDate: null };
         const next = Number(heldDay.slice(0, 4)) + 1;
         return {
-          sourceDate: (await exists(intercommunalitesFileUrl("epci", next)))
+          sourceDate: (await exists(intercommunalitesFileUrl("epci", next), INSEE_FICHIER_ABSENT))
             ? `${next}-01-01`
             : heldDay,
           heldDate: heldDay,
