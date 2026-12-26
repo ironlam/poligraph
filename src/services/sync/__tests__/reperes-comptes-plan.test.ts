@@ -267,7 +267,7 @@ describe("plan d'import des comptes", () => {
   });
 
   it("refuse un exercice hors de la série", () => {
-    for (const exercice of [2017, 2025]) {
+    for (const exercice of [2017, 2026]) {
       expect(() => planComptes({ scale: "COM", exercice, rows: [], territoryCodes: [] })).toThrow(
         /hors de la série/
       );

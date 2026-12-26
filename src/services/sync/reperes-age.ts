@@ -6,11 +6,16 @@
  * publishes the whole batch. The licence comes from the registry; a source whose licence is not
  * established there blocks the import.
  */
-import AdmZip from "adm-zip";
+import { createWriteStream, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { db } from "@/lib/db";
 import { USER_AGENT } from "@/config/site";
 import { TERRITOIRES_SOURCES } from "@/config/territoires-sources";
-import { AGE_FILE, parseAgeStructure, type AgeParseReport } from "./reperes-age-plan";
+import { AGE_FILE, createAgeReader, type AgeParseReport, type AgeRecord } from "./reperes-age-plan";
+import { zipCsvRows } from "./zip-csv";
 
 const SOURCE_ID = "insee-structure-age";
 const CHUNK = 5000;
@@ -35,26 +40,33 @@ export function licenceOfSource(sourceId = SOURCE_ID) {
   return { source: s, licenceName: s.licence.name, licenceUrl: s.licence.url };
 }
 
-async function downloadCsv(): Promise<string> {
-  const res = await fetch(AGE_FILE.zipUrl, { headers: { "User-Agent": USER_AGENT } });
-  if (!res.ok) throw new Error(`Téléchargement INSEE : HTTP ${res.status}`);
-  const zip = new AdmZip(Buffer.from(await res.arrayBuffer()));
-  const entry = zip.getEntry(AGE_FILE.zipEntry);
-  if (!entry) throw new Error(`Fichier absent de l'archive : ${AGE_FILE.zipEntry}`);
-  return entry.getData().toString("utf8");
+/**
+ * Records of the INSEE file, streamed: the zip (about 70 MB) goes to a temporary folder, removed
+ * once read, and its CSV (about 650 MB) is never held whole.
+ */
+async function* downloadRecords(): AsyncGenerator<AgeRecord> {
+  const dir = mkdtempSync(join(tmpdir(), "insee-age-"));
+  try {
+    const res = await fetch(AGE_FILE.zipUrl, { headers: { "User-Agent": USER_AGENT } });
+    if (!res.ok || !res.body) throw new Error(`Téléchargement INSEE : HTTP ${res.status}`);
+    const zipPath = join(dir, "age.zip");
+    await pipeline(Readable.fromWeb(res.body as never), createWriteStream(zipPath));
+    yield* zipCsvRows(zipPath, AGE_FILE.zipEntry, { delimiter: ";" });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 export async function syncReperesAge(opts: {
   dryRun: boolean;
-  /** Already-read file content, for tests and local runs: skips the download. */
-  csv?: string;
+  /** Already-read records, for tests and local runs: skips the download. */
+  records?: Iterable<AgeRecord> | AsyncIterable<AgeRecord>;
 }): Promise<AgeImportResult> {
   const licence = licenceOfSource();
   const communes = await db.commune.findMany({ select: { id: true } });
-  const report = parseAgeStructure(
-    opts.csv ?? (await downloadCsv()),
-    new Set(communes.map((c) => c.id))
-  );
+  const reader = createAgeReader(new Set(communes.map((c) => c.id)));
+  for await (const record of opts.records ?? downloadRecords()) reader.add(record);
+  const report = reader.finish();
   if (opts.dryRun) return { dryRun: true, report, importId: null, rowsWritten: 0 };
 
   // A published batch already holds this period: re-importing would collide, and a published

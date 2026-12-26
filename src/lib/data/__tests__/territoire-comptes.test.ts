@@ -56,8 +56,8 @@ describe("lecteur des comptes de la collectivité", () => {
     expect(sql.sql).not.toContain("NOT starts_with");
     expect(sql.sql).toContain(`i."status" = 'PUBLISHED'`);
     expect(sql.values).toEqual(["COM", "29019", "comptes_", COMPTES_PAGE_LIMIT]);
-    // Five aggregates, two measures, 2018 to 2024.
-    expect(COMPTES_PAGE_LIMIT).toBe(70);
+    // Five aggregates, two measures, 2018 to 2025.
+    expect(COMPTES_PAGE_LIMIT).toBe(80);
 
     expect(c.dernierExercice).toBe(2024);
     expect(c.agregats[0]?.serie[0]).toMatchObject({

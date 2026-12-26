@@ -1,0 +1,100 @@
+name: Veille des sources territoires
+
+# Read-only weekly watch: compares each producer's latest publication (RNE, OFGL, nitrates,
+# INSEE census and intercommunalities) with what the database holds, and counts the drafts waiting
+# for a review. It writes nothing in the database and runs no import: those stay manual runs that
+# write drafts. One open issue carries the report, updated only when the report changes.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Monday ~7h Paris (winter) / ~8h (summer)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  # Node gives each IPv4 address 250 ms before trying the next one. GitHub runners have no IPv6.
+  NODE_OPTIONS: --network-family-autoselection-attempt-timeout=5000
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Compare sources and database
+        id: veille
+        run: |
+          npm run veille:territoires -- --report=veille-territoires.md
+          cat veille-territoires.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or update the watch issue
+        if: steps.veille.outputs.findings != '0'
+        uses: actions/github-script@v7
+        env:
+          REPORT_PATH: veille-territoires.md
+        with:
+          script: |
+            const fs = require("fs");
+            const report = fs.readFileSync(process.env.REPORT_PATH, "utf8");
+            const label = "veille-territoires";
+            const body = [
+              "Rapport de la veille hebdomadaire des sources des pages territoires (lecture seule).",
+              "Chaque import reste lancé à la main et écrit un brouillon à relire.",
+              "",
+              report,
+            ].join("\n");
+
+            try {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: label,
+                color: "0e8a16",
+                description: "Source des pages territoires plus récente que nos données",
+              });
+            } catch (error) {
+              if (error.status !== 422) throw error;
+            }
+
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              labels: label,
+              per_page: 1,
+            });
+            const issue = existing.data[0];
+            if (!issue) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: "Veille des sources territoires",
+                body,
+                labels: [label],
+              });
+              return;
+            }
+            // Same report as last week: nothing to say, no notification.
+            if ((issue.body ?? "").trim() === body.trim()) return;
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body,
+            });
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: `La veille a changé (${new Date().toISOString().slice(0, 10)}) : voir la description.`,
+            });

@@ -83,8 +83,8 @@ const run = (dryRun: boolean, extra: Partial<Parameters<typeof syncReperesCompte
   });
 
 describe("import des comptes", () => {
-  it("couvre la série 2018 à 2024 par défaut", () => {
-    expect(exercicesOfSeries()).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024]);
+  it("couvre la série 2018 à 2025 par défaut", () => {
+    expect(exercicesOfSeries()).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]);
   });
 
   it("n'écrit rien en aperçu", async () => {
