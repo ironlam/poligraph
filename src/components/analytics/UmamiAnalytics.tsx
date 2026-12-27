@@ -39,6 +39,7 @@ export function UmamiAnalytics() {
         src={`${umamiUrl}/script.js`}
         data-website-id={websiteId}
         data-before-send={UMAMI_BEFORE_SEND_HANDLER}
+        data-performance="true"
         strategy="afterInteractive"
       />
     </>

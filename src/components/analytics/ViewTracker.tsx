@@ -1,22 +1,26 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import type { SupportAppealPlacement } from "@/config/donation";
 import { trackUmami } from "@/lib/umami";
 
 const VIEW_RATIO = 0.5;
 
 /**
- * Sends `support_appeal_view` once, the first time half of the block is on screen.
+ * Sends one Umami event the first time half of the wrapped block is on screen.
  *
  * The children are rendered on the server and passed through: this wrapper only carries the
  * observer, so the block costs no layout shift and a few hundred bytes of script.
+ *
+ * Wrap a block shorter than the screen, such as a section heading: half of a block taller than two
+ * mobile screens can never be visible at once, and its event would never fire.
  */
-export function SupportAppealViewTracker({
+export function ViewTracker({
+  event,
   placement,
   children,
 }: {
-  placement: SupportAppealPlacement;
+  event: string;
+  placement: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -33,14 +37,14 @@ export function SupportAppealViewTracker({
         ) {
           return;
         }
-        trackUmami("support_appeal_view", { placement });
+        trackUmami(event, { placement });
         observer.disconnect();
       },
       { threshold: VIEW_RATIO }
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [placement]);
+  }, [event, placement]);
 
   return <div ref={ref}>{children}</div>;
 }

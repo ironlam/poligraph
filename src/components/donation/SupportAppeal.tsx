@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ExternalLink, HeartHandshake } from "lucide-react";
+import { ViewTracker } from "@/components/analytics/ViewTracker";
 import {
   SUBSTACK_URL,
   supportAppealTipeeeUrl,
   type SupportAppealPlacement,
 } from "@/config/donation";
-import { SupportAppealViewTracker } from "./SupportAppealViewTracker";
 
 const FOCUS_CLASS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -32,7 +32,7 @@ export function SupportAppeal({ placement }: { placement: SupportAppealPlacement
   });
 
   return (
-    <SupportAppealViewTracker placement={placement}>
+    <ViewTracker event="support_appeal_view" placement={placement}>
       <aside
         aria-labelledby={headingId}
         className="rounded-xl border border-border bg-card p-5 print:hidden md:p-6"
@@ -85,6 +85,6 @@ export function SupportAppeal({ placement }: { placement: SupportAppealPlacement
           </Link>
         </div>
       </aside>
-    </SupportAppealViewTracker>
+    </ViewTracker>
   );
 }
