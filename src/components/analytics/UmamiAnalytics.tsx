@@ -35,11 +35,14 @@ export function UmamiAnalytics() {
       <Script id="umami-before-send" strategy="beforeInteractive">
         {UMAMI_BEFORE_SEND_SCRIPT}
       </Script>
+      {/* data-exclude-hash : sans lui, Umami compte chaque saut vers une ancre (#sources,
+          #mesures) comme une nouvelle page vue et disperse une même page sur plusieurs adresses. */}
       <Script
         src={`${umamiUrl}/script.js`}
         data-website-id={websiteId}
         data-before-send={UMAMI_BEFORE_SEND_HANDLER}
         data-performance="true"
+        data-exclude-hash="true"
         strategy="afterInteractive"
       />
     </>
