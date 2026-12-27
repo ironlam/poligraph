@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ReportLink } from "@/components/feedback/ReportLink";
 import { LIEN } from "@/components/territoires/classes";
 import type { ConseilBlock, ConseilMembreRef } from "@/lib/data/territoires";
 import { formatDate } from "@/lib/utils";
@@ -57,7 +58,9 @@ export function ConseilMembres({
         <strong>{conseil.recordedCount}</strong> {conseil.recordedCount > 1 ? "élus" : "élu"} en
         fonction selon le registre
         {conseil.registerDate ? ` du ${formatDate(conseil.registerDate)}` : ""}. Les sièges vacants
-        n{"'"}y figurent pas.
+        n{"'"}y figurent pas. Un changement plus récent ?{" "}
+        <ReportLink className={`inline-flex min-h-11 items-center ${LIEN}`}>Signalez-le</ReportLink>
+        .
       </p>
       <details className="rounded-xl border">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold">
