@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { BookMarked, ExternalLink } from "lucide-react";
+import { TrackedLink } from "@/components/analytics/TrackedLink";
 import { ViewTracker } from "@/components/analytics/ViewTracker";
 import { ActionLink } from "@/components/ui/ActionLink";
 import { ChapterHeading } from "@/components/ui/ChapterHeading";
@@ -16,15 +16,14 @@ function ReaderGuideCard({ guide }: { guide: ReaderGuide }) {
   return (
     <article className="rounded-2xl border border-border bg-teinte p-5">
       <h3 className="font-display text-lg font-bold">
-        <Link
+        <TrackedLink
           href={presidentialReaderGuidePath(guide.slug)}
-          data-umami-event="reader_guide_click"
-          data-umami-event-placement="fiche-mesure"
-          data-umami-event-guide={guide.slug}
+          event="reader_guide_click"
+          eventData={{ placement: "fiche-mesure", guide: guide.slug }}
           className="inline-flex min-h-11 items-center link-inline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {guide.label}
-        </Link>
+        </TrackedLink>
       </h3>
       <p className="mt-2 leading-relaxed text-foreground">{guide.definition}</p>
       <a
