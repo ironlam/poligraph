@@ -1,8 +1,17 @@
 import Link from "next/link";
-import { CalendarDays, MapPin, Megaphone, Mic, Route, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  MapPin,
+  Megaphone,
+  Mic,
+  Route,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ReportLink } from "@/components/feedback/ReportLink";
-import type { RendezVous, RendezVousCandidat } from "@/lib/data/candidate-rendez-vous";
+import { SECTION, SECTION_TITRE } from "@/components/territoires/classes";
+import type { BlocRendezVous, RendezVous } from "@/lib/data/candidate-rendez-vous";
 import { RENDEZ_VOUS_LABEL } from "@/lib/territoires/evenements";
 
 const ICONE: Record<RendezVous["forme"], LucideIcon> = {
@@ -26,7 +35,76 @@ function Source({ href, children }: { href: string; children: string }) {
   );
 }
 
-function Carte({ rdv, aVenir }: { rdv: RendezVous; aVenir: boolean }) {
+type PageRendezVous = "fiche" | "commune";
+
+/** What changes from one page to the other: the frame of the page, and one sentence in the plural. */
+const HABILLAGE = {
+  fiche: {
+    section: "space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5",
+    titre: "font-display text-lg font-extrabold leading-tight",
+    ou: "",
+    annonceurs: "par la campagne sur son site officiel",
+  },
+  commune: {
+    section: `space-y-3 ${SECTION}`,
+    titre: SECTION_TITRE,
+    ou: " dans la commune",
+    annonceurs: "par les campagnes sur leur site officiel",
+  },
+} satisfies Record<PageRendezVous, Record<string, string>>;
+
+function Lieu({ rdv, page }: { rdv: RendezVous; page: PageRendezVous }) {
+  const contenu = (
+    <>
+      <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {rdv.commune.nom}
+    </>
+  );
+  // On the page of the commune, a link to the commune would lead nowhere else.
+  if (page === "commune") {
+    return <p className="flex items-center gap-1.5 text-sm">{contenu}</p>;
+  }
+  return (
+    <Link href={rdv.commune.href} prefetch={false} className={`${LIEN} text-sm hover:underline`}>
+      {contenu}
+    </Link>
+  );
+}
+
+function Candidat({ candidat }: { candidat: NonNullable<RendezVous["candidat"]> }) {
+  const contenu = (
+    <>
+      <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {candidat.nom}
+    </>
+  );
+  if (!candidat.href) return <p className="flex items-center gap-1.5 text-sm">{contenu}</p>;
+  return (
+    <Link href={candidat.href} prefetch={false} className={`${LIEN} text-sm hover:underline`}>
+      {contenu}
+    </Link>
+  );
+}
+
+function Cartes({
+  liste,
+  aVenir,
+  page,
+}: {
+  liste: RendezVous[];
+  aVenir: boolean;
+  page: PageRendezVous;
+}) {
+  return (
+    <ul className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
+      {liste.map((rdv) => (
+        <Carte key={rdv.id} rdv={rdv} aVenir={aVenir} page={page} />
+      ))}
+    </ul>
+  );
+}
+
+function Carte({ rdv, aVenir, page }: { rdv: RendezVous; aVenir: boolean; page: PageRendezVous }) {
   const Icone = ICONE[rdv.forme];
   const jour = date(rdv.date);
   return (
@@ -50,14 +128,8 @@ function Carte({ rdv, aVenir }: { rdv: RendezVous; aVenir: boolean }) {
           <Icone className="h-[1.125rem] w-[1.125rem] shrink-0 text-primary" aria-hidden="true" />
           {RENDEZ_VOUS_LABEL[rdv.forme].nom}
         </p>
-        <Link
-          href={rdv.commune.href}
-          prefetch={false}
-          className={`${LIEN} text-sm hover:underline`}
-        >
-          <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {rdv.commune.nom}
-        </Link>
+        {rdv.candidat && <Candidat candidat={rdv.candidat} />}
+        <Lieu rdv={rdv} page={page} />
         {/* The status is the link to its own proof: the announcement, or the article. */}
         <a
           href={rdv.presseUrl ?? rdv.annonceUrl}
@@ -79,25 +151,32 @@ function Carte({ rdv, aVenir }: { rdv: RendezVous; aVenir: boolean }) {
 }
 
 /**
- * Public meetings of the candidate, under the synthesis. Server-rendered, no new address: each
- * meeting links to the page of its commune. The caller renders nothing when there is none.
+ * Public meetings, on the fiche of a candidate or on the page of a commune: the same line on both.
+ * Server-rendered, no new address: a meeting links to its commune from the fiche, and to the fiche
+ * from the commune. The caller renders nothing when there is none.
  */
-export function CandidateRendezVous({ rendezVous }: { rendezVous: RendezVousCandidat }) {
-  const { aVenir, cartes, totalAVenir, passes } = rendezVous;
+export function RendezVousPublics({
+  rendezVous,
+  page,
+}: {
+  rendezVous: BlocRendezVous;
+  page: PageRendezVous;
+}) {
+  const { aVenir, cartes, suite = [], totalAVenir, passes } = rendezVous;
+  const habillage = HABILLAGE[page];
   return (
-    <section
-      aria-labelledby="rendez-vous-titre"
-      className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5"
-    >
+    <section aria-labelledby="rendez-vous-titre" className={habillage.section}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span
-          aria-hidden="true"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
-        >
-          <CalendarDays className="h-[1.125rem] w-[1.125rem]" />
-        </span>
-        <h2 id="rendez-vous-titre" className="font-display text-lg font-extrabold leading-tight">
-          {aVenir ? "Prochains rendez-vous publics" : "Derniers rendez-vous publics"}
+        {page === "fiche" && (
+          <span
+            aria-hidden="true"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
+          >
+            <CalendarDays className="h-[1.125rem] w-[1.125rem]" />
+          </span>
+        )}
+        <h2 id="rendez-vous-titre" className={habillage.titre}>
+          {`${aVenir ? "Prochains" : "Derniers"} rendez-vous publics${habillage.ou}`}
         </h2>
         {totalAVenir > cartes.length && (
           <span className="text-xs text-muted-foreground">
@@ -106,11 +185,16 @@ export function CandidateRendezVous({ rendezVous }: { rendezVous: RendezVousCand
         )}
       </div>
 
-      <ul className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
-        {cartes.map((rdv) => (
-          <Carte key={rdv.id} rdv={rdv} aVenir={aVenir} />
-        ))}
-      </ul>
+      <Cartes liste={cartes} aVenir={aVenir} page={page} />
+
+      {suite.length > 0 && (
+        <details className="text-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center text-primary">
+            Rendez-vous suivants ({suite.length})
+          </summary>
+          <Cartes liste={suite} aVenir={aVenir} page={page} />
+        </details>
+      )}
 
       {passes.length > 0 && (
         <details className="text-sm">
@@ -139,9 +223,9 @@ export function CandidateRendezVous({ rendezVous }: { rendezVous: RendezVousCand
       )}
 
       <p className="text-xs text-muted-foreground">
-        Rendez-vous annoncés par la campagne sur son site officiel. Poligraph les reprend tels
-        qu&apos;ils sont publiés et précise quand un titre de presse les a confirmés. Chaque mention
-        renvoie à sa source.{" "}
+        Rendez-vous annoncés {habillage.annonceurs}. Poligraph les reprend tels qu&apos;ils sont
+        publiés et précise quand un titre de presse les a confirmés. Chaque mention renvoie à sa
+        source.{" "}
         <ReportLink className="inline-flex min-h-11 items-center underline hover:text-primary" />
       </p>
     </section>
