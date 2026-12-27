@@ -12,7 +12,14 @@ export const rendezVousTag = (candidacyId: string) => `rendez-vous:${candidacyId
 export const ficheCandidatPath = (politicianSlug: string) =>
   `/elections/${RENDEZ_VOUS_ELECTION}/candidats/${politicianSlug}`;
 
+/** "76351" -> "76", "97120" -> "971". */
+export const codeDepartementDeLaCommune = (inseeCode: string) =>
+  inseeCode.slice(0, /^9[78]/.test(inseeCode) ? 3 : 2);
+
+/** Cache tag of the meetings carried by the RSS feed of one department, and by nothing else. */
+export const fluxRendezVousTag = (departementCode: string) => `flux-rendez-vous:${departementCode}`;
+
 /** "76351" -> "Seine-Maritime". The department is read off the INSEE code, never typed. */
 export function departementDeLaCommune(inseeCode: string): string | null {
-  return getDepartmentName(inseeCode.slice(0, /^9[78]/.test(inseeCode) ? 3 : 2));
+  return getDepartmentName(codeDepartementDeLaCommune(inseeCode));
 }

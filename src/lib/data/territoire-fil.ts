@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { isMissingTableError } from "@/lib/data/commune-population";
 import type { RepereTerritoryKind } from "@/config/territoire-reperes";
-import { ficheCandidatPath } from "@/lib/territoires/rendez-vous-liens";
+import { ficheCandidatPath, fluxRendezVousTag } from "@/lib/territoires/rendez-vous-liens";
 import {
   isEvenementSourceUrl,
   parseEvenementPayload,
@@ -22,6 +22,11 @@ export interface FilEvenement {
   source: { label: string; url: string };
   /** Page of the site that says more: the fiche of the candidate, for one of their meetings. */
   lien?: { label: string; href: string };
+  /**
+   * ISO instant the row was recorded. Set in a feed only, on a meeting: it is announced before it
+   * takes place, so the feed dates it from its entry and not from a day to come.
+   */
+  saisiLe?: string;
 }
 
 /** The block shows three lines at most. */
@@ -84,12 +89,49 @@ export const FLUX_LIMIT = 50;
 /**
  * Published events of one territory for its RSS feed, most recent first. Same rows, same filter
  * and same tags as the fil, only more of them: whatever invalidates the block refreshes the feed.
+ * The feed of a department also carries the meetings of the candidates in its communes, from
+ * their publication: a subscriber learns who is coming before the day, not after.
  */
 export async function getFluxTerritoire(
   type: RepereTerritoryKind,
   code: string
 ): Promise<FilEvenement[]> {
-  return dejaEuLieu(await loadFlux(type, code));
+  if (type !== "DEP") return dejaEuLieu(await loadFlux(type, code));
+  const [evenements, rendezVous] = await Promise.all([
+    loadFlux(type, code),
+    loadRendezVousDepartement(code),
+  ]);
+  const entree = (e: FilEvenement) => e.saisiLe ?? e.date;
+  return [...dejaEuLieu(evenements), ...rendezVous]
+    .sort((a, b) => entree(b).localeCompare(entree(a)))
+    .slice(0, FLUX_LIMIT);
+}
+
+/**
+ * Meetings of the communes of one department, the latest recorded first. Bounded by the feed
+ * itself. Measured on 2026-12-27: 60 meetings in 39 departments, 7 at most in one. Past 50, the
+ * oldest entries leave the feed, as in any feed.
+ */
+async function loadRendezVousDepartement(code: string): Promise<FilEvenement[]> {
+  "use cache";
+  cacheLife("synced");
+  cacheTag(fluxRendezVousTag(code));
+
+  const rows = await db.territoireEvenement.findMany({
+    where: {
+      type: "RENDEZ_VOUS_CANDIDAT",
+      territoryType: "COM",
+      // An INSEE code opens with the code of its department, "2A" and "971" included.
+      territoryCode: { startsWith: code },
+      status: "PUBLISHED",
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    take: FLUX_LIMIT,
+    select: { ...SELECT_FIL, createdAt: true },
+  });
+  return rows.flatMap((row) =>
+    lignes([row]).map((e) => ({ ...e, saisiLe: row.createdAt.toISOString() }))
+  );
 }
 
 async function loadFlux(type: RepereTerritoryKind, code: string): Promise<FilEvenement[]> {

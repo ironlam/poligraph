@@ -95,3 +95,26 @@ describe("buildRss", () => {
     expect(xml).toContain('<guid isPermaLink="true">https://x/a</guid>');
   });
 });
+
+describe("fluxItem, rendez-vous d'un candidat", () => {
+  it("ouvre le titre par le jour du rendez-vous et date l'entrée de sa saisie", () => {
+    const item = fluxItem({
+      id: "ev-3",
+      date: "2027-02-01",
+      saisiLe: "2026-12-24T09:00:00.000Z",
+      evenement: {
+        type: "RENDEZ_VOUS_CANDIDAT",
+        nom: "Jean Exemple",
+        forme: "MEETING",
+        lieu: "Lille",
+        confirme: false,
+      },
+      source: { label: "Site de campagne de Jean Exemple", url: "https://exemple.fr/agenda" },
+    });
+    expect(item.title).toBe(
+      "1er février 2027, Jean Exemple : meeting annoncé sur le site de sa campagne (Lille)."
+    );
+    expect(item.pubDate.toISOString()).toBe("2026-12-24T09:00:00.000Z");
+    expect(item.link).toBe("https://exemple.fr/agenda");
+  });
+});

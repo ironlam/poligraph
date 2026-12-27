@@ -33,7 +33,10 @@ vi.mock("@/lib/elections/election-id", () => ({
   getElectionIdBySlug: vi.fn().mockResolvedValue("election-2027"),
 }));
 
-import { departementDeLaCommune } from "@/lib/territoires/rendez-vous-liens";
+import {
+  codeDepartementDeLaCommune,
+  departementDeLaCommune,
+} from "@/lib/territoires/rendez-vous-liens";
 import { CANDIDATS_SITES, isCandidatSiteUrl } from "@/config/candidats-sites";
 import { parseEvenementPayload, phraseEvenement } from "@/lib/territoires/evenements";
 import {
@@ -183,6 +186,11 @@ describe("departementDeLaCommune", () => {
     expect(departementDeLaCommune("76351")).toBe("Seine-Maritime");
     expect(departementDeLaCommune("2A004")).toBe("Corse-du-Sud");
     expect(departementDeLaCommune("97411")).toBe("La Réunion");
+    expect(["76351", "2A004", "97120"].map(codeDepartementDeLaCommune)).toEqual([
+      "76",
+      "2A",
+      "971",
+    ]);
   });
 });
 
@@ -197,7 +205,7 @@ describe("traiterRendezVous", () => {
     ...over,
   });
 
-  it("publie un brouillon et ne purge que ses deux tags", async () => {
+  it("publie un brouillon et ne purge que ses trois tags", async () => {
     h.findFirst.mockResolvedValue(brouillon());
     const r = await traiterRendezVous(
       "ev-1",
@@ -213,6 +221,7 @@ describe("traiterRendezVous", () => {
     expect(h.revalidateTags).toHaveBeenCalledExactlyOnceWith([
       "rendez-vous:cand-1",
       "territoire:76351",
+      "flux-rendez-vous:76",
     ]);
   });
 
@@ -254,6 +263,7 @@ describe("traiterRendezVous", () => {
       expect(h.revalidateTags).toHaveBeenCalledExactlyOnceWith([
         "rendez-vous:cand-1",
         "territoire:76351",
+        "flux-rendez-vous:76",
       ]);
     });
 
