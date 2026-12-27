@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MeasureReaderGuides } from "./MeasureReaderGuides";
 
@@ -68,7 +68,19 @@ describe("MeasureReaderGuides", () => {
   it("identifie le repère ouvert dans l'événement de clic", () => {
     render(<MeasureReaderGuides guides={[guide(1)]} />);
     const link = screen.getByRole("link", { name: "Repère 1" });
-    expect(link).toHaveAttribute("data-umami-event", "reader_guide_click");
-    expect(link).toHaveAttribute("data-umami-event-guide", "repere-1");
+    // Next needs a mounted router to navigate: cancelling the click stops it after our handler.
+    link.addEventListener("click", (event) => event.preventDefault());
+    fireEvent.click(link);
+    expect(trackUmami).toHaveBeenCalledExactlyOnceWith("reader_guide_click", {
+      placement: "fiche-mesure",
+      guide: "repere-1",
+    });
+  });
+
+  it("laisse la navigation à Next, sans attribut intercepté par le script Umami", () => {
+    render(<MeasureReaderGuides guides={[guide(1)]} />);
+    const link = screen.getByRole("link", { name: "Repère 1" });
+    expect(link).toHaveAttribute("href", expect.stringContaining("repere-1"));
+    expect(link).not.toHaveAttribute("data-umami-event");
   });
 });
