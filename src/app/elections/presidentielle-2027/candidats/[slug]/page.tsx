@@ -36,7 +36,7 @@ import { CandidacyBackBar } from "./_components/CandidacyBackBar";
 import { CandidateBudgetVotes } from "./_components/CandidateBudgetVotes";
 import { CandidateFactChecksSection } from "./_components/CandidateFactChecks";
 import { CandidatePublicationsSection } from "./_components/CandidatePublications";
-import { CandidateRendezVous } from "./_components/CandidateRendezVous";
+import { RendezVousPublics } from "@/components/rendez-vous/RendezVousPublics";
 import {
   CandidateTransparency,
   CandidateReaderGuides,
@@ -323,7 +323,7 @@ export default async function CandidateFichePage({ params }: PageProps) {
         )}
 
         {/* No meeting, no block: the fiche never states that a candidate has none. */}
-        {rendezVous && <CandidateRendezVous rendezVous={rendezVous} />}
+        {rendezVous && <RendezVousPublics page="fiche" rendezVous={rendezVous} />}
 
         {/* After the synthesis, not before it. A fiche with measures reads synthesis then content;
             reading "no programme" and then a heading that says "programme proposé" inverted that

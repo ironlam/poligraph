@@ -22,12 +22,16 @@ export interface RendezVous {
   annonceUrl: string;
   /** The press article that confirmed this meeting, when one did. */
   presseUrl: string | null;
+  /** Whose meeting it is, on a page that is not the candidate's own. */
+  candidat?: { nom: string; href: string | null };
 }
 
-export interface RendezVousCandidat {
+export interface BlocRendezVous {
   /** True while a meeting is still to come: the cards are then the nearest ones. */
   aVenir: boolean;
   cartes: RendezVous[];
+  /** Meetings to come after the cards, listed folded. */
+  suite?: RendezVous[];
   /** Meetings to come, cards included. */
   totalAVenir: number;
   /** Past meetings, listed folded under the cards to come. Empty when the cards are the past. */
@@ -51,15 +55,12 @@ const RENDEZ_VOUS_LUS = 60;
 export async function getRendezVousCandidat(
   candidacyId: string,
   aujourdhui: string = new Date().toISOString().slice(0, 10)
-): Promise<RendezVousCandidat | null> {
+): Promise<BlocRendezVous | null> {
   return blocRendezVous(await loadRendezVousPublies(candidacyId), aujourdhui);
 }
 
 /** Pure: `publies` is sorted latest date first, `aujourdhui` is an ISO day. */
-export function blocRendezVous(
-  publies: RendezVous[],
-  aujourdhui: string
-): RendezVousCandidat | null {
+export function blocRendezVous(publies: RendezVous[], aujourdhui: string): BlocRendezVous | null {
   const passes = publies.filter((r) => r.date < aujourdhui);
   // Nearest first.
   const prochains = publies.filter((r) => r.date >= aujourdhui).reverse();
@@ -89,33 +90,50 @@ async function loadRendezVousPublies(candidacyId: string): Promise<RendezVous[]>
     where: { candidacyId, status: "PUBLISHED", type: "RENDEZ_VOUS_CANDIDAT" },
     orderBy: { occurredOn: "desc" },
     take: RENDEZ_VOUS_LUS,
-    select: {
-      id: true,
-      type: true,
-      occurredOn: true,
-      payload: true,
-      territoryCode: true,
-      sourceUrl: true,
-    },
+    select: RENDEZ_VOUS_SELECT,
   });
-  return rows.flatMap((row) => {
-    const evenement = parseEvenementPayload(row.type, row.payload);
-    if (evenement?.type !== "RENDEZ_VOUS_CANDIDAT" || !row.territoryCode) return [];
-    if (!isEvenementSourceUrl(row.sourceUrl)) return [];
-    const departement = departementDeLaCommune(row.territoryCode);
-    return [
-      {
-        id: row.id,
-        date: row.occurredOn.toISOString().slice(0, 10),
-        forme: evenement.forme,
-        confirme: evenement.confirme,
-        commune: {
-          nom: departement ? `${evenement.lieu} (${departement})` : evenement.lieu,
-          href: territoireCommunePath(row.territoryCode, evenement.lieu),
-        },
-        annonceUrl: row.sourceUrl,
-        presseUrl: (evenement.confirme && evenement.presseUrl) || null,
+  return rows.flatMap((row) => versRendezVous(row)?.rendezVous ?? []);
+}
+
+/** Columns `versRendezVous` needs. */
+export const RENDEZ_VOUS_SELECT = {
+  id: true,
+  type: true,
+  occurredOn: true,
+  payload: true,
+  territoryCode: true,
+  sourceUrl: true,
+} as const;
+
+/**
+ * One published row as a meeting, with the name of the candidate as the candidacy writes it. Null
+ * when the payload no longer matches its schema or the source is not a plain https link.
+ */
+export function versRendezVous(row: {
+  id: string;
+  type: string;
+  occurredOn: Date;
+  payload: unknown;
+  territoryCode: string | null;
+  sourceUrl: string;
+}): { nom: string; rendezVous: RendezVous } | null {
+  const evenement = parseEvenementPayload(row.type, row.payload);
+  if (evenement?.type !== "RENDEZ_VOUS_CANDIDAT" || !row.territoryCode) return null;
+  if (!isEvenementSourceUrl(row.sourceUrl)) return null;
+  const departement = departementDeLaCommune(row.territoryCode);
+  return {
+    nom: evenement.nom,
+    rendezVous: {
+      id: row.id,
+      date: row.occurredOn.toISOString().slice(0, 10),
+      forme: evenement.forme,
+      confirme: evenement.confirme,
+      commune: {
+        nom: departement ? `${evenement.lieu} (${departement})` : evenement.lieu,
+        href: territoireCommunePath(row.territoryCode, evenement.lieu),
       },
-    ];
-  });
+      annonceUrl: row.sourceUrl,
+      presseUrl: (evenement.confirme && evenement.presseUrl) || null,
+    },
+  };
 }
