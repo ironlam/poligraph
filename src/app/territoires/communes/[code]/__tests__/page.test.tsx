@@ -9,6 +9,7 @@ import { dossier, grandeCommune, interco, papeete, paris, reunion, withMaire } f
 
 const mocks = vi.hoisted(() => ({
   getCommuneDossier: vi.fn(),
+  getRendezVousCommune: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -17,6 +18,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/data/territoire-fil", () => ({
   getFilTerritoire: vi.fn(async () => []),
   getRapportsCrcTerritoire: vi.fn(async () => []),
+}));
+vi.mock("@/lib/data/commune-rendez-vous", () => ({
+  getRendezVousCommune: (code: string) => mocks.getRendezVousCommune(code),
 }));
 vi.mock("@/lib/data/territoire-comptes", () => ({
   getEchellesComptesPubliees: vi.fn(async () => []),
@@ -46,6 +50,7 @@ vi.mock("@/lib/data/territoire-elections", () => ({
 }));
 
 import Page, { dynamic, generateMetadata } from "../page";
+import { getFilTerritoire } from "@/lib/data/territoire-fil";
 
 const BANDEAU = 'section[aria-labelledby="commune-titre"]';
 
@@ -97,6 +102,43 @@ describe("/territoires/communes/[code]", () => {
     expect(avec.text).toContain("50,3 km²");
     expect(avec.text).toContain("geo.api.gouv.fr, surface de la commune");
     expect(avec.text).not.toContain("IGN");
+  });
+
+  it("montre les rendez-vous à venir au-dessus du fil, et ni bloc ni mention sans eux", async () => {
+    vi.mocked(getFilTerritoire).mockResolvedValue([
+      {
+        id: "ev-1",
+        date: "2026-10-03",
+        evenement: { type: "CHANGEMENT_MAIRE", nom: "Claire Martin", predecesseur: null },
+        source: { label: "Répertoire national des élus", url: "https://www.data.gouv.fr/rne" },
+      },
+    ]);
+    const sans = await render(dossier());
+    expect(mocks.getRendezVousCommune).toHaveBeenCalledWith("35238");
+    expect(sans.text).not.toMatch(/rendez-vous/i);
+
+    mocks.getRendezVousCommune.mockResolvedValueOnce({
+      aVenir: true,
+      totalAVenir: 1,
+      passes: [],
+      cartes: [
+        {
+          id: "r1",
+          date: "2027-01-05",
+          forme: "DEPLACEMENT",
+          confirme: false,
+          commune: { nom: "Rennes (Ille-et-Vilaine)", href: "/territoires/communes/rennes-35238" },
+          annonceUrl: "https://exemple-campagne.fr/agenda",
+          presseUrl: null,
+          candidat: { nom: "Jeanne Exemple", href: "/x" },
+        },
+      ],
+    });
+    const { html } = await render(dossier());
+    const bloc = html.indexOf('id="rendez-vous-titre"');
+    expect(bloc).toBeGreaterThan(-1);
+    expect(bloc).toBeLessThan(html.indexOf('id="fil-territoire"'));
+    vi.mocked(getFilTerritoire).mockResolvedValue([]);
   });
 
   it("répond 404 pour un code sans commune", async () => {
