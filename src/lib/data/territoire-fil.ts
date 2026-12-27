@@ -37,10 +37,14 @@ function territoireTag(type: RepereTerritoryKind, code: string): string {
 /**
  * A meeting is published before it takes place, and the news of a territory only hold what has
  * happened. That flips on the clock, so the clock is read outside the cached rows (AGENTS.md,
- * caching strategy) and a date to come is dropped here, on every call.
+ * caching strategy) and a date to come is dropped here, on every call. A meeting stays « à venir »
+ * until its day is over (`commune-rendez-vous.ts`): it enters the fil the day after, so that a
+ * commune page never shows it twice.
  */
 const dejaEuLieu = (rows: FilEvenement[], aujourdhui = new Date().toISOString().slice(0, 10)) =>
-  rows.filter((row) => row.date <= aujourdhui);
+  rows.filter((row) =>
+    row.evenement.type === "RENDEZ_VOUS_CANDIDAT" ? row.date < aujourdhui : row.date <= aujourdhui
+  );
 /** Rows to come a territory may hold at once before they could crowd out its three lines. */
 const FIL_A_VENIR = 10;
 

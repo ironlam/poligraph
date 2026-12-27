@@ -22,6 +22,8 @@ import { getCommuneDossier } from "@/lib/data/territoires";
 import { getCommuneElections } from "@/lib/data/territoire-elections";
 import { getCommuneChiffres } from "@/lib/data/territoire-chiffres";
 import { getFilTerritoire, getRapportsCrcTerritoire } from "@/lib/data/territoire-fil";
+import { getRendezVousCommune } from "@/lib/data/commune-rendez-vous";
+import { RendezVousPublics } from "@/components/rendez-vous/RendezVousPublics";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
 import { getParrainagesCommuneBlocs } from "@/lib/data/parrainages";
 import { ParrainagesCommune } from "@/components/parrainages/ParrainagesTerritoire";
@@ -95,17 +97,27 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
   const { identity } = dossier;
   // The dossier knows 2026 and the presidential only: the earlier municipales come from the
   // elections reader, so the count and the lines match the dedicated page.
-  const [elections, chiffres, votes, fil, parrainages, comptes, echellesComptes, rapports] =
-    await Promise.all([
-      getCommuneElections(identity.inseeCode),
-      getCommuneChiffres(identity.inseeCode),
-      getVotesDeputesDepartement(identity.department.code),
-      getFilTerritoire("COM", identity.inseeCode),
-      getParrainagesCommuneBlocs(identity.inseeCode),
-      getComptesTerritoire("COM", identity.inseeCode),
-      getEchellesComptesPubliees(),
-      getRapportsCrcTerritoire("COM", identity.inseeCode),
-    ]);
+  const [
+    elections,
+    chiffres,
+    votes,
+    fil,
+    parrainages,
+    comptes,
+    echellesComptes,
+    rapports,
+    rendezVous,
+  ] = await Promise.all([
+    getCommuneElections(identity.inseeCode),
+    getCommuneChiffres(identity.inseeCode),
+    getVotesDeputesDepartement(identity.department.code),
+    getFilTerritoire("COM", identity.inseeCode),
+    getParrainagesCommuneBlocs(identity.inseeCode),
+    getComptesTerritoire("COM", identity.inseeCode),
+    getEchellesComptesPubliees(),
+    getRapportsCrcTerritoire("COM", identity.inseeCode),
+    getRendezVousCommune(identity.inseeCode),
+  ]);
   // A name only when the base establishes one deputy for the commune; otherwise no name.
   const { deputes } = dossier.parlement;
   const depute =
@@ -155,6 +167,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
       <div className="territoire-lecture container mx-auto max-w-6xl px-4 py-6 md:py-8">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="min-w-0 space-y-6">
+            {rendezVous && <RendezVousPublics page="commune" rendezVous={rendezVous} />}
             <FilTerritoire evenements={fil} />
             <QuiDecideSection dossier={dossier} />
             {/* The accounts of the town hall, under the « Élus » tab (D28: not with the figures). */}
