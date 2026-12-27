@@ -187,7 +187,7 @@ export default async function PresidentialMeasurePage({ params }: PageProps) {
           {measure.sources.length > 0 && (
             <Link
               href="#sources"
-              className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="mt-1 flex w-fit min-h-11 items-center gap-2 text-sm font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <FileText aria-hidden="true" className="h-4 w-4" />
               {measure.sources.length === 1
