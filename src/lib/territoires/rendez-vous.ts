@@ -13,7 +13,9 @@ import {
 } from "@/lib/security/schemas/veille-relecture";
 import { parseEvenementPayload } from "@/lib/territoires/evenements";
 import {
+  codeDepartementDeLaCommune,
   departementDeLaCommune,
+  fluxRendezVousTag,
   RENDEZ_VOUS_ELECTION,
   rendezVousTag,
 } from "@/lib/territoires/rendez-vous-liens";
@@ -167,7 +169,8 @@ export type RendezVousRelectureInput = z.infer<typeof rendezVousRelectureSchema>
 
 /**
  * Review of one meeting. Every change lands in AuditLog in the same transaction, and a concurrent
- * change is refused. Publishing refreshes two tags: the candidate's block and the commune's page.
+ * change is refused. Publishing refreshes three tags: the candidate's block, the commune's page and
+ * the meetings in the RSS feed of its department.
  */
 export async function traiterRendezVous(
   id: string,
@@ -238,7 +241,12 @@ export async function traiterRendezVous(
 
   // A draft or a rejection is not public: nothing to refresh.
   if (result.ok && input.action !== "REJETER") {
-    revalidateTags([rendezVousTag(current.candidacyId!), `territoire:${current.territoryCode}`]);
+    const commune = current.territoryCode!;
+    revalidateTags([
+      rendezVousTag(current.candidacyId!),
+      `territoire:${commune}`,
+      fluxRendezVousTag(codeDepartementDeLaCommune(commune)),
+    ]);
   }
   return result;
 }

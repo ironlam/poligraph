@@ -69,7 +69,7 @@ describe("getFilTerritoire", () => {
     ]);
     const fil = await getFilTerritoire("COM", "29019");
     expect(fil.map((e) => e.id)).toEqual(["ev-1", "ev-2"]);
-    expect((await getFluxTerritoire("DEP", "29")).map((e) => e.id)).toEqual(["ev-1", "ev-2"]);
+    expect((await getFluxTerritoire("REG", "53")).map((e) => e.id)).toEqual(["ev-1", "ev-2"]);
     // The query itself carries no date: the cached rows do not depend on the day they were read.
     for (const [args] of h.findMany.mock.calls) expect(args.where).not.toHaveProperty("occurredOn");
     expect(fil[0]?.lien).toEqual({
@@ -136,6 +136,59 @@ describe("getFluxTerritoire", () => {
     expect(h.cacheLife).toHaveBeenCalledWith("synced");
     expect(h.cacheTag).toHaveBeenLastCalledWith("territoires", "territoire:region-53");
     expect(flux.map((e) => e.id)).toEqual(["bon"]);
+  });
+});
+
+describe("getFluxTerritoire, rendez-vous des communes du département", () => {
+  const rdv = (id: string, jour: string, createdAt: string) =>
+    row({
+      id,
+      type: "RENDEZ_VOUS_CANDIDAT",
+      occurredOn: new Date(`${jour}T00:00:00Z`),
+      createdAt: new Date(createdAt),
+      payload: { nom: "Jean Exemple", forme: "MEETING", lieu: "Lille", confirme: false },
+    });
+
+  it("les ajoute dès leur publication, à venir compris, classés par date de saisie", async () => {
+    h.findMany.mockImplementation(async ({ where }) =>
+      where.territoryType === "COM"
+        ? [
+            rdv("a-venir", "2999-01-12", "2026-12-24T09:00:00Z"),
+            rdv("passe", "2026-12-05", "2026-10-02T09:00:00Z"),
+          ]
+        : [row({ id: "dep", occurredOn: new Date("2026-10-03T00:00:00Z") })]
+    );
+    const flux = await getFluxTerritoire("DEP", "59");
+    expect(flux.map((e) => e.id)).toEqual(["a-venir", "dep", "passe"]);
+    expect(flux[0]).toMatchObject({ date: "2999-01-12", saisiLe: "2026-12-24T09:00:00.000Z" });
+
+    const args = h.findMany.mock.calls.map(([a]) => a).find((a) => a.where.type)!;
+    expect(args.where).toEqual({
+      type: "RENDEZ_VOUS_CANDIDAT",
+      territoryType: "COM",
+      territoryCode: { startsWith: "59" },
+      status: "PUBLISHED",
+    });
+    expect(args.take).toBe(FLUX_LIMIT);
+    expect(h.cacheTag).toHaveBeenCalledWith("flux-rendez-vous:59");
+  });
+
+  it("garde cinquante entrées au plus, les deux lectures confondues", async () => {
+    h.findMany.mockImplementation(async ({ where }) =>
+      Array.from({ length: FLUX_LIMIT }, (_, i) =>
+        where.territoryType === "COM"
+          ? rdv(`c${i}`, "2027-01-12", "2026-12-24T09:00:00Z")
+          : row({ id: `d${i}` })
+      )
+    );
+    expect(await getFluxTerritoire("DEP", "75")).toHaveLength(FLUX_LIMIT);
+  });
+
+  it("ne les ajoute ni au flux d'une région ni au fil du département", async () => {
+    h.findMany.mockReset().mockResolvedValue([]);
+    await getFluxTerritoire("REG", "32");
+    await getFilTerritoire("DEP", "59");
+    for (const [args] of h.findMany.mock.calls) expect(args.where.territoryType).not.toBe("COM");
   });
 });
 
