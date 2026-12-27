@@ -10,6 +10,9 @@ import {
 } from "@/lib/presidentielle/reader-guide-paths";
 import { formatDate } from "@/lib/utils";
 
+// Past two cards, the definitions would push the sources too far down a mobile screen.
+const VISIBLE_GUIDES = 2;
+
 type ReaderGuide = PublicPresidentialMeasureDetail["readerGuides"][number];
 
 function ReaderGuideCard({ guide }: { guide: ReaderGuide }) {
@@ -44,6 +47,8 @@ function ReaderGuideCard({ guide }: { guide: ReaderGuide }) {
 /** Sourced definitions of the technical terms a measure uses. They never assess the measure. */
 export function MeasureReaderGuides({ guides }: { guides: ReaderGuide[] }) {
   if (guides.length === 0) return null;
+  const visible = guides.slice(0, VISIBLE_GUIDES);
+  const folded = guides.slice(VISIBLE_GUIDES);
 
   return (
     <section aria-labelledby="reader-guides-title" className="py-6">
@@ -59,10 +64,24 @@ export function MeasureReaderGuides({ guides }: { guides: ReaderGuide[] }) {
         </p>
       </ViewTracker>
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        {guides.map((guide) => (
+        {visible.map((guide) => (
           <ReaderGuideCard key={guide.slug} guide={guide} />
         ))}
       </div>
+      {folded.length > 0 && (
+        <details className="mt-4">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center font-bold text-primary underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+            {folded.length === 1
+              ? "Afficher 1 autre repère"
+              : `Afficher ${folded.length} autres repères`}
+          </summary>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            {folded.map((guide) => (
+              <ReaderGuideCard key={guide.slug} guide={guide} />
+            ))}
+          </div>
+        </details>
+      )}
       <ActionLink href={presidentialReaderGuidesPath()} className="mt-4">
         Consulter tous les repères de la présidentielle 2027
       </ActionLink>
