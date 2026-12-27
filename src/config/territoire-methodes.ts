@@ -189,14 +189,18 @@ export const REPERE_METHODES: readonly RepereMethode[] = [
     montre:
       "La répartition des habitants en six tranches d'âge : 0 à 14 ans, 15 à 29 ans, 30 à 44 ans, 45 à 59 ans, 60 à 74 ans et 75 ans et plus, en pourcentage de la population de la commune.",
     calcul:
-      "Poligraph reprend les effectifs par tranche de la base communale de l'INSEE (la tranche des 75 ans et plus est la somme des 75 à 89 ans et des 90 ans et plus) et divise chacun par le total. Un lot dont les six tranches ne totalisent pas 100 %, à 0,1 point près, n'est pas publié.",
+      "Poligraph additionne les effectifs par âge détaillé (de 0 à 99 ans, puis 100 ans et plus) que publie l'INSEE pour chaque commune, en six tranches, et divise chacune par la population totale. Un lot dont les six tranches ne totalisent pas 100 %, à 0,1 point près, n'est pas publié. Jusqu'au millésime 2022, les tranches venaient de la base communale de l'INSEE ; depuis 2023, cette base publie d'autres tranches, et Poligraph part de l'âge détaillé pour garder les mêmes.",
     limites:
-      "Les effectifs du recensement sont des estimations. Sur une petite commune, une tranche peut varier d'un millésime à l'autre sans que la population ait vraiment changé. Le fichier est établi dans les limites communales du 1er janvier 2025 : Poligraph ne repère pas une commune dont le territoire a changé depuis tout en gardant son code. Une tranche affichée « 0,0 % » correspond à un effectif nul ou inférieur à 0,05 % de la population : dans une très petite commune, c'est souvent une tranche vide.",
+      "Les effectifs du recensement sont des estimations. Sur une petite commune, une tranche peut varier d'un millésime à l'autre sans que la population ait vraiment changé. Chaque millésime est établi dans les limites communales de son édition (1er janvier 2026 pour le recensement de 2023, 1er janvier 2025 pour celui de 2022) : Poligraph ne repère pas une commune dont le territoire a changé depuis tout en gardant son code. Une tranche affichée « 0,0 % » correspond à un effectif nul ou inférieur à 0,05 % de la population : dans une très petite commune, c'est souvent une tranche vide.",
     neDitPas:
       "Une tranche d'âge n'est ni un atout ni un handicap, et cette répartition ne dit rien de l'action des élus de la commune.",
     historique: [
       { date: "2026-10-13", text: "Première version de la méthode." },
       { date: "2026-10-18", text: "Précision sur l'affichage « 0,0 % »." },
+      {
+        date: "2026-12-26",
+        text: "Recensement de 2023 : les tranches sont calculées à partir de l'âge détaillé, la base communale ayant changé de tranches.",
+      },
     ],
   },
   {
