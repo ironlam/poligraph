@@ -15,11 +15,18 @@ export interface AgirLien {
   url: string;
 }
 
+/**
+ * Part of the official sheet of the territory (Annuaire de l'administration) shown under a way,
+ * when the sheet exists: where the assembly sits, where to write, or every contact detail.
+ */
+export type AgirCoordonnees = "siege" | "courrier" | "toutes";
+
 export interface AgirVoie {
   id: string;
   titre: string;
   texte: string;
   liens: AgirLien[];
+  coordonnees?: AgirCoordonnees;
 }
 
 const SERVICE_PUBLIC = "https://www.service-public.gouv.fr/particuliers/vosdroits";
@@ -58,6 +65,7 @@ export const AGIR_VOIES: readonly AgirVoie[] = [
         url: `${SERVICE_PUBLIC}/F2467`,
       },
     ],
+    coordonnees: "courrier",
   },
   {
     id: "contacter",
@@ -66,6 +74,7 @@ export const AGIR_VOIES: readonly AgirVoie[] = [
     liens: [
       { label: "Annuaire de l'administration", url: "https://lannuaire.service-public.gouv.fr/" },
     ],
+    coordonnees: "toutes",
   },
   {
     id: "contester",
@@ -82,6 +91,42 @@ export const AGIR_VOIES: readonly AgirVoie[] = [
     ],
   },
 ];
+
+/**
+ * Where and when the municipal council sits, for the communes of the common regime (CGCT,
+ * articles L. 2121-7 and L. 2121-10, read on 2026-12-28). The town hall is the rule and not a
+ * certainty: the council may have chosen another place in the commune, so the line gives the
+ * address of the town hall without naming it as the place of a given session. No source
+ * publishes the dates and places of the sessions of every commune.
+ */
+const VOIE_ASSISTER_MAIRIE: AgirVoie = {
+  id: "assister",
+  titre: "Assister au conseil municipal",
+  texte:
+    "Les séances du conseil municipal sont publiques. Le conseil se réunit à la mairie, ou dans un autre lieu de la commune qu'il a choisi. Chaque séance est annoncée par une convocation, affichée ou publiée, qui indique les questions à traiter.",
+  liens: [
+    {
+      label: "Code général des collectivités territoriales, article L. 2121-18",
+      url: `${LEGIFRANCE}/LEGIARTI000006389876`,
+    },
+    {
+      label: "Code général des collectivités territoriales, article L. 2121-7 (lieu de réunion)",
+      url: `${LEGIFRANCE}/LEGIARTI000053152323`,
+    },
+    {
+      label: "Code général des collectivités territoriales, article L. 2121-10 (convocation)",
+      url: `${LEGIFRANCE}/LEGIARTI000041410274`,
+    },
+  ],
+  coordonnees: "siege",
+};
+
+/**
+ * Moselle, Bas-Rhin and Haut-Rhin: article L. 2541-1 sets aside part of the rules on how the
+ * council works. Whether L. 2121-7 and L. 2121-10 are among them was not verified, so these
+ * communes keep the one sentence on public sessions.
+ */
+const ALSACE_MOSELLE: ReadonlySet<string> = new Set(["57", "67", "68"]);
 
 const ANNUAIRE: AgirLien = {
   label: "Annuaire de l'administration",
@@ -151,12 +196,14 @@ function voiesAssemblee(c: {
           url: `${SERVICE_PUBLIC}/F2467`,
         },
       ],
+      coordonnees: "courrier",
     },
     {
       id: "contacter",
       titre: `Contacter le ${c.conseil}`,
       texte: `Les coordonnées officielles du ${c.conseil} figurent dans l'annuaire de l'administration.`,
       liens: [ANNUAIRE],
+      coordonnees: "toutes",
     },
     VOIE_PARTICIPER,
     {
@@ -245,8 +292,9 @@ const NOUVELLE_CALEDONIE: Record<string, Pick<AgirVoie, "texte" | "liens">> = {
  * - Polynésie française: both articles apply (CGCT, art. L. 2573-5). The Service Public page on
  *   requesting a document is left out there: its application was not verified;
  * - Nouvelle-Calédonie: its own code of communes, above.
- * Registering to vote and the consultation of the voters are kept to the common regime: their
- * application to the three collectivités above was not verified.
+ * Registering to vote, the consultation of the voters and the lines on where and how the council
+ * is convened are kept to the common regime: their application to the three collectivités above
+ * was not verified.
  */
 export function voiesAgir(departmentCode: string): readonly AgirVoie[] {
   const [assister, documents, contacter, contester] = AGIR_VOIES as [
@@ -271,7 +319,8 @@ export function voiesAgir(departmentCode: string): readonly AgirVoie[] {
     return [assister, sansFiche, contacter, contester];
   }
   if (departmentCode === "975") return [assister, documents, contacter, contester];
-  return [assister, documents, contacter, VOIE_PARTICIPER, VOIE_VOTER, contester];
+  const seances = ALSACE_MOSELLE.has(departmentCode) ? assister : VOIE_ASSISTER_MAIRIE;
+  return [seances, documents, contacter, VOIE_PARTICIPER, VOIE_VOTER, contester];
 }
 
 /**

@@ -20,6 +20,7 @@ import {
   getFluxTerritoire,
   getRapportsCrcTerritoire,
 } from "@/lib/data/territoire-fil";
+import { getCoordonneesTerritoire } from "@/lib/data/territoire-coordonnees";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
 import { territoireDepartementBudgetPath, territoireFluxPath } from "@/lib/territoires/paths";
 import { CommuneIndex } from "@/components/territoires/CommuneIndex";
@@ -59,6 +60,7 @@ export async function DepartementPageBody({
     parrainages,
     comptes,
     rapports,
+    coordonnees,
   ] = await Promise.all([
     getDepartementTerritoire(dept.code, query),
     getDeputesByDepartment(dept.code),
@@ -70,6 +72,7 @@ export async function DepartementPageBody({
     getParrainagesDepartementResumes(dept.code),
     getComptesTerritoire("DEP", dept.code),
     getRapportsCrcTerritoire("DEP", dept.code),
+    getCoordonneesTerritoire("DEP", dept.code),
   ]);
 
   if (!territoire) notFound();
@@ -138,7 +141,9 @@ export async function DepartementPageBody({
           <CommuneIndex slug={slug} territoire={territoire} grandes={grandes} />
           <VotesParlementaires votes={votes} mode={{ kind: "decompte" }} senat={votesSenat} />
           <ParrainagesDepartement resumes={parrainages} departmentSlug={slug} />
-          {agir && <Agir niveau="departement" departmentCode={dept.code} />}
+          {agir && (
+            <Agir niveau="departement" departmentCode={dept.code} coordonnees={coordonnees} />
+          )}
         </div>
         <DepartementParlement deputies={deputies} senators={senators} />
       </div>
