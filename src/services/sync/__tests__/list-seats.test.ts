@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-import { matchListCandidacies, planSeatWrites } from "../list-seats";
+import { matchListCandidacies, planNuanceWrites, planSeatWrites } from "../list-seats";
 import type { CommuneResult2026, ListResult2026 } from "../parse-wide-results-2026";
 
 function list(
@@ -75,33 +75,6 @@ describe("planSeatWrites", () => {
       { id: "h2", seats: 0 },
     ]);
     expect(plan).toMatchObject({ communes: 1, lists: 2, seats: 44, skipped: [], clear: [] });
-  });
-
-  it("garde le code de nuance officiel du fichier, sans le traduire en sigle de parti", () => {
-    const plan = planSeatWrites(
-      [
-        commune("35238", [
-          list("Liste A", 44, "", ["", ""], "LUG"),
-          list("Liste B", 0, "", ["", ""], " LEXG "),
-        ]),
-        commune("01160", [list("Liste A", 3)]),
-      ],
-      heads
-    );
-    expect(plan.nuances).toEqual([
-      { id: "h1", nuanceCode: "LUG" },
-      { id: "h2", nuanceCode: "LEXG" },
-      { id: "h3", nuanceCode: null },
-    ]);
-  });
-
-  it("garde la nuance d'une liste rapprochée même quand sa commune reste sans sièges", () => {
-    const plan = planSeatWrites(
-      [commune("35238", [list("Liste A", 10, "", ["", ""], "LDVD"), list("Union", 5)])],
-      heads
-    );
-    expect(plan.rows).toEqual([]);
-    expect(plan.nuances).toEqual([{ id: "h1", nuanceCode: "LDVD" }]);
   });
 
   it("n'écrit rien pour une liste sans sièges publiés ni pour une commune absente de la base", () => {
@@ -180,16 +153,6 @@ describe("planSeatWrites", () => {
       expect(plan.clear).toEqual([]);
     });
 
-    it("ne pose pas la nuance de la liste fusionnée sous le nom de la liste du premier tour", () => {
-      const fusion = list("RODEZ POUR LA VIE, EN PARTAGE !", 26, "", ["Stephane", "Mazars"], "LUG");
-      const plan = planSeatWrites(
-        [commune("12202", [fusion, list("Autre liste", 9, "", ["", ""], "LDVD")])],
-        rodez
-      );
-      expect(plan.rows).toContainEqual({ id: "m", seats: 26 });
-      expect(plan.nuances).toEqual([{ id: "o", nuanceCode: "LDVD" }]);
-    });
-
     it("ne rattache rien sur un nom approchant ou porté par deux têtes de liste", () => {
       const approchant = list("Nouvelle liste", 26, "", ["Stéphanie", "Mazars"]);
       expect(planSeatWrites([commune("12202", [approchant, autre])], rodez).rows).toEqual([]);
@@ -205,5 +168,51 @@ describe("planSeatWrites", () => {
       expect(plan.rows).toEqual([]);
       expect(plan.skipped).toEqual(['head already taken: "Nouvelle liste" in 12202']);
     });
+  });
+});
+
+describe("planNuanceWrites", () => {
+  const n = (
+    listName: string,
+    nuanceCode: string,
+    seats: number | null = null,
+    leader = ["", ""]
+  ) => list(listName, seats, "", leader as [string, string], nuanceCode);
+  const heads = [
+    head("h1", "35238", "Liste A", "Anne MARTIN"),
+    head("h2", "35238", "Liste B"),
+    head("h3", "01160", "Liste A"),
+  ];
+
+  it("garde le code officiel du fichier, sans le traduire en sigle de parti, sièges publiés ou non", () => {
+    expect(
+      planNuanceWrites(
+        [
+          commune("35238", [n("Liste A", "LUG", 30), n("Liste B", " LEXG ")]),
+          commune("01160", [n("Liste A", "")]),
+        ],
+        heads
+      )
+    ).toEqual([
+      { id: "h1", nuanceCode: "LUG" },
+      { id: "h2", nuanceCode: "LEXG" },
+      { id: "h3", nuanceCode: null },
+    ]);
+  });
+
+  it("ne pose pas la nuance d'une liste renommée, retrouvée par sa seule tête de liste", () => {
+    expect(
+      planNuanceWrites(
+        [commune("35238", [n("Union nouvelle", "LUG", 30, ["Anne", "Martin"])])],
+        heads
+      )
+    ).toEqual([]);
+  });
+
+  it("ne donne aucune nuance à une tête visée par deux listes, quel que soit leur ordre", () => {
+    const a = list("Autre", null, "Liste B", ["", ""], "LDVD");
+    const b = n("Liste B", "LDVG");
+    expect(planNuanceWrites([commune("35238", [a, b])], heads)).toEqual([]);
+    expect(planNuanceWrites([commune("35238", [b, a])], heads)).toEqual([]);
   });
 });

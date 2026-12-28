@@ -102,9 +102,6 @@ interface FakeMandate {
   departmentCode?: string;
   constituency?: string | null;
   status?: Status;
-  party?: { name: string; shortName: string; slug: string | null };
-  /** The holder also has a mandate whose party comes from a national source. */
-  mandatNational?: boolean;
 }
 
 /** Mandates fake: honours the type and the public boundary on the politician relation. */
@@ -138,12 +135,7 @@ function serveMandates(rows: FakeMandate[]) {
           lastConfirmedAt: null,
           source: "RNE",
           localData: { functionStart: new Date("2026-03-22T00:00:00Z") },
-          politician: {
-            ...person(row.id),
-            id: `pol-${row.id}`,
-            currentParty: row.party ?? null,
-            mandates: row.mandatNational ? [{ id: "national" }] : [],
-          },
+          politician: { ...person(row.id), id: `pol-${row.id}` },
         }
       : null;
   });
@@ -335,53 +327,78 @@ describe("getCommuneDossier", () => {
     expect(dossier?.identity.coordinates).toEqual({ lat: 48.1159, lon: -1.6884 });
   });
 
-  describe("rattachement du maire", () => {
-    const DLF = { name: "Debout la France", shortName: "DLF", slug: "debout-la-france" };
-
-    it("donne le parti d'un maire qui a un mandat national, et la nuance de sa liste élue", async () => {
-      serveMandates([{ id: "maire", type: "MAIRE", party: DLF, mandatNational: true }]);
-      mocks.candidacyFindFirst.mockResolvedValueOnce({
-        electionId: "m26",
-        listName: "Rennes comme nous l'aimons",
-        listPosition: 1,
-      });
-      mocks.candidacyFindMany.mockResolvedValueOnce([{ isElected: true, nuanceCode: "LDSV" }]);
-
-      const r = (await getCommuneDossier("35238"))?.maire.rattachement;
-
-      expect(r).toEqual({
-        parti: DLF,
-        liste2026: { listName: "Rennes comme nous l'aimons", enTete: true, nuanceCode: "LDSV" },
-      });
-      expect(mocks.candidacyFindFirst.mock.calls[0]![0].where).toMatchObject({
-        communeId: "35238",
-        politicianId: "pol-maire",
-      });
+  describe("liste 2026 du maire", () => {
+    const tete = (
+      listName: string,
+      round1Votes: number,
+      round1Pct: number,
+      nuanceCode: string | null
+    ) => ({
+      listName,
+      candidateName: listName,
+      round1Votes,
+      round1Pct,
+      round2Votes: null,
+      round2Pct: null,
+      isElected: round1Pct > 50,
+      municipalSeats: null,
+      nuanceCode,
+      politician: null,
     });
+    const roundT1 = {
+      round: 1,
+      registeredVoters: 1200,
+      actualVoters: 950,
+      validVotes: 900,
+      participationRate: 79.17,
+    };
 
-    it("tait le parti d'un maire connu seulement localement, qu'un ancien import a pu déduire d'une nuance", async () => {
-      serveMandates([{ id: "maire", type: "MAIRE", party: DLF }]);
-
-      expect((await getCommuneDossier("35238"))?.maire.rattachement).toEqual({
-        parti: null,
-        liste2026: null,
-      });
-    });
-
-    it("ne rattache aucune liste battue, ni une liste dont le nom désigne deux têtes", async () => {
+    it("rattache le maire à sa liste élue, avec la nuance officielle portée par la tête de liste", async () => {
       serveMandates([{ id: "maire", type: "MAIRE" }]);
-      const candidature = { electionId: "m26", listName: "Liste A", listPosition: 4 };
-
-      mocks.candidacyFindFirst.mockResolvedValueOnce(candidature);
-      mocks.candidacyFindMany.mockResolvedValueOnce([{ isElected: false, nuanceCode: "LDVG" }]);
-      expect((await getCommuneDossier("35238"))?.maire.rattachement?.liste2026).toBeNull();
-
-      mocks.candidacyFindFirst.mockResolvedValueOnce(candidature);
-      mocks.candidacyFindMany.mockResolvedValueOnce([
-        { isElected: true, nuanceCode: "LDVG" },
-        { isElected: false, nuanceCode: "LDVD" },
+      mocks.roundFindMany.mockResolvedValue([roundT1]);
+      mocks.candidacyFindMany.mockResolvedValue([
+        tete("Liste A", 600, 66.7, "LDSV"),
+        tete("Liste B", 300, 33.3, "LFI"),
       ]);
-      expect((await getCommuneDossier("35238"))?.maire.rattachement?.liste2026).toBeNull();
+      mocks.candidacyFindFirst.mockResolvedValueOnce({ listName: "Liste A", listPosition: 3 });
+
+      const dossier = await getCommuneDossier("35238");
+
+      expect(dossier?.maire.liste2026).toEqual({
+        listName: "Liste A",
+        enTete: false,
+        nuanceCode: "LDSV",
+      });
+      const where = mocks.candidacyFindFirst.mock.calls[0]![0].where;
+      expect(where).toMatchObject({ communeId: "35238", politicianId: "pol-maire" });
+      // Same publication filter as the election block.
+      expect(where.OR).toEqual([
+        { electoralListId: null },
+        { electoralList: { publicationStatus: "PUBLISHED" } },
+      ]);
+    });
+
+    it("suit le verdict de l'article L. 262 et non le drapeau de l'import", async () => {
+      serveMandates([{ id: "maire", type: "MAIRE" }]);
+      // 55 % of votes cast but under a quarter of the registered voters: not elected at T1.
+      mocks.roundFindMany.mockResolvedValue([{ ...roundT1, registeredVoters: 4000 }]);
+      mocks.candidacyFindMany.mockResolvedValue([tete("Liste A", 500, 55, "LDVD")]);
+      mocks.candidacyFindFirst.mockResolvedValueOnce({ listName: "Liste A", listPosition: 1 });
+
+      expect((await getCommuneDossier("35238"))?.maire.liste2026).toBeNull();
+    });
+
+    it("ne rattache rien sans candidature reliée au maire, ni sur un nom porté par deux listes", async () => {
+      serveMandates([{ id: "maire", type: "MAIRE" }]);
+      mocks.roundFindMany.mockResolvedValue([roundT1]);
+      mocks.candidacyFindMany.mockResolvedValue([
+        tete("Liste A", 600, 66.7, "LDSV"),
+        tete("Liste A", 300, 33.3, "LFI"),
+      ]);
+      expect((await getCommuneDossier("35238"))?.maire.liste2026).toBeNull();
+
+      mocks.candidacyFindFirst.mockResolvedValueOnce({ listName: "Liste A", listPosition: 1 });
+      expect((await getCommuneDossier("35238"))?.maire.liste2026).toBeNull();
     });
   });
 

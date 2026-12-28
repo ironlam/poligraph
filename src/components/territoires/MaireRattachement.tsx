@@ -1,12 +1,10 @@
-import Link from "next/link";
-import { Flag } from "lucide-react";
 import {
   BLOCS_AXE,
   BLOC_LABELS,
   NUANCES_2026_SOURCES,
   type BlocClivage,
 } from "@/config/nuances-municipales-2026";
-import type { RattachementVue } from "@/lib/territoires/maire-rattachement";
+import type { ListeMaireVue } from "@/lib/territoires/maire-rattachement";
 import { LIEN } from "@/components/territoires/classes";
 
 /** One token per bloc on the scale (globals.css): usual press hues, lighter in dark mode. */
@@ -46,85 +44,58 @@ function ReglettesBlocs({ bloc }: { bloc: BlocClivage }) {
 }
 
 /**
- * Political attachment of the mayor: the party of the profile when an official national source
- * gives it, then the 2026 list with the nuance the ministry attributed to it. Speaks of a list
- * and of a classification by the State, never of the opinions of the person.
+ * The mayor's 2026 list, with the nuance the ministry attributed to it. Speaks of a list and of a
+ * classification by the State, never of the opinions or the party of the person.
  */
-export function MaireRattachement({ vue }: { vue: RattachementVue }) {
-  const { parti, liste } = vue;
+export function MaireRattachement({ liste }: { liste: ListeMaireVue }) {
   return (
-    <div className="mt-3 flex flex-col gap-3">
-      {parti && (
-        <p className="text-sm">
-          <span className="sr-only">Parti : </span>
-          {parti.slug ? (
-            <Link
-              href={`/partis/${parti.slug}`}
-              prefetch={false}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 font-semibold text-primary hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {parti.name}
-            </Link>
-          ) : (
-            <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 font-semibold">
-              <Flag className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {parti.name}
+    <section aria-label="Liste élue en 2026" className="mt-3 rounded-xl border p-3">
+      <p className="text-xs text-muted-foreground">Liste élue en 2026</p>
+      <p className="break-words text-sm font-semibold">
+        {liste.enTete ? "En tête de " : "Sur la liste "}« {liste.listName} »
+      </p>
+
+      {liste.nuance && (
+        <>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-lg font-bold">{liste.nuance.libelle}</span>
+            <span className="rounded border px-1.5 text-xs text-muted-foreground">
+              <span className="sr-only">code </span>
+              {liste.nuance.code}
             </span>
-          )}
-        </p>
-      )}
-
-      {liste && (
-        <section aria-label="Liste élue en 2026" className="rounded-xl border p-3">
-          <p className="text-xs text-muted-foreground">Liste élue en 2026</p>
-          <p className="break-words text-sm font-semibold">
-            {liste.enTete ? "En tête de " : "Sur la liste "}« {liste.listName} »
           </p>
-
-          {liste.nuance && (
+          {liste.nuance.surAxe ? (
             <>
-              <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
-                <span className="font-display text-lg font-bold">{liste.nuance.libelle}</span>
-                <span className="rounded border px-1.5 text-xs text-muted-foreground">
-                  <span className="sr-only">code </span>
-                  {liste.nuance.code}
-                </span>
-              </p>
-              {liste.nuance.surAxe ? (
-                <>
-                  <p className="sr-only">Bloc : {BLOC_LABELS[liste.nuance.bloc]}.</p>
-                  <ReglettesBlocs bloc={liste.nuance.bloc} />
-                </>
-              ) : (
-                <p className="mt-1 inline-block rounded-full border border-dashed px-2.5 py-0.5 text-xs">
-                  Bloc « divers » : hors de l{"'"}axe gauche-droite
-                </p>
-              )}
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                Nuance et bloc attribués à la liste par le ministère de l{"'"}Intérieur : ils ne
-                sont pas choisis par les candidats et ne disent pas leur appartenance à un parti.{" "}
-                <a
-                  href={NUANCES_2026_SOURCES.referentiel.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={LIEN}
-                >
-                  Grille des nuances
-                  <span className="sr-only"> (ministère de l{"'"}Intérieur, nouvel onglet)</span>
-                </a>
-              </p>
+              <p className="sr-only">Bloc : {BLOC_LABELS[liste.nuance.bloc]}.</p>
+              <ReglettesBlocs bloc={liste.nuance.bloc} />
             </>
-          )}
-
-          {liste.sousSeuil && (
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Pas de nuance : l{"'"}État n{"'"}en attribue qu{"'"}aux listes des communes de 3 500
-              habitants et plus.
+          ) : (
+            <p className="mt-1 inline-block rounded-full border border-dashed px-2.5 py-0.5 text-xs">
+              Bloc « divers » : hors de l{"'"}axe gauche-droite
             </p>
           )}
-        </section>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            Nuance et bloc attribués à la liste par le ministère de l{"'"}Intérieur : ils ne sont
+            pas choisis par les candidats et ne disent pas leur appartenance à un parti.{" "}
+            <a
+              href={NUANCES_2026_SOURCES.referentiel.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LIEN}
+            >
+              Grille des nuances
+              <span className="sr-only"> (ministère de l{"'"}Intérieur, nouvel onglet)</span>
+            </a>
+          </p>
+        </>
       )}
-    </div>
+
+      {liste.sousSeuil && (
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          L{"'"}État n{"'"}attribue de nuance qu{"'"}aux listes des communes de 3 500 habitants et
+          plus, et des chefs-lieux d{"'"}arrondissement.
+        </p>
+      )}
+    </section>
   );
 }

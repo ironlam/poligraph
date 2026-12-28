@@ -38,7 +38,7 @@ export function dossier(overrides: Partial<CommuneDossier> = {}): CommuneDossier
         photoUrl: null,
         civility: null,
       },
-      rattachement: { parti: null, liste2026: null },
+      liste2026: null,
       functionStart: "2026-03-22T00:00:00.000Z",
       mandateStart: "2026-03-22T00:00:00.000Z",
       lastConfirmedAt: null,
@@ -94,6 +94,7 @@ export function dossier(overrides: Partial<CommuneDossier> = {}): CommuneDossier
         listes: [
           {
             listName: "Liste A",
+            nuanceCode: null,
             teteDeListe: {
               name: "Camille Exemple",
               person: {
@@ -114,6 +115,7 @@ export function dossier(overrides: Partial<CommuneDossier> = {}): CommuneDossier
           },
           {
             listName: "Liste B",
+            nuanceCode: null,
             teteDeListe: { name: "Sacha Modèle", person: null },
             round1Votes: 845,
             round1Pct: 45.8,
@@ -163,7 +165,7 @@ export function withMaire(state: "NON_ETABLI" | "ABSENT"): CommuneDossier {
   const base = dossier();
   return {
     ...base,
-    maire: { state, ...NO_MAYOR, rattachement: null },
+    maire: { state, ...NO_MAYOR, liste2026: null },
     coverage: base.coverage.map((c) => (c.bloc === "maire" ? { ...c, state, source: null } : c)),
   };
 }

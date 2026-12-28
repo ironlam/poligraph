@@ -61,13 +61,6 @@ export function matchHeadByPerson(
 
 export interface SeatWritePlan {
   rows: { id: string; seats: number }[];
-  /**
-   * Official nuance code of each matched head of list, as the file spells it, null when the file
-   * gives none (communes under 3,500 inhabitants). Kept even when the commune is incomplete: a
-   * nuance belongs to one list and stays true whatever happens to the others. Never written for a
-   * head found by the name of its leader only (a list renamed between the rounds).
-   */
-  nuances: { id: string; nuanceCode: string | null }[];
   /** Heads of list of the incomplete communes: their seats are erased, not left partial. */
   clear: string[];
   communes: number;
@@ -94,7 +87,6 @@ export function planSeatWrites(communes: CommuneResult2026[], heads: ListHead[])
 
   const plan: SeatWritePlan = {
     rows: [],
-    nuances: [],
     clear: [],
     communes: 0,
     incompleteCommunes: 0,
@@ -118,10 +110,8 @@ export function planSeatWrites(communes: CommuneResult2026[], heads: ListHead[])
       // A keyword match is a guess: a list merged between the rounds shares words with one of
       // the lists it replaces, and its seats would land on that other list.
       let reason: string | null = null;
-      let byName = true;
       if (ids.length === 0 || partial) {
         const byPerson = matchHeadByPerson(communeHeads, list);
-        byName = false;
         if (byPerson) ids.splice(0, ids.length, byPerson);
         else reason = "no match";
       } else if (ids.length > 1) reason = `${ids.length} heads match`;
@@ -133,10 +123,6 @@ export function planSeatWrites(communes: CommuneResult2026[], heads: ListHead[])
       }
       taken.add(ids[0]!);
       rows.push({ id: ids[0]!, seats: list.seatsCM! });
-      // A list merged between the rounds lands on a head that keeps its first-round name: its
-      // nuance would then be shown under the name of another list. Only a match on the name or
-      // the short label carries the nuance; the first-round one stays on the merged case.
-      if (byName) plan.nuances.push({ id: ids[0]!, nuanceCode: list.nuanceCode.trim() || null });
     }
     if (complete) plan.rows.push(...rows);
     else {
@@ -145,4 +131,43 @@ export function planSeatWrites(communes: CommuneResult2026[], heads: ListHead[])
     }
   }
   return plan;
+}
+
+/**
+ * Official nuance code of each list of the file, for its head of list, as the file spells it (null
+ * when it gives none: communes under 3,500 inhabitants). Independent of seats: a list without
+ * published seats still has a nuance. Only an exact match on the name or the short label counts,
+ * and only one head per list: a list renamed between the rounds is found by its leader only, and
+ * its nuance would then sit under the name of another list. A head claimed by two lists of the
+ * file gets nothing, whatever their order.
+ */
+export function planNuanceWrites(
+  communes: CommuneResult2026[],
+  heads: ListHead[]
+): { id: string; nuanceCode: string | null }[] {
+  const headsByCommune = new Map<string, ListHead[]>();
+  for (const head of heads) {
+    const group = headsByCommune.get(head.communeId);
+    if (group) group.push(head);
+    else headsByCommune.set(head.communeId, [head]);
+  }
+
+  const out: { id: string; nuanceCode: string | null }[] = [];
+  for (const commune of communes) {
+    const communeHeads = headsByCommune.get(commune.inseeCode);
+    if (!communeHeads) continue;
+    const byHead = new Map<string, string | null>();
+    const conflicts = new Set<string>();
+    for (const list of commune.lists) {
+      const { ids, partial } = matchListCandidacies(communeHeads, list);
+      if (partial || ids.length !== 1) continue;
+      const id = ids[0]!;
+      if (byHead.has(id)) conflicts.add(id);
+      else byHead.set(id, list.nuanceCode.trim() || null);
+    }
+    for (const [id, nuanceCode] of byHead) {
+      if (!conflicts.has(id)) out.push({ id, nuanceCode });
+    }
+  }
+  return out;
 }

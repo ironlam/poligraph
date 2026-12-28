@@ -32,7 +32,7 @@ import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { communeSources } from "@/lib/territoires/commune-sources";
 import { compositionConseil } from "@/lib/territoires/composition-conseil";
 import { rangsExecutif } from "@/lib/territoires/executif";
-import { rattachementVue } from "@/lib/territoires/maire-rattachement";
+import { listeMaireVue } from "@/lib/territoires/maire-rattachement";
 import { isIndexableTerritoireCommune } from "@/lib/seo/territoire-robots";
 import { formatDate } from "@/lib/utils";
 import {
@@ -100,7 +100,7 @@ function MaireBlock({
 }) {
   if (maire.state === "ETABLI" && maire.person) {
     const since = maireSince(maire);
-    const rattachement = rattachementVue(maire.rattachement, population);
+    const liste2026 = listeMaireVue(maire.liste2026, population);
     return (
       <div>
         <div className="flex gap-4">
@@ -125,7 +125,7 @@ function MaireBlock({
             {since && <p className="mt-1 text-sm">En fonction depuis le {formatDate(since)}.</p>}
           </div>
         </div>
-        {rattachement && <MaireRattachement vue={rattachement} />}
+        {liste2026 && <MaireRattachement liste={liste2026} />}
       </div>
     );
   }

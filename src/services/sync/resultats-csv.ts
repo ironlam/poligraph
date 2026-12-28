@@ -16,7 +16,7 @@
 
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
-import { matchListCandidacies, planSeatWrites } from "./list-seats";
+import { matchListCandidacies, planNuanceWrites, planSeatWrites } from "./list-seats";
 import {
   splitCsvLine,
   parseWideResultRow2026,
@@ -198,10 +198,9 @@ async function syncSeats(electionId: string, communes: CommuneResult2026[], dryR
     where: { electionId, listPosition: 1, communeId: { not: null } },
     select: { id: true, listName: true, communeId: true, candidateName: true },
   });
-  const plan = planSeatWrites(
-    communes,
-    heads.flatMap((h) => (h.communeId ? [{ ...h, communeId: h.communeId }] : []))
-  );
+  const listHeads = heads.flatMap((h) => (h.communeId ? [{ ...h, communeId: h.communeId }] : []));
+  const plan = planSeatWrites(communes, listHeads);
+  const nuances = planNuanceWrites(communes, listHeads);
   for (const reason of plan.skipped) log.warn(`  [WARN] Seats, ${reason}`);
 
   let written = 0;
@@ -226,8 +225,8 @@ async function syncSeats(electionId: string, communes: CommuneResult2026[], dryR
     }
     // The nuance of the last round held wins: the T2 run passes after the T1 one and rewrites the
     // lists merged between the rounds. Only a differing value is written.
-    for (let i = 0; i < plan.nuances.length; i += SEAT_BATCH) {
-      const values = plan.nuances
+    for (let i = 0; i < nuances.length; i += SEAT_BATCH) {
+      const values = nuances
         .slice(i, i + SEAT_BATCH)
         .map((row) => Prisma.sql`(${row.id}::text, ${row.nuanceCode}::text)`);
       nuancesWritten += await db.$executeRaw`
@@ -242,7 +241,7 @@ async function syncSeats(electionId: string, communes: CommuneResult2026[], dryR
   log.info(`Lists not matched: ${plan.skipped.length}`);
   log.info(`Communes left without seats (a list not matched): ${plan.incompleteCommunes}`);
   log.info(`Rows written: ${written}, rows cleared: ${cleared}`);
-  log.info(`Nuance codes matched: ${plan.nuances.length}, written: ${nuancesWritten}`);
+  log.info(`Nuance codes matched: ${nuances.length}, written: ${nuancesWritten}`);
 }
 
 async function updateResultsSnapshot(stats: Record<string, number>) {
