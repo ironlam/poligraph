@@ -197,12 +197,23 @@ async function fetchWithTimeout(
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const headers: Record<string, string> = { "User-Agent": USER_AGENT, Accept: init.accept };
-  if (init.range) headers.Range = `bytes=0-${MAX_PROBE_BYTES - 1}`;
   try {
+    // Two literal calls: the outbound identity guard reads the headers object at the call site.
+    if (init.range) {
+      return await fetch(url, {
+        method: init.method,
+        headers: {
+          "User-Agent": USER_AGENT,
+          Accept: init.accept,
+          Range: `bytes=0-${MAX_PROBE_BYTES - 1}`,
+        },
+        signal: controller.signal,
+        redirect: "manual",
+      });
+    }
     return await fetch(url, {
       method: init.method,
-      headers,
+      headers: { "User-Agent": USER_AGENT, Accept: init.accept },
       signal: controller.signal,
       redirect: "manual",
     });
