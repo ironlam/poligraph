@@ -4,6 +4,7 @@ import { ActionLink } from "@/components/ui/ActionLink";
 import { memo, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { NO_DATA_COLOR, getContrastTextColor, getPartyColor } from "@/config/party-colors";
+import { nuanceLabel } from "@/config/nuances-municipales-2026";
 
 // Dynamic imports to avoid SSR issues with react-simple-maps
 const MapSpinner = () => (
@@ -140,7 +141,7 @@ function PartyMapComponent({ departments, mini = false }: PartyMapProps) {
           role={mini ? undefined : "button"}
           aria-label={
             dept
-              ? `${dept.name} : ${dept.dominantParty ?? "aucun parti"} (${dept.totalLists} listes)`
+              ? `${dept.name} : ${nuanceLabel(dept.dominantParty) ?? "aucune nuance"} (${dept.totalLists} listes)`
               : geo.properties.nom
           }
           onKeyDown={(e) => {
@@ -241,7 +242,7 @@ function PartyMapComponent({ departments, mini = false }: PartyMapProps) {
                 disabled={!dept}
                 title={
                   dept
-                    ? `${IDF_NAMES[code]} : ${dept.dominantParty ?? "aucun"} (${dept.totalLists} listes)`
+                    ? `${IDF_NAMES[code]} : ${nuanceLabel(dept.dominantParty) ?? "aucune"} (${dept.totalLists} listes)`
                     : IDF_NAMES[code]
                 }
               >
@@ -276,12 +277,12 @@ function PartyMapComponent({ departments, mini = false }: PartyMapProps) {
                   disabled={!dept}
                   title={
                     dept
-                      ? `${DOMTOM_NAMES[code]} : ${dept.dominantParty ?? "—"} (${dept.totalLists} listes)`
+                      ? `${DOMTOM_NAMES[code]} : ${nuanceLabel(dept.dominantParty) ?? "—"} (${dept.totalLists} listes)`
                       : DOMTOM_NAMES[code]
                   }
                 >
                   <span style={{ color: getContrastTextColor(color) }}>
-                    {DOMTOM_NAMES[code]} &middot; {dept?.dominantParty ?? "—"}
+                    {DOMTOM_NAMES[code]} &middot; {nuanceLabel(dept?.dominantParty ?? null) ?? "—"}
                   </span>
                 </button>
               );
@@ -318,7 +319,7 @@ function PartyMapComponent({ departments, mini = false }: PartyMapProps) {
                     className="w-3 h-3 rounded-full shrink-0"
                     style={{ backgroundColor: getPartyColor(party.label) }}
                   />
-                  <span className="text-sm flex-1 truncate">{party.label}</span>
+                  <span className="text-sm flex-1 truncate">{nuanceLabel(party.label)}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">
                     {party.listCount} ({pct} %)
                   </span>
@@ -355,7 +356,7 @@ function PartyMapComponent({ departments, mini = false }: PartyMapProps) {
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: getPartyColor(party.label) }}
               />
-              <span className="flex-1 truncate">{party.label}</span>
+              <span className="flex-1 truncate">{nuanceLabel(party.label)}</span>
               <span className="tabular-nums">{party.listCount}</span>
             </div>
           ))}

@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { NUANCES_2026_SOURCES } from "@/config/nuances-municipales-2026";
 import { getDepartmentName, formatDepartment } from "@/config/departments";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -150,7 +151,7 @@ export default async function CommuneDetailPage({ params }: PageProps) {
                     ? {
                         name: topList.name,
                         leaderName: topList.teteDeListe.candidateName,
-                        partyLabel: topList.partyLabel,
+                        nuanceLibelle: topList.nuance?.libelle ?? null,
                         round1Pct: topList.round1Pct,
                         round1Votes: topList.round1Votes!,
                         round2Pct: topList.round2Pct,
@@ -263,13 +264,28 @@ export default async function CommuneDetailPage({ params }: PageProps) {
           <h2 className="text-lg font-semibold mb-4">
             {commune.hasResults ? "Résultats par liste" : "Listes et candidats"}
           </h2>
+          {commune.lists.some((l) => l.nuance) && (
+            <p className="mb-4 text-sm text-muted-foreground">
+              Nuance attribuée à chaque liste par le ministère de l{"'"}Intérieur, dans les communes
+              de 3 500 habitants et plus et les chefs-lieux d{"'"}arrondissement : elle n{"'"}est
+              pas choisie par les candidats et ne dit pas leur appartenance à un parti.{" "}
+              <a
+                href={NUANCES_2026_SOURCES.referentiel.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-inline"
+              >
+                Grille des nuances
+              </a>
+            </p>
+          )}
           {commune.lists.length > 0 ? (
             <div className="space-y-4">
               {commune.lists.map((list) => (
                 <ListCard
                   key={list.name}
                   name={list.name}
-                  partyLabel={list.partyLabel}
+                  nuance={list.nuance}
                   candidateCount={list.candidateCount}
                   femaleCount={list.femaleCount}
                   teteDeListe={{

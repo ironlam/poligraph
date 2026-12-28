@@ -87,3 +87,25 @@ export function nuanceListe2026(code: string | null | undefined): NuanceListe | 
   if (!code) return null;
   return NUANCES_LISTES_2026[code] ?? null;
 }
+
+export interface NuanceAffichee {
+  code: string;
+  libelle: string;
+}
+
+/**
+ * The official code of a 2026 list with its meaning in the grid, for display. Anything outside the
+ * grid (a party acronym written by an older import, an unknown code) gives null: never a guess.
+ */
+export function nuanceAffichee2026(code: string | null | undefined): NuanceAffichee | null {
+  const trimmed = code?.trim();
+  const nuance = nuanceListe2026(trimmed);
+  if (!nuance || !trimmed) return null;
+  return { code: trimmed, libelle: nuance.libelle };
+}
+
+/** Display name of a label counted on the municipales map: the grid's meaning, else the label. */
+export function nuanceLabel(label: string | null): string | null {
+  if (!label) return null;
+  return nuanceListe2026(label)?.libelle ?? label;
+}

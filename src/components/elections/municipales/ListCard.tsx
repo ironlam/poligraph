@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { NuanceAffichee } from "@/config/nuances-municipales-2026";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,8 @@ function matchesLastName(candidateName: string, lastName: string): boolean {
 
 interface ListCardProps {
   name: string;
-  partyLabel: string | null;
+  /** Official nuance of the list (2026 grid), null under the threshold or before the sync. */
+  nuance: NuanceAffichee | null;
   candidateCount: number;
   femaleCount: number;
   teteDeListe: {
@@ -117,7 +119,7 @@ function ParityIndicator({ femaleCount, total }: { femaleCount: number; total: n
 
 export function ListCard({
   name,
-  partyLabel,
+  nuance,
   candidateCount,
   femaleCount,
   teteDeListe,
@@ -147,9 +149,10 @@ export function ListCard({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <span className="font-bold">{name}</span>
-              {partyLabel && (
+              {nuance && (
                 <Badge variant="outline" className="shrink-0">
-                  {partyLabel}
+                  <span className="sr-only">Nuance : </span>
+                  {nuance.libelle}
                 </Badge>
               )}
             </div>
