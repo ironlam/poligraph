@@ -22,6 +22,7 @@ import { getCommuneDossier } from "@/lib/data/territoires";
 import { getCommuneElections } from "@/lib/data/territoire-elections";
 import { getCommuneChiffres } from "@/lib/data/territoire-chiffres";
 import { getFilTerritoire, getRapportsCrcTerritoire } from "@/lib/data/territoire-fil";
+import { getCoordonneesTerritoire } from "@/lib/data/territoire-coordonnees";
 import { getRendezVousCommune } from "@/lib/data/commune-rendez-vous";
 import { RendezVousPublics } from "@/components/rendez-vous/RendezVousPublics";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
@@ -107,6 +108,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
     echellesComptes,
     rapports,
     rendezVous,
+    coordonnees,
   ] = await Promise.all([
     getCommuneElections(identity.inseeCode),
     getCommuneChiffres(identity.inseeCode),
@@ -117,6 +119,10 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
     getEchellesComptesPubliees(),
     getRapportsCrcTerritoire("COM", identity.inseeCode),
     getRendezVousCommune(identity.inseeCode),
+    // No town hall, no sheet to read.
+    aUneMairie(identity.department.code)
+      ? getCoordonneesTerritoire("COM", identity.inseeCode)
+      : null,
   ]);
   // A name only when the base establishes one deputy for the commune; otherwise no name.
   const { deputes } = dossier.parlement;
@@ -184,7 +190,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
             <ElectionsSection dossier={dossier} scrutins={scrutins}>
               <ParrainagesCommune blocs={parrainages} />
             </ElectionsSection>
-            <Agir departmentCode={identity.department.code} />
+            <Agir departmentCode={identity.department.code} coordonnees={coordonnees} />
           </div>
           <div className="space-y-4">
             <EchelleTerritoires
