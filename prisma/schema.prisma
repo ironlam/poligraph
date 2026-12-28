@@ -3301,6 +3301,26 @@ model TerritoireEvenement {
   @@index([candidacyId, status, occurredOn])
 }
 
+/// Official contact details of the seat of a commune, a department or a region: one sheet of the
+/// Annuaire de l'administration (DILA) per territory, as parsed by
+/// src/lib/territoires/coordonnees.ts. Written by `npm run sync:coordonnees` only, and only when
+/// the directory changed the sheet. Created by
+/// prisma/migrations/manual/2026-12-28-territoire-coordonnees.sql.
+model TerritoireCoordonnees {
+  territoryType    RepereTerritoryType
+  /// INSEE code of the commune, department or region.
+  territoryCode    String
+  /// Identifier of the sheet in the directory.
+  ficheId          String
+  /// The sheet, in the shape of `ficheCoordonneesSchema`. Parsed again by the reader.
+  fiche            Json
+  /// Last change of the sheet as the directory dates it, shown to the reader.
+  sourceModifiedAt DateTime
+  importedAt       DateTime            @default(now())
+
+  @@id([territoryType, territoryCode])
+}
+
 /// One presentation ("parrainage") of a presidential candidate by an elected official, as published
 /// by the Conseil constitutionnel. One row per presentation. The published columns are written
 /// once by the importer and never updated; only the resolved columns (communeCode, departmentCode,

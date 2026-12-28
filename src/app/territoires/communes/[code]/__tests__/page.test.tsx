@@ -19,6 +19,9 @@ vi.mock("@/lib/data/territoire-fil", () => ({
   getFilTerritoire: vi.fn(async () => []),
   getRapportsCrcTerritoire: vi.fn(async () => []),
 }));
+vi.mock("@/lib/data/territoire-coordonnees", () => ({
+  getCoordonneesTerritoire: vi.fn(async () => null),
+}));
 vi.mock("@/lib/data/commune-rendez-vous", () => ({
   getRendezVousCommune: (code: string) => mocks.getRendezVousCommune(code),
 }));
@@ -281,7 +284,30 @@ describe("/territoires/communes/[code]", () => {
     expect(agir.textContent).toContain("ne remplace pas un conseil juridique");
     expect(agir.textContent).toContain("Vérifié le 15 novembre 2026.");
     // Hosts and wording of the links are checked on the configuration itself.
-    expect(agir.querySelectorAll('a[target="_blank"][rel="noopener noreferrer"]')).toHaveLength(13);
+    expect(agir.querySelectorAll('a[target="_blank"][rel="noopener noreferrer"]')).toHaveLength(15);
+  });
+
+  it("montre sous « Agir » les coordonnées de la fiche officielle de la mairie", async () => {
+    const { getCoordonneesTerritoire } = await import("@/lib/data/territoire-coordonnees");
+    vi.mocked(getCoordonneesTerritoire).mockResolvedValueOnce({
+      modifieLe: "2026-09-01",
+      fiche: {
+        nom: "Mairie - Rennes",
+        adresse: { lignes: ["Place de la Mairie"], codePostal: "35000", commune: "Rennes" },
+        adressePostale: null,
+        telephone: null,
+        courriel: null,
+        siteWeb: null,
+        horaires: [],
+        horairesNote: null,
+        ficheUrl: "https://lannuaire.service-public.gouv.fr/bretagne/ille-et-vilaine/abc",
+      },
+    });
+    const { document } = await render(dossier());
+    expect(getCoordonneesTerritoire).toHaveBeenLastCalledWith("COM", "35238");
+    expect(document.querySelector("#agir")!.textContent).toContain(
+      "Place de la Mairie, 35000 Rennes"
+    );
   });
 
   it("donne le tribunal d'une collectivité d'outre-mer selon son propre ressort", async () => {

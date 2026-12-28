@@ -1,0 +1,51 @@
+name: Sync coordonnées des territoires
+
+# Weekly read of the Annuaire de l'administration (town halls, departmental and regional councils).
+# The run writes the only sheets the directory changed since the stored copy, and purges no cache.
+
+on:
+  schedule:
+    - cron: "43 4 * * 2" # Tuesday ~6h Paris
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Lire et compter sans rien écrire"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-coordonnees
+  cancel-in-progress: false
+
+env:
+  # Node gives each IPv4 address 250 ms before trying the next one. GitHub runners have no IPv6.
+  NODE_OPTIONS: --network-family-autoselection-attempt-timeout=5000
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+jobs:
+  sync-coordonnees:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Sync coordonnées
+        # `shell: bash` sets pipefail: a failed run must not pass behind `tee`.
+        shell: bash
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            npm run sync:coordonnees | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            npm run sync:coordonnees -- --write | tee -a "$GITHUB_STEP_SUMMARY"
+          fi

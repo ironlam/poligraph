@@ -11,6 +11,7 @@ import {
 } from "@/lib/territoires/paths";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { Agir } from "@/components/territoires/Agir";
+import { getCoordonneesTerritoire } from "@/lib/data/territoire-coordonnees";
 import { FilTerritoire } from "@/components/territoires/FilTerritoire";
 import { getFilTerritoire, getRapportsCrcTerritoire } from "@/lib/data/territoire-fil";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
@@ -94,11 +95,12 @@ export default async function RegionPage({ params }: PageProps) {
   if (!data) notFound();
 
   const particuliere = data.collectivitesParticulieres.length > 0;
-  const [elections, fil, comptes, rapports] = await Promise.all([
+  const [elections, fil, comptes, rapports, coordonnees] = await Promise.all([
     loadRegionElections(particuliere),
     getFilTerritoire("REG", data.region.code),
     getComptesTerritoire("REG", data.region.code),
     getRapportsCrcTerritoire("REG", data.region.code),
+    particuliere ? null : getCoordonneesTerritoire("REG", data.region.code),
   ]);
 
   // One word each. The first tab names the block shown for this region; the elections tab
@@ -135,7 +137,7 @@ export default async function RegionPage({ params }: PageProps) {
           <RapportsCrc rapports={rapports} />
           <RegionDepartements data={data} />
           <RegionElections elections={elections} />
-          {!particuliere && <Agir niveau="region" />}
+          {!particuliere && <Agir niveau="region" coordonnees={coordonnees} />}
         </div>
         <aside className="space-y-6" aria-label="Compléments">
           <RegionParlement data={data} />

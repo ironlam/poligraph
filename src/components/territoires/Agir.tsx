@@ -8,8 +8,11 @@ import {
   siegeTribunalAdministratif,
   TRIBUNAL_SOURCES,
   voiesAgir,
+  type AgirCoordonnees,
   type AgirLien,
 } from "@/config/territoires-agir";
+import type { CoordonneesTerritoire } from "@/lib/data/territoire-coordonnees";
+import { adresseEnLigne, ANNUAIRE_HOTE, lignesHoraires } from "@/lib/territoires/coordonnees";
 import { SectionCard } from "@/components/territoires/CommuneSections";
 import { formatDateFrUTC } from "@/lib/utils";
 
@@ -33,18 +36,92 @@ function Liens({ liens }: { liens: readonly AgirLien[] }) {
   );
 }
 
+const LIEN = "underline underline-offset-2 hover:text-primary";
+
+/**
+ * The part of the official sheet a way calls for, as the directory gives it: nothing is added,
+ * and a detail the sheet does not hold has no line. Null when the part is empty.
+ */
+function detailsCoordonnees(fiche: CoordonneesTerritoire["fiche"], partie: AgirCoordonnees) {
+  const toutes = partie === "toutes";
+  // Mail goes to the postal address when the sheet gives one of its own.
+  const adresse = partie === "courrier" ? (fiche.adressePostale ?? fiche.adresse) : fiche.adresse;
+  const lignes: Array<[label: string, valeur: React.ReactNode]> = [];
+  // Under the sessions of the council the address is named as what it is, the town hall, and not
+  // as the place of a session.
+  const titre = { siege: "Mairie", courrier: "Écrire", toutes: "Adresse" }[partie];
+  if (adresse) lignes.push([titre, adresseEnLigne(adresse)]);
+  if (toutes && fiche.telephone) {
+    const numero = fiche.telephone.replace(/[^\d+]/g, "");
+    lignes.push([
+      "Téléphone",
+      numero.length >= 4 ? (
+        <a href={`tel:${numero}`} className={LIEN}>
+          {fiche.telephone}
+        </a>
+      ) : (
+        fiche.telephone
+      ),
+    ]);
+  }
+  if (partie !== "siege" && fiche.courriel) {
+    lignes.push([
+      "Courriel",
+      <a key="courriel" href={`mailto:${fiche.courriel}`} className={LIEN}>
+        {fiche.courriel}
+      </a>,
+    ]);
+  }
+  if (partie !== "courrier" && fiche.siteWeb) {
+    lignes.push([
+      "Site",
+      <a key="site" href={fiche.siteWeb} target="_blank" rel="noopener noreferrer" className={LIEN}>
+        {new URL(fiche.siteWeb).hostname.replace(/^www\./, "")}
+        <span className="sr-only"> (nouvel onglet)</span>
+      </a>,
+    ]);
+  }
+  if (toutes && fiche.horaires.length > 0) {
+    lignes.push([
+      "Horaires",
+      <ul key="horaires">
+        {lignesHoraires(fiche.horaires).map((ligne) => (
+          <li key={ligne}>{ligne}</li>
+        ))}
+      </ul>,
+    ]);
+  }
+  if (toutes && fiche.horairesNote) lignes.push(["Précision", fiche.horairesNote]);
+  if (lignes.length === 0) return null;
+  return (
+    <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+      {lignes.map(([label, valeur]) => (
+        <div key={label} className="contents">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="min-w-0 break-words">{valeur}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /**
  * « Agir »: the ways open to any inhabitant, in fixed text, each with its official source. The
  * only fact proper to the territory is the seat of its administrative court. Each way is one
- * folded line, its text and sources inside. The block informs; it gives no advice on a
+ * folded line, its text and sources inside. When the Annuaire de l'administration holds a sheet
+ * for the territory, the ways that need them show its contact details, with the sheet as their
+ * source and the day the directory last changed it. Without a sheet, each way keeps its general
+ * text. The block informs; it gives no advice on a
  * particular case and says so.
  */
 export function Agir(
-  props:
+  props: { coordonnees?: CoordonneesTerritoire | null } & (
     | { niveau?: "commune"; departmentCode: string }
     | { niveau: "departement"; departmentCode: string }
     | { niveau: "region" }
+  )
 ) {
+  const { coordonnees } = props;
   const niveau = props.niveau ?? "commune";
   const departmentCode = "departmentCode" in props ? props.departmentCode : null;
   // Without a commune there is neither a municipal council nor a town hall to write to.
@@ -65,6 +142,20 @@ export function Agir(
       <ul className="divide-y divide-border border-y">
         {voies.map((voie) => {
           const tribunal = voie.id === "contester" ? siege : null;
+          const details =
+            coordonnees && voie.coordonnees
+              ? detailsCoordonnees(coordonnees.fiche, voie.coordonnees)
+              : null;
+          // The sheet of the territory takes the place of the front page of the directory.
+          const liens = details
+            ? [
+                ...voie.liens.filter((lien) => new URL(lien.url).hostname !== ANNUAIRE_HOTE),
+                {
+                  label: `Annuaire de l'administration, fiche modifiée le ${formatDateFrUTC(coordonnees!.modifieLe)}`,
+                  url: coordonnees!.fiche.ficheUrl,
+                },
+              ]
+            : voie.liens;
           return (
             <li key={voie.id}>
               <details className="group">
@@ -90,7 +181,8 @@ export function Agir(
                       principe celui qui siège à <strong>{tribunal}</strong>.
                     </p>
                   )}
-                  <Liens liens={tribunal ? [...voie.liens, ...TRIBUNAL_SOURCES] : voie.liens} />
+                  {details}
+                  <Liens liens={tribunal ? [...liens, ...TRIBUNAL_SOURCES] : liens} />
                 </div>
               </details>
             </li>
