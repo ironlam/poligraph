@@ -21,8 +21,10 @@ on:
     types: [vercel.deployment.success]
   workflow_dispatch: {}
 
+# Preview events land in their own group, so they never cancel a production smoke.
+# A manual run shares the production group.
 concurrency:
-  group: post-deploy-smoke
+  group: post-deploy-smoke-${{ github.event.client_payload.environment || 'production' }}
   cancel-in-progress: true
 
 permissions:
