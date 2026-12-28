@@ -69,3 +69,22 @@ describe("RendezVousPublics sur la page d'une commune", () => {
     expect(repli.textContent).toContain("Confirmé par la presse");
   });
 });
+
+describe("RendezVousPublics : liens visibles au repos", () => {
+  it("souligne la commune et le candidat sans attendre le survol", () => {
+    render(<RendezVousPublics page="fiche" rendezVous={bloc([rdv(1, { candidat: undefined })])} />);
+    const commune = screen.getByRole("link", { name: "Amiens (Somme)" });
+    expect(commune.querySelector(".link-inline")).toHaveTextContent("Amiens (Somme)");
+    expect(commune.className).not.toMatch(/hover:underline/);
+  });
+
+  it("ne relie pas la commune à elle-même dans les rendez-vous passés", () => {
+    const passes = { ...bloc([rdv(1)]), passes: [rdv(2)] };
+    render(<RendezVousPublics page="commune" rendezVous={passes} />);
+    const liste = document.querySelectorAll("details li");
+    expect(liste).toHaveLength(1);
+    expect([...liste[0]!.querySelectorAll("a")].map((a) => a.textContent)).not.toContain(
+      "Amiens (Somme)"
+    );
+  });
+});
