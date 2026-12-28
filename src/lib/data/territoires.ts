@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { Prisma, type DataSource } from "@/generated/prisma";
+import { Prisma, type DataSource, type MandateType } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import type { SourceRef } from "@/types/territoires";
 import { functionRank } from "@/lib/territoires/executif";
@@ -259,10 +259,32 @@ const PERSON_SELECT = {
 
 // ═══ Commune dossier ════════════════════════════════════════════
 
+/**
+ * What can be said, with a source, of the political attachment of the mayor. Each part is null
+ * when nothing reliable is known: never guessed, never deduced from another part.
+ */
+export interface MaireRattachement {
+  /**
+   * Party of the profile, shown only for a person who holds or held a mandate whose party comes
+   * from an official national source (parliament, government, party presidency). A mayor known
+   * only locally gets none: older imports deduced some local parties from a list nuance.
+   */
+  parti: { name: string; shortName: string; slug: string | null } | null;
+  /** The 2026 list the mayor stood on, when it won and the mayor is linked to it. */
+  liste2026: {
+    listName: string;
+    enTete: boolean;
+    /** Official code from the ministry file, null when the list has none. */
+    nuanceCode: string | null;
+  } | null;
+}
+
 export interface MaireBlock {
   state: MaireStatus;
   /** Set only when state is ETABLI. */
   person: PersonRef | null;
+  /** Set only when state is ETABLI. */
+  rattachement: MaireRattachement | null;
   functionStart: string | null;
   mandateStart: string | null;
   lastConfirmedAt: string | null;
@@ -413,12 +435,75 @@ export interface CommuneDossier {
   coverage: CoverageEntry[];
 }
 
+/**
+ * Mandates whose holders get their party from an official national source (Assemblée, Sénat,
+ * Parlement européen, government, party presidency). Only their party is shown next to a mayor.
+ */
+const MANDATS_PARTI_OFFICIEL = [
+  "DEPUTE",
+  "SENATEUR",
+  "DEPUTE_EUROPEEN",
+  "PRESIDENT_REPUBLIQUE",
+  "PREMIER_MINISTRE",
+  "MINISTRE",
+  "MINISTRE_DELEGUE",
+  "SECRETAIRE_ETAT",
+  "PRESIDENT_PARTI",
+] as const satisfies readonly MandateType[];
+
+async function readMaireRattachement(
+  inseeCode: string,
+  politician: {
+    id: string;
+    currentParty: { name: string; shortName: string; slug: string | null } | null;
+    mandates: { id: string }[];
+  }
+): Promise<MaireRattachement> {
+  const parti = politician.mandates.length > 0 ? politician.currentParty : null;
+
+  // The mayor's own 2026 candidacy in this commune, then the head of that list: the nuance and
+  // the result live on the head only. Bounded: one person stands on one list per commune.
+  const candidature = await db.candidacy.findFirst({
+    where: {
+      election: { slug: MUNICIPALES_2026_SLUG },
+      communeId: inseeCode,
+      politicianId: politician.id,
+    },
+    select: { electionId: true, listName: true, listPosition: true },
+  });
+  if (!candidature?.listName) return { parti, liste2026: null };
+
+  const heads = await db.candidacy.findMany({
+    where: {
+      electionId: candidature.electionId,
+      communeId: inseeCode,
+      listName: candidature.listName,
+      listPosition: 1,
+    },
+    select: { isElected: true, nuanceCode: true },
+    take: 2,
+  });
+  // Two heads under one name is a homonym list: say nothing rather than pick one.
+  const head = heads.length === 1 ? heads[0]! : null;
+  if (!head?.isElected) return { parti, liste2026: null };
+
+  return {
+    parti,
+    liste2026: {
+      listName: candidature.listName,
+      enTete: candidature.listPosition === 1,
+      nuanceCode: head.nuanceCode,
+    },
+  };
+}
+
 async function readMaire(inseeCode: string): Promise<MaireBlock> {
   const status = await getMaireStatus(inseeCode);
   if (status.status !== "ETABLI" || !status.publicMandateId) {
     return {
       state: status.status,
       person: null,
+      rattachement: null,
       functionStart: null,
       mandateStart: null,
       lastConfirmedAt: null,
@@ -433,7 +518,18 @@ async function readMaire(inseeCode: string): Promise<MaireBlock> {
       lastConfirmedAt: true,
       source: true,
       localData: { select: { functionStart: true } },
-      politician: { select: PERSON_SELECT },
+      politician: {
+        select: {
+          ...PERSON_SELECT,
+          id: true,
+          currentParty: { select: { name: true, shortName: true, slug: true } },
+          mandates: {
+            where: { type: { in: [...MANDATS_PARTI_OFFICIEL] } },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      },
     },
   });
 
@@ -442,6 +538,7 @@ async function readMaire(inseeCode: string): Promise<MaireBlock> {
     return {
       state: "NON_ETABLI",
       person: null,
+      rattachement: null,
       functionStart: null,
       mandateStart: null,
       lastConfirmedAt: null,
@@ -452,6 +549,7 @@ async function readMaire(inseeCode: string): Promise<MaireBlock> {
   return {
     state: "ETABLI",
     person: personRef(mandate.politician),
+    rattachement: await readMaireRattachement(inseeCode, mandate.politician),
     functionStart: iso(mandate.localData?.functionStart),
     mandateStart: iso(mandate.startDate),
     lastConfirmedAt: iso(mandate.lastConfirmedAt),

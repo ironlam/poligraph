@@ -9,9 +9,10 @@ function list(
   listName: string,
   seatsCM: number | null,
   listShortName = "",
-  [firstName, lastName] = ["", ""]
+  [firstName, lastName] = ["", ""],
+  nuanceCode = ""
 ): ListResult2026 {
-  return { listName, listShortName, seatsCM, firstName, lastName } as ListResult2026;
+  return { listName, listShortName, seatsCM, firstName, lastName, nuanceCode } as ListResult2026;
 }
 
 function commune(inseeCode: string, lists: ListResult2026[]): CommuneResult2026 {
@@ -74,6 +75,33 @@ describe("planSeatWrites", () => {
       { id: "h2", seats: 0 },
     ]);
     expect(plan).toMatchObject({ communes: 1, lists: 2, seats: 44, skipped: [], clear: [] });
+  });
+
+  it("garde le code de nuance officiel du fichier, sans le traduire en sigle de parti", () => {
+    const plan = planSeatWrites(
+      [
+        commune("35238", [
+          list("Liste A", 44, "", ["", ""], "LUG"),
+          list("Liste B", 0, "", ["", ""], " LEXG "),
+        ]),
+        commune("01160", [list("Liste A", 3)]),
+      ],
+      heads
+    );
+    expect(plan.nuances).toEqual([
+      { id: "h1", nuanceCode: "LUG" },
+      { id: "h2", nuanceCode: "LEXG" },
+      { id: "h3", nuanceCode: null },
+    ]);
+  });
+
+  it("garde la nuance d'une liste rapprochée même quand sa commune reste sans sièges", () => {
+    const plan = planSeatWrites(
+      [commune("35238", [list("Liste A", 10, "", ["", ""], "LDVD"), list("Union", 5)])],
+      heads
+    );
+    expect(plan.rows).toEqual([]);
+    expect(plan.nuances).toEqual([{ id: "h1", nuanceCode: "LDVD" }]);
   });
 
   it("n'écrit rien pour une liste sans sièges publiés ni pour une commune absente de la base", () => {

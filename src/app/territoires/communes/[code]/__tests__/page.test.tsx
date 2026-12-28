@@ -156,6 +156,49 @@ describe("/territoires/communes/[code]", () => {
     expect(text).toContain("Composition actuelle non établie");
   });
 
+  it("montre la nuance officielle de la liste du maire, attribuée par le ministère, avec son bloc", async () => {
+    const base = dossier();
+    const { document, text } = await render({
+      ...base,
+      maire: {
+        ...base.maire,
+        rattachement: {
+          parti: { name: "Debout la France", shortName: "DLF", slug: "debout-la-france" },
+          liste2026: { listName: "Rennes comme nous l'aimons", enTete: true, nuanceCode: "LDSV" },
+        },
+      },
+    });
+
+    expect(document.querySelector('a[href="/partis/debout-la-france"]')?.textContent).toContain(
+      "Debout la France"
+    );
+    expect(text).toContain("En tête de « Rennes comme nous l'aimons »");
+    expect(text).toContain("Droite souverainiste");
+    expect(text).toContain("Bloc : Droite.");
+    expect(text).toContain("attribués à la liste par le ministère de l'Intérieur");
+    expect(text).not.toContain("Pas de nuance");
+  });
+
+  it("dit pourquoi une liste de petite commune n'a pas de nuance, sans parti deviné", async () => {
+    const base = dossier();
+    const { document, text } = await render({
+      ...base,
+      population: { ...base.population, value: 800 },
+      maire: {
+        ...base.maire,
+        rattachement: {
+          parti: null,
+          liste2026: { listName: "Ensemble pour le village", enTete: true, nuanceCode: null },
+        },
+      },
+    });
+
+    expect(text).toContain(
+      "Pas de nuance : l'État n'en attribue qu'aux listes des communes de 3 500"
+    );
+    expect(document.querySelector('a[href^="/partis/"]')).toBeNull();
+  });
+
   it("détaille les adjoints par rang, repliés, dans une commune indexable, et pas en dessous du seuil", async () => {
     const base = dossier();
     const membre = (lastName: string, functionLabel: string | null) => ({

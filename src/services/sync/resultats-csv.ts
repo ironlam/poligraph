@@ -5,7 +5,8 @@
  * Downloads the "Résultats - Communes" CSV, parses it with the 2026 wide-format
  * parser, and updates:
  *   - CommuneElectionRound (participation per commune, round 1 or 2)
- *   - Candidacy (round1/round2 Votes, Pct, Qualified, isElected)
+ *   - Candidacy (round1/round2 Votes, Pct, Qualified, isElected; seats and official nuance code
+ *     on the head of each list)
  *   - StatsSnapshot (aggregate stats for the landing page)
  *
  * Supports both T1 (--round=1, default) and T2 (--round=2).
@@ -205,6 +206,7 @@ async function syncSeats(electionId: string, communes: CommuneResult2026[], dryR
 
   let written = 0;
   let cleared = 0;
+  let nuancesWritten = 0;
   if (!dryRun) {
     for (let i = 0; i < plan.clear.length; i += SEAT_BATCH) {
       const { count } = await db.candidacy.updateMany({
@@ -222,6 +224,17 @@ async function syncSeats(electionId: string, communes: CommuneResult2026[], dryR
         FROM (VALUES ${Prisma.join(values)}) AS v(id, seats)
         WHERE c.id = v.id AND c."municipalSeats" IS DISTINCT FROM v.seats`;
     }
+    // The nuance of the last round held wins: the T2 run passes after the T1 one and rewrites the
+    // lists merged between the rounds. Only a differing value is written.
+    for (let i = 0; i < plan.nuances.length; i += SEAT_BATCH) {
+      const values = plan.nuances
+        .slice(i, i + SEAT_BATCH)
+        .map((row) => Prisma.sql`(${row.id}::text, ${row.nuanceCode}::text)`);
+      nuancesWritten += await db.$executeRaw`
+        UPDATE "Candidacy" AS c SET "nuanceCode" = v.nuance
+        FROM (VALUES ${Prisma.join(values)}) AS v(id, nuance)
+        WHERE c.id = v.id AND c."nuanceCode" IS DISTINCT FROM v.nuance`;
+    }
   }
   log.info(`Communes with seats: ${plan.communes}`);
   log.info(`Lists with seats: ${plan.lists} (${plan.seats} seats)`);
@@ -229,6 +242,7 @@ async function syncSeats(electionId: string, communes: CommuneResult2026[], dryR
   log.info(`Lists not matched: ${plan.skipped.length}`);
   log.info(`Communes left without seats (a list not matched): ${plan.incompleteCommunes}`);
   log.info(`Rows written: ${written}, rows cleared: ${cleared}`);
+  log.info(`Nuance codes matched: ${plan.nuances.length}, written: ${nuancesWritten}`);
 }
 
 async function updateResultsSnapshot(stats: Record<string, number>) {

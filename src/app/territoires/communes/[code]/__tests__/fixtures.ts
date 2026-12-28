@@ -38,6 +38,7 @@ export function dossier(overrides: Partial<CommuneDossier> = {}): CommuneDossier
         photoUrl: null,
         civility: null,
       },
+      rattachement: { parti: null, liste2026: null },
       functionStart: "2026-03-22T00:00:00.000Z",
       mandateStart: "2026-03-22T00:00:00.000Z",
       lastConfirmedAt: null,
@@ -162,7 +163,7 @@ export function withMaire(state: "NON_ETABLI" | "ABSENT"): CommuneDossier {
   const base = dossier();
   return {
     ...base,
-    maire: { state, ...NO_MAYOR },
+    maire: { state, ...NO_MAYOR, rattachement: null },
     coverage: base.coverage.map((c) => (c.bloc === "maire" ? { ...c, state, source: null } : c)),
   };
 }

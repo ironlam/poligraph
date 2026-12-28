@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   mandateCount: vi.fn(),
   mandateGroupBy: vi.fn(),
   candidacyFindMany: vi.fn(),
+  candidacyFindFirst: vi.fn(),
   candidacyCount: vi.fn(),
   roundFindMany: vi.fn(),
   electionFindUnique: vi.fn(),
@@ -50,7 +51,11 @@ vi.mock("@/lib/db", () => ({
       count: mocks.mandateCount,
       groupBy: mocks.mandateGroupBy,
     },
-    candidacy: { findMany: mocks.candidacyFindMany, count: mocks.candidacyCount },
+    candidacy: {
+      findMany: mocks.candidacyFindMany,
+      findFirst: mocks.candidacyFindFirst,
+      count: mocks.candidacyCount,
+    },
     communeElectionRound: { findMany: mocks.roundFindMany },
     election: { findUnique: mocks.electionFindUnique },
     syncMetadata: { findUnique: mocks.syncFindUnique },
@@ -97,6 +102,9 @@ interface FakeMandate {
   departmentCode?: string;
   constituency?: string | null;
   status?: Status;
+  party?: { name: string; shortName: string; slug: string | null };
+  /** The holder also has a mandate whose party comes from a national source. */
+  mandatNational?: boolean;
 }
 
 /** Mandates fake: honours the type and the public boundary on the politician relation. */
@@ -130,7 +138,12 @@ function serveMandates(rows: FakeMandate[]) {
           lastConfirmedAt: null,
           source: "RNE",
           localData: { functionStart: new Date("2026-03-22T00:00:00Z") },
-          politician: person(row.id),
+          politician: {
+            ...person(row.id),
+            id: `pol-${row.id}`,
+            currentParty: row.party ?? null,
+            mandates: row.mandatNational ? [{ id: "national" }] : [],
+          },
         }
       : null;
   });
@@ -158,6 +171,7 @@ beforeEach(() => {
     round2Date: new Date("2026-03-22T00:00:00Z"),
   });
   mocks.candidacyFindMany.mockResolvedValue([]);
+  mocks.candidacyFindFirst.mockResolvedValue(null);
   mocks.candidacyCount.mockResolvedValue(0);
   mocks.roundFindMany.mockResolvedValue([]);
   mocks.populationEnVigueur.mockResolvedValue(null);
@@ -319,6 +333,56 @@ describe("getCommuneDossier", () => {
     expect(dossier?.parlement.senateurs.senateurs).toHaveLength(1);
     expect(dossier?.identity.region?.name).toBe("Bretagne");
     expect(dossier?.identity.coordinates).toEqual({ lat: 48.1159, lon: -1.6884 });
+  });
+
+  describe("rattachement du maire", () => {
+    const DLF = { name: "Debout la France", shortName: "DLF", slug: "debout-la-france" };
+
+    it("donne le parti d'un maire qui a un mandat national, et la nuance de sa liste élue", async () => {
+      serveMandates([{ id: "maire", type: "MAIRE", party: DLF, mandatNational: true }]);
+      mocks.candidacyFindFirst.mockResolvedValueOnce({
+        electionId: "m26",
+        listName: "Rennes comme nous l'aimons",
+        listPosition: 1,
+      });
+      mocks.candidacyFindMany.mockResolvedValueOnce([{ isElected: true, nuanceCode: "LDSV" }]);
+
+      const r = (await getCommuneDossier("35238"))?.maire.rattachement;
+
+      expect(r).toEqual({
+        parti: DLF,
+        liste2026: { listName: "Rennes comme nous l'aimons", enTete: true, nuanceCode: "LDSV" },
+      });
+      expect(mocks.candidacyFindFirst.mock.calls[0]![0].where).toMatchObject({
+        communeId: "35238",
+        politicianId: "pol-maire",
+      });
+    });
+
+    it("tait le parti d'un maire connu seulement localement, qu'un ancien import a pu déduire d'une nuance", async () => {
+      serveMandates([{ id: "maire", type: "MAIRE", party: DLF }]);
+
+      expect((await getCommuneDossier("35238"))?.maire.rattachement).toEqual({
+        parti: null,
+        liste2026: null,
+      });
+    });
+
+    it("ne rattache aucune liste battue, ni une liste dont le nom désigne deux têtes", async () => {
+      serveMandates([{ id: "maire", type: "MAIRE" }]);
+      const candidature = { electionId: "m26", listName: "Liste A", listPosition: 4 };
+
+      mocks.candidacyFindFirst.mockResolvedValueOnce(candidature);
+      mocks.candidacyFindMany.mockResolvedValueOnce([{ isElected: false, nuanceCode: "LDVG" }]);
+      expect((await getCommuneDossier("35238"))?.maire.rattachement?.liste2026).toBeNull();
+
+      mocks.candidacyFindFirst.mockResolvedValueOnce(candidature);
+      mocks.candidacyFindMany.mockResolvedValueOnce([
+        { isElected: true, nuanceCode: "LDVG" },
+        { isElected: false, nuanceCode: "LDVD" },
+      ]);
+      expect((await getCommuneDossier("35238"))?.maire.rattachement?.liste2026).toBeNull();
+    });
   });
 
   it("présente le député d'une commune de moins de 20 000 habitants, avec la réserve", async () => {

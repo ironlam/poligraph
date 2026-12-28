@@ -61,6 +61,12 @@ export function matchHeadByPerson(
 
 export interface SeatWritePlan {
   rows: { id: string; seats: number }[];
+  /**
+   * Official nuance code of each matched head of list, as the file spells it, null when the file
+   * gives none (communes under 3,500 inhabitants). Kept even when the commune is incomplete: a
+   * nuance belongs to one list and stays true whatever happens to the others.
+   */
+  nuances: { id: string; nuanceCode: string | null }[];
   /** Heads of list of the incomplete communes: their seats are erased, not left partial. */
   clear: string[];
   communes: number;
@@ -87,6 +93,7 @@ export function planSeatWrites(communes: CommuneResult2026[], heads: ListHead[])
 
   const plan: SeatWritePlan = {
     rows: [],
+    nuances: [],
     clear: [],
     communes: 0,
     incompleteCommunes: 0,
@@ -123,6 +130,7 @@ export function planSeatWrites(communes: CommuneResult2026[], heads: ListHead[])
       }
       taken.add(ids[0]!);
       rows.push({ id: ids[0]!, seats: list.seatsCM! });
+      plan.nuances.push({ id: ids[0]!, nuanceCode: list.nuanceCode.trim() || null });
     }
     if (complete) plan.rows.push(...rows);
     else {
