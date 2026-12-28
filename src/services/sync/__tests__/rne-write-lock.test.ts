@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   findDecisions: vi.fn(),
   queryRaw: vi.fn(),
   findCommunes: vi.fn(),
+  findEvenements: vi.fn(),
   countMandates: vi.fn(),
   unexpectedDBAccess: vi.fn(),
   resolveUrl: vi.fn(),
@@ -41,6 +42,8 @@ vi.mock("@/lib/db", () => ({
                 "politician.findMany": h.findPoliticians,
                 "identityDecision.findMany": h.findDecisions,
                 "mandate.count": h.countMandates,
+                // Special delegations of communes, which hold back a register older than them.
+                "territoireEvenement.findMany": h.findEvenements,
               };
               const key = `${model}.${operation}`;
               if (key in reads) return reads[key];
@@ -92,6 +95,7 @@ beforeEach(() => {
   h.findDecisions.mockResolvedValue([]);
   h.queryRaw.mockResolvedValue([]);
   h.findCommunes.mockResolvedValue([{ id: "01001" }]);
+  h.findEvenements.mockResolvedValue([]);
   h.countMandates.mockResolvedValue(1);
   h.resolveUrl.mockResolvedValue("https://example.test/maires.csv");
   h.getText.mockResolvedValue({ data: CSV });
@@ -311,6 +315,30 @@ describe("RNE : le dry-run ne doit jamais écrire", () => {
     expect(result.officialsCreated).toBe(0);
     expect(result.mandatesCreated).toBe(0);
     expect(result.mandatesClosed).toBe(0);
+  });
+
+  it("ne rétablit pas le maire d'avant une délégation spéciale", async () => {
+    h.findEvenements.mockResolvedValue([
+      { territoryCode: "01001", occurredOn: new Date("2026-12-10T00:00:00Z") },
+    ]);
+
+    const result = await syncRNEMaires({ dryRun: true });
+
+    expect(result.errors).toEqual([]);
+    expect(result.officialsCreated).toBe(0);
+    expect(result.mandatesCreated).toBe(0);
+    expect(result.mandatesClosed).toBe(0);
+  });
+
+  it("publie le maire élu après la délégation", async () => {
+    h.findEvenements.mockResolvedValue([
+      { territoryCode: "01001", occurredOn: new Date("2026-01-10T00:00:00Z") },
+    ]);
+
+    const result = await syncRNEMaires({ dryRun: true });
+
+    expect(result.errors).toEqual([]);
+    expect(result.officialsCreated).toBe(1);
   });
 
   it("ne rouvre pas le mandat fermé de quelqu'un d'autre", async () => {

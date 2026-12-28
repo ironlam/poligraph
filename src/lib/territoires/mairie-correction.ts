@@ -2,7 +2,8 @@ import { z } from "zod";
 
 /**
  * Sourced corrections of a town hall entered in the admin (#1662): the mayor in office when the
- * register is behind (partial election, annulment), and the annulment of a municipal election.
+ * register is behind (partial election, annulment), the annulment of a municipal election, and
+ * the special delegation that administers the commune until the partial election.
  * Pure: schemas and decisions. The writes are in `src/services/territoires/mairie-corrections.ts`.
  */
 
@@ -86,6 +87,73 @@ export function electionAnnuleeDedupeKey(input: {
 }): string {
   const election = input.electionLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return `manuel:election-annulee:${input.communeId}:${election}:${input.decisionDate}`;
+}
+
+export const delegationSpecialeSchema = z
+  .object({
+    communeId,
+    /** Day the delegation took office, from the prefect's order. */
+    startDate: isoDay,
+    /** President of the delegation, as the order names them. Never shown as mayor. */
+    president: z.string().trim().min(3).max(120).nullable(),
+    partielle: isoDay.nullable(),
+    sourceUrl: httpsUrl,
+    sourceLabel: z.string().trim().min(3).max(120),
+  })
+  .strict()
+  .superRefine((body, ctx) => {
+    const start = parseIsoDay(body.startDate);
+    const partielle = body.partielle ? parseIsoDay(body.partielle) : null;
+    if (start && partielle && partielle < start) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["partielle"],
+        message: "L'élection partielle suit l'installation de la délégation",
+      });
+    }
+  });
+
+export type DelegationSpecialeInput = z.infer<typeof delegationSpecialeSchema>;
+
+/** Idempotence key: the same order entered twice updates one event. */
+export function delegationSpecialeDedupeKey(input: {
+  communeId: string;
+  startDate: string;
+}): string {
+  return `manuel:delegation-speciale:${input.communeId}:${input.startDate}`;
+}
+
+/** Events of a town hall an administrator can withdraw from this screen. */
+export const EVENEMENTS_MAIRIE = ["ELECTION_ANNULEE", "DELEGATION_SPECIALE"] as const;
+
+/**
+ * Whether a register row is older than the special delegation in office: the row names a mayor
+ * who took office before the delegation (or gives no date), so it describes the council the
+ * delegation replaced. A row dated on or after the delegation names the mayor of the partial
+ * election and is judged as usual.
+ */
+export function isBeforeDelegation(
+  delegationStart: Date | null,
+  registerFunctionStart: Date | null
+): boolean {
+  if (!delegationStart) return false;
+  if (!registerFunctionStart) return true;
+  return registerFunctionStart.getTime() < delegationStart.getTime();
+}
+
+export type DelegationPlan =
+  | { kind: "close"; close: string[] }
+  /** A mayor took office on or after that day: the delegation would replace a later council. */
+  | { kind: "before-current"; mandateId: string };
+
+/**
+ * What installing a special delegation does to the mayors in place: every one of them leaves
+ * office on that day, since the delegation replaces the council they came from.
+ */
+export function planDelegationSpeciale(current: MaireEnPlace[], start: Date): DelegationPlan {
+  const later = current.find((m) => m.startDate.getTime() >= start.getTime());
+  if (later) return { kind: "before-current", mandateId: later.mandateId };
+  return { kind: "close", close: current.map((m) => m.mandateId) };
 }
 
 export interface MaireEnPlace {

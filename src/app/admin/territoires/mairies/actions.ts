@@ -5,11 +5,16 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { adminAction } from "@/lib/admin/action";
 import type { RequestMeta } from "@/lib/security/audit";
-import { electionAnnuleeSchema, remplacerMaireSchema } from "@/lib/territoires/mairie-correction";
 import {
+  delegationSpecialeSchema,
+  electionAnnuleeSchema,
+  remplacerMaireSchema,
+} from "@/lib/territoires/mairie-correction";
+import {
+  enregistrerDelegationSpeciale,
   enregistrerElectionAnnulee,
   remplacerMaire,
-  retirerElectionAnnulee,
+  retirerEvenementMairie,
 } from "@/services/territoires/mairie-corrections";
 
 /** Business errors are returned so the admin reads the reason on screen; auth failures throw. */
@@ -81,13 +86,45 @@ export const electionAnnuleeAction = adminAction(
   INVALID
 );
 
-export const retirerElectionAnnuleeAction = adminAction(
+export const delegationSpecialeAction = adminAction(
+  delegationSpecialeSchema,
+  async (input): Promise<MairieActionResult> => {
+    const result = await enregistrerDelegationSpeciale(input, await requestMeta());
+    revalidatePath(PAGE);
+    switch (result.kind) {
+      case "commune-not-found":
+        return { ok: false, message: `Aucune commune ne porte le code ${input.communeId}.` };
+      case "before-current":
+        return {
+          ok: false,
+          message:
+            "Un maire a pris ses fonctions à cette date ou après : vérifiez la date de l'arrêté.",
+        };
+      case "saved": {
+        let message = "Délégation spéciale publiée.";
+        if (!result.created) message = "Délégation spéciale mise à jour.";
+        if (result.closed > 0) message += ` ${result.closed} mandat(s) de maire clos à cette date.`;
+        return { ok: true, message };
+      }
+    }
+  },
+  INVALID
+);
+
+export const retirerEvenementMairieAction = adminAction(
   z.object({ id: z.string().min(1).max(64) }).strict(),
   async ({ id }): Promise<MairieActionResult> => {
-    const result = await retirerElectionAnnulee(id, await requestMeta());
+    const result = await retirerEvenementMairie(id, await requestMeta());
     revalidatePath(PAGE);
     if (result.kind === "not-found") {
-      return { ok: false, message: "Annulation introuvable ou déjà retirée." };
+      return { ok: false, message: "Introuvable ou déjà retiré." };
+    }
+    if (result.type === "DELEGATION_SPECIALE") {
+      return {
+        ok: true,
+        message:
+          "Délégation retirée des pages publiques. Le maire clos n'est pas rétabli : saisissez-le avec « Remplacer le maire ».",
+      };
     }
     return { ok: true, message: "Annulation retirée des pages publiques." };
   },

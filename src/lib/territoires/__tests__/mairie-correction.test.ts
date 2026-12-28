@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  delegationSpecialeDedupeKey,
+  delegationSpecialeSchema,
   electionAnnuleeDedupeKey,
+  isBeforeDelegation,
+  planDelegationSpeciale,
   electionAnnuleeSchema,
   parseIsoDay,
   planMaireReplacement,
@@ -128,5 +132,50 @@ describe("schémas", () => {
     expect(electionAnnuleeDedupeKey(annulation)).toBe(
       "manuel:election-annulee:62041:municipales-2026:2026-09-22"
     );
+  });
+});
+
+describe("délégation spéciale", () => {
+  const delegation = {
+    communeId: "69063",
+    startDate: "2026-12-10",
+    president: null,
+    partielle: "2027-02-07",
+    sourceUrl: "https://www.rhone.gouv.fr/arrete.pdf",
+    sourceLabel: "Préfecture du Rhône",
+  };
+
+  it("valide la saisie et refuse une partielle avant l'installation", () => {
+    expect(delegationSpecialeSchema.safeParse(delegation).success).toBe(true);
+    expect(
+      delegationSpecialeSchema.safeParse({ ...delegation, partielle: "2026-11-01" }).success
+    ).toBe(false);
+    expect(
+      delegationSpecialeSchema.safeParse({ ...delegation, sourceUrl: "http://x.fr" }).success
+    ).toBe(false);
+  });
+
+  it("donne une clé stable pour le même arrêté", () => {
+    expect(delegationSpecialeDedupeKey(delegation)).toBe(
+      "manuel:delegation-speciale:69063:2026-12-10"
+    );
+  });
+
+  it("clôt les maires en place, sauf si l'un a pris ses fonctions ce jour-là ou après", () => {
+    expect(
+      planDelegationSpeciale([{ mandateId: "a", politicianId: "p1", startDate: MARS }], DEC)
+    ).toEqual({ kind: "close", close: ["a"] });
+    expect(planDelegationSpeciale([], DEC)).toEqual({ kind: "close", close: [] });
+    expect(
+      planDelegationSpeciale([{ mandateId: "a", politicianId: "p1", startDate: DEC }], DEC)
+    ).toEqual({ kind: "before-current", mandateId: "a" });
+  });
+
+  it("écarte une ligne du registre antérieure à la délégation, pas celle de la partielle", () => {
+    expect(isBeforeDelegation(null, MARS)).toBe(false);
+    expect(isBeforeDelegation(DEC, MARS)).toBe(true);
+    expect(isBeforeDelegation(DEC, null)).toBe(true);
+    expect(isBeforeDelegation(MARS, DEC)).toBe(false);
+    expect(isBeforeDelegation(DEC, DEC)).toBe(false);
   });
 });
