@@ -95,8 +95,12 @@ export interface MaireEnPlace {
 }
 
 export type MaireReplacementPlan =
-  | { kind: "replace"; close: string[] }
-  /** The same person already holds the office from the same day: a second click. */
+  /**
+   * Close `close`, then create the new term, or, when `keep` names the chosen person's mandate
+   * already in place from the same day, keep it as the only current one.
+   */
+  | { kind: "replace"; close: string[]; keep: string | null }
+  /** The same person alone holds the office from the same day: a second click. */
   | { kind: "duplicate"; mandateId: string }
   /** The new term would start before the one it closes: the dates are wrong somewhere. */
   | { kind: "before-current"; mandateId: string };
@@ -104,20 +108,25 @@ export type MaireReplacementPlan =
 /**
  * What replacing the mayor does to the mandates in place: every current mayor of the commune is
  * closed on the day the new one starts. A commune can hold two current mayors in production;
- * both are closed, or the page would keep refusing to name anyone.
+ * both are closed, or the page would keep refusing to name anyone. When the chosen person is one
+ * of them, from the same day, their mandate is kept and only the others are closed.
  */
 export function planMaireReplacement(
   current: MaireEnPlace[],
   politicianId: string,
   start: Date
 ): MaireReplacementPlan {
-  const duplicate = current.find(
+  const match = current.find(
     (m) => m.politicianId === politicianId && m.startDate.getTime() === start.getTime()
   );
-  if (duplicate) return { kind: "duplicate", mandateId: duplicate.mandateId };
+  const others = current.filter((m) => m !== match);
 
-  const later = current.find((m) => m.startDate.getTime() > start.getTime());
+  const later = others.find((m) => m.startDate.getTime() > start.getTime());
   if (later) return { kind: "before-current", mandateId: later.mandateId };
 
-  return { kind: "replace", close: current.map((m) => m.mandateId) };
+  if (match && others.length === 0) return { kind: "duplicate", mandateId: match.mandateId };
+
+  let keep: string | null = null;
+  if (match) keep = match.mandateId;
+  return { kind: "replace", close: others.map((m) => m.mandateId), keep };
 }

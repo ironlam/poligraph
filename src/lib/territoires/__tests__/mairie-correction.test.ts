@@ -29,11 +29,11 @@ describe("planMaireReplacement", () => {
         "p3",
         DEC
       )
-    ).toEqual({ kind: "replace", close: ["a", "b"] });
+    ).toEqual({ kind: "replace", close: ["a", "b"], keep: null });
   });
 
   it("enregistre un maire là où personne n'est en place", () => {
-    expect(planMaireReplacement([], "p3", DEC)).toEqual({ kind: "replace", close: [] });
+    expect(planMaireReplacement([], "p3", DEC)).toEqual({ kind: "replace", close: [], keep: null });
   });
 
   it("refuse un second clic", () => {
@@ -51,7 +51,33 @@ describe("planMaireReplacement", () => {
   it("reconduit le même maire à une partielle : nouveau mandat, l'ancien est clos", () => {
     expect(
       planMaireReplacement([{ mandateId: "a", politicianId: "p1", startDate: MARS }], "p1", DEC)
-    ).toEqual({ kind: "replace", close: ["a"] });
+    ).toEqual({ kind: "replace", close: ["a"], keep: null });
+  });
+
+  it("garde le bon maire déjà en place et clôt seulement l'autre", () => {
+    expect(
+      planMaireReplacement(
+        [
+          { mandateId: "a", politicianId: "p1", startDate: MARS },
+          { mandateId: "b", politicianId: "p3", startDate: DEC },
+        ],
+        "p3",
+        DEC
+      )
+    ).toEqual({ kind: "replace", close: ["a"], keep: "b" });
+  });
+
+  it("refuse de garder un maire si l'autre mandat commence après", () => {
+    expect(
+      planMaireReplacement(
+        [
+          { mandateId: "a", politicianId: "p3", startDate: MARS },
+          { mandateId: "b", politicianId: "p1", startDate: DEC },
+        ],
+        "p3",
+        MARS
+      )
+    ).toEqual({ kind: "before-current", mandateId: "b" });
   });
 });
 

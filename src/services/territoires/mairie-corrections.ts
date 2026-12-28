@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, type DbTransactionClient } from "@/lib/db";
 import { invalidateEntity, revalidateTags } from "@/lib/cache";
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 import type { RequestMeta } from "@/lib/security/audit";
@@ -49,8 +49,9 @@ export async function remplacerMaire(
       select: { id: true },
     });
     if (!found) return { kind: "politician-not-found" as const };
-    // Two submissions of the same form wait for each other, so the duplicate check holds.
-    await tx.$queryRaw`SELECT id FROM "Politician" WHERE id = ${found.id} FOR UPDATE`;
+    // Corrections of the same commune wait for each other, whoever they name, so two of them
+    // cannot both read the same incumbent and each leave a current mayor.
+    await tx.$queryRaw`SELECT id FROM "Commune" WHERE id = ${commune.id} FOR UPDATE`;
 
     const current = await tx.mandate.findMany({
       where: {
@@ -86,34 +87,24 @@ export async function remplacerMaire(
       });
     }
 
-    const mandate = await tx.mandate.create({
-      data: {
-        politicianId: found.id,
-        type: "MAIRE",
-        title: `Maire de ${commune.name}`,
-        institution: "Commune",
-        constituency: `${commune.name} (${commune.id})`,
-        departmentCode: commune.departmentCode,
-        startDate: start,
-        isCurrent: true,
-        source: "MANUAL",
-        sourceUrl: input.sourceUrl,
-        localData: { create: { communeId: commune.id, functionStart: start } },
-      },
-      select: { id: true },
-    });
-
+    let mandateId = plan.keep;
+    let action: "CREATE" | "UPDATE" = "UPDATE";
+    if (!mandateId) {
+      mandateId = await createManualMaire(tx, commune, found.id, start, input);
+      action = "CREATE";
+    }
     await tx.auditLog.create({
       data: {
-        action: "CREATE",
+        action,
         entityType: "Mandate",
-        entityId: mandate.id,
+        entityId: mandateId,
         changes: {
           correction: "remplacement-maire",
           communeId: commune.id,
           politicianId: found.id,
           startDate: input.startDate,
           closedMandateIds: plan.close,
+          keptMandateId: plan.keep,
           sourceUrl: input.sourceUrl,
           reason: input.reason,
         },
@@ -124,7 +115,7 @@ export async function remplacerMaire(
 
     return {
       kind: "replaced" as const,
-      mandateId: mandate.id,
+      mandateId,
       closed: plan.close.length,
       communeId: commune.id,
       politicianIds: [found.id, ...current.map((m) => m.politicianId)],
@@ -144,6 +135,34 @@ export async function remplacerMaire(
   revalidateTags([`territoire:${outcome.communeId}`], "minutes");
 
   return { kind: "replaced", mandateId: outcome.mandateId, closed: outcome.closed };
+}
+
+type Tx = DbTransactionClient;
+
+async function createManualMaire(
+  tx: Tx,
+  commune: { id: string; name: string; departmentCode: string | null },
+  politicianId: string,
+  start: Date,
+  input: RemplacerMaireInput
+): Promise<string> {
+  const mandate = await tx.mandate.create({
+    data: {
+      politicianId,
+      type: "MAIRE",
+      title: `Maire de ${commune.name}`,
+      institution: "Commune",
+      constituency: `${commune.name} (${commune.id})`,
+      departmentCode: commune.departmentCode,
+      startDate: start,
+      isCurrent: true,
+      source: "MANUAL",
+      sourceUrl: input.sourceUrl,
+      localData: { create: { communeId: commune.id, functionStart: start } },
+    },
+    select: { id: true },
+  });
+  return mandate.id;
 }
 
 export type ElectionAnnuleeResult =
