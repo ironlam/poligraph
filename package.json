@@ -63,6 +63,7 @@
     "senatoriales:apply-mandates": "tsx scripts/apply-senatoriales-2026-mandates.ts",
     "sync:gouvernement": "tsx scripts/sync-gouvernement.ts",
     "sync:president": "tsx scripts/sync-president.ts",
+    "sync:coordonnees": "tsx scripts/sync-coordonnees.ts",
     "sync:populations": "tsx scripts/sync-populations.ts",
     "sync:reperes-age": "tsx scripts/sync-reperes-age.ts",
     "sync:reperes-eau": "tsx scripts/sync-reperes-eau.ts",
