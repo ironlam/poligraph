@@ -52,9 +52,15 @@ export function candidateDescription(
     partyLabel: string | null;
     declaredAt: Date | null;
     programmeIdentified: boolean;
+    /** Current mandate or office as the profile names it ("Maire de Cannes"), if any. */
+    currentRole?: string | null;
   }
 ): string {
   if (stats.measureCount === 0) {
+    // Who the person is comes first: a search on a name asks that before any programme.
+    const role = stats.currentRole?.trim()
+      ? `${stats.currentRole.trim().charAt(0).toUpperCase()}${stats.currentRole.trim().slice(1)}. `
+      : "";
     const who = `${dePerson(name)}${stats.partyLabel ? ` (${stats.partyLabel})` : ""}`;
     const opening = {
       OFFICIAL: `Candidature officielle ${who} à la présidentielle 2027.`,
@@ -66,11 +72,12 @@ export function candidateDescription(
       RETIRE: `Candidature retirée ${who} à la présidentielle 2027.`,
     }[stats.status];
     // A withdrawn candidacy has no programme left to wait for.
-    if (stats.status === "RETIRE") return truncateAtWord(opening, 155);
+    if (stats.status === "RETIRE") return truncateAtWord(`${role}${opening}`, 155);
+    // What the fiche offers, not what it lacks: the source of the status is always there.
     const programme = stats.programmeIdentified
-      ? "Programme repéré, en cours de traitement par Poligraph."
-      : "Programme pas encore traité par Poligraph.";
-    return truncateAtWord(`${opening} ${programme}`, 155);
+      ? "Programme repéré, en cours de traitement."
+      : "Source de l'annonce et suivi du programme sur sa fiche.";
+    return truncateAtWord(`${role}${opening} ${programme}`, 155);
   }
   if (stats.measureCount < COUNTED_MEASURES_MIN) {
     return truncateAtWord(

@@ -129,6 +129,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         partyLabel: candidacy.partyLabel,
         declaredAt: candidacy.declaredAt,
         programmeIdentified: candidacy.programmeIdentified,
+        currentRole: politician.mandates.find((m) => m.isCurrent)?.title ?? null,
       })
     : undefined;
 

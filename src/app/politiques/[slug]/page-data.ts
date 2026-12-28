@@ -146,15 +146,9 @@ export function buildPoliticianDescription(
   }
 
   const facts: string[] = [];
-  // A single mandate is already named by the first sentence, and its start date alone reads as
-  // the start of a career the base may only partly hold.
-  const mandateCount = identity.mandates.length;
-  if (mandateCount > 1) {
-    const firstYear = Math.min(
-      ...identity.mandates.map((m) => new Date(m.startDate).getUTCFullYear())
-    );
-    facts.push(`${formatCount(mandateCount)} mandats depuis ${firstYear}`);
-  }
+  // No mandate count or "since" year: the base holds the mandates its sources cover (the RNE keeps
+  // only current terms), so "2 mandats depuis 2023" read as a career start for a mayor in office
+  // for years. The current mandate is already named by the first sentence.
   const votes = castVotes(context.voteStats);
   if (votes > 0) {
     const chamber =

@@ -62,6 +62,20 @@ describe("candidateDescription", () => {
     expect(text).toMatch(/…$/);
   });
 
+  it("dit d'abord qui est la personne quand aucune mesure n'est publiée", () => {
+    expect(
+      candidateDescription("Éric Test", {
+        measureCount: 0,
+        themesCoveredCount: 0,
+        topThemes: [],
+        ...candidacy,
+        currentRole: "maire de Testville",
+      })
+    ).toBe(
+      "Maire de Testville. Candidature annoncée d'Éric Test à la présidentielle 2027. Source de l'annonce et suivi du programme sur sa fiche."
+    );
+  });
+
   it("élide devant une voyelle", () => {
     expect(
       candidateDescription("Éric Test", {
@@ -71,7 +85,7 @@ describe("candidateDescription", () => {
         ...candidacy,
       })
     ).toBe(
-      "Candidature annoncée d'Éric Test à la présidentielle 2027. Programme pas encore traité par Poligraph."
+      "Candidature annoncée d'Éric Test à la présidentielle 2027. Source de l'annonce et suivi du programme sur sa fiche."
     );
   });
 
@@ -85,7 +99,7 @@ describe("candidateDescription", () => {
         programmeIdentified: true,
       })
     ).toBe(
-      "Candidature annoncée de Personne Test à la présidentielle 2027. Programme repéré, en cours de traitement par Poligraph."
+      "Candidature annoncée de Personne Test à la présidentielle 2027. Programme repéré, en cours de traitement."
     );
     expect(
       candidateDescription("Personne Test", {
