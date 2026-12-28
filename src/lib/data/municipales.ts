@@ -12,6 +12,7 @@ import {
   parseSnapshot,
 } from "@/types/stats-snapshots";
 import { computeDepartmentPartyDataLive } from "@/services/sync/compute-municipales-snapshots";
+import { nuanceAffichee2026 } from "@/config/nuances-municipales-2026";
 import {
   PUBLIC_POLITICIAN_PUBLICATION_STATUS,
   PUBLIC_POLITICIAN_WHERE,
@@ -376,7 +377,9 @@ export const getCommune = cache(async function getCommune(inseeCode: string) {
       }));
       return {
         name,
-        partyLabel: members[0]?.partyLabel || null,
+        // The official nuance lives on the head of the list (Candidacy.nuanceCode). partyLabel went
+        // through NUANCE_POLITIQUE_MAPPING and named parties the grid does not name.
+        nuance: nuanceAffichee2026(members.find((m) => m.nuanceCode)?.nuanceCode),
         candidateCount: members.length,
         femaleCount: members.filter((m) => m.candidate?.gender === "F").length,
         teteDeListe: (sanitizedMembers.find((m) => m.listPosition === 1) || sanitizedMembers[0])!,

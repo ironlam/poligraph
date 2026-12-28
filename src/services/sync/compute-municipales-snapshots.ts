@@ -186,6 +186,11 @@ export async function computeParityBySizeLive(electionId: string): Promise<Parit
   }));
 }
 
+/**
+ * Lists per department and official 2026 nuance, counted on the heads of list, which carry
+ * Candidacy.nuanceCode (one row per list). partyLabel is not used: it went through
+ * NUANCE_POLITIQUE_MAPPING and named parties the ministry's grid does not name.
+ */
 export async function computeDepartmentPartyDataLive(electionId: string): Promise<DeptPartyData> {
   const rows = await db.$queryRaw<
     Array<{
@@ -194,12 +199,12 @@ export async function computeDepartmentPartyDataLive(electionId: string): Promis
       listCount: number;
     }>
   >(Prisma.sql`
-    SELECT co."departmentCode", c."partyLabel",
-           COUNT(DISTINCT c."listName")::int as "listCount"
+    SELECT co."departmentCode", c."nuanceCode" AS "partyLabel",
+           COUNT(*)::int as "listCount"
     FROM "Candidacy" c
     JOIN "Commune" co ON c."communeId" = co.id
-    WHERE c."electionId" = ${electionId} AND c."partyLabel" IS NOT NULL
-    GROUP BY co."departmentCode", c."partyLabel"
+    WHERE c."electionId" = ${electionId} AND c."listPosition" = 1 AND c."nuanceCode" IS NOT NULL
+    GROUP BY co."departmentCode", c."nuanceCode"
     ORDER BY co."departmentCode", "listCount" DESC
   `);
 

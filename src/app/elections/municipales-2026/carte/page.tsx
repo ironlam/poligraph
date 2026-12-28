@@ -4,13 +4,14 @@ import { getDepartmentPartyData } from "@/lib/data/municipales";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { PartyMap } from "@/components/elections/municipales/PartyMap";
 import { PARTY_COLORS, getPartyColor } from "@/config/party-colors";
+import { nuanceLabel } from "@/config/nuances-municipales-2026";
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Carte des forces politiques — Municipales 2026",
   description:
-    "Cartographie des forces politiques par département pour les élections municipales 2026. Découvrez quel parti domine dans chaque département.",
+    "Cartographie des forces politiques par département pour les élections municipales 2026. Nuance la plus fréquente parmi les listes de chaque département, selon la grille du ministère de l'Intérieur.",
   alternates: { canonical: "/elections/municipales-2026/carte" },
 };
 
@@ -77,7 +78,8 @@ export default async function CartePage() {
           Carte des forces politiques
         </h1>
         <p className="text-muted-foreground text-lg">
-          Répartition des listes par parti dans chaque département
+          Nuance la plus fréquente parmi les listes de chaque département, telle qu{"'"}attribuée
+          par le ministère de l{"'"}Intérieur (communes de 3 500 habitants et plus)
         </p>
       </section>
 
@@ -97,7 +99,7 @@ export default async function CartePage() {
                   className="w-3 h-3 rounded-full shrink-0"
                   style={{ backgroundColor: p.color }}
                 />
-                <span className="text-sm">{p.label}</span>
+                <span className="text-sm">{nuanceLabel(p.label)}</span>
               </div>
             ))}
           </div>
@@ -136,13 +138,15 @@ export default async function CartePage() {
           </div>
           {nationalDominantParty && (
             <div className="bg-muted/50 rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">Parti dominant au niveau national</p>
+              <p className="text-sm text-muted-foreground">
+                Nuance en tête dans le plus de départements
+              </p>
               <div className="flex items-center gap-2 mt-1">
                 <div
                   className="w-4 h-4 rounded-full shrink-0"
                   style={{ backgroundColor: getPartyColor(nationalDominantParty) }}
                 />
-                <p className="text-2xl font-bold">{nationalDominantParty}</p>
+                <p className="text-2xl font-bold">{nuanceLabel(nationalDominantParty)}</p>
                 <span className="text-sm text-muted-foreground">
                   ({maxCount} département{maxCount > 1 ? "s" : ""})
                 </span>
