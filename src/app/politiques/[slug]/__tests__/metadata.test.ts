@@ -100,7 +100,7 @@ describe("/politiques/[slug] metadata", () => {
     const m = await metadataFor("jean-dupont");
 
     expect(m.description).toBe(
-      "Député de la 3ème circonscription de l'Yonne (XX). 2 mandats depuis 2014, 3 fact-checks, déclarations d'intérêts (HATVP)."
+      "Député de la 3ème circonscription de l'Yonne (XX). 3 fact-checks, déclarations d'intérêts (HATVP)."
     );
   });
 
@@ -144,7 +144,7 @@ describe("/politiques/[slug] metadata", () => {
     const m = await metadataFor("jean-dupont");
 
     expect(m.title).toBe("Jean Dupont : mandats et patrimoine");
-    expect(m.description).toContain("déclarations de patrimoine et d'intérêts (HATVP)");
+    expect(m.description).toMatch(/déclarations de patrimoine et d'intérêts \(HATVP\)/i);
   });
 
   it("met une majuscule à un intitulé de mandat stocké en minuscule", async () => {

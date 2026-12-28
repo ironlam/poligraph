@@ -91,6 +91,7 @@ const identity = {
   blobPhotoUrl: null,
   declarations: [],
   affairs: [],
+  mandates: [] as { title: string; isCurrent: boolean }[],
 };
 
 describe("page présidentielle d'une personne", () => {
@@ -526,9 +527,29 @@ describe("page présidentielle d'une personne", () => {
       params: Promise.resolve({ slug: "camille-riviere" }),
     });
     expect(metadata.description).toBe(
-      "Candidature de Camille Rivière (Parti Test) à la présidentielle 2027, annoncée le 9 novembre 2026. Programme pas encore traité par Poligraph."
+      "Candidature de Camille Rivière (Parti Test) à la présidentielle 2027, annoncée le 9 novembre 2026. Source de l'annonce et suivi du programme sur sa fiche."
     );
     expect(metadata.description).not.toMatch(/mesures documentées/);
+  });
+
+  it("présente d'abord la fonction actuelle quand la fiche n'a aucune mesure", async () => {
+    mockGetPoliticianProfile.mockImplementation(async () => ({
+      identity: {
+        ...identity,
+        mandates: [
+          { title: "ancienne fonction", isCurrent: false },
+          { title: "maire de Testville", isCurrent: true },
+        ],
+      },
+    }));
+    mockGetCandidacy.mockResolvedValue(
+      candidacy({ declaredAt: new Date("2026-11-09T00:00:00Z"), topThemes: [] })
+    );
+    const { generateMetadata } = await import("../page");
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: "camille-riviere" }),
+    });
+    expect(metadata.description).toMatch(/^Maire de Testville\. Candidature de Camille Rivière/);
   });
 
   it("ne promet pas de programme quand un programme est seulement repéré", async () => {

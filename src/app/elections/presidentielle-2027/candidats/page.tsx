@@ -67,7 +67,7 @@ export default async function PresidentialCandidatesPage() {
         }))}
       />
       <CollectionPageJsonLd
-        name="Candidatures à la présidentielle 2027"
+        name="Candidats à la présidentielle 2027"
         description={candidacyFieldDescription(summary) ?? DEFAULT_DESCRIPTION}
         url={`${SITE_URL}${PAGE_PATH}`}
         numberOfItems={candidacies.length}
@@ -91,8 +91,9 @@ export default async function PresidentialCandidatesPage() {
         <p className="hidden text-xs font-bold uppercase tracking-widest text-brand sm:block">
           Présidentielle 2027
         </p>
+        {/* Worded as people search it ("candidats présidentielle 2027"); the title says the same. */}
         <h1 className="font-display text-xl font-extrabold tracking-tight sm:text-3xl md:text-5xl">
-          Candidatures à la présidentielle 2027
+          Candidats à la présidentielle 2027
         </h1>
         {/* The answer to "how many", on every width, before the list. */}
         {lead && <p className="max-w-3xl text-base leading-relaxed sm:text-lg">{lead}</p>}
