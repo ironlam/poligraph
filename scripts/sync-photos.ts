@@ -115,6 +115,8 @@ Photo sources (priority order):
       unchanged: result.unchanged,
     };
 
+    if (result.skippedAlreadyRunning) stats.alreadyRunning = 1;
+
     if (validate) {
       stats.validated = result.validated;
       stats.invalidUrls = result.invalidUrls;

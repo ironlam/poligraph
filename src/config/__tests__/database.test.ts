@@ -63,8 +63,8 @@ describe("resolvePoolMax", () => {
     expect(resolvePoolMax({ DATABASE_POOL_MAX: "800" })).toBe(MAX_POOL_MAX);
   });
 
-  it("ne descend jamais sous deux, sinon withAdvisoryLock se bloque lui-même", () => {
-    // Le verrou garde un client pour tout son callback, et le callback requête le même pool.
+  it("ne descend jamais sous deux", () => {
+    // Le renouvellement du bail d'un job passe à côté des requêtes du job lui-même.
     for (const value of ["1", "0", "-5"]) {
       expect(resolvePoolMax({ DATABASE_POOL_MAX: value })).toBe(MIN_POOL_MAX);
     }

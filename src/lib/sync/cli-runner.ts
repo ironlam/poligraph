@@ -26,6 +26,8 @@ import { formatHeader, formatResults } from "./result-formatter";
 import type { CLIOptionDefinition, SyncHandler, SyncOptions, SyncResult } from "./types";
 import { DEFERRED_EXIT_CODE } from "./exit-codes";
 import { createSyncLogger } from "@/lib/sync/logger";
+import { recordRunFailure, recordRunSuccess } from "./run-marker";
+import { runKeyFromScriptPath } from "./run-outcome";
 
 const log = createSyncLogger("cli-runner");
 
@@ -110,6 +112,9 @@ export function createCLI(handler: SyncHandler): void {
     });
 
     const startTime = Date.now();
+    // The admin pipeline dashboard reads this marker. A dry run writes nothing, and a deferred run
+    // (source out of reach, caught up later) is neither a success nor a failure.
+    const runKey = options.dryRun ? null : runKeyFromScriptPath(process.argv[1]);
 
     try {
       const result = await handler.sync(options);
@@ -122,7 +127,12 @@ export function createCLI(handler: SyncHandler): void {
       formatResults(result);
 
       if (!result.success) {
+        if (runKey) await recordRunFailure(runKey, result.errors.join(" | ") || "échec");
         process.exit(1);
+      }
+
+      if (runKey && !result.deferred) {
+        await recordRunSuccess(runKey, { durationS: result.duration, stats: result.stats });
       }
 
       if (result.deferred) {
@@ -141,6 +151,7 @@ export function createCLI(handler: SyncHandler): void {
       };
 
       formatResults(errorResult);
+      if (runKey) await recordRunFailure(runKey, String(error));
       process.exit(1);
     }
   })()

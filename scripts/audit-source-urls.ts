@@ -26,6 +26,8 @@ export interface ProbeResult extends SourceUrl {
   bytes: number | null;
   redirected: boolean;
   location: string | null;
+  /** Last URL reached through followed data.gouv.fr redirects, null when none was followed. */
+  followedTo: string | null;
   error: string | null;
   skipped: boolean;
 }
@@ -47,8 +49,10 @@ const DATA_GOUV_SOURCES: SourceUrl[] = [
     kind: "csv",
   },
   {
-    url: "https://static.data.gouv.fr/resources/elections-municipales-2026-listes-candidates-au-premier-tour/20260228-020703/municipales-2026-candidatures-france-entiere-tour-1-2026-02-28-02h24.csv",
-    service: "sync:candidatures (défaut, #872)",
+    // Same stable link as DEFAULT_CSV_URL in src/services/sync/candidatures.ts: the dated file
+    // it used to probe was replaced on data.gouv.fr and answered 404 while the sync still worked.
+    url: "https://www.data.gouv.fr/api/1/datasets/r/b929c2a4-18ec-4e8b-bc37-2ff346a867cd",
+    service: "sync:candidatures (municipales 2026, tour 1)",
     kind: "csv",
   },
   {
@@ -157,16 +161,24 @@ export const SOURCE_URLS: SourceUrl[] = [
   })),
 ];
 
-function getHeaders(source: SourceUrl): Record<string, string> {
-  const headers: Record<string, string> = {
-    Accept: source.kind === "rss" ? "application/rss+xml, application/xml" : "*/*",
-  };
+/**
+ * data.gouv.fr publishes stable resource links (`/datasets/r/<id>`) that answer with a redirect to
+ * the latest dated file, and moved `/fr/datasets/r/` to `/api/1/datasets/r/`. The syncs follow
+ * those redirects by design: flagging them made most of the weekly report noise (#883). A redirect
+ * is followed only while it stays on these hosts; any other redirect is still reported.
+ */
+const FOLLOWED_REDIRECT_HOSTS = new Set([
+  "www.data.gouv.fr",
+  "data.gouv.fr",
+  "static.data.gouv.fr",
+]);
+const MAX_FOLLOWED_REDIRECTS = 5;
 
-  if (source.requiresApiKey) {
-    const key = process.env.GOOGLE_FACTCHECK_API_KEY;
-    if (key) headers["X-Poligraph-Factcheck-Key"] = key;
-  }
-  return headers;
+/** One more try after a network error or a 5xx: a single blip should not open an alert. */
+const RETRY_DELAY_MS = 3_000;
+
+function acceptHeader(source: SourceUrl): string {
+  return source.kind === "rss" ? "application/rss+xml, application/xml" : "*/*";
 }
 
 function requestUrl(source: SourceUrl): string {
@@ -179,26 +191,43 @@ function requestUrl(source: SourceUrl): string {
   return url.toString();
 }
 
-async function fetchWithTimeout(
-  url: string,
-  init: { method: string; headers: Record<string, string> }
-): Promise<Response> {
+/**
+ * Run one request under the probe deadline, body reading included: a source that sends its headers
+ * and then stalls must not hold up the sources probed after it.
+ */
+async function withDeadline<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    return await fetch(url, {
-      method: init.method,
-      headers: {
-        "User-Agent": USER_AGENT,
-        Accept: init.headers?.Accept ?? "*/*",
-        "X-Poligraph-Factcheck-Key": init.headers?.["X-Poligraph-Factcheck-Key"] ?? "",
-      },
-      signal: controller.signal,
-      redirect: "manual",
-    });
+    return await work(controller.signal);
   } finally {
     clearTimeout(timer);
   }
+}
+
+function sendRequest(
+  url: string,
+  init: { method: "HEAD" | "GET"; accept: string; range?: boolean; signal: AbortSignal }
+): Promise<Response> {
+  // Two literal calls: the outbound identity guard reads the headers object at the call site.
+  if (init.range) {
+    return fetch(url, {
+      method: init.method,
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept: init.accept,
+        Range: `bytes=0-${MAX_PROBE_BYTES - 1}`,
+      },
+      signal: init.signal,
+      redirect: "manual",
+    });
+  }
+  return fetch(url, {
+    method: init.method,
+    headers: { "User-Agent": USER_AGENT, Accept: init.accept },
+    signal: init.signal,
+    redirect: "manual",
+  });
 }
 
 async function readProbeBytes(response: Response): Promise<number> {
@@ -217,50 +246,88 @@ async function readProbeBytes(response: Response): Promise<number> {
   return bytes;
 }
 
-export async function probeSource(source: SourceUrl): Promise<ProbeResult> {
-  if (source.requiresApiKey && !process.env.GOOGLE_FACTCHECK_API_KEY) {
-    return {
-      ...source,
-      status: null,
-      method: "SKIP",
-      bytes: null,
-      redirected: false,
-      location: null,
-      error: "GOOGLE_FACTCHECK_API_KEY absent",
-      skipped: true,
-    };
+export function isFollowedRedirect(status: number, location: string | null, from: string): boolean {
+  if (status < 300 || status >= 400 || !location) return false;
+  try {
+    const target = new URL(location, from);
+    return target.protocol === "https:" && FOLLOWED_REDIRECT_HOSTS.has(target.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function contentLength(response: Response): number | null {
+  const header = response.headers.get("content-length");
+  if (header === null) return null;
+  const value = Number(header);
+  return Number.isFinite(value) ? value : null;
+}
+
+interface Probe {
+  url: string;
+  response: Response;
+  method: "HEAD" | "GET";
+  bytes: number | null;
+}
+
+/**
+ * HEAD first, GET when HEAD says too little: no length, or a length too small to trust (some
+ * hosts answer HEAD with `content-length: 0` and serve the full feed on GET). An API keyed by
+ * query string goes straight to GET: Google answers 404 to a HEAD on a GET-only method.
+ */
+async function probeOnce(source: SourceUrl, url: string): Promise<Probe> {
+  const accept = acceptHeader(source);
+  if (!source.requiresApiKey) {
+    const head = await withDeadline(async (signal) => {
+      const response = await sendRequest(url, { method: "HEAD", accept, signal });
+      await response.body?.cancel().catch(() => undefined);
+      return response;
+    });
+    const headBytes = contentLength(head);
+    const isSuccess = head.status >= 200 && head.status < 300;
+    const headIsEnough = headBytes !== null && headBytes >= MIN_RESPONSE_BYTES;
+    const headUnsupported = head.status === 405 || head.status === 501;
+    if (!headUnsupported && (!isSuccess || headIsEnough)) {
+      return { url, response: head, method: "HEAD", bytes: headBytes };
+    }
   }
 
-  const url = requestUrl(source);
+  return withDeadline(async (signal) => {
+    const get = await sendRequest(url, { method: "GET", accept, range: true, signal });
+    const read = await readProbeBytes(get);
+    return { url, response: get, method: "GET", bytes: Math.max(read, contentLength(get) ?? 0) };
+  });
+}
+
+async function probeFollowingDataGouv(source: SourceUrl): Promise<Probe & { hops: string[] }> {
+  const hops: string[] = [];
+  let probe = await probeOnce(source, requestUrl(source));
+  while (
+    hops.length < MAX_FOLLOWED_REDIRECTS &&
+    isFollowedRedirect(probe.response.status, probe.response.headers.get("location"), probe.url)
+  ) {
+    const next = new URL(probe.response.headers.get("location")!, probe.url).toString();
+    hops.push(next);
+    probe = await probeOnce(source, next);
+  }
+  return { ...probe, hops };
+}
+
+function isTransient(status: number | null): boolean {
+  return status === null || status >= 500;
+}
+
+async function probeAttempt(source: SourceUrl): Promise<ProbeResult> {
   try {
-    let response = await fetchWithTimeout(url, { method: "HEAD", headers: getHeaders(source) });
-    let method: ProbeResult["method"] = "HEAD";
-
-    const headBytes = response.headers.get("content-length");
-    const headNeedsBodyProbe = response.status >= 200 && response.status < 300 && !headBytes;
-    if (response.status === 405 || response.status === 501 || headNeedsBodyProbe) {
-      response = await fetchWithTimeout(url, {
-        method: "GET",
-        headers: { ...getHeaders(source), Range: `bytes=0-${MAX_PROBE_BYTES - 1}` },
-      });
-      method = "GET";
-    }
-
-    const redirected = response.status >= 300 && response.status < 400;
-    const bytesHeader = response.headers.get("content-length");
-    const bytes = bytesHeader
-      ? Number(bytesHeader)
-      : method === "GET"
-        ? await readProbeBytes(response)
-        : null;
-
+    const { response, method, bytes, hops } = await probeFollowingDataGouv(source);
     return {
       ...source,
       status: response.status,
       method,
-      bytes: Number.isFinite(bytes) ? bytes : null,
-      redirected,
+      bytes,
+      redirected: response.status >= 300 && response.status < 400,
       location: response.headers.get("location"),
+      followedTo: hops.at(-1) ?? null,
       error: null,
       skipped: false,
     };
@@ -272,10 +339,35 @@ export async function probeSource(source: SourceUrl): Promise<ProbeResult> {
       bytes: null,
       redirected: false,
       location: null,
+      followedTo: null,
       error: error instanceof Error ? error.message : String(error),
       skipped: false,
     };
   }
+}
+
+export async function probeSource(
+  source: SourceUrl,
+  retryDelayMs: number = RETRY_DELAY_MS
+): Promise<ProbeResult> {
+  if (source.requiresApiKey && !process.env.GOOGLE_FACTCHECK_API_KEY) {
+    return {
+      ...source,
+      status: null,
+      method: "SKIP",
+      bytes: null,
+      redirected: false,
+      location: null,
+      followedTo: null,
+      error: "GOOGLE_FACTCHECK_API_KEY absent",
+      skipped: true,
+    };
+  }
+
+  const first = await probeAttempt(source);
+  if (!isTransient(first.status)) return first;
+  await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+  return probeAttempt(source);
 }
 
 export function isFailure(result: ProbeResult): boolean {
@@ -294,9 +386,10 @@ function formatResult(result: ProbeResult): string {
   const status = result.status === null ? "ERR" : String(result.status);
   const size = result.bytes === null ? "taille inconnue" : `${result.bytes} octets`;
   const redirect = result.redirected ? ` redirection vers ${result.location ?? "?"}` : "";
+  const followed = result.followedTo ? ` via ${result.followedTo}` : "";
   const error = result.error ? ` ${result.error}` : "";
   const verdict = isFailure(result) ? "FAIL" : "OK";
-  return `${verdict} ${status} ${size}${redirect} ${result.service}: ${result.url}${error}`;
+  return `${verdict} ${status} ${size}${redirect} ${result.service}: ${result.url}${followed}${error}`;
 }
 
 async function main(): Promise<void> {

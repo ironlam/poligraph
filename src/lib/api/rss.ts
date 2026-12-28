@@ -57,7 +57,7 @@ export const RSS_FEEDS: RSSFeedConfig[] = [
   {
     id: "franceinfo",
     name: "Franceinfo Politique",
-    url: "https://www.francetvinfo.fr/politique.rss",
+    url: "https://www.franceinfo.fr/politique.rss",
     priority: 1,
   },
   {
@@ -95,7 +95,7 @@ export const RSS_FEEDS: RSSFeedConfig[] = [
   {
     id: "lcp",
     name: "LCP Assemblée nationale",
-    url: "https://lcp.fr/rss.xml",
+    url: "https://lcp.fr/rss-actualites.xml",
     priority: 2,
   },
   {

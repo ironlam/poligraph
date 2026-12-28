@@ -143,10 +143,9 @@ export const DEFAULT_POOL_MAX = 4;
 export const MAX_POOL_MAX = 6;
 
 /**
- * A floor of two, not one. `withAdvisoryLock` checks a client out for the whole callback and the
- * callback queries the same pool (`syncPressAnalysis` → `runPressAnalysis`), so a pool of one
- * leaves the first query inside the lock with no free slot: it waits the full
- * `connectionTimeoutMillis` and throws, every run.
+ * A floor of two, not one. It was set for a session lock that held a client for a whole job; that
+ * lock is gone (it did not survive the transaction pooler, see services/sync/run-lease.ts), and the
+ * floor stays so a job's lease renewal never queues behind the job's own queries.
  */
 export const MIN_POOL_MAX = 2;
 
