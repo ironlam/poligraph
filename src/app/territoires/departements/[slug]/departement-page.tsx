@@ -9,13 +9,17 @@ import { DepartementBandeau } from "@/components/territoires/DepartementBandeau"
 import { TerritoireOnglets } from "@/components/territoires/TerritoireOnglets";
 import { COMMUNES_ANCHOR } from "@/lib/territoires/departement-communes";
 import { Agir } from "@/components/territoires/Agir";
-import { FilTerritoire } from "@/components/territoires/FilTerritoire";
+import { FilTerritoire, LienFlux } from "@/components/territoires/FilTerritoire";
 import { VotesParlementaires } from "@/components/territoires/VotesParlementaires";
 import {
   getVotesDeputesDepartement,
   getVotesSenateursDepartement,
 } from "@/lib/data/territoire-votes";
-import { getFilTerritoire, getRapportsCrcTerritoire } from "@/lib/data/territoire-fil";
+import {
+  getFilTerritoire,
+  getFluxTerritoire,
+  getRapportsCrcTerritoire,
+} from "@/lib/data/territoire-fil";
 import { RapportsCrc } from "@/components/territoires/RapportsCrc";
 import { territoireDepartementBudgetPath, territoireFluxPath } from "@/lib/territoires/paths";
 import { CommuneIndex } from "@/components/territoires/CommuneIndex";
@@ -75,6 +79,11 @@ export async function DepartementPageBody({
   // A page past the end of the active filter is not a view of the list.
   if (query.page > territoire.communes.totalPages) notFound();
 
+  const fluxHref = territoireFluxPath("departements", slug);
+  // Without news of its own, a department can still have a feed to follow: the meetings of the
+  // candidates in its communes. An empty feed is not offered.
+  const fluxSeul = fil.length === 0 && (await getFluxTerritoire("DEP", dept.code)).length > 0;
+
   // Sort deputies by constituency number
   deputies.sort((a, b) => {
     const numA = a.mandates[0]?.constituency?.match(/\((\d+)\)/)?.[1];
@@ -116,7 +125,8 @@ export async function DepartementPageBody({
       />
       <div className="territoire-lecture container mx-auto grid max-w-6xl items-start gap-5 px-4 pt-5 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5">
-          <FilTerritoire evenements={fil} fluxHref={territoireFluxPath("departements", slug)} />
+          <FilTerritoire evenements={fil} fluxHref={fluxHref} />
+          {fluxSeul && <LienFlux href={fluxHref} />}
           <DepartementConseil territoire={territoire} />
           {/* Under the first tab: the accounts of the collectivity that holds the council. */}
           <BudgetResume

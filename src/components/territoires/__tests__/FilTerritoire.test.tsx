@@ -41,7 +41,7 @@ describe("FilTerritoire", () => {
     ).container;
     const lien = avec.querySelector('a[type="application/rss+xml"]')!;
     expect(lien.getAttribute("href")).toBe("/api/rss/territoires/departements/finistere");
-    expect(lien.textContent).toBe("Suivre ce territoire(flux RSS)");
+    expect(lien.textContent).toBe("Suivre les nouvelles(flux RSS)");
   });
 
   it("titre la section et la relie à son titre", () => {
