@@ -17,6 +17,7 @@ const senateursMock = vi.fn();
 
 vi.mock("@/lib/data/territoire-fil", () => ({
   getFilTerritoire: vi.fn(async () => []),
+  getFluxTerritoire: vi.fn(async () => []),
   getRapportsCrcTerritoire: vi.fn(async () => []),
 }));
 vi.mock("@/lib/data/territoire-coordonnees", () => ({
@@ -50,6 +51,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { DepartementPageBody } from "../departement-page";
+import { getFilTerritoire, getFluxTerritoire, type FilEvenement } from "@/lib/data/territoire-fil";
 
 const PAGE_SIZE = 50;
 
@@ -196,6 +198,31 @@ describe("page département : département ordinaire", () => {
         .querySelector('section[aria-labelledby="departement-titre"] svg')
         ?.closest('[aria-hidden="true"]')
     ).not.toBeNull();
+  });
+
+  it("propose le flux sans nouvelles propres s'il a des entrées, jamais un flux vide", async () => {
+    const evenement: FilEvenement = {
+      id: "ev-1",
+      date: "2026-10-03",
+      evenement: { type: "SEANCE_CONSEIL", conseil: "DEPARTEMENTAL" },
+      source: { label: "Portail", url: "https://exemple.fr" },
+    };
+    const liens = async () =>
+      [
+        ...(await render("eure", territoire("27"))).querySelectorAll(
+          'a[type="application/rss+xml"]'
+        ),
+      ].map((a) => a.getAttribute("href"));
+    const href = "/api/rss/territoires/departements/eure";
+
+    expect(await liens()).toEqual([]);
+    vi.mocked(getFluxTerritoire).mockResolvedValueOnce([evenement]);
+    expect(await liens()).toEqual([href]);
+    // With news of its own, the link of the block is enough: the feed is not read.
+    vi.mocked(getFluxTerritoire).mockClear();
+    vi.mocked(getFilTerritoire).mockResolvedValueOnce([evenement]);
+    expect(await liens()).toEqual([href]);
+    expect(getFluxTerritoire).not.toHaveBeenCalled();
   });
 
   it("navigue par onglets, le conseil avant l'index des communes", async () => {

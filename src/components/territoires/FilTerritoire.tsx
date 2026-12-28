@@ -38,6 +38,17 @@ export function TitreRapport({ titre }: { titre: string }) {
   );
 }
 
+/** Link to the RSS feed. Worded without the kind of territory: Paris or Polynesia is no department. */
+export function LienFlux({ href, className = "" }: { href: string; className?: string }) {
+  return (
+    <a href={href} type="application/rss+xml" className={`${className} ${LIEN_BLOC}`.trim()}>
+      <Rss className="h-4 w-4" aria-hidden="true" />
+      Suivre les nouvelles
+      <span className="font-normal text-muted-foreground">(flux RSS)</span>
+    </a>
+  );
+}
+
 /**
  * « Dernières nouvelles » of a territory: three dated lines at most, each with its sentence
  * (rendered by template) and its source. Renders nothing while no event is published.
@@ -94,13 +105,7 @@ export function FilTerritoire({
           </li>
         ))}
       </ul>
-      {fluxHref && (
-        <a href={fluxHref} type="application/rss+xml" className={`mt-2 ${LIEN_BLOC}`}>
-          <Rss className="h-4 w-4" aria-hidden="true" />
-          Suivre ce territoire
-          <span className="font-normal text-muted-foreground">(flux RSS)</span>
-        </a>
-      )}
+      {fluxHref && <LienFlux href={fluxHref} className="mt-2" />}
     </section>
   );
 }
