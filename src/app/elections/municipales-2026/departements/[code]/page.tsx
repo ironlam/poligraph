@@ -8,6 +8,7 @@ import { CompetitionIndex } from "@/components/elections/municipales/Competition
 import { CommuneSearch } from "@/components/elections/municipales/CommuneSearch";
 import { DEPARTMENTS } from "@/config/departments";
 import { getDepartmentMunicipales } from "@/lib/data/municipales";
+import { formatDecimal, formatPct } from "@/lib/utils";
 
 export const revalidate = 300;
 
@@ -88,7 +89,7 @@ export default async function DepartmentMunicipalesPage({ params, searchParams }
           <Card>
             <CardContent className="pt-5">
               <div className="text-3xl font-display font-extrabold tracking-tight text-primary tabular-nums">
-                {stats.avgCompetition.toFixed(1)}
+                {formatDecimal(stats.avgCompetition, 1)}
               </div>
               <div className="text-sm font-medium mt-0.5">Listes par commune (moy.)</div>
             </CardContent>
@@ -96,7 +97,7 @@ export default async function DepartmentMunicipalesPage({ params, searchParams }
           <Card>
             <CardContent className="pt-5">
               <div className="text-3xl font-display font-extrabold tracking-tight text-primary tabular-nums">
-                {(stats.parityRate * 100).toFixed(1)}%
+                {formatPct(stats.parityRate * 100)}
               </div>
               <div className="text-sm font-medium mt-0.5">Candidates</div>
             </CardContent>
@@ -113,7 +114,7 @@ export default async function DepartmentMunicipalesPage({ params, searchParams }
             </Badge>
             {participation.avgParticipation != null && (
               <span className="text-muted-foreground">
-                Participation : {participation.avgParticipation.toFixed(1)} %
+                Participation : {formatPct(participation.avgParticipation)}
               </span>
             )}
           </div>
@@ -156,12 +157,12 @@ export default async function DepartmentMunicipalesPage({ params, searchParams }
                 </div>
                 {commune.hasElected && (
                   <Badge className="mt-2 bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 text-xs">
-                    Élu T1 · {Number(commune.winnerPct).toFixed(1)} %
+                    Élu T1 · {formatPct(Number(commune.winnerPct))}
                   </Badge>
                 )}
                 {!commune.hasElected && commune.topPct != null && (
                   <Badge variant="outline" className="mt-2 text-xs">
-                    T2 · En tête : {Number(commune.topPct).toFixed(1)} %
+                    T2 · En tête : {formatPct(Number(commune.topPct))}
                   </Badge>
                 )}
                 {commune.maireName && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Vote } from "lucide-react";
+import { formatDecimal, formatPct } from "@/lib/utils";
 
 interface MunicipalesChiffresProps {
   communesWithCompetition: number;
@@ -49,7 +50,7 @@ export function MunicipalesChiffres({
   resultats,
 }: MunicipalesChiffresProps) {
   const competitionPct =
-    totalCommunes > 0 ? ((communesWithCompetition / totalCommunes) * 100).toFixed(1) : "0";
+    totalCommunes > 0 ? formatPct((communesWithCompetition / totalCommunes) * 100) : formatPct(0);
   const daysLeft = round2Date ? daysUntil(round2Date) : null;
 
   return (
@@ -79,7 +80,7 @@ export function MunicipalesChiffres({
                 <div className="h-10 border-l border-white/15" />
                 <div>
                   <p className="text-2xl font-extrabold tabular-nums">
-                    {resultats.participationMoyenne.toFixed(1)} %
+                    {formatPct(resultats.participationMoyenne)}
                   </p>
                   <p className="text-xs text-white/60 mt-0.5">participation moy.</p>
                 </div>
@@ -118,7 +119,7 @@ export function MunicipalesChiffres({
               </span>
             </p>
             <p className="text-sm text-muted-foreground mt-1">Communes avec compétition</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{competitionPct}%</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{competitionPct}</p>
           </CardContent>
         </Card>
 
@@ -128,7 +129,7 @@ export function MunicipalesChiffres({
             <p
               className={`tabular-nums text-2xl font-bold ${competitionColor(averageCompetitionIndex)}`}
             >
-              {averageCompetitionIndex.toFixed(2)}
+              {formatDecimal(averageCompetitionIndex, 2)}
             </p>
             <p className="text-sm text-muted-foreground mt-1 inline-flex items-center gap-1">
               Indice de compétition moyen
@@ -141,7 +142,7 @@ export function MunicipalesChiffres({
         <Card>
           <CardContent className="pt-5">
             <p className={`tabular-nums text-2xl font-bold ${parityColor(parityRate)}`}>
-              {(parityRate * 100).toFixed(1)}%
+              {formatPct(parityRate * 100)}
             </p>
             <p className="text-sm text-muted-foreground mt-1">Taux de parité</p>
           </CardContent>

@@ -43,6 +43,7 @@ import {
   couldDuplicate,
   describeNameRelation,
   decidePhase1Action,
+  isCorrectedAfterRegister,
   decidePhase2Action,
   isChronologicallyClosable,
   isFurtherTerm,
@@ -191,6 +192,9 @@ type ExistingMaire = {
   politicianId: string;
   mandateLocalId: string;
   startDate: Date;
+  /** Origin and entry date of the mandate, for `isCorrectedAfterRegister`. */
+  source: string | null;
+  createdAt: Date;
   holder: HolderFacts;
   /** Le nom que porte la fiche et ceux qu'elle retient déjà, pour n'écrire qu'en cas de nouveauté. */
   names: { fullName: string; aliases: string[] };
@@ -225,6 +229,8 @@ async function loadByInsee(isCurrent: boolean): Promise<Map<string, ExistingMair
           id: true,
           politicianId: true,
           startDate: true,
+          source: true,
+          createdAt: true,
           politician: {
             select: {
               firstName: true,
@@ -250,6 +256,8 @@ async function loadByInsee(isCurrent: boolean): Promise<Map<string, ExistingMair
       // Needed by the chronology guard: closing a mandate on a date earlier than its own
       // start would be corrupt data.
       startDate: local.mandate.startDate,
+      source: local.mandate.source,
+      createdAt: local.mandate.createdAt,
       holder: local.mandate.politician,
       names: {
         fullName: local.mandate.politician.fullName,
@@ -269,6 +277,8 @@ type CommuneIncumbent = {
   mandateId: string;
   mandateLocalId: string;
   startDate: Date;
+  source: string | null;
+  createdAt: Date;
   holder: HolderFacts;
 };
 
@@ -293,6 +303,8 @@ async function loadCurrentMayorsByCommune(): Promise<Map<string, CommuneIncumben
         select: {
           id: true,
           startDate: true,
+          source: true,
+          createdAt: true,
           politician: { select: { firstName: true, lastName: true, birthDate: true } },
         },
       },
@@ -307,6 +319,8 @@ async function loadCurrentMayorsByCommune(): Promise<Map<string, CommuneIncumben
       mandateId: local.mandate.id,
       mandateLocalId: local.id,
       startDate: local.mandate.startDate,
+      source: local.mandate.source,
+      createdAt: local.mandate.createdAt,
       holder: local.mandate.politician,
     });
   }
@@ -460,6 +474,20 @@ async function createMaireTerm(
   });
 }
 
+/** Why a register row was left untouched, as written in the undecided CSV. */
+function skipReason(facts: {
+  corrected: boolean;
+  hasExisting: boolean;
+  hasIncumbent: boolean;
+  priorSame: boolean;
+}): string {
+  if (facts.corrected) return "correction manuelle plus récente que le registre";
+  if (facts.hasExisting) return "mandat du registre";
+  if (facts.hasIncumbent) return "maire en place";
+  if (facts.priorSame) return "registre en retard";
+  return "ancien mandat, identité incertaine";
+}
+
 /**
  * Write the parsed rows, one commune at a time, collecting failures instead of throwing.
  *
@@ -573,6 +601,7 @@ async function upsertMaires(
               ? {
                   verdict: existingVerdict,
                   closable: isChronologicallyClosable(existingMandate.startDate, endDate),
+                  corrected: isCorrectedAfterRegister(existingMandate, confirmedAt),
                 }
               : null,
           hasCommuneId: row.communeId !== null,
@@ -580,6 +609,7 @@ async function upsertMaires(
             ? {
                 verdict: incumbentVerdict!,
                 closable: isChronologicallyClosable(incumbent.startDate, endDate),
+                corrected: isCorrectedAfterRegister(incumbent, confirmedAt),
               }
             : null,
           priorTerm:
@@ -682,13 +712,15 @@ async function upsertMaires(
                   : sameCalendarDay(row.birthDate, held.birthDate)
                     ? "identique"
                     : "différente",
-              raison: existingMandate
-                ? "mandat du registre"
-                : incumbent
-                  ? "maire en place"
-                  : priorVerdict === "SAME"
-                    ? "registre en retard"
-                    : "ancien mandat, identité incertaine",
+              raison: skipReason({
+                corrected:
+                  (existingMandate !== null &&
+                    isCorrectedAfterRegister(existingMandate, confirmedAt)) ||
+                  (incumbent !== null && isCorrectedAfterRegister(incumbent, confirmedAt)),
+                hasExisting: existingMandate !== null,
+                hasIncumbent: incumbent !== null,
+                priorSame: priorVerdict === "SAME",
+              }),
             });
             if (verbose) log.info(`  Indécis ${row.inseeCode}: ${row.lastName}`);
             counts.undecided++;

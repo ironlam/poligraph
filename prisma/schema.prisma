@@ -58,7 +58,18 @@ model Politician {
   photoUrl     String? // URL de la photo (source externe originale)
   photoSource  String? // Source: "assemblee-nationale", "senat", "gouvernement", "hatvp", "manual"
   blobPhotoUrl String? // Vercel Blob cached photo URL
-  officialId   String?   @unique // DEPRECATED: use externalIds instead
+
+  // Crédit de la photo, exigé par sa licence (CC BY, CC BY-SA, Art Libre) : auteur, licence et page
+  // du fichier sur Wikimedia Commons. Rempli pour un portrait Commons seulement, depuis les
+  // métadonnées du fichier (src/lib/photos/commons-credit.ts). Valable tant que `photoPageUrl`
+  // désigne le fichier de `photoUrl` : une photo remplacée par un autre writer garde un crédit
+  // périmé, que la fiche n'affiche pas (creditForPhoto).
+  photoAuthor     String?
+  photoLicense    String?
+  photoLicenseUrl String?
+  photoPageUrl    String?
+
+  officialId String? @unique // DEPRECATED: use externalIds instead
 
   // Contact info (populated from Datan CSV for deputies)
   contactEmail    String?

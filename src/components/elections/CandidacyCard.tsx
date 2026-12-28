@@ -6,6 +6,7 @@ import { PoligraphBadge } from "@/components/elections/PoligraphBadge";
 import { CANDIDACY_STATUS_LABELS } from "@/config/labels";
 import { getAccessibleTextColor } from "@/lib/contrast";
 import type { CandidacyStatus } from "@/generated/prisma";
+import { formatPct } from "@/lib/utils";
 
 export interface CandidacyCardData {
   id: string;
@@ -110,12 +111,12 @@ export function CandidacyCard({ candidacy }: { candidacy: CandidacyCardData }) {
               <div className="text-right text-xs">
                 {candidacy.round1Pct != null && (
                   <div className="font-semibold tabular-nums">
-                    T1 : {candidacy.round1Pct.toFixed(2)}%
+                    T1 : {formatPct(candidacy.round1Pct, 2)}
                   </div>
                 )}
                 {candidacy.round2Pct != null && (
                   <div className="text-muted-foreground tabular-nums">
-                    T2 : {candidacy.round2Pct.toFixed(2)}%
+                    T2 : {formatPct(candidacy.round2Pct, 2)}
                   </div>
                 )}
               </div>

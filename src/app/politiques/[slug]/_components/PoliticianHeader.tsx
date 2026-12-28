@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
+import { PhotoCredit } from "@/components/politicians/PhotoCredit";
+import type { PhotoCredit as PhotoCreditData } from "@/lib/photos/commons-credit";
 import { FollowButton } from "@/components/politicians/FollowButton";
 import { CopyableId } from "@/components/politicians/CopyableId";
 import { PARTY_ROLE_LABELS, feminizePartyRole } from "@/config/labels";
@@ -59,9 +61,16 @@ interface PoliticianHeaderProps {
   currentGroup: { name: string; code: string; color: string | null } | null | undefined;
   /** The share control, placed under the identity it shares. */
   share?: ReactNode;
+  /** Author and licence of the portrait, when its licence requires them (#1671). */
+  photoCredit?: PhotoCreditData | null;
 }
 
-export function PoliticianHeader({ politician, currentGroup, share }: PoliticianHeaderProps) {
+export function PoliticianHeader({
+  politician,
+  currentGroup,
+  share,
+  photoCredit,
+}: PoliticianHeaderProps) {
   const { currentParty } = politician;
 
   // Roles still held, minus plain membership, which the party badge already says.
@@ -73,13 +82,16 @@ export function PoliticianHeader({ politician, currentGroup, share }: Politician
 
   return (
     <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 mb-8">
-      <PoliticianAvatar
-        photoUrl={politician.photoUrl}
-        blobPhotoUrl={politician.blobPhotoUrl}
-        firstName={politician.firstName}
-        lastName={politician.lastName}
-        size="lg"
-      />
+      <figure className="shrink-0">
+        <PoliticianAvatar
+          photoUrl={politician.photoUrl}
+          blobPhotoUrl={politician.blobPhotoUrl}
+          firstName={politician.firstName}
+          lastName={politician.lastName}
+          size="lg"
+        />
+        {photoCredit && <PhotoCredit credit={photoCredit} />}
+      </figure>
       <div className="min-w-0 w-full sm:flex-1">
         <div className="flex flex-wrap items-center gap-3 mb-2">
           <h1 className="min-w-0 break-words text-3xl font-display font-extrabold tracking-tight">

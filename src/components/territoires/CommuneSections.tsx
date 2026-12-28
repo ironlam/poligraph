@@ -12,11 +12,13 @@ import { CompositionConseil } from "@/components/territoires/CompositionConseil"
 import { ConseilMembres } from "@/components/territoires/ConseilMembres";
 import { Executif } from "@/components/territoires/Executif";
 import { MaireRattachement } from "@/components/territoires/MaireRattachement";
+import { ElectionAnnuleeNotice } from "@/components/territoires/ElectionAnnuleeNotice";
 import { LigneSource } from "@/components/territoires/LigneSource";
 import { SectionCard } from "@/components/territoires/SectionCard";
 import { PresidentielleAgregatNote } from "@/components/territoires/CommunePresidentielle";
 import { ScrutinLine } from "@/components/territoires/CommuneElections";
 import type { CommuneDossier, ParlementaireRef } from "@/lib/data/territoires";
+import type { ElectionAnnuleeVue } from "@/lib/data/territoire-annulation";
 import {
   deputeNoun,
   formatCirconscription,
@@ -159,7 +161,14 @@ function MaireBlock({
   );
 }
 
-export function QuiDecideSection({ dossier }: { dossier: CommuneDossier }) {
+export function QuiDecideSection({
+  dossier,
+  annulation = null,
+}: {
+  dossier: CommuneDossier;
+  /** Latest annulment of a municipal election of the commune (#1662). */
+  annulation?: ElectionAnnuleeVue | null;
+}) {
   const { maire, mairesSecteur, identity } = dossier;
   const sansCommune = TERRITOIRES_SANS_COMMUNE.has(identity.territoireHorsRegion?.code ?? "");
   const municipales = dossier.elections.municipales2026;
@@ -183,6 +192,7 @@ export function QuiDecideSection({ dossier }: { dossier: CommuneDossier }) {
     >
       {/* Former id of the section: links already shared keep landing on its title. */}
       <span id="qui-decide" className="block scroll-mt-52" />
+      {annulation && <ElectionAnnuleeNotice annulation={annulation} className="mb-4" />}
       <MaireBlock maire={maire} communeName={identity.name} population={dossier.population.value} />
 
       {mairesSecteur.length > 0 && (
@@ -412,9 +422,12 @@ const ELECTION_MAX_LINES = 6;
 export function ElectionsSection({
   dossier,
   scrutins,
+  annulation = null,
   children,
 }: {
   dossier: CommuneDossier;
+  /** Latest annulment of a municipal election of the commune (#1662). */
+  annulation?: ElectionAnnuleeVue | null;
   /** Every scrutin of the commune, history included. Falls back on what the dossier carries. */
   scrutins?: CommuneScrutin[];
   /** Rendered last inside the section (presidential presentations, when the commune has some). */
@@ -443,6 +456,7 @@ export function ElectionsSection({
         )
       }
     >
+      {annulation && <ElectionAnnuleeNotice annulation={annulation} className="mb-4" />}
       {lines.length > 0 && (
         <ul className="space-y-2">
           {lines.map((scrutin) => (

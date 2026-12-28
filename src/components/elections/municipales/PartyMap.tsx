@@ -5,6 +5,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { NO_DATA_COLOR, getContrastTextColor, getPartyColor } from "@/config/party-colors";
 import { nuanceLabel } from "@/config/nuances-municipales-2026";
+import { formatPct } from "@/lib/utils";
 
 // Dynamic imports to avoid SSR issues with react-simple-maps
 const MapSpinner = () => (
@@ -311,8 +312,8 @@ function PartyMapComponent({ departments, mini = false }: PartyMapProps) {
             {selectedDept.parties.map((party) => {
               const pct =
                 selectedDept.totalLists > 0
-                  ? ((party.listCount / selectedDept.totalLists) * 100).toFixed(1)
-                  : "0";
+                  ? formatPct((party.listCount / selectedDept.totalLists) * 100)
+                  : formatPct(0);
               return (
                 <div key={party.label} className="flex items-center gap-2">
                   <div
@@ -321,7 +322,7 @@ function PartyMapComponent({ departments, mini = false }: PartyMapProps) {
                   />
                   <span className="text-sm flex-1 truncate">{nuanceLabel(party.label)}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {party.listCount} ({pct} %)
+                    {party.listCount} ({pct})
                   </span>
                 </div>
               );

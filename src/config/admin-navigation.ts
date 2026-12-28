@@ -172,6 +172,14 @@ const entries: readonly AdminNavigationEntry[] = [
     icon: Landmark,
   },
   {
+    id: "town-halls",
+    href: "/admin/territoires/mairies",
+    label: "Mairies",
+    description: "Maire en fonction et élection annulée, saisis avec leur acte.",
+    group: "content",
+    icon: Landmark,
+  },
+  {
     id: "candidate-meetings",
     href: "/admin/territoires/rendez-vous",
     label: "Rendez-vous des candidats",

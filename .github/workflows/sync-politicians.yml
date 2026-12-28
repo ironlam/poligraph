@@ -81,6 +81,14 @@ jobs:
         timeout-minutes: 15
         continue-on-error: true
 
+      # Credit of the Commons portraits (#1671): reads only those without an up-to-date credit,
+      # so a week without new Commons photos fetches nothing.
+      - name: Sync Photo Credits
+        id: sync-photo-credits
+        run: npm run sync:photo-credits
+        timeout-minutes: 5
+        continue-on-error: true
+
       - name: Sync Deceased (from Wikidata)
         id: sync-deceased
         run: npm run sync:deceased
@@ -100,6 +108,7 @@ jobs:
           [ "${{ steps.sync-senat.outcome }}" = "failure" ] && FAILED="$FAILED senat"
           [ "${{ steps.sync-careers.outcome }}" = "failure" ] && FAILED="$FAILED careers"
           [ "${{ steps.sync-photos.outcome }}" = "failure" ] && FAILED="$FAILED photos"
+          [ "${{ steps.sync-photo-credits.outcome }}" = "failure" ] && FAILED="$FAILED photo-credits"
           [ "${{ steps.sync-deceased.outcome }}" = "failure" ] && FAILED="$FAILED deceased"
           if [ -n "$FAILED" ]; then
             echo "::error::Failed sub-syncs:$FAILED"

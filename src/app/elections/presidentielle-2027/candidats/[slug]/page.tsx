@@ -7,6 +7,8 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { SupportAppeal } from "@/components/donation/SupportAppeal";
 import { ShareBar } from "@/components/ui/ShareBar";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
+import { PhotoCredit } from "@/components/politicians/PhotoCredit";
+import { getPoliticianPhotoCredit } from "@/lib/data/politician-photo-credit";
 import { CandidateShareSheet } from "@/components/share/CandidateShareSheet";
 import { PersonJsonLd } from "@/components/seo/JsonLd";
 import { candidacyRoleLabel } from "@/config/labels";
@@ -185,6 +187,7 @@ export default async function CandidateFichePage({ params }: PageProps) {
       ])
     : [null, null, []];
   const rendezVous = await rendezVousPromise;
+  const photoCredit = await getPoliticianPhotoCredit(politician.id, politician.slug);
 
   const shareData = {
     title: politician.fullName,
@@ -249,14 +252,17 @@ export default async function CandidateFichePage({ params }: PageProps) {
         </div>
 
         <header className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_6rem]">
-          <div aria-hidden="true">
-            <PoliticianAvatar
-              photoUrl={politician.photoUrl ?? null}
-              blobPhotoUrl={politician.blobPhotoUrl ?? null}
-              fullName={politician.fullName}
-              size="lg"
-            />
-          </div>
+          <figure>
+            <div aria-hidden="true">
+              <PoliticianAvatar
+                photoUrl={politician.photoUrl ?? null}
+                blobPhotoUrl={politician.blobPhotoUrl ?? null}
+                fullName={politician.fullName}
+                size="lg"
+              />
+            </div>
+            {photoCredit && <PhotoCredit credit={photoCredit} />}
+          </figure>
           <div className="min-w-0 flex-1 space-y-3">
             <p className="text-xs font-bold uppercase tracking-widest text-brand">
               {candidacy.electionShortTitle}

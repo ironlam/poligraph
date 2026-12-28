@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatPct } from "@/lib/utils";
 import type { ElectionRoundData } from "@/lib/data/elections";
 
 interface ElectionParticipationCardProps {
@@ -21,7 +21,7 @@ export function ElectionParticipationCard({ round }: ElectionParticipationCardPr
             <div>
               <dt className="text-muted-foreground">Participation</dt>
               <dd className="text-2xl font-bold tabular-nums">
-                {round.participationRate.toFixed(1)} %
+                {formatPct(round.participationRate)}
               </dd>
             </div>
           )}

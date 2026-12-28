@@ -7,6 +7,7 @@ import { CheckCircle2, Clock } from "lucide-react";
 import { DEPARTMENTS } from "@/config/departments";
 import { getResultatsListing, getResultatsStats } from "@/lib/data/municipales";
 import { CommuneSearch } from "@/components/elections/municipales/CommuneSearch";
+import { formatPct } from "@/lib/utils";
 
 export const revalidate = 60;
 
@@ -106,7 +107,7 @@ export default async function ResultatsPage({ searchParams }: PageProps) {
               </Badge>
             )}
             <span className="text-muted-foreground">
-              Participation moy. : {stats.participationMoyenne.toFixed(1)} %
+              Participation moy. : {formatPct(stats.participationMoyenne)}
             </span>
             {daysLeft != null && daysLeft > 0 && (
               <Badge className="bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200 ml-auto">
@@ -168,7 +169,7 @@ export default async function ResultatsPage({ searchParams }: PageProps) {
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-lg font-bold tabular-nums">
-                        {commune.participationRate.toFixed(1)} %
+                        {formatPct(commune.participationRate)}
                       </p>
                       <p className="text-xs text-muted-foreground">participation</p>
                     </div>
@@ -189,7 +190,7 @@ export default async function ResultatsPage({ searchParams }: PageProps) {
                         </div>
                         <div className="text-right shrink-0">
                           <p className="font-bold tabular-nums">
-                            {commune.topPct != null ? `${commune.topPct.toFixed(1)} %` : "-"}
+                            {commune.topPct != null ? `${formatPct(commune.topPct)}` : "-"}
                           </p>
                         </div>
                       </div>

@@ -12,6 +12,7 @@ import {
   couldDuplicate,
   decidePhase2Action,
   decidePhase1Action,
+  isCorrectedAfterRegister,
   describeNameRelation,
   isChronologicallyClosable,
   isFurtherTerm,
@@ -371,6 +372,42 @@ describe("decidePhase1Action", () => {
 
     expect(doubts.length).toBeGreaterThan(0);
     for (const [, input] of doubts) expect(decidePhase1Action(input)).toBe("skip");
+  });
+});
+
+describe("correction manuelle plus récente que le registre (#1662)", () => {
+  const REGISTRE = new Date("2026-11-20T00:00:00Z");
+  const SAISIE = new Date("2026-12-29T10:00:00Z");
+
+  it("protège une saisie manuelle postérieure au registre, et elle seule", () => {
+    expect(isCorrectedAfterRegister({ source: "MANUAL", createdAt: SAISIE }, REGISTRE)).toBe(true);
+    expect(isCorrectedAfterRegister({ source: "RNE", createdAt: SAISIE }, REGISTRE)).toBe(false);
+    // Un registre publié après la saisie la juge comme n'importe quel mandat.
+    expect(
+      isCorrectedAfterRegister({ source: "MANUAL", createdAt: SAISIE }, new Date("2027-02-15"))
+    ).toBe(false);
+    // Date de publication illisible : dans le doute, rien n'est écrit.
+    expect(isCorrectedAfterRegister({ source: "MANUAL", createdAt: SAISIE }, null)).toBe(true);
+  });
+
+  it.each([
+    ["maire en place, autre personne", { incumbent: { ...DIFFERENT, corrected: true } }],
+    ["maire en place, même personne", { incumbent: { ...SAME, corrected: true } }],
+    [
+      "mandat adopté par le registre, autre personne",
+      { existing: { ...DIFFERENT, corrected: true } },
+    ],
+    ["mandat adopté par le registre, même personne", { existing: { ...SAME, corrected: true } }],
+  ])("ne ferme, ne réécrit ni n'adopte une correction : %s", (_label, partial) => {
+    expect(
+      decidePhase1Action({
+        existing: null,
+        hasCommuneId: true,
+        incumbent: null,
+        priorTerm: null,
+        ...partial,
+      })
+    ).toBe("skip");
   });
 });
 

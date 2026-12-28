@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { NuanceAffichee } from "@/config/nuances-municipales-2026";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn, formatPct } from "@/lib/utils";
 import { CandidateRow } from "@/components/elections/municipales/CandidateRow";
 import { PoliticianBridge } from "@/components/elections/municipales/PoliticianBridge";
 import type { ListCardMember } from "@/components/elections/municipales/list-card-member";
@@ -177,7 +177,7 @@ export function ListCard({
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-1">1er tour</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-bold tabular-nums">{round1Pct.toFixed(2)} %</span>
+                  <span className="text-xl font-bold tabular-nums">{formatPct(round1Pct, 2)}</span>
                   {round1Votes != null && (
                     <span className="text-sm text-muted-foreground tabular-nums">
                       {round1Votes.toLocaleString("fr-FR")} voix
@@ -214,7 +214,7 @@ export function ListCard({
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-1">2nd tour</p>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-bold tabular-nums">{round2Pct.toFixed(2)} %</span>
+                  <span className="text-xl font-bold tabular-nums">{formatPct(round2Pct, 2)}</span>
                   {round2Votes != null && (
                     <span className="text-sm text-muted-foreground tabular-nums">
                       {round2Votes.toLocaleString("fr-FR")} voix

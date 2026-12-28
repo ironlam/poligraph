@@ -195,6 +195,22 @@ function sourceOf(source: DataSource | null): SourceRef | null {
   return { label: DATA_SOURCE_LABELS[source], url: DATA_SOURCE_URLS[source] || null };
 }
 
+/**
+ * A mayor entered by hand from an act (#1662) cites that act, not the register: its source is the
+ * page of the act. Any other mayor cites the source of its import.
+ */
+export function maireSourceOf(
+  source: DataSource | null,
+  sourceUrl: string | null
+): SourceRef | null {
+  if (source === "MANUAL" && sourceUrl && URL.canParse(sourceUrl)) {
+    if (new URL(sourceUrl).protocol === "https:") {
+      return { label: "Acte officiel cité par Poligraph", url: sourceUrl };
+    }
+  }
+  return sourceOf(source);
+}
+
 export function departmentRef(code: string): DepartmentRef {
   const name = getDepartmentName(code);
   return { code, name, slug: name ? getDepartmentSlug(name) : null };
@@ -488,6 +504,7 @@ async function readMaire(
       startDate: true,
       lastConfirmedAt: true,
       source: true,
+      sourceUrl: true,
       localData: { select: { functionStart: true } },
       politician: { select: { ...PERSON_SELECT, id: true } },
     },
@@ -517,7 +534,7 @@ async function readMaire(
       functionStart: iso(mandate.localData?.functionStart),
       mandateStart: iso(mandate.startDate),
       lastConfirmedAt: iso(mandate.lastConfirmedAt),
-      source: sourceOf(mandate.source),
+      source: maireSourceOf(mandate.source, mandate.sourceUrl),
     },
     politicianId: mandate.politician.id,
   };

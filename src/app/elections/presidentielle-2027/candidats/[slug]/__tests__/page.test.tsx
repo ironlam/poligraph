@@ -17,6 +17,9 @@ vi.mock("next/navigation", () => ({
 
 const mockGetCandidacy = vi.fn();
 const mockGetDetail = vi.fn();
+vi.mock("@/lib/data/politician-photo-credit", () => ({
+  getPoliticianPhotoCredit: vi.fn(async () => null),
+}));
 vi.mock("@/lib/data/politician-candidacy", () => ({
   getPoliticianPresidentialCandidacy: (id: string) => mockGetCandidacy(id),
   getCandidateFicheDetail: (candidacyId: string, politicianId: string) =>

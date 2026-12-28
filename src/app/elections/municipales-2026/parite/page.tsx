@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { ParityChart } from "@/components/elections/municipales/ParityChart";
 import { getMunicipalesStats, getParityBySize, getParityOutliers } from "@/lib/data/municipales";
+import { formatPct } from "@/lib/utils";
 
 export const revalidate = 300;
 
@@ -68,7 +69,7 @@ export default async function ParitePage() {
 
           <div className="flex items-baseline gap-2">
             <span className={`tabular-nums text-5xl font-bold ${parityColor(globalParityRate)}`}>
-              {(globalParityRate * 100).toFixed(1)}%
+              {formatPct(globalParityRate * 100)}
             </span>
             <span className="text-muted-foreground text-lg">de femmes candidates</span>
           </div>

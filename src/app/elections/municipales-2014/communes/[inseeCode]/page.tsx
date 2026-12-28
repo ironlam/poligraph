@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { getCommuneResults2014 } from "@/lib/data/elections";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { CheckCircle2, Info } from "lucide-react";
+import { formatPct } from "@/lib/utils";
 
 // Rendered per request and kept in Vercel's CDN cache, not in the ISR cache: one page per
 // territory, read rarely and mostly by robots. See src/lib/cache/cdn-cache-headers.ts.
@@ -129,7 +130,7 @@ export default async function Commune2014DetailPage({ params }: PageProps) {
                       <div className="flex items-baseline gap-3">
                         {list.round1Pct != null && (
                           <span className="text-xl font-bold tabular-nums">
-                            {list.round1Pct.toFixed(2)} %
+                            {formatPct(list.round1Pct, 2)}
                           </span>
                         )}
                         {list.round1Votes != null && (
@@ -147,7 +148,7 @@ export default async function Commune2014DetailPage({ params }: PageProps) {
                         <div className="flex items-baseline gap-3">
                           {list.round2Pct != null && (
                             <span className="text-xl font-bold tabular-nums">
-                              {list.round2Pct.toFixed(2)} %
+                              {formatPct(list.round2Pct, 2)}
                             </span>
                           )}
                           <span className="text-muted-foreground tabular-nums">

@@ -9,7 +9,7 @@ import { TERRITOIRES_PATH } from "@/lib/territoires/paths";
 import { NUANCE_NOTE } from "@/lib/territoires/commune-elections";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatPct } from "@/lib/utils";
 import {
   ELECTION_TYPE_LABELS,
   ELECTION_TYPE_ICONS,
@@ -408,7 +408,7 @@ export default async function ElectionDetailPage({ params }: PageProps) {
                               <div>
                                 <dt className="text-muted-foreground">Participation</dt>
                                 <dd className="font-medium">
-                                  {Number(round.participationRate).toFixed(1)} %
+                                  {formatPct(Number(round.participationRate))}
                                 </dd>
                               </div>
                             )}
