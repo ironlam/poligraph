@@ -1,5 +1,5 @@
 import { env } from "@/config/env/server";
-import { db } from "@/lib/db";
+import { db, withAdvisoryLock } from "@/lib/db";
 import { DataSource, MandateType } from "@/generated/prisma";
 import { HTTPClient } from "@/lib/api/http-client";
 import { WIKIDATA_RATE_LIMIT_MS } from "@/config/rate-limits";
@@ -25,6 +25,8 @@ interface PhotoSyncResult {
   errors: string[];
   /** The run hit its time budget before the end of the list: the next run resumes there. */
   stoppedOnBudget: boolean;
+  /** Another photo sync held the lock: this one did nothing and the running one carries on. */
+  skippedAlreadyRunning: boolean;
 }
 
 type PhotoFetch =
@@ -201,9 +203,37 @@ async function getPotentialPhotoUrls(politician: {
 }
 
 /**
+ * One photo sync at a time, whatever starts it: the weekly workflow, the manual "Sync Photos"
+ * workflow or the Inngest function. Two runs read the same rows, upload two Blob copies of the
+ * same photo and race on the update, leaving the losing copy orphaned (issue #984). GitHub
+ * concurrency groups only cover one of those entry points, so the lock lives in the database.
+ */
+const PHOTO_SYNC_LOCK_KEY = "sync:photos";
+
+type PhotoSyncOptions = Parameters<typeof runPhotoSync>[0];
+
+/**
  * Sync photos for all politicians without photos or with invalid photos
  */
-export async function syncPhotos(
+export async function syncPhotos(options: PhotoSyncOptions = {}): Promise<PhotoSyncResult> {
+  const result = await withAdvisoryLock(PHOTO_SYNC_LOCK_KEY, () => runPhotoSync(options));
+  if (result !== null) return result;
+
+  log.info("Une synchro des photos est déjà en cours : cette exécution ne fait rien.");
+  return {
+    success: true,
+    checked: 0,
+    updated: 0,
+    unchanged: 0,
+    validated: 0,
+    invalidUrls: 0,
+    errors: [],
+    stoppedOnBudget: false,
+    skippedAlreadyRunning: true,
+  };
+}
+
+async function runPhotoSync(
   options: {
     validateExisting?: boolean;
     limit?: number;
@@ -229,6 +259,7 @@ export async function syncPhotos(
     invalidUrls: 0,
     errors: [],
     stoppedOnBudget: false,
+    skippedAlreadyRunning: false,
   };
   const changed = new Set<string>();
 

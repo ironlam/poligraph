@@ -7,10 +7,14 @@ const h = vi.hoisted(() => ({
   get: vi.fn(),
   uploadSourcePhotoCopy: vi.fn(),
   requestProfileRefresh: vi.fn(async () => ({ sent: 1, mode: "targeted" })),
+  lockFree: true,
 }));
 
 vi.mock("@/lib/db", () => ({
   db: { politician: { findMany: h.findMany, update: h.update } },
+  withAdvisoryLock: vi.fn(async (_key: string, callback: () => unknown) =>
+    h.lockFree ? callback() : null
+  ),
 }));
 vi.mock("@/lib/api/http-client", () => ({
   HTTPClient: class {
@@ -71,6 +75,7 @@ const lastUpdate = () => h.update.mock.calls.at(-1)![0];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  h.lockFree = true;
   h.uploadSourcePhotoCopy.mockResolvedValue(BLOB_URL);
 });
 
@@ -300,5 +305,20 @@ describe("syncPhotos : sources retirées", () => {
     const queried = h.getBuffer.mock.calls.map(([url]) => String(url));
     expect(queried.some((u) => /nosdeputes|nossenateurs/.test(u))).toBe(false);
     for (const [args] of h.update.mock.calls) expect(args.data).not.toHaveProperty("photoUrl");
+  });
+});
+
+describe("syncPhotos lock", () => {
+  it("does nothing while another photo sync holds the lock", async () => {
+    h.lockFree = false;
+    h.findMany.mockResolvedValue([politician()]);
+
+    const result = await syncPhotos({ validateExisting: true });
+
+    expect(result).toMatchObject({ success: true, checked: 0, skippedAlreadyRunning: true });
+    expect(h.findMany).not.toHaveBeenCalled();
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.uploadSourcePhotoCopy).not.toHaveBeenCalled();
+    expect(h.requestProfileRefresh).not.toHaveBeenCalled();
   });
 });
