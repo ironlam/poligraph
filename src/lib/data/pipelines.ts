@@ -7,6 +7,7 @@ import {
   type PipelineHealth,
   type PipelineLastRun,
 } from "@/config/pipeline-registry";
+import { lastRunFromMetadataRows } from "@/lib/sync/run-outcome";
 
 export interface PipelineConversionMetrics {
   entitiesCreated7d: number;
@@ -69,24 +70,12 @@ export async function getPipelineConversionMetrics(
 // ─── DB queries (private) ───────────────────────────────────────
 
 async function getLastRunFromMetadata(keys: string[]): Promise<PipelineLastRun> {
+  // A handful of keys per pipeline, each unique: bounded by the registry.
   const rows = await db.syncMetadata.findMany({
     where: { sourceKey: { in: keys } },
-    orderBy: { lastSyncAt: "desc" },
-    take: 1,
+    select: { lastSyncAt: true, lastDurationS: true, itemCount: true, extra: true },
   });
-
-  const row = rows[0];
-  if (!row) {
-    return { lastRunAt: null, durationS: null, itemCount: null, error: null, status: null };
-  }
-
-  return {
-    lastRunAt: row.lastSyncAt,
-    durationS: row.lastDurationS,
-    itemCount: row.itemCount,
-    error: null,
-    status: row.lastSyncAt ? "completed" : null,
-  };
+  return lastRunFromMetadataRows(rows);
 }
 
 async function getLastRunFromJobs(scripts: string[]): Promise<PipelineLastRun> {

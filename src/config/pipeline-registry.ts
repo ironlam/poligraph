@@ -38,7 +38,11 @@ export interface PipelineConfig {
   warnAfterHours: number;
   /** Max hours since last successful run before critical */
   criticalAfterHours: number;
-  /** SyncMetadata sourceKeys to check (OR - any recent = healthy) */
+  /**
+   * SyncMetadata sourceKeys to check (OR - any recent = healthy). `run:<script>` is the marker the
+   * shared CLI runner writes at the end of every live run (src/lib/sync/run-marker.ts): it is the
+   * one key every scheduled sync carries, whatever keys its service keeps for itself.
+   */
   metadataKeys?: string[];
   /** SyncJob script names to check (OR - any recent = healthy) */
   jobScripts?: string[];
@@ -139,10 +143,10 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     category: "content",
     conversionTarget: { model: "affair", sourceFilter: "PRESSE" },
     frequency: "daily",
-    source: "inngest",
+    source: "github-actions",
     warnAfterHours: 30,
     criticalAfterHours: 72,
-    metadataKeys: ["press-rss"],
+    metadataKeys: ["press-rss", "run:sync-press"],
     command: "npm run sync:press",
     enabled: true,
   },
@@ -151,10 +155,11 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     name: "Scrutins AN",
     category: "votes",
     frequency: "daily",
-    source: "inngest",
+    source: "github-actions",
     warnAfterHours: 30,
     criticalAfterHours: 72,
-    metadataKeys: ["votes-an-zip"],
+    // The service keeps suffixed keys (votes-an-zip:17:recent), which an exact lookup never found.
+    metadataKeys: ["run:sync-scrutins-an"],
     command: "npm run sync:scrutins-an",
     enabled: true,
   },
@@ -163,10 +168,11 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     name: "Scrutins Sénat",
     category: "votes",
     frequency: "daily",
-    source: "inngest",
+    source: "github-actions",
     warnAfterHours: 30,
     criticalAfterHours: 72,
-    metadataKeys: ["votes-senat"],
+    // votes-senat:reachable is stamped on each successful read of senat.fr, even with nothing new.
+    metadataKeys: ["run:sync-scrutins-senat", "votes-senat:reachable"],
     command: "npm run sync:scrutins-senat",
     enabled: true,
   },
@@ -175,10 +181,10 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     name: "Dossiers législatifs",
     category: "votes",
     frequency: "daily",
-    source: "inngest",
+    source: "github-actions",
     warnAfterHours: 48,
     criticalAfterHours: 120,
-    metadataKeys: ["legislation-an"],
+    metadataKeys: ["legislation-an", "run:sync-legislation"],
     command: "npm run sync:legislation",
     enabled: true,
   },
@@ -245,6 +251,7 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     source: "github-actions",
     warnAfterHours: 192, // 8 days
     criticalAfterHours: 336, // 14 days
+    metadataKeys: ["run:sync-assemblee"],
     jobScripts: ["sync:assemblee"],
     command: "npm run sync:assemblee",
     enabled: true,
@@ -258,6 +265,7 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     source: "github-actions",
     warnAfterHours: 192,
     criticalAfterHours: 336,
+    metadataKeys: ["run:sync-senat"],
     jobScripts: ["sync:senat"],
     command: "npm run sync:senat",
     enabled: true,
@@ -271,6 +279,7 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     source: "github-actions",
     warnAfterHours: 192,
     criticalAfterHours: 336,
+    metadataKeys: ["run:sync-gouvernement"],
     jobScripts: ["sync:gouvernement"],
     command: "npm run sync:gouvernement",
     enabled: true,
@@ -283,6 +292,7 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     source: "github-actions",
     warnAfterHours: 192,
     criticalAfterHours: 336,
+    metadataKeys: ["run:sync-careers"],
     jobScripts: ["sync:careers"],
     command: "npm run sync:careers",
     enabled: true,
@@ -295,6 +305,7 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     source: "github-actions",
     warnAfterHours: 192,
     criticalAfterHours: 336,
+    metadataKeys: ["run:sync-photos"],
     jobScripts: ["sync:photos"],
     command: "npm run sync:photos",
     enabled: true,
@@ -307,6 +318,7 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     source: "github-actions",
     warnAfterHours: 192,
     criticalAfterHours: 336,
+    metadataKeys: ["run:sync-deceased"],
     jobScripts: ["sync:deceased"],
     command: "npm run sync:deceased",
     enabled: true,
@@ -319,10 +331,11 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     category: "enrichment",
     conversionTarget: { model: "factCheck" },
     frequency: "daily",
-    source: "inngest",
+    source: "github-actions",
     warnAfterHours: 48,
     criticalAfterHours: 120,
-    metadataKeys: ["factchecks"],
+    // Not factchecks:search-rotation: that cursor moves even when every search fails.
+    metadataKeys: ["run:sync-factchecks"],
     command: "npm run sync:factchecks",
     enabled: true,
   },
@@ -331,22 +344,24 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     name: "Modération IA",
     category: "enrichment",
     frequency: "daily",
-    source: "inngest",
+    source: "manual",
     warnAfterHours: 48,
     criticalAfterHours: 120,
     metadataKeys: ["moderate"],
     command: "npm run sync:moderate",
-    enabled: true,
+    // No scheduled run since the nightly preflight stopped asking a model
+    // (src/inngest/functions/moderation-preflight.ts): drafts are moderated by hand.
+    enabled: false,
   },
   {
     id: "compute-stats",
     name: "Stats pré-calculées",
     category: "enrichment",
     frequency: "daily",
-    source: "inngest",
+    source: "github-actions",
     warnAfterHours: 48,
     criticalAfterHours: 120,
-    metadataKeys: ["compute-stats"],
+    metadataKeys: ["compute-stats", "run:compute-stats"],
     command: "npm run sync:compute-stats",
     enabled: true,
   },
@@ -361,7 +376,7 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     source: "manual",
     warnAfterHours: 720, // 30 days
     criticalAfterHours: 2160, // 90 days
-    metadataKeys: ["rne-maires"],
+    metadataKeys: ["rne-maires", "run:sync-rne"],
     command: "npm run sync:rne:maires",
     enabled: true,
   },
@@ -375,7 +390,7 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     source: "github-actions",
     warnAfterHours: 192, // 8 days
     criticalAfterHours: 336, // 14 days
-    metadataKeys: ["hatvp"],
+    metadataKeys: ["hatvp", "run:sync-hatvp"],
     command: "npm run sync:hatvp",
     enabled: true,
   },
