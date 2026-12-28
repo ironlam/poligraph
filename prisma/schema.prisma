@@ -2542,6 +2542,11 @@ model Candidacy {
   /// the head of the list only (listPosition = 1), null on the other members and until imported. Never a criterion
   /// for a win: proportional representation gives seats to losing lists too.
   municipalSeats Int?
+  /// List nuance code as published by the ministry for the 2026 municipal election ("LDVD",
+  /// "LUG"), never passed through NUANCE_POLITIQUE_MAPPING. Written on the head of the list only,
+  /// with the seats, from the results file of the last round held. Null below 3,500 inhabitants
+  /// (no nuance is attributed there) and until imported.
+  nuanceCode     String?
 
   presidentialData     CandidacyPresidential?
   communeResults       CommuneCandidacyResult[]

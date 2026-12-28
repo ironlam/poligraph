@@ -259,10 +259,24 @@ const PERSON_SELECT = {
 
 // ═══ Commune dossier ════════════════════════════════════════════
 
+/**
+ * The 2026 list the mayor stood on, with the nuance the ministry attributed to it. Speaks of a
+ * list, never of the person's opinions: no party is shown next to the mayor, since the party of a
+ * local profile cannot be traced to a source (older imports deduced some from a list nuance).
+ */
+export interface MaireListe2026 {
+  listName: string;
+  enTete: boolean;
+  /** Official code from the ministry file, null when the list has none or until imported. */
+  nuanceCode: string | null;
+}
+
 export interface MaireBlock {
   state: MaireStatus;
   /** Set only when state is ETABLI. */
   person: PersonRef | null;
+  /** Set only when state is ETABLI and the mayor is linked to a list that won in 2026. */
+  liste2026: MaireListe2026 | null;
   functionStart: string | null;
   mandateStart: string | null;
   lastConfirmedAt: string | null;
@@ -286,6 +300,8 @@ export interface ParlementaireRef extends PersonRef {
 
 export interface MunicipalesListe {
   listName: string | null;
+  /** Official nuance code of the list (ministry file), null below 3,500 inhabitants. */
+  nuanceCode: string | null;
   teteDeListe: { name: string; person: PersonRef | null };
   round1Votes: number | null;
   /** Share of votes cast (suffrages exprimés), in percent. */
@@ -413,16 +429,56 @@ export interface CommuneDossier {
   coverage: CoverageEntry[];
 }
 
-async function readMaire(inseeCode: string): Promise<MaireBlock> {
+/**
+ * The mayor's own 2026 candidacy in the commune, matched to a list of the election block: the
+ * winner verdict (art. L. 262 at the first round) and the publication filter are the block's, so
+ * the two sections of the page cannot disagree. Bounded: one person stands on one list.
+ */
+async function readMaireListe2026(
+  inseeCode: string,
+  politicianId: string,
+  municipales: MunicipalesBlock | null
+): Promise<MaireListe2026 | null> {
+  if (!municipales) return null;
+  const candidature = await db.candidacy.findFirst({
+    where: {
+      election: { slug: MUNICIPALES_2026_SLUG },
+      communeId: inseeCode,
+      politicianId,
+      OR: [{ electoralListId: null }, { electoralList: { publicationStatus: "PUBLISHED" } }],
+    },
+    select: { listName: true, listPosition: true },
+  });
+  if (!candidature?.listName) return null;
+
+  // Two heads under one name is a homonym list: say nothing rather than pick one.
+  const listes = municipales.listes.filter((l) => l.listName === candidature.listName);
+  const liste = listes.length === 1 ? listes[0]! : null;
+  if (!liste || !(liste.elueAuPremierTour || liste.elueAuSecondTour)) return null;
+
+  return {
+    listName: candidature.listName,
+    enTete: candidature.listPosition === 1,
+    nuanceCode: liste.nuanceCode,
+  };
+}
+
+async function readMaire(
+  inseeCode: string
+): Promise<{ block: MaireBlock; politicianId: string | null }> {
   const status = await getMaireStatus(inseeCode);
   if (status.status !== "ETABLI" || !status.publicMandateId) {
     return {
-      state: status.status,
-      person: null,
-      functionStart: null,
-      mandateStart: null,
-      lastConfirmedAt: null,
-      source: null,
+      block: {
+        state: status.status,
+        person: null,
+        liste2026: null,
+        functionStart: null,
+        mandateStart: null,
+        lastConfirmedAt: null,
+        source: null,
+      },
+      politicianId: null,
     };
   }
 
@@ -433,29 +489,37 @@ async function readMaire(inseeCode: string): Promise<MaireBlock> {
       lastConfirmedAt: true,
       source: true,
       localData: { select: { functionStart: true } },
-      politician: { select: PERSON_SELECT },
+      politician: { select: { ...PERSON_SELECT, id: true } },
     },
   });
 
   // Unpublished between the two reads: say nothing rather than name someone.
   if (!mandate) {
     return {
-      state: "NON_ETABLI",
-      person: null,
-      functionStart: null,
-      mandateStart: null,
-      lastConfirmedAt: null,
-      source: null,
+      block: {
+        state: "NON_ETABLI",
+        person: null,
+        liste2026: null,
+        functionStart: null,
+        mandateStart: null,
+        lastConfirmedAt: null,
+        source: null,
+      },
+      politicianId: null,
     };
   }
 
   return {
-    state: "ETABLI",
-    person: personRef(mandate.politician),
-    functionStart: iso(mandate.localData?.functionStart),
-    mandateStart: iso(mandate.startDate),
-    lastConfirmedAt: iso(mandate.lastConfirmedAt),
-    source: sourceOf(mandate.source),
+    block: {
+      state: "ETABLI",
+      person: personRef(mandate.politician),
+      liste2026: null,
+      functionStart: iso(mandate.localData?.functionStart),
+      mandateStart: iso(mandate.startDate),
+      lastConfirmedAt: iso(mandate.lastConfirmedAt),
+      source: sourceOf(mandate.source),
+    },
+    politicianId: mandate.politician.id,
   };
 }
 
@@ -535,6 +599,7 @@ async function readMunicipales2026(inseeCode: string): Promise<MunicipalesBlock 
       round2Pct: true,
       isElected: true,
       municipalSeats: true,
+      nuanceCode: true,
       politician: { select: { ...PERSON_SELECT, publicationStatus: true } },
     },
     orderBy: { round1Pct: { sort: "desc", nulls: "last" } },
@@ -570,6 +635,7 @@ async function readMunicipales2026(inseeCode: string): Promise<MunicipalesBlock 
     const isPublic = h.politician?.publicationStatus === PUBLIC_POLITICIAN_PUBLICATION_STATUS;
     return {
       listName: h.listName,
+      nuanceCode: h.nuanceCode,
       teteDeListe: {
         name: h.candidateName,
         person: isPublic && h.politician ? personRef(h.politician) : null,
@@ -649,12 +715,18 @@ async function readCommuneDossier(inseeCode: string): Promise<CommuneDossier | n
 
   // Sequential on purpose: a single page does not need to race for pool slots.
   const importedAt = await getCommunesImportDate();
-  const maire = await readMaire(inseeCode);
+  const lectureMaire = await readMaire(inseeCode);
   const mairesSecteur = await readMairesSecteur(inseeCode);
   const conseilMunicipal = await readConseil("MUNICIPAL", inseeCode);
   const departmentDeputies = await readParlementaires("DEPUTE", commune.departmentCode);
   const senateurs = await readParlementaires("SENATEUR", commune.departmentCode);
   const municipales2026 = await readMunicipales2026(inseeCode);
+  const maire: MaireBlock = {
+    ...lectureMaire.block,
+    liste2026: lectureMaire.politicianId
+      ? await readMaireListe2026(inseeCode, lectureMaire.politicianId, municipales2026)
+      : null,
+  };
   const populationEnVigueur = await readPopulationEnVigueur(inseeCode);
   const populationSource: SourceRef = populationEnVigueur
     ? { label: populationEnVigueur.vintage.sourceLabel, url: populationEnVigueur.vintage.sourceUrl }

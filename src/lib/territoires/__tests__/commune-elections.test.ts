@@ -320,6 +320,7 @@ describe("historicalMunicipales", () => {
 describe("municipales 2026", () => {
   const liste = (name: string, p1: number, p2: number | null) => ({
     listName: name,
+    nuanceCode: null,
     teteDeListe: { name: `Tête ${name}`, person: null },
     round1Votes: 100,
     round1Pct: p1,

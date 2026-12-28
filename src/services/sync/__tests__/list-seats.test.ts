@@ -2,16 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: {} }));
 
-import { matchListCandidacies, planSeatWrites } from "../list-seats";
+import { matchListCandidacies, planNuanceWrites, planSeatWrites } from "../list-seats";
 import type { CommuneResult2026, ListResult2026 } from "../parse-wide-results-2026";
 
 function list(
   listName: string,
   seatsCM: number | null,
   listShortName = "",
-  [firstName, lastName] = ["", ""]
+  [firstName, lastName] = ["", ""],
+  nuanceCode = ""
 ): ListResult2026 {
-  return { listName, listShortName, seatsCM, firstName, lastName } as ListResult2026;
+  return { listName, listShortName, seatsCM, firstName, lastName, nuanceCode } as ListResult2026;
 }
 
 function commune(inseeCode: string, lists: ListResult2026[]): CommuneResult2026 {
@@ -167,5 +168,51 @@ describe("planSeatWrites", () => {
       expect(plan.rows).toEqual([]);
       expect(plan.skipped).toEqual(['head already taken: "Nouvelle liste" in 12202']);
     });
+  });
+});
+
+describe("planNuanceWrites", () => {
+  const n = (
+    listName: string,
+    nuanceCode: string,
+    seats: number | null = null,
+    leader = ["", ""]
+  ) => list(listName, seats, "", leader as [string, string], nuanceCode);
+  const heads = [
+    head("h1", "35238", "Liste A", "Anne MARTIN"),
+    head("h2", "35238", "Liste B"),
+    head("h3", "01160", "Liste A"),
+  ];
+
+  it("garde le code officiel du fichier, sans le traduire en sigle de parti, sièges publiés ou non", () => {
+    expect(
+      planNuanceWrites(
+        [
+          commune("35238", [n("Liste A", "LUG", 30), n("Liste B", " LEXG ")]),
+          commune("01160", [n("Liste A", "")]),
+        ],
+        heads
+      )
+    ).toEqual([
+      { id: "h1", nuanceCode: "LUG" },
+      { id: "h2", nuanceCode: "LEXG" },
+      { id: "h3", nuanceCode: null },
+    ]);
+  });
+
+  it("ne pose pas la nuance d'une liste renommée, retrouvée par sa seule tête de liste", () => {
+    expect(
+      planNuanceWrites(
+        [commune("35238", [n("Union nouvelle", "LUG", 30, ["Anne", "Martin"])])],
+        heads
+      )
+    ).toEqual([]);
+  });
+
+  it("ne donne aucune nuance à une tête visée par deux listes, quel que soit leur ordre", () => {
+    const a = list("Autre", null, "Liste B", ["", ""], "LDVD");
+    const b = n("Liste B", "LDVG");
+    expect(planNuanceWrites([commune("35238", [a, b])], heads)).toEqual([]);
+    expect(planNuanceWrites([commune("35238", [b, a])], heads)).toEqual([]);
   });
 });

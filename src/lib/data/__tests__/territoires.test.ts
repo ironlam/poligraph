@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   mandateCount: vi.fn(),
   mandateGroupBy: vi.fn(),
   candidacyFindMany: vi.fn(),
+  candidacyFindFirst: vi.fn(),
   candidacyCount: vi.fn(),
   roundFindMany: vi.fn(),
   electionFindUnique: vi.fn(),
@@ -50,7 +51,11 @@ vi.mock("@/lib/db", () => ({
       count: mocks.mandateCount,
       groupBy: mocks.mandateGroupBy,
     },
-    candidacy: { findMany: mocks.candidacyFindMany, count: mocks.candidacyCount },
+    candidacy: {
+      findMany: mocks.candidacyFindMany,
+      findFirst: mocks.candidacyFindFirst,
+      count: mocks.candidacyCount,
+    },
     communeElectionRound: { findMany: mocks.roundFindMany },
     election: { findUnique: mocks.electionFindUnique },
     syncMetadata: { findUnique: mocks.syncFindUnique },
@@ -130,7 +135,7 @@ function serveMandates(rows: FakeMandate[]) {
           lastConfirmedAt: null,
           source: "RNE",
           localData: { functionStart: new Date("2026-03-22T00:00:00Z") },
-          politician: person(row.id),
+          politician: { ...person(row.id), id: `pol-${row.id}` },
         }
       : null;
   });
@@ -158,6 +163,7 @@ beforeEach(() => {
     round2Date: new Date("2026-03-22T00:00:00Z"),
   });
   mocks.candidacyFindMany.mockResolvedValue([]);
+  mocks.candidacyFindFirst.mockResolvedValue(null);
   mocks.candidacyCount.mockResolvedValue(0);
   mocks.roundFindMany.mockResolvedValue([]);
   mocks.populationEnVigueur.mockResolvedValue(null);
@@ -319,6 +325,81 @@ describe("getCommuneDossier", () => {
     expect(dossier?.parlement.senateurs.senateurs).toHaveLength(1);
     expect(dossier?.identity.region?.name).toBe("Bretagne");
     expect(dossier?.identity.coordinates).toEqual({ lat: 48.1159, lon: -1.6884 });
+  });
+
+  describe("liste 2026 du maire", () => {
+    const tete = (
+      listName: string,
+      round1Votes: number,
+      round1Pct: number,
+      nuanceCode: string | null
+    ) => ({
+      listName,
+      candidateName: listName,
+      round1Votes,
+      round1Pct,
+      round2Votes: null,
+      round2Pct: null,
+      isElected: round1Pct > 50,
+      municipalSeats: null,
+      nuanceCode,
+      politician: null,
+    });
+    const roundT1 = {
+      round: 1,
+      registeredVoters: 1200,
+      actualVoters: 950,
+      validVotes: 900,
+      participationRate: 79.17,
+    };
+
+    it("rattache le maire à sa liste élue, avec la nuance officielle portée par la tête de liste", async () => {
+      serveMandates([{ id: "maire", type: "MAIRE" }]);
+      mocks.roundFindMany.mockResolvedValue([roundT1]);
+      mocks.candidacyFindMany.mockResolvedValue([
+        tete("Liste A", 600, 66.7, "LDSV"),
+        tete("Liste B", 300, 33.3, "LFI"),
+      ]);
+      mocks.candidacyFindFirst.mockResolvedValueOnce({ listName: "Liste A", listPosition: 3 });
+
+      const dossier = await getCommuneDossier("35238");
+
+      expect(dossier?.maire.liste2026).toEqual({
+        listName: "Liste A",
+        enTete: false,
+        nuanceCode: "LDSV",
+      });
+      const where = mocks.candidacyFindFirst.mock.calls[0]![0].where;
+      expect(where).toMatchObject({ communeId: "35238", politicianId: "pol-maire" });
+      // Same publication filter as the election block.
+      expect(where.OR).toEqual([
+        { electoralListId: null },
+        { electoralList: { publicationStatus: "PUBLISHED" } },
+      ]);
+    });
+
+    it("suit le verdict de l'article L. 262 et non le drapeau de l'import", async () => {
+      serveMandates([{ id: "maire", type: "MAIRE" }]);
+      // 55 % of votes cast but under a quarter of the registered voters: not elected at T1.
+      mocks.roundFindMany.mockResolvedValue([{ ...roundT1, registeredVoters: 4000 }]);
+      mocks.candidacyFindMany.mockResolvedValue([tete("Liste A", 500, 55, "LDVD")]);
+      mocks.candidacyFindFirst.mockResolvedValueOnce({ listName: "Liste A", listPosition: 1 });
+
+      expect((await getCommuneDossier("35238"))?.maire.liste2026).toBeNull();
+    });
+
+    it("ne rattache rien sans candidature reliée au maire, ni sur un nom porté par deux listes", async () => {
+      serveMandates([{ id: "maire", type: "MAIRE" }]);
+      mocks.roundFindMany.mockResolvedValue([roundT1]);
+      mocks.candidacyFindMany.mockResolvedValue([
+        tete("Liste A", 600, 66.7, "LDSV"),
+        tete("Liste A", 300, 33.3, "LFI"),
+      ]);
+      expect((await getCommuneDossier("35238"))?.maire.liste2026).toBeNull();
+
+      mocks.candidacyFindFirst.mockResolvedValueOnce({ listName: "Liste A", listPosition: 1 });
+      expect((await getCommuneDossier("35238"))?.maire.liste2026).toBeNull();
+    });
   });
 
   it("présente le député d'une commune de moins de 20 000 habitants, avec la réserve", async () => {

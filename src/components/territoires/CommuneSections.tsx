@@ -11,6 +11,7 @@ import {
 import { CompositionConseil } from "@/components/territoires/CompositionConseil";
 import { ConseilMembres } from "@/components/territoires/ConseilMembres";
 import { Executif } from "@/components/territoires/Executif";
+import { MaireRattachement } from "@/components/territoires/MaireRattachement";
 import { LigneSource } from "@/components/territoires/LigneSource";
 import { SectionCard } from "@/components/territoires/SectionCard";
 import { PresidentielleAgregatNote } from "@/components/territoires/CommunePresidentielle";
@@ -31,6 +32,7 @@ import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { communeSources } from "@/lib/territoires/commune-sources";
 import { compositionConseil } from "@/lib/territoires/composition-conseil";
 import { rangsExecutif } from "@/lib/territoires/executif";
+import { listeMaireVue } from "@/lib/territoires/maire-rattachement";
 import { isIndexableTerritoireCommune } from "@/lib/seo/territoire-robots";
 import { formatDate } from "@/lib/utils";
 import {
@@ -90,34 +92,40 @@ export function Collapsible({ summary, children }: { summary: string; children: 
 function MaireBlock({
   maire,
   communeName,
+  population,
 }: {
   maire: CommuneDossier["maire"];
   communeName: string;
+  population: number | null;
 }) {
   if (maire.state === "ETABLI" && maire.person) {
     const since = maireSince(maire);
+    const liste2026 = listeMaireVue(maire.liste2026, population);
     return (
-      <div className="flex gap-4">
-        <PoliticianAvatar
-          photoUrl={maire.person.photoUrl}
-          blobPhotoUrl={null}
-          fullName={maire.person.fullName}
-          size="md"
-          className="shrink-0"
-        />
-        <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">Maire</p>
-          <p className="font-display text-xl font-bold">
-            <Link
-              href={`/politiques/${maire.person.slug}`}
-              prefetch={false}
-              className={`${TAP} ${LINK}`}
-            >
-              {maire.person.fullName}
-            </Link>
-          </p>
-          {since && <p className="mt-1 text-sm">En fonction depuis le {formatDate(since)}.</p>}
+      <div>
+        <div className="flex gap-4">
+          <PoliticianAvatar
+            photoUrl={maire.person.photoUrl}
+            blobPhotoUrl={null}
+            fullName={maire.person.fullName}
+            size="md"
+            className="shrink-0"
+          />
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">Maire</p>
+            <p className="font-display text-xl font-bold">
+              <Link
+                href={`/politiques/${maire.person.slug}`}
+                prefetch={false}
+                className={`${TAP} ${LINK}`}
+              >
+                {maire.person.fullName}
+              </Link>
+            </p>
+            {since && <p className="mt-1 text-sm">En fonction depuis le {formatDate(since)}.</p>}
+          </div>
         </div>
+        {liste2026 && <MaireRattachement liste={liste2026} />}
       </div>
     );
   }
@@ -175,7 +183,7 @@ export function QuiDecideSection({ dossier }: { dossier: CommuneDossier }) {
     >
       {/* Former id of the section: links already shared keep landing on its title. */}
       <span id="qui-decide" className="block scroll-mt-52" />
-      <MaireBlock maire={maire} communeName={identity.name} />
+      <MaireBlock maire={maire} communeName={identity.name} population={dossier.population.value} />
 
       {mairesSecteur.length > 0 && (
         <div className="mt-4">

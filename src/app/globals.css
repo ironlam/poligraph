@@ -138,6 +138,14 @@
   /* Faux on the navy brand surfaces, which stay navy in both themes: --scale-1 gives only 2.4:1
      there. */
   --scale-1-marine: #e0656e;
+  /* Blocs de clivages of the ministry's nuances (municipales 2026), on the mayor's list scale.
+     Usual press hues, red to blue. Each reaches 3:1 on --card as a graphic; the bloc is also
+     named in text, colour never carries it alone. */
+  --bloc-exg: #8b1a1a;
+  --bloc-gau: #d6303c;
+  --bloc-cent: #b07d10;
+  --bloc-dte: #2e64b8;
+  --bloc-exd: #1b2b5a;
 }
 
 /* The tab bar only exists below `lg`: from there on nothing has to make room for it. */
@@ -216,6 +224,12 @@
   --scale-5-ink: #8fd1ae;
   --scale-hors: #8a8e96;
   --scale-hors-ink: oklch(0.8 0 0);
+  /* Lighter on the dark card: the light navy of --bloc-exd would vanish there. */
+  --bloc-exg: #e05561;
+  --bloc-gau: #f2a0a6;
+  --bloc-cent: #eab945;
+  --bloc-dte: #8fb4f0;
+  --bloc-exd: #5b8def;
 }
 
 @layer base {

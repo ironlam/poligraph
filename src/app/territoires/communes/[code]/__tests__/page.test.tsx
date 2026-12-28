@@ -159,6 +159,41 @@ describe("/territoires/communes/[code]", () => {
     expect(text).toContain("Composition actuelle non établie");
   });
 
+  it("montre la nuance officielle de la liste du maire, attribuée par le ministère, avec son bloc", async () => {
+    const base = dossier();
+    const { document, text } = await render({
+      ...base,
+      maire: {
+        ...base.maire,
+        liste2026: { listName: "Rennes comme nous l'aimons", enTete: true, nuanceCode: "LDSV" },
+      },
+    });
+
+    expect(text).toContain("En tête de « Rennes comme nous l'aimons »");
+    expect(text).toContain("Droite souverainiste");
+    expect(text).toContain("Bloc : Droite.");
+    expect(text).toContain("attribués à la liste par le ministère de l'Intérieur");
+    // No party next to the mayor: its source cannot be traced for a local profile.
+    expect(document.querySelector('#vos-elus a[href^="/partis/"]')).toBeNull();
+  });
+
+  it("rappelle la règle du seuil pour une liste de petite commune, sans nuance inventée", async () => {
+    const base = dossier();
+    const { text } = await render({
+      ...base,
+      population: { ...base.population, value: 800 },
+      maire: {
+        ...base.maire,
+        liste2026: { listName: "Ensemble pour le village", enTete: true, nuanceCode: null },
+      },
+    });
+
+    expect(text).toContain("En tête de « Ensemble pour le village »");
+    expect(text).toContain("L'État n'attribue de nuance qu'aux listes des communes de 3 500");
+    expect(text).toContain("chefs-lieux d'arrondissement");
+    expect(text).not.toContain("Bloc :");
+  });
+
   it("détaille les adjoints par rang, repliés, dans une commune indexable, et pas en dessous du seuil", async () => {
     const base = dossier();
     const membre = (lastName: string, functionLabel: string | null) => ({
