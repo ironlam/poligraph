@@ -70,7 +70,8 @@ export interface DelegationSpecialeVue {
 /**
  * The latest published special delegation of the commune, or null once a mayor took office on or
  * after the day it was installed: the mayor of the partial election ends it on every page, with
- * nothing to withdraw by hand.
+ * nothing to withdraw by hand. That mayor ends it for good, even after leaving office in turn: a
+ * delegation installed later is a new published event.
  */
 export async function getCommuneDelegationSpeciale(
   inseeCode: string
@@ -97,7 +98,6 @@ export async function getCommuneDelegationSpeciale(
   const maireElu = await db.mandate.findFirst({
     where: {
       type: "MAIRE",
-      isCurrent: true,
       startDate: { gte: row.occurredOn },
       localData: { communeId: inseeCode, sectorLabel: null },
     },

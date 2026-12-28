@@ -100,6 +100,8 @@ export const delegationSpecialeAction = adminAction(
           message:
             "Un maire a pris ses fonctions à cette date ou après : vérifiez la date de l'arrêté.",
         };
+      case "unchanged":
+        return { ok: true, message: "Délégation déjà enregistrée à l'identique : rien à changer." };
       case "saved": {
         let message = "Délégation spéciale publiée.";
         if (!result.created) message = "Délégation spéciale mise à jour.";

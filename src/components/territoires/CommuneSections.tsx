@@ -239,7 +239,7 @@ export function QuiDecideSection({
         </div>
       )}
 
-      {sansCommune ? (
+      {sansCommune && (
         <div className={`mt-4 ${SOUS_BLOC}`}>
           <p className="text-sm text-muted-foreground">Conseil municipal</p>
           <p className="font-semibold">Pas de conseil municipal</p>
@@ -248,7 +248,21 @@ export function QuiDecideSection({
             territoire figure au code officiel géographique sans être une commune au sens usuel.
           </p>
         </div>
-      ) : (
+      )}
+
+      {!sansCommune && delegation && (
+        <div className={`mt-4 ${SOUS_BLOC}`}>
+          <p className="text-sm text-muted-foreground">Conseil municipal</p>
+          <p className="font-semibold">Aucun conseil municipal en fonction</p>
+          <p className="mt-1 text-sm">
+            Le conseil issu de l{"'"}élection précédente ne siège plus : la délégation spéciale
+            administre la commune jusqu{"'"}à l{"'"}élection d{"'"}un nouveau conseil. Ses anciens
+            membres ne sont donc pas listés ici.
+          </p>
+        </div>
+      )}
+
+      {!sansCommune && !delegation && (
         <div className={`mt-4 ${SOUS_BLOC}`}>
           <p className="text-sm text-muted-foreground">Conseil municipal</p>
           {composition && municipales && (

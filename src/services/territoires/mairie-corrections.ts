@@ -241,8 +241,22 @@ export async function enregistrerElectionAnnulee(
 
 export type DelegationSpecialeResult =
   | { kind: "saved"; id: string; created: boolean; closed: number }
+  /** Same order entered again, nothing to close: no write, no purge. */
+  | { kind: "unchanged" }
   | { kind: "commune-not-found" }
   | { kind: "before-current" };
+
+/** Whether a stored delegation payload says the same as the one entered. */
+function sameDelegationPayload(
+  stored: Prisma.JsonValue,
+  entered: { president: string | null; partielle: string | null }
+): boolean {
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return false;
+  return (
+    (stored.president ?? null) === entered.president &&
+    (stored.partielle ?? null) === entered.partielle
+  );
+}
 
 /**
  * Records the special delegation that administers the commune, from the prefect's order, and
@@ -306,8 +320,18 @@ export async function enregistrerDelegationSpeciale(
 
     const existing = await tx.territoireEvenement.findUnique({
       where: { dedupeKey },
-      select: { id: true },
+      select: { id: true, payload: true, sourceLabel: true, sourceUrl: true, status: true },
     });
+    if (
+      existing &&
+      plan.close.length === 0 &&
+      existing.status === "PUBLISHED" &&
+      existing.sourceLabel === input.sourceLabel &&
+      existing.sourceUrl === input.sourceUrl &&
+      sameDelegationPayload(existing.payload, payload)
+    ) {
+      return { kind: "unchanged" as const };
+    }
     const data = {
       type: "DELEGATION_SPECIALE",
       territoryType: "COM" as const,
