@@ -186,7 +186,7 @@ describe("doctrine — strong surfaces stay indexable", () => {
   // measure count is left at zero here on purpose, because that is the case that used to fail.
   it("sourced presidential candidacy with no published measure stays indexable", async () => {
     vi.mocked(getPoliticianProfile).mockResolvedValue({
-      identity: { id: "p1", fullName: "Camille Rivière" },
+      identity: { id: "p1", fullName: "Camille Rivière", mandates: [] },
     } as unknown as Awaited<ReturnType<typeof getPoliticianProfile>>);
     vi.mocked(getPoliticianPresidentialCandidacy).mockResolvedValue({
       status: "DECLARE",
