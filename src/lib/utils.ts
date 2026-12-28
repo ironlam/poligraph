@@ -94,6 +94,11 @@ export function formatPct(pct: number, decimals = 1): string {
   return `${pct.toFixed(decimals).replace(".", ",")} %`;
 }
 
+/** French decimal number, comma as the separator: 1,8 rather than 1.8. */
+export function formatDecimal(value: number, decimals = 1): string {
+  return value.toFixed(decimals).replace(".", ",");
+}
+
 export function formatDate(date: Date | string | null): string {
   if (!date) return "—";
   const d = typeof date === "string" ? new Date(date) : date;

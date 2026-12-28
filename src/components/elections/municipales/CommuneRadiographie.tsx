@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { CompetitionIndex } from "./CompetitionIndex";
+import { formatPct } from "@/lib/utils";
 
 interface CommuneRadiographieProps {
   listCount: number;
@@ -74,7 +75,7 @@ export function CommuneRadiographie({
             <div>
               <dt className="text-muted-foreground text-sm">Participation</dt>
               <dd className="text-2xl md:text-3xl font-bold tabular-nums">
-                {participationRate.toFixed(1)} %
+                {formatPct(participationRate)}
               </dd>
             </div>
           )}

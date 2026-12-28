@@ -10,6 +10,7 @@ import { getMaireStats, getMaires, getMaireParties } from "@/lib/data/municipale
 import { DEPARTMENTS } from "@/config/departments";
 import { listingRobotsMetadata, hasActiveListingFilter } from "@/lib/seo/listing-robots";
 import { openGraph } from "@/lib/seo/open-graph";
+import { formatPct } from "@/lib/utils";
 
 export const revalidate = 300; // ISR: 5 minutes
 
@@ -119,7 +120,7 @@ export default async function MairesPage({ searchParams }: PageProps) {
           <Card>
             <CardContent className="pt-5">
               <div className="text-3xl font-display font-extrabold tracking-tight text-primary tabular-nums">
-                {(stats.femaleRate * 100).toFixed(1)}%
+                {formatPct(stats.femaleRate * 100)}
               </div>
               <div className="text-sm font-medium mt-0.5">Femmes maires</div>
             </CardContent>

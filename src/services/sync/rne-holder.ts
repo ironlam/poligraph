@@ -270,6 +270,26 @@ export function decidePhase2Action(
   return "keep";
 }
 
+/**
+ * Whether a mayor's mandate is a sourced manual correction the register has not caught up with
+ * (#1662). An admin enters the mayor of a partial election, or the one in office after an
+ * annulment, with the act that proves it; a register published before that entry cannot know of
+ * it, and must not close it, retitle it or move its dates. A register published after the entry
+ * is judged as usual: it then confirms the correction, or names a later mayor.
+ *
+ * Compared on the register's publication date, never on the day we read it. An unreadable
+ * publication date protects the correction: in doubt, nothing is written.
+ */
+export function isCorrectedAfterRegister(
+  mandate: { source: string | null; createdAt: Date },
+  registerConfirmedAt: Date | null
+): boolean {
+  if (mandate.source !== "MANUAL") return false;
+  return (
+    registerConfirmedAt === null || registerConfirmedAt.getTime() < mandate.createdAt.getTime()
+  );
+}
+
 /** What Phase 1 does with one register row. Nothing here writes; the caller executes. */
 export type Phase1Action =
   | "update"
@@ -292,12 +312,15 @@ export type Phase1Action =
  * `skip` is the answer to every doubt: it writes nothing and the row is reported.
  */
 export function decidePhase1Action(input: {
-  /** The register-sourced mandate for this INSEE code, if we still hold one. */
-  existing: { verdict: HolderVerdict; closable: boolean } | null;
+  /**
+   * The register-sourced mandate for this INSEE code, if we still hold one. `corrected`: a manual
+   * correction newer than the register (`isCorrectedAfterRegister`), which nothing may touch.
+   */
+  existing: { verdict: HolderVerdict; closable: boolean; corrected?: boolean } | null;
   /** False when the INSEE code is absent from our Commune table: no safe incumbent lookup. */
   hasCommuneId: boolean;
   /** A current mayor for the same commune under any other source. */
-  incumbent: { verdict: HolderVerdict; closable: boolean } | null;
+  incumbent: { verdict: HolderVerdict; closable: boolean; corrected?: boolean } | null;
   /**
    * A closed mandate for this commune. It answers "do we already hold this person", never
    * "who is mayor": a closed mandate makes no claim about the present.
@@ -305,12 +328,14 @@ export function decidePhase1Action(input: {
   priorTerm: { verdict: HolderVerdict; furtherTerm: boolean } | null;
 }): Phase1Action {
   if (input.existing) {
+    if (input.existing.corrected) return "skip";
     if (input.existing.verdict === "SAME") return "update";
     if (input.existing.verdict === "UNDECIDED") return "skip";
     return input.existing.closable ? "close-and-create" : "skip";
   }
 
   if (input.hasCommuneId && input.incumbent) {
+    if (input.incumbent.corrected) return "skip";
     if (input.incumbent.verdict === "SAME") return "adopt";
     if (input.incumbent.verdict === "UNDECIDED") return "skip";
     return input.incumbent.closable ? "close-incumbent-and-create" : "skip";

@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { getPartyColor } from "@/config/party-colors";
 import type { Historique2014, Historique2020 } from "@/lib/data/municipales";
+import { formatPct } from "@/lib/utils";
 
 /**
  * The "what happened here last time" card, shared by every past municipal election.
@@ -37,7 +38,7 @@ export function HistoriqueSection({ data, year }: HistoriqueSectionProps) {
             {/* ElectionRound n'a pas de commune : ce taux est celui de la France entière. Le
                 libellé doit le dire, sans quoi l'encart le fait passer pour un chiffre local. */}
             <dt className="text-sm text-muted-foreground">Participation en France</dt>
-            <dd className="text-2xl font-bold tabular-nums">{data.participationT1.toFixed(1)} %</dd>
+            <dd className="text-2xl font-bold tabular-nums">{formatPct(data.participationT1)}</dd>
           </div>
 
           {/* Winning list */}
@@ -57,7 +58,7 @@ export function HistoriqueSection({ data, year }: HistoriqueSectionProps) {
                 {normalizeLabel(data.winningList.name)}
               </span>
               <span className="text-sm text-muted-foreground tabular-nums shrink-0">
-                {data.winningList.pct.toFixed(1)} %
+                {formatPct(data.winningList.pct)}
               </span>
             </dd>
           </div>
@@ -91,9 +92,7 @@ export function HistoriqueSection({ data, year }: HistoriqueSectionProps) {
           {data.hadSecondRound && data.participationT2 != null && (
             <div>
               <dt className="text-sm text-muted-foreground">2nd tour</dt>
-              <dd className="text-2xl font-bold tabular-nums">
-                {data.participationT2.toFixed(1)} %
-              </dd>
+              <dd className="text-2xl font-bold tabular-nums">{formatPct(data.participationT2)}</dd>
             </div>
           )}
         </dl>

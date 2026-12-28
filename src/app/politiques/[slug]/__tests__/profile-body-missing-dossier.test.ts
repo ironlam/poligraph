@@ -33,6 +33,9 @@ vi.mock("@/lib/data/politician-candidacy", () => ({
 }));
 
 // The parliamentary path has its own tests; this file is about a missing or empty dossier.
+vi.mock("@/lib/data/politician-photo-credit", () => ({
+  getPoliticianPhotoCredit: vi.fn(async () => null),
+}));
 vi.mock("@/lib/data/politician-parliamentary-path", () => ({
   loadParliamentaryPath: vi.fn(async () => []),
 }));

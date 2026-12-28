@@ -5,6 +5,12 @@ import { HTTPClient } from "@/lib/api/http-client";
 import { WIKIDATA_RATE_LIMIT_MS } from "@/config/rate-limits";
 import { PHOTO_SOURCE_PRIORITY, shouldUpdatePhoto } from "@/config/photos";
 import { COMMONS_STORED_WIDTH, commonsThumbnailUrl } from "@/lib/photos/commons";
+import {
+  commonsFilenameFromUrl,
+  creditColumns,
+  type PhotoCredit,
+} from "@/lib/photos/commons-credit";
+import { fetchCommonsCredits } from "@/lib/api/commons";
 import { classifyPhotoBytes } from "@/lib/photos/source-photo";
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 import { uploadSourcePhotoCopy } from "@/lib/photos/blob";
@@ -204,6 +210,21 @@ async function getPotentialPhotoUrls(politician: {
 }
 
 /**
+ * Credit of a Commons photo, or null for any other photo. A failed read of the credit does not
+ * hold back the photo: `sync:photo-credits` fills the gap on its next run.
+ */
+async function creditOf(url: string): Promise<PhotoCredit | null> {
+  const filename = commonsFilenameFromUrl(url);
+  if (!filename) return null;
+  try {
+    return (await fetchCommonsCredits([filename])).get(filename) ?? null;
+  } catch (error) {
+    log.warn(`Crédit Commons illisible pour ${filename}`, { error: String(error) });
+    return null;
+  }
+}
+
+/**
  * One photo sync at a time, whatever starts it: the weekly workflow, the manual "Sync Photos"
  * workflow or the Inngest function. Two runs read the same rows, upload two Blob copies of the
  * same photo and race on the update, leaving the losing copy orphaned (issue #984). GitHub
@@ -369,6 +390,9 @@ async function runPhotoSync(
                 photoSource: source,
                 blobPhotoUrl: await copyToBlob(politician.id, candidate),
                 photoCheckedAt: new Date(),
+                // The licence of a Commons portrait requires its credit (#1671); any other photo
+                // clears the one left by a previous file.
+                ...creditColumns(await creditOf(url)),
               },
             });
             stamped = true;
@@ -391,7 +415,13 @@ async function runPhotoSync(
         await db.politician.update({
           where: { id: politician.id },
           data: currentIsNotAPhoto
-            ? { photoUrl: null, photoSource: null, blobPhotoUrl: null, photoCheckedAt: new Date() }
+            ? {
+                photoUrl: null,
+                photoSource: null,
+                blobPhotoUrl: null,
+                photoCheckedAt: new Date(),
+                ...creditColumns(null),
+              }
             : { photoCheckedAt: new Date() },
         });
         if (currentIsNotAPhoto) changed.add(politician.id);

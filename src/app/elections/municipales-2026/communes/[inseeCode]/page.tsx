@@ -16,6 +16,8 @@ import { IncumbentMaireCard } from "@/components/elections/municipales/Incumbent
 import { NATIONAL_MANDATE_TYPES } from "@/config/labels";
 import { HistoriqueSection } from "@/components/elections/municipales/HistoriqueSection";
 import { ResultatsBanner } from "@/components/elections/municipales/ResultatsBanner";
+import { ElectionAnnuleeNotice } from "@/components/territoires/ElectionAnnuleeNotice";
+import { getCommuneElectionAnnulee } from "@/lib/data/territoire-annulation";
 import { CommuneTerritoireLink } from "@/components/elections/municipales/CommuneTerritoireLink";
 import { EventJsonLd, GovernmentOrganizationJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
@@ -80,6 +82,7 @@ export default async function CommuneDetailPage({ params }: PageProps) {
   if (!commune) {
     notFound();
   }
+  const annulation = await getCommuneElectionAnnulee(commune.id);
 
   // Commune.departmentName holds the CODE, not the name, so it never reaches a reader.
   const dept = getDepartmentName(commune.departmentCode) ?? commune.departmentCode;
@@ -130,6 +133,10 @@ export default async function CommuneDetailPage({ params }: PageProps) {
             )}
           </div>
         </div>
+
+        {annulation?.electionLabel === "Municipales 2026" && (
+          <ElectionAnnuleeNotice annulation={annulation} className="mb-6" />
+        )}
 
         {/* Results banner (only if results available) */}
         {commune.hasResults &&

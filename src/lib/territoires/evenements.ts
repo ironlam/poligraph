@@ -107,6 +107,24 @@ const rendezVousCandidat = z.strictObject({
   presseUrl: z.url().max(500).optional(),
 });
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/**
+ * A court annulled a municipal election of the commune (#1662). Entered by a person from the
+ * judgment or the prefecture's notice, with that source. The date of the event is the date of the
+ * decision. `definitive` is false while an appeal is possible or pending: the page then says the
+ * decision is not final, and nothing more. `partielle` is the date of the partial election, once
+ * set by the prefecture.
+ */
+const electionAnnulee = z.strictObject({
+  type: z.literal("ELECTION_ANNULEE"),
+  electionLabel: resultatElection.shape.electionLabel,
+  /** Court as a noun phrase, without article: "Tribunal administratif de Lille". */
+  juridiction: nom,
+  definitive: z.boolean(),
+  partielle: isoDate.nullable(),
+});
+
 export const territoireEvenementSchema = z.discriminatedUnion("type", [
   seanceConseil,
   budgetAdopte,
@@ -117,6 +135,7 @@ export const territoireEvenementSchema = z.discriminatedUnion("type", [
   electionMaire,
   electionSenateurs,
   rapportCrc,
+  electionAnnulee,
 ]);
 
 export type TerritoireEvenementPayload = z.infer<typeof territoireEvenementSchema>;
@@ -218,6 +237,8 @@ export function phraseEvenement(evenement: TerritoireEvenementPayload): string {
       return `Le ${CONSEIL_LABEL[evenement.conseil]} s'est réuni en séance publique.`;
     case "BUDGET_ADOPTE":
       return `Le ${CONSEIL_LABEL[evenement.conseil]} a adopté son budget primitif ${evenement.exercice}.`;
+    case "ELECTION_ANNULEE":
+      return `${evenement.electionLabel} : élection annulée (${evenement.juridiction}).`;
     case "ELECTION_SENATEURS":
       return `${evenement.electionLabel} : ${
         evenement.sieges === 1 ? "1 siège pourvu" : `${evenement.sieges} sièges pourvus`

@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, Clock } from "lucide-react";
+import { formatPct } from "@/lib/utils";
 
 interface ResultatsBannerProps {
   /** Winning or leading list */
@@ -57,7 +58,7 @@ export function ResultatsBanner({
           <div className="flex items-center justify-around text-center">
             <div>
               <p className="text-2xl font-bold tabular-nums">
-                {participation.participationRate.toFixed(2)} %
+                {formatPct(participation.participationRate, 2)}
               </p>
               <p className="text-sm text-muted-foreground">Participation</p>
             </div>
@@ -103,7 +104,7 @@ export function ResultatsBanner({
           </div>
           <div className="text-right shrink-0">
             <p className="text-3xl font-extrabold tabular-nums tracking-tight">
-              {displayPct != null ? displayPct.toFixed(2) : "—"} %
+              {displayPct != null ? formatPct(displayPct, 2) : "—"}
             </p>
             <p className="text-sm opacity-80 tabular-nums">
               {displayVotes != null ? displayVotes.toLocaleString("fr-FR") : "—"} voix
@@ -118,7 +119,7 @@ export function ResultatsBanner({
             <>
               <div className="text-center">
                 <p className="font-bold text-lg tabular-nums">
-                  {participation.participationRate.toFixed(1)} %
+                  {formatPct(participation.participationRate)}
                 </p>
                 <p className="text-muted-foreground text-xs">
                   Participation{participation.round === 2 ? " (T2)" : ""}

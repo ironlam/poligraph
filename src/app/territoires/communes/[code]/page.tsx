@@ -19,6 +19,7 @@ import {
   QuiDecideSection,
 } from "@/components/territoires/CommuneSections";
 import { getCommuneDossier } from "@/lib/data/territoires";
+import { getCommuneElectionAnnulee } from "@/lib/data/territoire-annulation";
 import { getCommuneElections } from "@/lib/data/territoire-elections";
 import { getCommuneChiffres } from "@/lib/data/territoire-chiffres";
 import { getFilTerritoire, getRapportsCrcTerritoire } from "@/lib/data/territoire-fil";
@@ -109,6 +110,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
     rapports,
     rendezVous,
     coordonnees,
+    annulation,
   ] = await Promise.all([
     getCommuneElections(identity.inseeCode),
     getCommuneChiffres(identity.inseeCode),
@@ -123,6 +125,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
     aUneMairie(identity.department.code)
       ? getCoordonneesTerritoire("COM", identity.inseeCode)
       : null,
+    getCommuneElectionAnnulee(identity.inseeCode),
   ]);
   // A name only when the base establishes one deputy for the commune; otherwise no name.
   const { deputes } = dossier.parlement;
@@ -175,7 +178,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
           <div className="min-w-0 space-y-6">
             {rendezVous && <RendezVousPublics page="commune" rendezVous={rendezVous} />}
             <FilTerritoire evenements={fil} />
-            <QuiDecideSection dossier={dossier} />
+            <QuiDecideSection dossier={dossier} annulation={annulation} />
             {/* The accounts of the town hall, under the « Élus » tab (D28: not with the figures). */}
             <BudgetResume
               comptes={comptes}
@@ -187,7 +190,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
             <ParlementSection dossier={dossier} />
             <VotesParlementaires votes={votes} mode={votesMode} />
             {hasChiffres(chiffres) && <TerritoireChiffres chiffres={chiffres} />}
-            <ElectionsSection dossier={dossier} scrutins={scrutins}>
+            <ElectionsSection dossier={dossier} scrutins={scrutins} annulation={annulation}>
               <ParrainagesCommune blocs={parrainages} />
             </ElectionsSection>
             <Agir departmentCode={identity.department.code} coordonnees={coordonnees} />

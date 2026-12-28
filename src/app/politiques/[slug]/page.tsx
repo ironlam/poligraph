@@ -9,6 +9,7 @@ import { ParrainagesFiche } from "@/components/parrainages/ParrainagesFiche";
 import { getPoliticianProfile } from "@/lib/data/politician-profile";
 import { getOptionalPoliticianPresidentialCandidacy } from "@/lib/data/politician-candidacy";
 import { loadParliamentaryPath } from "@/lib/data/politician-parliamentary-path";
+import { getPoliticianPhotoCredit } from "@/lib/data/politician-photo-credit";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { PoliticianHeader } from "./_components/PoliticianHeader";
@@ -79,6 +80,7 @@ export default async function PoliticianPage({ params }: PageProps) {
     politicianId: politician.id,
     mandates: politician.mandates,
   });
+  const photoCredit = await getPoliticianPhotoCredit(politician.id, politician.slug);
 
   const now = new Date();
   // Null only when there is no sourced candidacy, which is the one case the fiche route sends back
@@ -105,6 +107,7 @@ export default async function PoliticianPage({ params }: PageProps) {
         <PoliticianHeader
           politician={politician}
           currentGroup={model.currentGroup}
+          photoCredit={photoCredit}
           share={
             <PoliticianShareSheet
               slug={politician.slug}
