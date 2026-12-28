@@ -1,24 +1,29 @@
 name: Post-deploy smoke
 
-# Runs the production smoke test (scripts/smoke-prod.ts) automatically after a
-# successful Vercel production deployment, so a 5xx regression is caught even on
-# deploys nobody ran `/smoke` against (teammate merges, GitHub-UI deploys).
+# Runs the production smoke test (scripts/smoke-prod.ts) once after each successful
+# Vercel production deployment, so a 5xx regression is caught right after a deploy.
 #
-# Vercel's GitHub integration emits a `deployment_status` event for each deploy.
-# We act only on successful PRODUCTION deployments.
+# Trigger: Vercel for GitHub sends a `repository_dispatch` event of type
+# `vercel.deployment.success` for every successful deployment, preview or production
+# (https://vercel.com/docs/git/vercel-for-github). We keep production only. The workflow
+# must live on the default branch for the event to start it.
 #
-# NOTE (verify on first run): the exact `environment` string Vercel sets is not
-# confirmed here — the `if` below matches case-insensitively against "production".
-# If this job never triggers, check a real `deployment_status` payload in the
-# Actions run logs and adjust the condition. Likewise, this smokes the canonical
-# site (SITE_URL = poligraph.fr) rather than `deployment_status.target_url`,
-# because target_url may be a deployment-specific or dashboard URL. To smoke the
-# exact build instead, set SMOKE_BASE_URL to the target_url once you've confirmed
-# what it contains.
+# Not `deployment_status`: every job of this repository that declares
+# `environment: production` (the sync workflows, this one included) creates a GitHub
+# deployment, so that event fired after each sync and never after a Vercel deploy,
+# which is manual here (vercel.json, git.deploymentEnabled false).
+#
+# The canonical site (SITE_URL = poligraph.fr) is smoked, not client_payload.url: the
+# production deployment is what readers get once the alias points to it.
 
 on:
-  deployment_status: {}
+  repository_dispatch:
+    types: [vercel.deployment.success]
   workflow_dispatch: {}
+
+concurrency:
+  group: post-deploy-smoke
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -32,14 +37,16 @@ jobs:
     # Only on a successful production deployment (or a manual dispatch).
     if: >
       github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-       contains(toJSON(github.event.deployment_status.environment), 'roduction'))
+      github.event.client_payload.environment == 'production'
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # The commit Vercel deployed, so the smoke script matches the code in production.
+          ref: ${{ github.event.client_payload.git.sha || github.sha }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -61,9 +68,12 @@ jobs:
 
       - name: Summary
         if: always()
+        env:
+          DEPLOYED_SHA: ${{ github.event.client_payload.git.sha || github.sha }}
         run: |
           echo "## Post-deploy smoke" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "- **Status**: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
           echo "- **Trigger**: ${{ github.event_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit**: $DEPLOYED_SHA" >> $GITHUB_STEP_SUMMARY
           echo "- **Date**: $(date -u +'%Y-%m-%d %H:%M UTC')" >> $GITHUB_STEP_SUMMARY

@@ -24,11 +24,16 @@ const MOIS_COURT = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: 
 const DATE_LONGUE = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
 const date = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
-const LIEN = "inline-flex min-h-11 items-center gap-1.5 text-primary underline-offset-4";
+/**
+ * Visible at rest, as a phone never hovers: link colour and underline (`link-inline`, globals.css).
+ * 44 px tall for touch. The icon stays outside the underline.
+ */
+const LIEN_LIGNE = "inline-flex min-h-11 items-center gap-1.5 text-sm text-link";
+const LIEN_PHRASE = "link-inline inline-flex min-h-11 items-center";
 
 function Source({ href, children }: { href: string; children: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`${LIEN} underline`}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={LIEN_PHRASE}>
       {children}
       <span className="sr-only"> (nouvel onglet)</span>
     </a>
@@ -57,7 +62,11 @@ function Lieu({ rdv, page }: { rdv: RendezVous; page: PageRendezVous }) {
   const contenu = (
     <>
       <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-      {rdv.commune.nom}
+      {page === "commune" ? (
+        rdv.commune.nom
+      ) : (
+        <span className="link-inline">{rdv.commune.nom}</span>
+      )}
     </>
   );
   // On the page of the commune, a link to the commune would lead nowhere else.
@@ -65,7 +74,7 @@ function Lieu({ rdv, page }: { rdv: RendezVous; page: PageRendezVous }) {
     return <p className="flex items-center gap-1.5 text-sm">{contenu}</p>;
   }
   return (
-    <Link href={rdv.commune.href} prefetch={false} className={`${LIEN} text-sm hover:underline`}>
+    <Link href={rdv.commune.href} prefetch={false} className={LIEN_LIGNE}>
       {contenu}
     </Link>
   );
@@ -75,12 +84,12 @@ function Candidat({ candidat }: { candidat: NonNullable<RendezVous["candidat"]> 
   const contenu = (
     <>
       <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-      {candidat.nom}
+      {candidat.href ? <span className="link-inline">{candidat.nom}</span> : candidat.nom}
     </>
   );
   if (!candidat.href) return <p className="flex items-center gap-1.5 text-sm">{contenu}</p>;
   return (
-    <Link href={candidat.href} prefetch={false} className={`${LIEN} text-sm hover:underline`}>
+    <Link href={candidat.href} prefetch={false} className={LIEN_LIGNE}>
       {contenu}
     </Link>
   );
@@ -206,9 +215,13 @@ export function RendezVousPublics({
               <li key={rdv.id}>
                 <time dateTime={rdv.date}>{DATE_LONGUE.format(date(rdv.date))}</time> :{" "}
                 {RENDEZ_VOUS_LABEL[rdv.forme][rdv.confirme ? "tenu" : "annonce"]},{" "}
-                <Link href={rdv.commune.href} prefetch={false} className={`${LIEN} underline`}>
-                  {rdv.commune.nom}
-                </Link>
+                {page === "commune" ? (
+                  rdv.commune.nom
+                ) : (
+                  <Link href={rdv.commune.href} prefetch={false} className={LIEN_PHRASE}>
+                    {rdv.commune.nom}
+                  </Link>
+                )}
                 . <Source href={rdv.annonceUrl}>Annonce</Source>
                 {rdv.presseUrl && (
                   <>
