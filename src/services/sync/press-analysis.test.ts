@@ -35,7 +35,10 @@ vi.mock("@/lib/db", () => ({
     pressArticleAffair: { upsert: vi.fn(async () => ({})) },
     affairPoliticianDecision: { update: vi.fn(async () => ({})) },
   },
-  withAdvisoryLock: vi.fn(async (_key: string, callback: () => unknown) => callback()),
+}));
+
+vi.mock("@/services/sync/run-lease", () => ({
+  withRunLease: vi.fn(async (_job: string, callback: () => unknown) => callback()),
 }));
 
 vi.mock("@/lib/affair-matching", async (importOriginal) => ({

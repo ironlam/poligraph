@@ -1,5 +1,5 @@
 import { env } from "@/config/env/server";
-import { db, withAdvisoryLock } from "@/lib/db";
+import { db } from "@/lib/db";
 import { DataSource, MandateType } from "@/generated/prisma";
 import { HTTPClient } from "@/lib/api/http-client";
 import { WIKIDATA_RATE_LIMIT_MS } from "@/config/rate-limits";
@@ -9,6 +9,7 @@ import { classifyPhotoBytes } from "@/lib/photos/source-photo";
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 import { uploadSourcePhotoCopy } from "@/lib/photos/blob";
 import { createSyncLogger } from "@/lib/sync/logger";
+import { withRunLease } from "@/services/sync/run-lease";
 
 const log = createSyncLogger("photos");
 
@@ -25,7 +26,7 @@ interface PhotoSyncResult {
   errors: string[];
   /** The run hit its time budget before the end of the list: the next run resumes there. */
   stoppedOnBudget: boolean;
-  /** Another photo sync held the lock: this one did nothing and the running one carries on. */
+  /** Another photo sync held the lease: this one did nothing and the running one carries on. */
   skippedAlreadyRunning: boolean;
 }
 
@@ -206,9 +207,9 @@ async function getPotentialPhotoUrls(politician: {
  * One photo sync at a time, whatever starts it: the weekly workflow, the manual "Sync Photos"
  * workflow or the Inngest function. Two runs read the same rows, upload two Blob copies of the
  * same photo and race on the update, leaving the losing copy orphaned (issue #984). GitHub
- * concurrency groups only cover one of those entry points, so the lock lives in the database.
+ * concurrency groups only cover one of those entry points, so the lease lives in the database.
  */
-const PHOTO_SYNC_LOCK_KEY = "sync:photos";
+const PHOTO_SYNC_LEASE = "sync-photos";
 
 type PhotoSyncOptions = Parameters<typeof runPhotoSync>[0];
 
@@ -216,7 +217,7 @@ type PhotoSyncOptions = Parameters<typeof runPhotoSync>[0];
  * Sync photos for all politicians without photos or with invalid photos
  */
 export async function syncPhotos(options: PhotoSyncOptions = {}): Promise<PhotoSyncResult> {
-  const result = await withAdvisoryLock(PHOTO_SYNC_LOCK_KEY, () => runPhotoSync(options));
+  const result = await withRunLease(PHOTO_SYNC_LEASE, () => runPhotoSync(options));
   if (result !== null) return result;
 
   log.info("Une synchro des photos est déjà en cours : cette exécution ne fait rien.");

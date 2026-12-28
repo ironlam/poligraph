@@ -191,35 +191,43 @@ function requestUrl(source: SourceUrl): string {
   return url.toString();
 }
 
-async function fetchWithTimeout(
-  url: string,
-  init: { method: "HEAD" | "GET"; accept: string; range?: boolean }
-): Promise<Response> {
+/**
+ * Run one request under the probe deadline, body reading included: a source that sends its headers
+ * and then stalls must not hold up the sources probed after it.
+ */
+async function withDeadline<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    // Two literal calls: the outbound identity guard reads the headers object at the call site.
-    if (init.range) {
-      return await fetch(url, {
-        method: init.method,
-        headers: {
-          "User-Agent": USER_AGENT,
-          Accept: init.accept,
-          Range: `bytes=0-${MAX_PROBE_BYTES - 1}`,
-        },
-        signal: controller.signal,
-        redirect: "manual",
-      });
-    }
-    return await fetch(url, {
-      method: init.method,
-      headers: { "User-Agent": USER_AGENT, Accept: init.accept },
-      signal: controller.signal,
-      redirect: "manual",
-    });
+    return await work(controller.signal);
   } finally {
     clearTimeout(timer);
   }
+}
+
+function sendRequest(
+  url: string,
+  init: { method: "HEAD" | "GET"; accept: string; range?: boolean; signal: AbortSignal }
+): Promise<Response> {
+  // Two literal calls: the outbound identity guard reads the headers object at the call site.
+  if (init.range) {
+    return fetch(url, {
+      method: init.method,
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept: init.accept,
+        Range: `bytes=0-${MAX_PROBE_BYTES - 1}`,
+      },
+      signal: init.signal,
+      redirect: "manual",
+    });
+  }
+  return fetch(url, {
+    method: init.method,
+    headers: { "User-Agent": USER_AGENT, Accept: init.accept },
+    signal: init.signal,
+    redirect: "manual",
+  });
 }
 
 async function readProbeBytes(response: Response): Promise<number> {
@@ -270,7 +278,11 @@ interface Probe {
 async function probeOnce(source: SourceUrl, url: string): Promise<Probe> {
   const accept = acceptHeader(source);
   if (!source.requiresApiKey) {
-    const head = await fetchWithTimeout(url, { method: "HEAD", accept });
+    const head = await withDeadline(async (signal) => {
+      const response = await sendRequest(url, { method: "HEAD", accept, signal });
+      await response.body?.cancel().catch(() => undefined);
+      return response;
+    });
     const headBytes = contentLength(head);
     const isSuccess = head.status >= 200 && head.status < 300;
     const headIsEnough = headBytes !== null && headBytes >= MIN_RESPONSE_BYTES;
@@ -280,9 +292,11 @@ async function probeOnce(source: SourceUrl, url: string): Promise<Probe> {
     }
   }
 
-  const get = await fetchWithTimeout(url, { method: "GET", accept, range: true });
-  const read = await readProbeBytes(get);
-  return { url, response: get, method: "GET", bytes: Math.max(read, contentLength(get) ?? 0) };
+  return withDeadline(async (signal) => {
+    const get = await sendRequest(url, { method: "GET", accept, range: true, signal });
+    const read = await readProbeBytes(get);
+    return { url, response: get, method: "GET", bytes: Math.max(read, contentLength(get) ?? 0) };
+  });
 }
 
 async function probeFollowingDataGouv(source: SourceUrl): Promise<Probe & { hops: string[] }> {

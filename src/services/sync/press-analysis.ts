@@ -12,7 +12,8 @@
  * (press has no legal authority, only Judilibre upgrades status).
  */
 
-import { db, withAdvisoryLock } from "@/lib/db";
+import { db } from "@/lib/db";
+import { withRunLease } from "@/services/sync/run-lease";
 import type { AffairCategory, AffairStatus, SourceType } from "@/generated/prisma";
 import { cleanAffairTitle, generateSlug, sleep } from "@/lib/utils";
 import { getArticleScraper } from "@/lib/api/article-scraper";
@@ -136,7 +137,7 @@ export async function syncPressAnalysis(
 ): Promise<PressAnalysisStats> {
   const stats = createEmptyPressAnalysisStats();
 
-  const result = await withAdvisoryLock(PRESS_ANALYSIS_LOCK_KEY, () =>
+  const result = await withRunLease(PRESS_ANALYSIS_LOCK_KEY, () =>
     runPressAnalysis(options, stats)
   );
 

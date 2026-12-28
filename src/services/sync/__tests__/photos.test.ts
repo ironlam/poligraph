@@ -12,7 +12,9 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => ({
   db: { politician: { findMany: h.findMany, update: h.update } },
-  withAdvisoryLock: vi.fn(async (_key: string, callback: () => unknown) =>
+}));
+vi.mock("@/services/sync/run-lease", () => ({
+  withRunLease: vi.fn(async (_job: string, callback: () => unknown) =>
     h.lockFree ? callback() : null
   ),
 }));
@@ -308,8 +310,8 @@ describe("syncPhotos : sources retirées", () => {
   });
 });
 
-describe("syncPhotos lock", () => {
-  it("does nothing while another photo sync holds the lock", async () => {
+describe("syncPhotos lease", () => {
+  it("does nothing while another photo sync holds the lease", async () => {
     h.lockFree = false;
     h.findMany.mockResolvedValue([politician()]);
 
