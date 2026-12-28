@@ -64,7 +64,8 @@ export interface SeatWritePlan {
   /**
    * Official nuance code of each matched head of list, as the file spells it, null when the file
    * gives none (communes under 3,500 inhabitants). Kept even when the commune is incomplete: a
-   * nuance belongs to one list and stays true whatever happens to the others.
+   * nuance belongs to one list and stays true whatever happens to the others. Never written for a
+   * head found by the name of its leader only (a list renamed between the rounds).
    */
   nuances: { id: string; nuanceCode: string | null }[];
   /** Heads of list of the incomplete communes: their seats are erased, not left partial. */
@@ -117,8 +118,10 @@ export function planSeatWrites(communes: CommuneResult2026[], heads: ListHead[])
       // A keyword match is a guess: a list merged between the rounds shares words with one of
       // the lists it replaces, and its seats would land on that other list.
       let reason: string | null = null;
+      let byName = true;
       if (ids.length === 0 || partial) {
         const byPerson = matchHeadByPerson(communeHeads, list);
+        byName = false;
         if (byPerson) ids.splice(0, ids.length, byPerson);
         else reason = "no match";
       } else if (ids.length > 1) reason = `${ids.length} heads match`;
@@ -130,7 +133,10 @@ export function planSeatWrites(communes: CommuneResult2026[], heads: ListHead[])
       }
       taken.add(ids[0]!);
       rows.push({ id: ids[0]!, seats: list.seatsCM! });
-      plan.nuances.push({ id: ids[0]!, nuanceCode: list.nuanceCode.trim() || null });
+      // A list merged between the rounds lands on a head that keeps its first-round name: its
+      // nuance would then be shown under the name of another list. Only a match on the name or
+      // the short label carries the nuance; the first-round one stays on the merged case.
+      if (byName) plan.nuances.push({ id: ids[0]!, nuanceCode: list.nuanceCode.trim() || null });
     }
     if (complete) plan.rows.push(...rows);
     else {

@@ -180,6 +180,16 @@ describe("planSeatWrites", () => {
       expect(plan.clear).toEqual([]);
     });
 
+    it("ne pose pas la nuance de la liste fusionnée sous le nom de la liste du premier tour", () => {
+      const fusion = list("RODEZ POUR LA VIE, EN PARTAGE !", 26, "", ["Stephane", "Mazars"], "LUG");
+      const plan = planSeatWrites(
+        [commune("12202", [fusion, list("Autre liste", 9, "", ["", ""], "LDVD")])],
+        rodez
+      );
+      expect(plan.rows).toContainEqual({ id: "m", seats: 26 });
+      expect(plan.nuances).toEqual([{ id: "o", nuanceCode: "LDVD" }]);
+    });
+
     it("ne rattache rien sur un nom approchant ou porté par deux têtes de liste", () => {
       const approchant = list("Nouvelle liste", 26, "", ["Stéphanie", "Mazars"]);
       expect(planSeatWrites([commune("12202", [approchant, autre])], rodez).rows).toEqual([]);
