@@ -241,12 +241,17 @@ export default function AdminAffairsPage() {
         title="Affaires judiciaires"
         description="Affaires à vérifier, documenter et publier."
         action={
-          <Button asChild>
-            <Link href="/admin/affaires/nouveau">
-              <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
-              Nouvelle affaire
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/admin/politiques/import">Importer en JSON</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/admin/affaires/nouveau">
+                <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
+                Nouvelle affaire
+              </Link>
+            </Button>
+          </div>
         }
       />
 
