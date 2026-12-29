@@ -1,5 +1,5 @@
 import { env } from "@/config/env/server";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { describeRequest } from "./with-public-route";
 
@@ -10,8 +10,6 @@ type RouteHandler = (request: NextRequest, context: RouteContext) => Promise<Nex
 /** A shorter secret is treated as not configured: the route stays closed. */
 const MIN_SECRET_LENGTH = 32;
 
-const digest = (value: string) => createHash("sha256").update(value).digest();
-
 /**
  * Why a call is refused, or null when it may pass. Exported for tests. The secret checks come
  * first: while the route is not configured, no token can open it.
@@ -21,8 +19,10 @@ export function refusalReason(secret: string | undefined, token: string): string
   if (secret.length < MIN_SECRET_LENGTH) return `secret trop court (${secret.length} caractères)`;
   if (secret === env.ADMIN_PASSWORD) return "secret identique au mot de passe admin";
   if (!token) return "jeton absent ou en-tête non Bearer";
-  // Compared as digests: equal lengths for timingSafeEqual, whatever the caller sent.
-  if (!timingSafeEqual(digest(token), digest(secret))) {
+  // Same comparison as `auth-token.ts`: equal lengths first, then constant time.
+  const received = Buffer.from(token);
+  const expected = Buffer.from(secret);
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
     return `jeton différent (reçu ${token.length} caractères, attendu ${secret.length})`;
   }
   return null;
