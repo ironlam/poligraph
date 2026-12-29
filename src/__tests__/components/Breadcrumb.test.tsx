@@ -5,8 +5,8 @@ import { Breadcrumb } from "@/components/ui/Breadcrumb";
 
 vi.mock("next/link", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: ({ children, href, ...props }: any) => (
-    <a href={href} {...props}>
+  default: ({ children, href, prefetch, ...props }: any) => (
+    <a href={href} data-prefetch={String(prefetch)} {...props}>
       {children}
     </a>
   ),
@@ -20,6 +20,17 @@ describe("Breadcrumb", () => {
     const links = nav.querySelectorAll("a");
     expect(links[0]?.textContent).toBe("Accueil");
     expect(links[0]?.getAttribute("href")).toBe("/");
+  });
+
+  it("never prefetches Accueil, and leaves the other steps to the page", () => {
+    render(
+      <Breadcrumb
+        items={[{ label: "Politiques", href: "/politiques" }, { label: "Marine Le Pen" }]}
+      />
+    );
+    const links = screen.getByLabelText("Fil d'Ariane").querySelectorAll("a");
+    expect(links[0]?.getAttribute("data-prefetch")).toBe("false");
+    expect(links[1]?.getAttribute("data-prefetch")).toBe("undefined");
   });
 
   it("renders last item without link and with aria-current", () => {

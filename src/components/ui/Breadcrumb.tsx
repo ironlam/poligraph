@@ -59,7 +59,9 @@ export function Breadcrumb({ items, prefetch }: BreadcrumbProps) {
                 ) : (
                   <Link
                     href={item.href!}
-                    prefetch={prefetch}
+                    // "Accueil" sits in the trail of almost every page: prefetching it cost CDN
+                    // requests on each page view for a link few readers follow.
+                    prefetch={i === 0 ? false : prefetch}
                     className="inline-flex items-center gap-1 hover:text-primary transition-colors max-sm:min-h-11 max-sm:font-medium max-sm:text-primary"
                   >
                     {isParent && (
