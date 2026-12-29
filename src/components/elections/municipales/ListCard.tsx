@@ -32,7 +32,7 @@ interface ListCardProps {
   candidateCount: number;
   femaleCount: number;
   teteDeListe: {
-    candidateName: string;
+    candidateName: string | null;
     politician?: {
       slug: string;
       fullName: string;
@@ -157,7 +157,7 @@ export function ListCard({
               )}
             </div>
             <p className="text-sm text-muted-foreground">
-              Tête de liste : {teteDeListe.candidateName}
+              Tête de liste : {teteDeListe.candidateName ?? "non établie"}
             </p>
           </div>
 

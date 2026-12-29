@@ -43,7 +43,7 @@ export function IncumbentMaireCard({
             {partyName && <span className="text-muted-foreground font-normal"> ({partyName})</span>}
           </p>
           {startYear && (
-            <p className="text-sm text-muted-foreground">En poste depuis {startYear}</p>
+            <p className="text-sm text-muted-foreground">Mandat commencé en {startYear}</p>
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">

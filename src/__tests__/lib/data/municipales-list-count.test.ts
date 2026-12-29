@@ -19,7 +19,7 @@ const electionFindUnique = vi.fn();
 const candidacyFindMany = vi.fn();
 const candidacyFindFirst = vi.fn();
 const affairGroupBy = vi.fn();
-const mandateFindFirst = vi.fn();
+const mandateFindMany = vi.fn();
 const communeElectionRoundFindMany = vi.fn();
 
 vi.mock("@/lib/db", () => ({
@@ -31,7 +31,7 @@ vi.mock("@/lib/db", () => ({
       findFirst: (...a: unknown[]) => candidacyFindFirst(...a),
     },
     affair: { groupBy: (...a: unknown[]) => affairGroupBy(...a) },
-    mandate: { findFirst: (...a: unknown[]) => mandateFindFirst(...a) },
+    mandate: { findMany: (...a: unknown[]) => mandateFindMany(...a) },
     communeElectionRound: { findMany: (...a: unknown[]) => communeElectionRoundFindMany(...a) },
   },
 }));
@@ -79,7 +79,7 @@ beforeEach(() => {
     round2Date: null,
   });
   affairGroupBy.mockResolvedValue([]);
-  mandateFindFirst.mockResolvedValue(null);
+  mandateFindMany.mockResolvedValue([]);
   candidacyFindFirst.mockResolvedValue(null);
   communeElectionRoundFindMany.mockResolvedValue([]);
 });

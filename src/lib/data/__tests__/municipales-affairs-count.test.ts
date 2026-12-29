@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   candidacyFindMany: vi.fn(),
   candidacyFindFirst: vi.fn(),
   affairGroupBy: vi.fn(),
-  mandateFindFirst: vi.fn(),
+  mandateFindMany: vi.fn(),
   communeElectionRoundFindMany: vi.fn(),
 }));
 
@@ -19,7 +19,7 @@ vi.mock("@/lib/db", () => ({
     election: { findUnique: mocks.electionFindUnique },
     candidacy: { findMany: mocks.candidacyFindMany, findFirst: mocks.candidacyFindFirst },
     affair: { groupBy: mocks.affairGroupBy },
-    mandate: { findFirst: mocks.mandateFindFirst },
+    mandate: { findMany: mocks.mandateFindMany },
     communeElectionRound: { findMany: mocks.communeElectionRoundFindMany },
   },
 }));
@@ -58,7 +58,7 @@ describe("fiche commune : « N affaires » à côté d'un candidat", () => {
       const count = rows.filter((row) => evaluateWhere(row, where)).length;
       return count > 0 ? [{ politicianId: "p1", _count: count }] : [];
     });
-    mocks.mandateFindFirst.mockResolvedValue(null);
+    mocks.mandateFindMany.mockResolvedValue([]);
     mocks.communeElectionRoundFindMany.mockResolvedValue([]);
   });
 

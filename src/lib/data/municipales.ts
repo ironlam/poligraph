@@ -3,6 +3,7 @@ import { cacheTag, cacheLife } from "next/cache";
 import { Prisma } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { primarySurname } from "@/lib/name-matching";
+import { latestPossibleDate } from "@/lib/mandates/dates";
 import { NATIONAL_MANDATE_TYPES } from "@/config/labels";
 import {
   MUNICIPALES_SNAPSHOT_KEYS,
@@ -23,15 +24,20 @@ import { getAdverseAffairWhere } from "@/lib/affairs/public-filters";
 // Incumbent maire helper
 // ============================================
 
-/** Fetch the incumbent maire for a commune + check if they're running again in 2026. */
-async function getIncumbentMaire(communeId: string, electionId: string) {
-  const maireMandate = await db.mandate.findFirst({
+/** Read the mayor in office immediately before the first round, never today's mayor by default. */
+async function getIncumbentMaire(communeId: string, electionId: string, round1Date: Date | null) {
+  if (!round1Date) return null;
+
+  const mandates = await db.mandate.findMany({
     where: {
       type: "MAIRE",
-      isCurrent: true,
       localData: { communeId },
       politician: PUBLIC_POLITICIAN_WHERE,
+      startDate: { lt: round1Date },
+      OR: [{ endDate: { gte: round1Date } }, { endDate: null, isCurrent: true }],
     },
+    // Two rows are enough to detect an ambiguous mandate; never pick an arbitrary incumbent.
+    take: 2,
     include: {
       politician: {
         select: {
@@ -48,7 +54,18 @@ async function getIncumbentMaire(communeId: string, electionId: string) {
     },
   });
 
-  if (!maireMandate) return null;
+  if (mandates.length !== 1) return null;
+  const maireMandate = mandates[0]!;
+  // Partial start dates are stored at the beginning of their period. If the last possible
+  // day is not before the ballot, the incumbent cannot be established from that date.
+  if (
+    latestPossibleDate({
+      date: maireMandate.startDate,
+      precision: maireMandate.startDatePrecision,
+    }) >= round1Date
+  ) {
+    return null;
+  }
 
   // Check if running again: match by lastName in candidacies for this commune.
   // For double surnames (e.g. "Libert Albanel"), also try the primary surname ("Libert")
@@ -331,7 +348,7 @@ export const getCommune = cache(async function getCommune(inseeCode: string) {
   }
 
   // Fetch incumbent maire (sequential: these reads do not need to race for pool slots)
-  const incumbentMaire = await getIncumbentMaire(inseeCode, election.id);
+  const incumbentMaire = await getIncumbentMaire(inseeCode, election.id, election.round1Date);
 
   // Fetch municipal-election participation (T2 if available, otherwise T1).
   const communeRounds = await db.communeElectionRound.findMany({
@@ -362,6 +379,38 @@ export const getCommune = cache(async function getCommune(inseeCode: string) {
     listsMap.set(key, list);
   }
 
+  // Only for named lists missing their rank-one row after the public profile filter: read the
+  // public ballot name, not the hidden profile. This mirrors Territoires' list publication gate.
+  // Never promote the next visible candidate to head of list. A commune normally needs no
+  // additional read; if the bounded fallback is ambiguous, leave the head unestablished.
+  const missingHeadNames = Array.from(listsMap.values())
+    .filter((members) => !members.some((m) => m.listPosition === 1))
+    .map((members) => members[0]?.listName)
+    .filter((name): name is string => !!name);
+  const officialHeads = new Map<
+    string,
+    { candidateName: string; nuanceCode: string | null } | null
+  >();
+  if (missingHeadNames.length > 0) {
+    const rows = await db.candidacy.findMany({
+      where: {
+        electionId: election.id,
+        communeId: inseeCode,
+        listPosition: 1,
+        listName: { in: missingHeadNames },
+        OR: [{ electoralListId: null }, { electoralList: { publicationStatus: "PUBLISHED" } }],
+      },
+      select: { listName: true, candidateName: true, nuanceCode: true },
+      take: 51,
+    });
+    if (rows.length < 51) {
+      for (const row of rows) {
+        if (!row.listName) continue;
+        officialHeads.set(row.listName, officialHeads.has(row.listName) ? null : row);
+      }
+    }
+  }
+
   // Detect if results are available
   const hasResults = candidacies.some((c) => c.round1Votes !== null);
 
@@ -375,14 +424,21 @@ export const getCommune = cache(async function getCommune(inseeCode: string) {
         round1Pct: m.round1Pct != null ? Number(m.round1Pct) : null,
         round2Pct: m.round2Pct != null ? Number(m.round2Pct) : null,
       }));
+      const listName = members[0]?.listName;
+      const publicHeads = listName ? sanitizedMembers.filter((m) => m.listPosition === 1) : [];
+      const publicHead = publicHeads.length === 1 ? publicHeads[0] : null;
+      const officialHead = listName ? officialHeads.get(listName) : null;
       return {
         name,
         // The official nuance lives on the head of the list (Candidacy.nuanceCode). partyLabel went
         // through NUANCE_POLITIQUE_MAPPING and named parties the grid does not name.
-        nuance: nuanceAffichee2026(members.find((m) => m.nuanceCode)?.nuanceCode),
+        nuance: nuanceAffichee2026(publicHead?.nuanceCode ?? officialHead?.nuanceCode),
         candidateCount: members.length,
         femaleCount: members.filter((m) => m.candidate?.gender === "F").length,
-        teteDeListe: (sanitizedMembers.find((m) => m.listPosition === 1) || sanitizedMembers[0])!,
+        teteDeListe: {
+          candidateName: publicHead?.candidateName ?? officialHead?.candidateName ?? null,
+          politician: publicHead?.politician ?? null,
+        },
         members: sanitizedMembers,
         // Results (null if not yet imported)
         round1Pct: firstWithResults?.round1Pct ? Number(firstWithResults.round1Pct) : null,
