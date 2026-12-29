@@ -30,6 +30,7 @@ const EDITORIAL_FIELDS = ["court", "verdictDate", "caseNumber"] as const;
  */
 const WRITE_SURFACES = [
   "src/services/affairs/create-draft.ts",
+  "src/services/affairs/create-manual.ts",
   "src/app/api/admin/affaires/route.ts",
   "src/app/api/admin/affaires/[id]/route.ts",
   // Ajouté en #545 PR 2 : la fusion remplissait additivement ces champs sur le

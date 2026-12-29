@@ -56,6 +56,9 @@ export const BLOCKED_SOURCE_HOSTS: readonly string[] = [
 
 export const EVENT_TITLE_MAX = 120;
 
+/** Longueur maximale de la raison d'un retrait d'étape publiée. */
+export const RETRACTION_REASON_MAX = 280;
+
 export type EventGuardInput = {
   type: AffairEventType;
   occurrence: EventOccurrence;

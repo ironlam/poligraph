@@ -302,7 +302,10 @@ export default async function AdminPoliticianPage({ params }: PageProps) {
         <CardHeader>
           <CardTitle>Actions rapides</CardTitle>
         </CardHeader>
-        <CardContent className="flex gap-4">
+        <CardContent className="flex flex-wrap gap-4">
+          <Button variant="outline" asChild>
+            <Link href={`/admin/politiques/import?depuis=${politician.id}`}>Exporter en JSON</Link>
+          </Button>
           <Button variant="outline" asChild>
             <Link href={`/politiques/${politician.slug}`} target="_blank">
               Voir la page publique

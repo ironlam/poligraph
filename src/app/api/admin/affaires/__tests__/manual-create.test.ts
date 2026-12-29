@@ -72,7 +72,7 @@ beforeEach(() => {
   h.audit.mockResolvedValue({});
   h.transaction.mockImplementation(async (fn) =>
     fn({
-      affair: { create: h.createAffair },
+      affair: { create: h.createAffair, findUnique: h.findAffair },
       affairPoliticianDecision: { update: h.linkDecision },
       auditLog: { create: h.audit },
     })
