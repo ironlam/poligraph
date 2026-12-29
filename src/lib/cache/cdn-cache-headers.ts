@@ -41,6 +41,17 @@ type NextHeaderRule = {
 export const SCRUTIN_PAGE_CDN_TAG = "page:scrutins";
 
 /**
+ * CDN tag of the pages of one commune (/territoires/communes/<segment> and its sub-pages), built
+ * from the address segment as requested: `commune-page-brest-29019`. Deleted by
+ * `purgeCommunePages` (src/lib/cache.ts) after a sourced correction of that commune, so a mayor
+ * or an annulment entered in the admin shows at once instead of after a day.
+ */
+export const COMMUNE_PAGE_CDN_TAG_PREFIX = "commune-page-";
+
+/** Same, for the municipal results page of a commune, addressed by its INSEE code. */
+export const MUNICIPALES_COMMUNE_CDN_TAG_PREFIX = "municipales-commune-";
+
+/**
  * The long tail of territorial pages: one page per commune, canton or intercommunality, read
  * rarely and mostly by robots. Each entry pairs the custom-route `source` that sets the CDN
  * header with the pattern the proxy uses to mark the user agent: both must cover the same pages.
@@ -54,15 +65,21 @@ export const SCRUTIN_PAGE_CDN_TAG = "page:scrutins";
  * principe 9), which only the ISR cache guarantees today.
  */
 const CDN_CACHED_PAGES: ReadonlyArray<{ source: string; path: RegExp; cdnTag?: string }> = [
-  { source: "/territoires/communes/:code", path: /^\/territoires\/communes\/[^/]+\/?$/ },
+  {
+    source: "/territoires/communes/:code",
+    path: /^\/territoires\/communes\/[^/]+\/?$/,
+    cdnTag: `${COMMUNE_PAGE_CDN_TAG_PREFIX}:code`,
+  },
   {
     source: "/territoires/communes/:code/:suite(budget|elections|decisions)",
     path: /^\/territoires\/communes\/[^/]+\/(?:budget|elections|decisions)\/?$/,
+    cdnTag: `${COMMUNE_PAGE_CDN_TAG_PREFIX}:code`,
   },
   {
     source:
       "/elections/:scrutin(municipales-2014|municipales-2020|municipales-2026)/communes/:code",
     path: /^\/elections\/municipales-(?:2014|2020|2026)\/communes\/[^/]+\/?$/,
+    cdnTag: `${MUNICIPALES_COMMUNE_CDN_TAG_PREFIX}:code`,
   },
   { source: "/territoires/cantons/:slug", path: /^\/territoires\/cantons\/[^/]+\/?$/ },
   {

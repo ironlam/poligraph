@@ -7,7 +7,12 @@ import {
 } from "@/lib/presidentielle/themes";
 import { ALL_TAGS, POLITICIAN_VOTES_TAG, SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 import { EXPORT_CACHE_TAGS, EXPORT_ROLLUP_TAG } from "@/lib/api/export-cache-tags";
-import { SCRUTIN_PAGE_CDN_TAG } from "@/lib/cache/cdn-cache-headers";
+import {
+  COMMUNE_PAGE_CDN_TAG_PREFIX,
+  MUNICIPALES_COMMUNE_CDN_TAG_PREFIX,
+  SCRUTIN_PAGE_CDN_TAG,
+} from "@/lib/cache/cdn-cache-headers";
+import { territoireCommunePath } from "@/lib/territoires/paths";
 
 // ─── Cache tiers for API responses ────────────────────────────────
 
@@ -211,6 +216,27 @@ const SCRUTIN_PAGE_ENTITIES: ReadonlySet<EntityType> = new Set<EntityType>([
 function purgeScrutinPages(): void {
   revalidateTag(SCRUTIN_PAGE_DATA_TAG, { expire: 0 });
   purgeCdnTag(SCRUTIN_PAGE_CDN_TAG);
+}
+
+/** CDN tags of the pages of one commune, as `CDN_PAGE_CACHE_HEADERS` sets them on the response. */
+export function communePageCdnTags(inseeCode: string, name: string): string[] {
+  const segment = territoireCommunePath(inseeCode, name).split("/").pop() ?? inseeCode;
+  return [
+    `${COMMUNE_PAGE_CDN_TAG_PREFIX}${segment}`,
+    `${MUNICIPALES_COMMUNE_CDN_TAG_PREFIX}${inseeCode}`,
+  ];
+}
+
+/**
+ * Show a sourced correction of one commune at once (mayor, annulment, special delegation): its
+ * pages sit in the CDN cache for a day and `revalidateTag` does not reach them. The data readers
+ * of the commune expire first (`territoire:<code>`, carried by each of them): purged with a
+ * profile, a reader would serve its stale entry to the render that refills the CDN, and the old
+ * mayor would stay a day more. Only for a write that changed something (cost rule of the syncs).
+ */
+export function purgeCommunePages(inseeCode: string, name: string): void {
+  revalidateTag(`territoire:${inseeCode}`, { expire: 0 });
+  for (const tag of communePageCdnTags(inseeCode, name)) purgeCdnTag(tag);
 }
 
 function readByScrutinPages(tag: string): boolean {
