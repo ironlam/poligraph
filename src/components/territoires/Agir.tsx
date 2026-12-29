@@ -15,6 +15,7 @@ import type { CoordonneesTerritoire } from "@/lib/data/territoire-coordonnees";
 import { adresseEnLigne, ANNUAIRE_HOTE, lignesHoraires } from "@/lib/territoires/coordonnees";
 import { SectionCard } from "@/components/territoires/CommuneSections";
 import { formatDateFrUTC } from "@/lib/utils";
+import { NOTE_AIDE } from "@/components/territoires/classes";
 
 function Liens({ liens }: { liens: readonly AgirLien[] }) {
   return (
@@ -189,7 +190,7 @@ export function Agir(
           );
         })}
       </ul>
-      <p className="mt-3 border-l-2 border-primary/20 pl-2 text-xs leading-relaxed text-muted-foreground">
+      <p className={`mt-3 border-l-2 border-primary/20 pl-2 ${NOTE_AIDE}`}>
         {AGIR_AVERTISSEMENT} Vérifié le {formatDateFrUTC(AGIR_VERIFIE_LE)}.
       </p>
     </SectionCard>

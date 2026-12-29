@@ -27,7 +27,7 @@ import type { RepereRow, RepereState } from "@/lib/data/territoire-reperes";
 import { formatPct, formatPopulation } from "@/lib/territoires/commune-display";
 import { evolutionSentence, type EvolutionRefusal } from "@/lib/territoires/population-evolution";
 import { populationVintageLabel, formatEffectiveDate } from "@/lib/territoires/population-label";
-import { LIEN, LIEN_BLOC, SOUS_BLOC } from "@/components/territoires/classes";
+import { LIEN, LIEN_BLOC, NOTE_AIDE, SOUS_BLOC } from "@/components/territoires/classes";
 
 /**
  * "Le territoire en chiffres" (#1052, kit v3). Server component, no client state.
@@ -193,7 +193,7 @@ function EauCard({ rows }: { rows: RepereRow[] }) {
         ))}
       </ul>
       <p className="mt-2 text-xs leading-relaxed">{EAU_LIMIT_SENTENCE}</p>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+      <p className={`mt-1 ${NOTE_AIDE}`}>
         Une unité de distribution peut desservir une partie seulement de la commune, ou plusieurs
         communes.
       </p>

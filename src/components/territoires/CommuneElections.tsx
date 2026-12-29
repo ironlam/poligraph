@@ -10,7 +10,7 @@ import {
 import { formatCount, formatPct } from "@/lib/territoires/commune-display";
 import { TERRITOIRES_DONNEES_PATH } from "@/lib/territoires/paths";
 import { formatDate, formatDateFrUTC } from "@/lib/utils";
-import { LIEN } from "@/components/territoires/classes";
+import { LIEN, NOTE_AIDE } from "@/components/territoires/classes";
 
 /**
  * Folded election lines of a commune (#1052, kit Commune.html, Mobile.html, ElectionsHistorique.html).
@@ -172,7 +172,7 @@ function Rows({
 function Sources({ scrutin }: { scrutin: CommuneScrutin }) {
   const perRound = scrutin.tours.filter((t) => t.source !== null);
   return (
-    <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+    <p className={`mt-3 ${NOTE_AIDE}`}>
       Résultats de la commune dans ses limites à la date du scrutin, suffrages exprimés, sans
       étiquette ni lecture politique. Source :{" "}
       {perRound.length === 0 ? (

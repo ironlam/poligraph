@@ -49,6 +49,7 @@ import type { ChiffresSourceLigne } from "@/components/territoires/TerritoireChi
 import {
   LIEN,
   LIEN_BLOC,
+  NOTE_AIDE,
   SECTION,
   SECTION_TITRE,
   SOUS_BLOC,
@@ -408,7 +409,7 @@ export function ParlementSection({ dossier }: { dossier: CommuneDossier }) {
       ) : depute && circo != null ? (
         <>
           <DeputeCard depute={depute} circo={circo} reserve={false} />
-          <p className="mt-3 text-sm text-muted-foreground">
+          <p className={`mt-3 ${NOTE_AIDE}`}>
             Selon votre adresse, une autre circonscription peut s{"'"}appliquer : vérifiez avec{" "}
             {MON_DEPUTE}.
           </p>

@@ -176,7 +176,15 @@ describe("/territoires/communes/[code]", () => {
     expect(text).toContain("En tête de « Rennes comme nous l'aimons »");
     expect(text).toContain("Droite souverainiste");
     expect(text).toContain("Bloc : Droite.");
-    expect(text).toContain("attribués à la liste par le ministère de l'Intérieur");
+    expect(text).toContain(
+      "Classement attribué par l'État selon la grille du ministère de l'Intérieur"
+    );
+    expect(text).toContain("ni un choix des candidats, ni leur appartenance à un parti");
+    // A reading aid stays visible but reads after the data: the 12 px note scale.
+    const note = [...document.querySelectorAll("#vos-elus p")].find((p) =>
+      p.textContent?.startsWith("Classement attribué par l'État")
+    );
+    expect(note?.className).toContain("text-[0.75rem]");
     // No party next to the mayor: its source cannot be traced for a local profile.
     expect(document.querySelector('#vos-elus a[href^="/partis/"]')).toBeNull();
   });

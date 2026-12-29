@@ -4,7 +4,7 @@ import { Collapsible } from "@/components/territoires/CommuneSections";
 import { LigneSource } from "@/components/territoires/LigneSource";
 import type { Barreau } from "@/lib/territoires/echelle";
 import { formatDateFrUTC } from "@/lib/utils";
-import { SECTION_TITRE, SECTION } from "@/components/territoires/classes";
+import { NOTE_AIDE, SECTION, SECTION_TITRE } from "@/components/territoires/classes";
 
 /** "Commune, intercommunalité, département et région": the rungs, as the folded summary. */
 export function echelleResume(barreaux: Barreau[]): string {
@@ -76,7 +76,7 @@ export function EchelleTerritoires({ barreaux }: { barreaux: Barreau[] }) {
             </li>
           ))}
         </ol>
-        <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{COMPETENCES_MENTION}</p>
+        <p className={`mt-4 ${NOTE_AIDE}`}>{COMPETENCES_MENTION}</p>
       </Collapsible>
       <LigneSource
         className="mt-2"
