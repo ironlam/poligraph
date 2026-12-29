@@ -471,7 +471,12 @@ These are scar-tissue lessons. Reading them costs thirty seconds; rediscovering 
 - **Repeated public images stay optimized.** Do not use `unoptimized` in public app or component
   code. Store unreliable remote assets in Blob rather than serving full originals to every reader.
 - **Large link collections do not prefetch by default.** Footer, result grids and directories use
-  `prefetch={false}`. The `href` remains in server HTML for readers and crawlers.
+  `prefetch={false}`. The `href` remains in server HTML for readers and crawlers. The same goes for
+  a link rendered on every page (header logo): each viewport prefetch is several CDN requests per
+  page view, billed past the plan's allowance.
+- **Site-wide images are inline or long-cached.** A file from `public/` is served with
+  `max-age=0`, so every page view revalidates it. Draw a small mark shown on every page inline (see
+  `Logo.tsx`) rather than requesting a file for it.
 - **Bound client boundaries to the page's document.** Never load additional datasets for hidden
   panels or pass unbounded corpora into a client component. A politician profile may prerender
   Career, Affairs, Fact-checks and Assets panels already present in its precomputed document,

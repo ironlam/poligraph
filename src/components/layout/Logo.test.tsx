@@ -3,18 +3,17 @@ import { describe, it, expect } from "vitest";
 import { Logo } from "./Logo";
 
 describe("Logo", () => {
-  it("renders both theme marks as decorative images", () => {
+  it("draws both theme marks inline, decorative, with no file request", () => {
     const { container } = render(<Logo />);
-    const imgs = container.querySelectorAll("img");
-    expect(imgs).toHaveLength(2);
-    imgs.forEach((img) => {
-      expect(img).toHaveAttribute("alt", "");
-      expect(img).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    const marks = container.querySelectorAll("svg");
+    expect(marks).toHaveLength(2);
+    marks.forEach((svg) => {
+      expect(svg).toHaveAttribute("aria-hidden", "true");
+      expect(svg).toHaveAttribute("focusable", "false");
     });
-    expect(container.querySelector('img[src="/logo.svg"]')?.className).toContain("dark:hidden");
-    expect(container.querySelector('img[src="/logo-inverse.svg"]')?.className).toContain(
-      "dark:block"
-    );
+    expect(marks[0]!.getAttribute("class")).toContain("dark:hidden");
+    expect(marks[1]!.getAttribute("class")).toContain("dark:block");
   });
 
   it("exposes no accessible name of its own", () => {

@@ -67,6 +67,9 @@ export async function Header() {
           {/* Logo */}
           <Link
             href="/"
+            // Shown on every page: a viewport prefetch here costs CDN requests on every page view
+            // for a link few visitors follow.
+            prefetch={false}
             aria-label="Poligraph, accueil"
             className="mr-4 flex shrink-0 items-center gap-3 group"
           >
@@ -76,7 +79,6 @@ export async function Header() {
               // Between lg and xl the six sections and the election pill need the room; the mark
               // stays, and the link keeps its accessible name.
               wordmarkClassName="lg:max-xl:hidden"
-              priority
               className="group-hover:scale-105 transition-transform duration-300"
             />
           </Link>
