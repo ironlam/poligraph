@@ -48,7 +48,7 @@ const SOURCE_TYPES = [
 
 // ─── Shared sub-schemas ────────────────────────────────────────────────
 
-const sourceInputSchema = z.object({
+export const sourceInputSchema = z.object({
   id: z.string().optional(),
   url: z.string().url(),
   title: z.string().min(1),
@@ -60,7 +60,7 @@ const sourceInputSchema = z.object({
 
 // ─── Affair creation ───────────────────────────────────────────────────
 
-const createAffairFields = z.object({
+export const createAffairFields = z.object({
   politicianId: z.string().min(1),
   title: z.string().min(1),
   description: z.string().min(1),
@@ -111,7 +111,14 @@ const createAffairFields = z.object({
  * perpetuity sentinel (9999) can be entered, and therefore the only one where the
  * "a life term carries no firm part" invariant can actually fire (#576).
  */
-function withSentenceRefines<T extends typeof createAffairFields>(fields: T) {
+type SentenceFields = {
+  prisonMonths?: number;
+  prisonFirmMonths?: number | null;
+  ineligibilityMonths?: number;
+  ineligibilityFirmMonths?: number | null;
+};
+
+export function withSentenceRefines<T extends z.ZodType<SentenceFields>>(fields: T) {
   return fields
     .refine(
       (data) => isValidSentenceSplit(data.prisonMonths ?? null, data.prisonFirmMonths ?? null),

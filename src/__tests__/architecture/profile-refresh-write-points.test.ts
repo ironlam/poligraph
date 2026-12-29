@@ -70,6 +70,8 @@ const SYNC_PUBLICATION_EXEMPTIONS: Record<string, string> = {
     "The publication guard writes PUBLISHED inside its transaction and returns; each caller asks for the recompute after it. All five are admin routes or the admin affair page.",
   "src/services/affairs/create-draft.ts":
     "Creates DRAFT affairs only (status hard-coded): the profile lists published affairs.",
+  "src/services/affairs/create-manual.ts":
+    "Creates DRAFT affairs only (status hard-coded), for the admin form and the JSON import: the profile lists published affairs.",
   "src/services/sync/factcheck-feeds.ts":
     "Creates DRAFT fact-checks only (status hard-coded): the profile lists published fact-checks.",
 };

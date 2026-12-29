@@ -18,6 +18,7 @@ import {
   checkEventPublishable,
   checkEventShape,
   isSameSourceUrl,
+  RETRACTION_REASON_MAX,
 } from "@/lib/affairs/events/guard";
 
 export type EventDraftInput = {
@@ -49,7 +50,7 @@ export type EventActionResult =
 
 type AuditOp = "create" | "update" | "delete" | "publish" | "retract" | "confirm";
 
-export const RETRACTION_REASON_MAX = 280;
+export { RETRACTION_REASON_MAX };
 
 const NOT_FOUND: EventActionResult = { ok: false, reason: "not_found" };
 
@@ -146,23 +147,31 @@ export async function createDraftEvent(
   input: EventDraftInput,
   meta: EventActionMeta
 ): Promise<EventActionResult> {
-  return db.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "Affair" WHERE id = ${affairId} FOR NO KEY UPDATE
-    `;
-    if (locked.length === 0) return NOT_FOUND;
+  return db.$transaction((tx) => createDraftEventInTx(tx, affairId, input, meta));
+}
 
-    const data = draftData(input);
-    const messages = checkEventShape(data);
-    if (messages.length > 0) return { ok: false, reason: "invalid", messages };
+/** La même création dans une transaction ouverte par l'appelant (import JSON d'une fiche). */
+export async function createDraftEventInTx(
+  tx: DbTransactionClient,
+  affairId: string,
+  input: EventDraftInput,
+  meta: EventActionMeta
+): Promise<EventActionResult> {
+  const locked = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Affair" WHERE id = ${affairId} FOR NO KEY UPDATE
+  `;
+  if (locked.length === 0) return NOT_FOUND;
 
-    const created = await tx.affairEvent.create({
-      data: { affairId, ...data, status: "DRAFT" },
-      select: { id: true },
-    });
-    await audit(tx, "CREATE", created.id, "create", affairId, data, meta);
-    return done(tx, affairId, created.id);
+  const data = draftData(input);
+  const messages = checkEventShape(data);
+  if (messages.length > 0) return { ok: false, reason: "invalid", messages };
+
+  const created = await tx.affairEvent.create({
+    data: { affairId, ...data, status: "DRAFT" },
+    select: { id: true },
   });
+  await audit(tx, "CREATE", created.id, "create", affairId, data, meta);
+  return done(tx, affairId, created.id);
 }
 
 export async function updateDraftEvent(

@@ -12,7 +12,11 @@ import {
   EVENT_OUTCOME_LABELS,
   EVENT_SOURCE_KIND_LABELS,
 } from "@/config/labels";
-import { ALLOWED_OUTCOMES, checkEventPublishable } from "@/lib/affairs/events/guard";
+import {
+  ALLOWED_OUTCOMES,
+  checkEventPublishable,
+  RETRACTION_REASON_MAX,
+} from "@/lib/affairs/events/guard";
 import { formatEventDate, parisDay } from "@/lib/affairs/events/dates";
 import type { EventPrefill } from "@/lib/affairs/events/prefill";
 import {
@@ -25,9 +29,6 @@ import {
 import type { SerializedAffairEvent } from "@/types/affair-events";
 
 export type { SerializedAffairEvent } from "@/types/affair-events";
-
-// Same bound as RETRACTION_REASON_MAX in the service, which imports the database client.
-const RETRACTION_REASON_MAX = 280;
 
 const STATUS_BADGES: Record<
   AffairEventStatus,
