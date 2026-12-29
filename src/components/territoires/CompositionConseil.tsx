@@ -3,6 +3,7 @@ import {
   type Composition,
   type PartConseil,
 } from "@/lib/territoires/composition-conseil";
+import { NOTE_AIDE } from "@/components/territoires/classes";
 
 /** Three strengths of navy for the three largest lists, a neutral for the others. */
 const TONS: Record<PartConseil["ton"], string> = {
@@ -40,7 +41,7 @@ export function CompositionConseil({ composition }: { composition: Composition }
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+      <p className={`mt-3 ${NOTE_AIDE}`}>
         Sièges obtenus par chaque liste à l{"'"}élection. Cette répartition ne tient pas compte des
         démissions ni des remplacements survenus depuis, et ne dit rien de l{"'"}appartenance
         politique des élus.

@@ -5,7 +5,7 @@ import {
   type BlocClivage,
 } from "@/config/nuances-municipales-2026";
 import type { ListeMaireVue } from "@/lib/territoires/maire-rattachement";
-import { LIEN } from "@/components/territoires/classes";
+import { LIEN, NOTE_AIDE } from "@/components/territoires/classes";
 
 /** One token per bloc on the scale (globals.css): usual press hues, lighter in dark mode. */
 const BLOC_FOND: Record<(typeof BLOCS_AXE)[number], string> = {
@@ -74,9 +74,9 @@ export function MaireRattachement({ liste }: { liste: ListeMaireVue }) {
               Bloc « divers » : hors de l{"'"}axe gauche-droite
             </p>
           )}
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            Nuance et bloc attribués à la liste par le ministère de l{"'"}Intérieur : ils ne sont
-            pas choisis par les candidats et ne disent pas leur appartenance à un parti.{" "}
+          <p className={`mt-2 ${NOTE_AIDE}`}>
+            Classement attribué par l{"'"}État selon la grille du ministère de l{"'"}Intérieur : ni
+            un choix des candidats, ni leur appartenance à un parti.{" "}
             <a
               href={NUANCES_2026_SOURCES.referentiel.url}
               target="_blank"
@@ -91,7 +91,7 @@ export function MaireRattachement({ liste }: { liste: ListeMaireVue }) {
       )}
 
       {liste.sousSeuil && (
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        <p className={`mt-1 ${NOTE_AIDE}`}>
           L{"'"}État n{"'"}attribue de nuance qu{"'"}aux listes des communes de 3 500 habitants et
           plus, et des chefs-lieux d{"'"}arrondissement.
         </p>

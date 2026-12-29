@@ -23,3 +23,10 @@ export const LIEN =
 /** Link alone on its line (« Tous les votes »): no underline at rest, an arrow after it. */
 export const LIEN_BLOC =
   "inline-flex min-h-11 items-center gap-1.5 font-semibold text-link hover:underline";
+
+/**
+ * Reading aid under a block (what a figure does or does not say, how it was attributed): 12 px,
+ * like the source lines, so it reads after the data it explains and never as data. Always
+ * visible, never behind an icon.
+ */
+export const NOTE_AIDE = "text-[0.75rem] leading-normal text-muted-foreground";
