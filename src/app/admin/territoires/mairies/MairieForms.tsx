@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ELECTIONS_ANNULABLES } from "@/lib/territoires/mairie-correction";
 import {
+  delegationSpecialeAction,
   electionAnnuleeAction,
   remplacerMaireAction,
-  retirerElectionAnnuleeAction,
+  retirerEvenementMairieAction,
   type MairieActionResult,
 } from "./actions";
 
@@ -230,7 +231,99 @@ export function ElectionAnnuleeForm({ aujourdhui }: { aujourdhui: string }) {
   );
 }
 
-export function RetirerAnnulation({ id }: { id: string }) {
+/** Special delegation appointed by the prefect, from the order (art. L. 2121-35 CGCT). */
+export function DelegationSpecialeForm({ aujourdhui }: { aujourdhui: string }) {
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<MairieActionResult | null>(null);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const champ = champs(form);
+    const body = {
+      communeId: champ("communeId"),
+      startDate: champ("startDate"),
+      president: champ("president") || null,
+      partielle: champ("partielle") || null,
+      sourceUrl: champ("sourceUrl"),
+      sourceLabel: champ("sourceLabel"),
+    };
+    startTransition(async () => {
+      const outcome = await delegationSpecialeAction(body);
+      setResult(outcome);
+      if (outcome.ok) form.reset();
+    });
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className={CHAMP}>
+          <Label htmlFor="deleg-commune">Code INSEE de la commune</Label>
+          <Input id="deleg-commune" name="communeId" required maxLength={5} className="h-11" />
+        </div>
+        <div className={CHAMP}>
+          <Label htmlFor="deleg-date">En fonction depuis le</Label>
+          <Input
+            id="deleg-date"
+            name="startDate"
+            type="date"
+            max={aujourdhui}
+            required
+            className="h-11"
+          />
+        </div>
+        <div className={CHAMP}>
+          <Label htmlFor="deleg-president">Président de la délégation (facultatif)</Label>
+          <Input
+            id="deleg-president"
+            name="president"
+            minLength={3}
+            maxLength={120}
+            placeholder="Prénom Nom, comme dans l'arrêté"
+            className="h-11"
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className={CHAMP}>
+          <Label htmlFor="deleg-partielle">Élection partielle (si fixée)</Label>
+          <Input id="deleg-partielle" name="partielle" type="date" className="h-11" />
+        </div>
+        <div className={CHAMP}>
+          <Label htmlFor="deleg-url">Source (arrêté ou communiqué de la préfecture)</Label>
+          <Input
+            id="deleg-url"
+            name="sourceUrl"
+            type="url"
+            placeholder="https://"
+            maxLength={2000}
+            required
+            className="h-11"
+          />
+        </div>
+        <div className={CHAMP}>
+          <Label htmlFor="deleg-source">Nom de la source</Label>
+          <Input
+            id="deleg-source"
+            name="sourceLabel"
+            placeholder="Préfecture du Rhône"
+            minLength={3}
+            maxLength={120}
+            required
+            className="h-11"
+          />
+        </div>
+      </div>
+      <Button type="submit" disabled={pending} className="h-11">
+        Publier la délégation spéciale
+      </Button>
+      <Retour result={result} />
+    </form>
+  );
+}
+
+export function RetirerEvenement({ id }: { id: string }) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<MairieActionResult | null>(null);
   return (
@@ -241,7 +334,7 @@ export function RetirerAnnulation({ id }: { id: string }) {
         disabled={pending}
         className="h-11"
         onClick={() =>
-          startTransition(async () => setResult(await retirerElectionAnnuleeAction({ id })))
+          startTransition(async () => setResult(await retirerEvenementMairieAction({ id })))
         }
       >
         Retirer

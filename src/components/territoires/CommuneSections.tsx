@@ -12,13 +12,14 @@ import { CompositionConseil } from "@/components/territoires/CompositionConseil"
 import { ConseilMembres } from "@/components/territoires/ConseilMembres";
 import { Executif } from "@/components/territoires/Executif";
 import { MaireRattachement } from "@/components/territoires/MaireRattachement";
+import { DelegationSpecialeBlock } from "@/components/territoires/DelegationSpecialeBlock";
 import { ElectionAnnuleeNotice } from "@/components/territoires/ElectionAnnuleeNotice";
 import { LigneSource } from "@/components/territoires/LigneSource";
 import { SectionCard } from "@/components/territoires/SectionCard";
 import { PresidentielleAgregatNote } from "@/components/territoires/CommunePresidentielle";
 import { ScrutinLine } from "@/components/territoires/CommuneElections";
 import type { CommuneDossier, ParlementaireRef } from "@/lib/data/territoires";
-import type { ElectionAnnuleeVue } from "@/lib/data/territoire-annulation";
+import type { DelegationSpecialeVue, ElectionAnnuleeVue } from "@/lib/data/territoire-annulation";
 import {
   deputeNoun,
   formatCirconscription,
@@ -95,11 +96,17 @@ function MaireBlock({
   maire,
   communeName,
   population,
+  delegation,
 }: {
   maire: CommuneDossier["maire"];
   communeName: string;
   population: number | null;
+  delegation: DelegationSpecialeVue | null;
 }) {
+  // The delegation is only returned while no mayor took office after it: it takes precedence.
+  if (delegation)
+    return <DelegationSpecialeBlock delegation={delegation} communeName={communeName} />;
+
   if (maire.state === "ETABLI" && maire.person) {
     const since = maireSince(maire);
     const liste2026 = listeMaireVue(maire.liste2026, population);
@@ -164,10 +171,13 @@ function MaireBlock({
 export function QuiDecideSection({
   dossier,
   annulation = null,
+  delegation = null,
 }: {
   dossier: CommuneDossier;
   /** Latest annulment of a municipal election of the commune (#1662). */
   annulation?: ElectionAnnuleeVue | null;
+  /** Special delegation administering the commune, until a mayor is elected. */
+  delegation?: DelegationSpecialeVue | null;
 }) {
   const { maire, mairesSecteur, identity } = dossier;
   const sansCommune = TERRITOIRES_SANS_COMMUNE.has(identity.territoireHorsRegion?.code ?? "");
@@ -193,7 +203,12 @@ export function QuiDecideSection({
       {/* Former id of the section: links already shared keep landing on its title. */}
       <span id="qui-decide" className="block scroll-mt-52" />
       {annulation && <ElectionAnnuleeNotice annulation={annulation} className="mb-4" />}
-      <MaireBlock maire={maire} communeName={identity.name} population={dossier.population.value} />
+      <MaireBlock
+        maire={maire}
+        communeName={identity.name}
+        population={dossier.population.value}
+        delegation={delegation}
+      />
 
       {mairesSecteur.length > 0 && (
         <div className="mt-4">
@@ -224,7 +239,7 @@ export function QuiDecideSection({
         </div>
       )}
 
-      {sansCommune ? (
+      {sansCommune && (
         <div className={`mt-4 ${SOUS_BLOC}`}>
           <p className="text-sm text-muted-foreground">Conseil municipal</p>
           <p className="font-semibold">Pas de conseil municipal</p>
@@ -233,7 +248,21 @@ export function QuiDecideSection({
             territoire figure au code officiel géographique sans être une commune au sens usuel.
           </p>
         </div>
-      ) : (
+      )}
+
+      {!sansCommune && delegation && (
+        <div className={`mt-4 ${SOUS_BLOC}`}>
+          <p className="text-sm text-muted-foreground">Conseil municipal</p>
+          <p className="font-semibold">Aucun conseil municipal en fonction</p>
+          <p className="mt-1 text-sm">
+            Le conseil issu de l{"'"}élection précédente ne siège plus : la délégation spéciale
+            administre la commune jusqu{"'"}à l{"'"}élection d{"'"}un nouveau conseil. Ses anciens
+            membres ne sont donc pas listés ici.
+          </p>
+        </div>
+      )}
+
+      {!sansCommune && !delegation && (
         <div className={`mt-4 ${SOUS_BLOC}`}>
           <p className="text-sm text-muted-foreground">Conseil municipal</p>
           {composition && municipales && (

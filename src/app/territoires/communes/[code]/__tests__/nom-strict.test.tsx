@@ -25,6 +25,7 @@ vi.mock("@/lib/data/territoire-decisions", () => ({
 vi.mock("@/lib/data/territoire-chiffres", () => ({ getCommuneChiffres: async () => null }));
 vi.mock("@/lib/data/territoire-annulation", () => ({
   getCommuneElectionAnnulee: vi.fn(async () => null),
+  getCommuneDelegationSpeciale: vi.fn(async () => null),
 }));
 vi.mock("@/lib/data/territoire-fil", () => ({
   getFilTerritoire: async () => [],

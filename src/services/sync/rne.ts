@@ -30,6 +30,7 @@ import {
 import type { CachedPolitician, CandidateMatch } from "@/lib/identity";
 import { normalizeText } from "@/lib/name-matching";
 import { generateSlug } from "@/lib/utils";
+import { isBeforeDelegation } from "@/lib/territoires/mairie-correction";
 import {
   mandateLabels,
   mandateStartDate,
@@ -474,13 +475,34 @@ async function createMaireTerm(
   });
 }
 
+/**
+ * Day each commune's special delegation took office, the latest published one per commune. A
+ * delegation is rare (a few a year): read in one bounded query.
+ */
+async function loadDelegationsByCommune(): Promise<Map<string, Date>> {
+  const rows = await db.territoireEvenement.findMany({
+    where: { type: "DELEGATION_SPECIALE", territoryType: "COM", status: "PUBLISHED" },
+    orderBy: { occurredOn: "asc" },
+    select: { territoryCode: true, occurredOn: true },
+    take: 2000,
+  });
+  const byCommune = new Map<string, Date>();
+  // Ascending: the latest delegation of a commune is the one left in the map.
+  for (const row of rows) {
+    if (row.territoryCode) byCommune.set(row.territoryCode, row.occurredOn);
+  }
+  return byCommune;
+}
+
 /** Why a register row was left untouched, as written in the undecided CSV. */
 function skipReason(facts: {
+  delegation: boolean;
   corrected: boolean;
   hasExisting: boolean;
   hasIncumbent: boolean;
   priorSame: boolean;
 }): string {
+  if (facts.delegation) return "délégation spéciale plus récente que le maire du registre";
   if (facts.corrected) return "correction manuelle plus récente que le registre";
   if (facts.hasExisting) return "mandat du registre";
   if (facts.hasIncumbent) return "maire en place";
@@ -504,6 +526,7 @@ async function upsertMaires(
   const existingByInsee = await loadByInsee(true);
   const closedByInsee = await loadByInsee(false);
   const incumbentByCommune = await loadCurrentMayorsByCommune();
+  const delegationByCommune = await loadDelegationsByCommune();
   const counts: UpsertCounts = {
     same: 0,
     different: 0,
@@ -595,7 +618,13 @@ async function upsertMaires(
           adoptedByName = true;
         }
 
-        const action = decidePhase1Action({
+        // A special delegation replaced the council this row's mayor came from: nothing to write
+        // until the register names the mayor of the partial election.
+        const heldByDelegation =
+          row.communeId !== null &&
+          isBeforeDelegation(delegationByCommune.get(row.communeId) ?? null, row.functionStart);
+
+        let action = decidePhase1Action({
           existing:
             existingMandate && existingVerdict
               ? {
@@ -620,6 +649,8 @@ async function upsertMaires(
                 }
               : null,
         });
+
+        if (heldByDelegation) action = "skip";
 
         switch (action) {
           case "update":
@@ -713,6 +744,7 @@ async function upsertMaires(
                     ? "identique"
                     : "différente",
               raison: skipReason({
+                delegation: heldByDelegation,
                 corrected:
                   (existingMandate !== null &&
                     isCorrectedAfterRegister(existingMandate, confirmedAt)) ||

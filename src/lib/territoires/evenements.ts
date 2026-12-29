@@ -125,6 +125,20 @@ const electionAnnulee = z.strictObject({
   partielle: isoDate.nullable(),
 });
 
+/**
+ * A special delegation appointed by the prefect administers the commune (art. L. 2121-35 of the
+ * general code of local authorities), after the election of the council was annulled or the
+ * council dissolved. Entered by a person from the prefect's order, with that source. The date of
+ * the event is the day the delegation took office. Its president is not an elected mayor: the
+ * name is shown as president of the delegation, never as mayor. `partielle` is the date of the
+ * new election, once set.
+ */
+const delegationSpeciale = z.strictObject({
+  type: z.literal("DELEGATION_SPECIALE"),
+  president: nom.nullable(),
+  partielle: isoDate.nullable(),
+});
+
 export const territoireEvenementSchema = z.discriminatedUnion("type", [
   seanceConseil,
   budgetAdopte,
@@ -136,6 +150,7 @@ export const territoireEvenementSchema = z.discriminatedUnion("type", [
   electionSenateurs,
   rapportCrc,
   electionAnnulee,
+  delegationSpeciale,
 ]);
 
 export type TerritoireEvenementPayload = z.infer<typeof territoireEvenementSchema>;
@@ -239,6 +254,8 @@ export function phraseEvenement(evenement: TerritoireEvenementPayload): string {
       return `Le ${CONSEIL_LABEL[evenement.conseil]} a adopté son budget primitif ${evenement.exercice}.`;
     case "ELECTION_ANNULEE":
       return `${evenement.electionLabel} : élection annulée (${evenement.juridiction}).`;
+    case "DELEGATION_SPECIALE":
+      return "Une délégation spéciale nommée par le préfet administre la commune.";
     case "ELECTION_SENATEURS":
       return `${evenement.electionLabel} : ${
         evenement.sieges === 1 ? "1 siège pourvu" : `${evenement.sieges} sièges pourvus`

@@ -25,3 +25,22 @@ describe("ELECTION_ANNULEE", () => {
     expect(parseEvenementPayload("ELECTION_ANNULEE", { ...payload, extra: 1 })).toBeNull();
   });
 });
+
+describe("DELEGATION_SPECIALE", () => {
+  const payload = { president: "Jeanne Martin", partielle: null };
+
+  it("se rend sans nommer de maire", () => {
+    const evenement = parseEvenementPayload("DELEGATION_SPECIALE", payload);
+    expect(evenement).not.toBeNull();
+    expect(phraseEvenement(evenement!)).toBe(
+      "Une délégation spéciale nommée par le préfet administre la commune."
+    );
+  });
+
+  it("refuse un contenu hors schéma", () => {
+    expect(
+      parseEvenementPayload("DELEGATION_SPECIALE", { ...payload, partielle: "mars" })
+    ).toBeNull();
+    expect(parseEvenementPayload("DELEGATION_SPECIALE", { ...payload, maire: "x" })).toBeNull();
+  });
+});

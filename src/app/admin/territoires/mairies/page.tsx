@@ -3,14 +3,19 @@ import { Card } from "@/components/ui/card";
 import { db } from "@/lib/db";
 import { parseEvenementPayload, phraseEvenement } from "@/lib/territoires/evenements";
 import { formatDate } from "@/lib/utils";
-import { ElectionAnnuleeForm, RemplacerMaireForm, RetirerAnnulation } from "./MairieForms";
+import {
+  DelegationSpecialeForm,
+  ElectionAnnuleeForm,
+  RemplacerMaireForm,
+  RetirerEvenement,
+} from "./MairieForms";
 
 export const metadata = {
   title: "Mairies : corrections sourcées (admin)",
   robots: { index: false },
 };
 
-/** Both lists are the latest entries: a correction is rare, a handful a month at most. */
+/** The lists are the latest entries: a correction is rare, a handful a month at most. */
 const LIST_SIZE = 30;
 
 async function loadMairesCorriges() {
@@ -29,9 +34,9 @@ async function loadMairesCorriges() {
   });
 }
 
-async function loadAnnulations() {
+async function loadEvenements(type: "ELECTION_ANNULEE" | "DELEGATION_SPECIALE") {
   const rows = await db.territoireEvenement.findMany({
-    where: { type: "ELECTION_ANNULEE", status: "PUBLISHED" },
+    where: { type, status: "PUBLISHED" },
     orderBy: { occurredOn: "desc" },
     take: LIST_SIZE,
     select: {
@@ -44,14 +49,22 @@ async function loadAnnulations() {
     },
   });
   return rows.map((row) => {
-    const evenement = parseEvenementPayload("ELECTION_ANNULEE", row.payload);
-    return { ...row, phrase: evenement ? phraseEvenement(evenement) : null };
+    const evenement = parseEvenementPayload(type, row.payload);
+    let phrase: string | null = null;
+    if (evenement) phrase = phraseEvenement(evenement);
+    let president: string | null = null;
+    if (evenement?.type === "DELEGATION_SPECIALE") president = evenement.president;
+    return { ...row, phrase, president };
   });
 }
 
 export default async function AdminMairiesPage() {
   const aujourdhui = new Date().toISOString().slice(0, 10);
-  const [maires, annulations] = await Promise.all([loadMairesCorriges(), loadAnnulations()]);
+  const [maires, annulations, delegations] = await Promise.all([
+    loadMairesCorriges(),
+    loadEvenements("ELECTION_ANNULEE"),
+    loadEvenements("DELEGATION_SPECIALE"),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -59,7 +72,8 @@ export default async function AdminMairiesPage() {
         <h1 className="text-2xl font-display font-bold tracking-tight">Mairies</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Corrections sourcées quand le répertoire national des élus est en retard : élection
-          partielle, élection annulée. Chaque saisie cite son acte et se publie à l{"'"}
+          partielle, élection annulée, délégation spéciale. Chaque saisie cite son acte et se publie
+          à l{"'"}
           enregistrement. La synchro du répertoire ne touche pas un maire saisi ici tant que le
           registre qu{"'"}elle lit est plus ancien que la saisie.
         </p>
@@ -86,6 +100,17 @@ export default async function AdminMairiesPage() {
           saisie deux fois met à jour la mention.
         </p>
         <ElectionAnnuleeForm aujourdhui={aujourdhui} />
+      </Card>
+
+      <Card className="space-y-3 p-5">
+        <h2 className="font-semibold">Enregistrer une délégation spéciale</h2>
+        <p className="text-sm text-muted-foreground">
+          Quand le préfet nomme une délégation spéciale (élection annulée, conseil dissous). Le ou
+          les maires en place sont clos à cette date : la page de la commune ne nomme plus de maire
+          et indique la délégation, son président et la source. La délégation cesse de s{"'"}
+          afficher dès que le maire élu à la partielle est enregistré ci-dessus.
+        </p>
+        <DelegationSpecialeForm aujourdhui={aujourdhui} />
       </Card>
 
       <section className="space-y-3">
@@ -132,7 +157,33 @@ export default async function AdminMairiesPage() {
                   {a.sourceLabel}
                 </a>
               </p>
-              <RetirerAnnulation id={a.id} />
+              <RetirerEvenement id={a.id} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Délégations spéciales publiées</h2>
+        {delegations.length === 0 && <p className="text-sm">Aucune.</p>}
+        <ul className="divide-y rounded-xl border">
+          {delegations.map((d) => (
+            <li key={d.id} className="space-y-2 p-3 text-sm">
+              <p>
+                <span className="font-semibold">{d.territoryCode}</span>, en fonction depuis le{" "}
+                {formatDate(d.occurredOn)}
+                {d.president && <>, présidée par {d.president}</>}.{" "}
+                {!d.phrase && "Mention illisible, non affichée. "}
+                <a
+                  href={d.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline"
+                >
+                  {d.sourceLabel}
+                </a>
+              </p>
+              <RetirerEvenement id={d.id} />
             </li>
           ))}
         </ul>

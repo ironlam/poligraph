@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/data/territoire-annulation", () => ({
   getCommuneElectionAnnulee: vi.fn(async () => null),
+  getCommuneDelegationSpeciale: vi.fn(async () => null),
 }));
 vi.mock("@/lib/data/territoire-fil", () => ({
   getFilTerritoire: vi.fn(async () => []),

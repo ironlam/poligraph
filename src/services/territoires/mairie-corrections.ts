@@ -3,9 +3,13 @@ import { invalidateEntity, revalidateTags } from "@/lib/cache";
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 import type { RequestMeta } from "@/lib/security/audit";
 import {
+  delegationSpecialeDedupeKey,
+  EVENEMENTS_MAIRIE,
   electionAnnuleeDedupeKey,
   parseIsoDay,
+  planDelegationSpeciale,
   planMaireReplacement,
+  type DelegationSpecialeInput,
   type ElectionAnnuleeInput,
   type RemplacerMaireInput,
 } from "@/lib/territoires/mairie-correction";
@@ -235,14 +239,175 @@ export async function enregistrerElectionAnnulee(
   return { kind: "saved", ...saved };
 }
 
-/** Withdraws an annulment entered by mistake: the event leaves every public surface. */
-export async function retirerElectionAnnulee(
+export type DelegationSpecialeResult =
+  | { kind: "saved"; id: string; created: boolean; closed: number }
+  /** Same order entered again, nothing to close: no write, no purge. */
+  | { kind: "unchanged" }
+  | { kind: "commune-not-found" }
+  | { kind: "before-current" };
+
+/** Whether a stored delegation payload says the same as the one entered. */
+function sameDelegationPayload(
+  stored: Prisma.JsonValue,
+  entered: { president: string | null; partielle: string | null }
+): boolean {
+  if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return false;
+  return (
+    (stored.president ?? null) === entered.president &&
+    (stored.partielle ?? null) === entered.partielle
+  );
+}
+
+/**
+ * Records the special delegation that administers the commune, from the prefect's order, and
+ * ends the term of the mayor(s) in place on the day it took office: the page then names no mayor
+ * and says who administers the commune. The register sync leaves the commune alone as long as its
+ * row names a mayor from before the delegation (`isBeforeDelegation`). Entering the mayor of the
+ * partial election afterwards ends the delegation on the pages.
+ */
+export async function enregistrerDelegationSpeciale(
+  input: DelegationSpecialeInput,
+  meta: RequestMeta
+): Promise<DelegationSpecialeResult> {
+  const start = parseIsoDay(input.startDate);
+  if (!start) throw new Error("startDate should have been validated by the schema");
+
+  const dedupeKey = delegationSpecialeDedupeKey(input);
+  const payload = {
+    president: input.president,
+    partielle: input.partielle,
+  } satisfies Prisma.InputJsonObject;
+
+  const outcome = await db.$transaction(async (tx) => {
+    const commune = await tx.commune.findUnique({
+      where: { id: input.communeId },
+      select: { id: true },
+    });
+    if (!commune) return { kind: "commune-not-found" as const };
+    // Serialised with the mayor corrections of the same commune.
+    await tx.$queryRaw`SELECT id FROM "Commune" WHERE id = ${commune.id} FOR UPDATE`;
+
+    const current = await tx.mandate.findMany({
+      where: {
+        type: "MAIRE",
+        isCurrent: true,
+        localData: { communeId: commune.id, sectorLabel: null },
+      },
+      select: {
+        id: true,
+        politicianId: true,
+        startDate: true,
+        politician: { select: { slug: true } },
+      },
+      take: 5,
+    });
+    const plan = planDelegationSpeciale(
+      current.map((m) => ({
+        mandateId: m.id,
+        politicianId: m.politicianId,
+        startDate: m.startDate,
+      })),
+      start
+    );
+    if (plan.kind === "before-current") return { kind: "before-current" as const };
+
+    for (const mandateId of plan.close) {
+      await tx.mandate.update({
+        where: { id: mandateId },
+        data: { isCurrent: false, endDate: start },
+      });
+    }
+
+    const existing = await tx.territoireEvenement.findUnique({
+      where: { dedupeKey },
+      select: { id: true, payload: true, sourceLabel: true, sourceUrl: true, status: true },
+    });
+    if (
+      existing &&
+      plan.close.length === 0 &&
+      existing.status === "PUBLISHED" &&
+      existing.sourceLabel === input.sourceLabel &&
+      existing.sourceUrl === input.sourceUrl &&
+      sameDelegationPayload(existing.payload, payload)
+    ) {
+      return { kind: "unchanged" as const };
+    }
+    const data = {
+      type: "DELEGATION_SPECIALE",
+      territoryType: "COM" as const,
+      territoryCode: commune.id,
+      occurredOn: start,
+      payload,
+      sourceLabel: input.sourceLabel,
+      sourceUrl: input.sourceUrl,
+      status: "PUBLISHED" as const,
+    };
+    let row: { id: string };
+    if (existing) {
+      row = await tx.territoireEvenement.update({
+        where: { id: existing.id },
+        data,
+        select: { id: true },
+      });
+    } else {
+      row = await tx.territoireEvenement.create({
+        data: { ...data, dedupeKey },
+        select: { id: true },
+      });
+    }
+
+    let action: "CREATE" | "UPDATE" = "CREATE";
+    if (existing) action = "UPDATE";
+    await tx.auditLog.create({
+      data: {
+        action,
+        entityType: "TerritoireEvenement",
+        entityId: row.id,
+        changes: { ...data, occurredOn: input.startDate, closedMandateIds: plan.close },
+        ipAddress: meta.ip,
+        userAgent: meta.userAgent,
+      },
+    });
+
+    return {
+      kind: "saved" as const,
+      id: row.id,
+      created: !existing,
+      closed: plan.close.length,
+      communeId: commune.id,
+      politicianIds: current.map((m) => m.politicianId),
+      slugs: current.map((m) => m.politician.slug),
+    };
+  });
+
+  if (outcome.kind !== "saved") return outcome;
+
+  if (outcome.closed > 0) {
+    await requestProfileRefresh(
+      { politicianIds: [...new Set(outcome.politicianIds)] },
+      "admin:delegation-speciale"
+    );
+    invalidateEntity("mandate");
+    for (const slug of new Set(outcome.slugs)) invalidateEntity("politician", slug);
+  }
+  revalidateTags([`territoire:${outcome.communeId}`], "minutes");
+  return { kind: "saved", id: outcome.id, created: outcome.created, closed: outcome.closed };
+}
+
+/**
+ * Withdraws an annulment or a special delegation entered by mistake: the event leaves every
+ * public surface. A mayor whose term the delegation closed is not restored: enter them again
+ * with "Remplacer le maire", from the act that names them.
+ */
+export async function retirerEvenementMairie(
   id: string,
   meta: RequestMeta
-): Promise<{ kind: "withdrawn" } | { kind: "not-found" }> {
+): Promise<
+  { kind: "withdrawn"; type: (typeof EVENEMENTS_MAIRIE)[number] } | { kind: "not-found" }
+> {
   const row = await db.territoireEvenement.findFirst({
-    where: { id, type: "ELECTION_ANNULEE", status: "PUBLISHED" },
-    select: { id: true, territoryCode: true },
+    where: { id, type: { in: [...EVENEMENTS_MAIRIE] }, status: "PUBLISHED" },
+    select: { id: true, type: true, territoryCode: true },
   });
   if (!row) return { kind: "not-found" };
 
@@ -253,12 +418,14 @@ export async function retirerElectionAnnulee(
         action: "UPDATE",
         entityType: "TerritoireEvenement",
         entityId: id,
-        changes: { status: "REJECTED", motif: "annulation retirée par un administrateur" },
+        changes: { status: "REJECTED", motif: "retiré par un administrateur" },
         ipAddress: meta.ip,
         userAgent: meta.userAgent,
       },
     }),
   ]);
   if (row.territoryCode) revalidateTags([`territoire:${row.territoryCode}`], "minutes");
-  return { kind: "withdrawn" };
+  let type: (typeof EVENEMENTS_MAIRIE)[number] = "ELECTION_ANNULEE";
+  if (row.type === "DELEGATION_SPECIALE") type = "DELEGATION_SPECIALE";
+  return { kind: "withdrawn", type };
 }
