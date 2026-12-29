@@ -16,6 +16,7 @@ import { syncEngagement } from "./functions/sync-engagement";
 import { syncPress } from "./functions/sync-press";
 import { syncScrutins } from "./functions/sync-scrutins";
 import { syncPlatformUpdates } from "./functions/sync-platform-updates";
+import { purgePersonalData } from "./functions/purge-personal-data";
 import { pipelineDigest } from "./functions/pipeline-digest";
 import { affairMonitoringReconcile } from "./functions/affair-monitoring-reconcile";
 import {
@@ -46,6 +47,7 @@ const groupedFunctions = [
   pipelineDigest,
   affairMonitoringReconcile,
   syncPlatformUpdates,
+  purgePersonalData,
   refreshPoliticianProfileFn,
   reconcilePoliticianProfilesFn,
   reconcileActivePoliticianProfilesFn,

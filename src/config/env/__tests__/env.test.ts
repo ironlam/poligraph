@@ -9,6 +9,7 @@ const COMPLETE = {
   ADMIN_SESSION_SECRET: "0123456789abcdef0123456789abcdef",
   ADMIN_SESSION_KEY_ID: "prod-v1",
   ADMIN_SESSION_EPOCH: "3",
+  ADMIN_TOTP_SECRET: "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
   CRON_SECRET: "un-secret",
 };
 
@@ -68,6 +69,14 @@ describe("checkProductionEnv", () => {
     expect(checkProductionEnv({ ...COMPLETE, ADMIN_SESSION_EPOCH: "1.5" })).toEqual([
       "ADMIN_SESSION_EPOCH : entier attendu",
     ]);
+  });
+
+  it("refuse un secret de second facteur trop court ou hors base32", () => {
+    for (const value of ["ABCDEFGH", "pas du base32 du tout !"]) {
+      expect(checkProductionEnv({ ...COMPLETE, ADMIN_TOTP_SECRET: value })).toEqual([
+        "ADMIN_TOTP_SECRET : secret base32 de 16 caractères au minimum",
+      ]);
+    }
   });
 
   it("ne cite jamais une valeur dans son rapport", () => {

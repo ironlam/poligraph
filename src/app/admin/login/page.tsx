@@ -12,6 +12,7 @@ import { safeAdminRedirect, withAdminFragment } from "@/lib/admin-redirect";
 export default function AdminLoginPage() {
   const router = useRouter();
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -24,7 +25,7 @@ export default function AdminLoginPage() {
       const response = await fetch("/api/admin/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password, code }),
       });
 
       if (response.ok) {
@@ -35,7 +36,7 @@ export default function AdminLoginPage() {
         router.refresh();
       } else {
         const data = await response.json();
-        setError(data.error || "Mot de passe incorrect");
+        setError(data.error || "Identifiants invalides");
       }
     } catch {
       setError("Erreur de connexion au serveur");
@@ -92,6 +93,32 @@ export default function AdminLoginPage() {
                   autoComplete="current-password"
                   className={error ? "border-destructive focus-visible:ring-destructive" : ""}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="code" className="text-sm font-medium">
+                  Code de vérification
+                </Label>
+                <Input
+                  id="code"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9 ]*"
+                  maxLength={7}
+                  placeholder="6 chiffres de l'application"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    if (error) setError("");
+                  }}
+                  aria-invalid={!!error}
+                  aria-describedby={error ? "password-error" : "code-hint"}
+                  autoComplete="one-time-code"
+                  className={error ? "border-destructive focus-visible:ring-destructive" : ""}
+                />
+                <p id="code-hint" className="text-xs text-muted-foreground">
+                  Code à usage unique affiché par votre application d&apos;authentification.
+                </p>
               </div>
 
               {error && (

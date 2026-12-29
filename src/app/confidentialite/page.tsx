@@ -104,15 +104,15 @@ export default function ConfidentialitePage() {
           <div className="space-y-3 text-muted-foreground">
             <p>
               L&apos;inscription repose sur le consentement. L&apos;adresse email est obligatoire.
-              Le code postal, l&apos;identifiant du député de la circonscription et le profil de
-              concordance issu de la boussole parlementaire sont facultatifs. Les réponses au quiz
-              utilisées pour ce profil sont anonymisées.
+              Le code postal et l&apos;identifiant du député de la circonscription sont facultatifs.
+              Les réponses au quiz de la boussole parlementaire ne sont pas conservées avec
+              l&apos;adresse email.
             </p>
             <p>
               Ces informations servent à envoyer la newsletter hebdomadaire et, lorsque les champs
-              facultatifs sont renseignés, à personnaliser son contenu avec les votes du député et
-              le profil de concordance. Elles ne font l&apos;objet d&apos;aucun usage commercial,
-              d&apos;aucune revente ni d&apos;aucun partage avec des tiers commerciaux.
+              facultatifs sont renseignés, à personnaliser son contenu avec les votes du député.
+              Elles ne font l&apos;objet d&apos;aucun usage commercial, d&apos;aucune revente ni
+              d&apos;aucun partage avec des tiers commerciaux.
             </p>
             <p>
               Mailjet assure l&apos;envoi, Vercel l&apos;hébergement du service et Supabase le
@@ -188,6 +188,11 @@ export default function ConfidentialitePage() {
               corriger ses données ; l&apos;adresse email facultative sert uniquement à répondre.
             </li>
             <li>
+              <strong>Journal des modifications de l&apos;administration :</strong> l&apos;adresse
+              IP et le navigateur sont effacés au bout de six mois ; la trace de la modification est
+              conservée.
+            </li>
+            <li>
               <strong>Newsletter :</strong> consentement de la personne inscrite.
             </li>
             <li>
@@ -255,6 +260,11 @@ export default function ConfidentialitePage() {
               <strong>Formulaire de retour :</strong> l&apos;adresse email est effacée quand le
               retour est traité ; le message est conservé pour garder la trace des corrections
               apportées.
+            </li>
+            <li>
+              <strong>Journal des modifications de l&apos;administration :</strong> l&apos;adresse
+              IP et le navigateur sont effacés au bout de six mois ; la trace de la modification est
+              conservée.
             </li>
             <li>
               <strong>Newsletter :</strong> jusqu&apos;au désabonnement, avec suppression

@@ -19,7 +19,8 @@ export const POST = withPublicRoute(
       source: body.source,
       postalCode: body.postalCode,
       deputySlug: body.deputySlug,
-      boussoleProfile: body.boussoleProfile,
+      // The quiz profile is validated (the boussole app still sends it) and then dropped: answers
+      // tied to an email are never stored.
       consentedAt: new Date(),
       ip,
       userAgent,

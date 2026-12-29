@@ -2,7 +2,6 @@ import { SITE_URL } from "@/config/site";
 import { env } from "@/config/env/server";
 import type { Jsonify } from "inngest/types";
 import { inngest } from "../client";
-import { computeWeeklyConcordance } from "@/lib/newsletter/concordance";
 import { describeMailjetError } from "@/lib/email/mailjet-error";
 import type { PersonalDeputyContext } from "@/lib/email/render-recap";
 import { safeJsonParseOrThrow } from "@/lib/api/safe-json";
@@ -13,15 +12,10 @@ const BATCH_SIZE = 50;
 
 type Position = "POUR" | "CONTRE" | "ABSTENTION";
 
-interface BoussoleProfile {
-  answers?: Array<{ scrutinId: string; position: Position }>;
-}
-
 interface SubscriberRow {
   id: string;
   email: string;
   deputySlug: string | null;
-  boussoleProfile: BoussoleProfile | null;
   unsubscribeToken: string;
 }
 
@@ -184,7 +178,6 @@ export const sendNewsletter = inngest.createFunction(
           id: true,
           email: true,
           deputySlug: true,
-          boussoleProfile: true,
           unsubscribeToken: true,
         },
       });
@@ -255,21 +248,12 @@ export const sendNewsletter = inngest.createFunction(
         positionLabel: v.position,
       }));
 
-      const profile = sub.boussoleProfile;
-      const weeklyConcordance = profile?.answers
-        ? computeWeeklyConcordance(
-            profile.answers,
-            allDeputyVotes.map((v) => ({ scrutinId: v.scrutinId, position: v.position }))
-          )
-        : null;
-
       return {
         fullName: deputy.fullName,
         partyShortName: deputy.currentParty?.shortName ?? null,
         photoUrl: deputy.blobPhotoUrl ?? deputy.photoUrl,
         constituency: null,
         weeklyVotes,
-        weeklyConcordance,
         profileUrl: `${SITE_URL}/politiques/${deputy.slug}`,
       };
     }

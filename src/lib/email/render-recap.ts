@@ -24,7 +24,6 @@ export interface PersonalDeputyContext {
   photoUrl: string | null;
   constituency: string | null;
   weeklyVotes: Array<{ scrutinSlug: string | null; title: string; positionLabel: string }>;
-  weeklyConcordance: number | null;
   profileUrl: string;
 }
 
@@ -280,11 +279,6 @@ export function buildPersonalDeputyHtml(deputy: PersonalDeputyContext | null): s
           )
           .join("")}</ul>`;
 
-  const concordanceLine =
-    deputy.weeklyConcordance !== null
-      ? `<p style="font-size:13px;margin:0 0 8px">Concordance avec ton profil cette semaine : <strong>${deputy.weeklyConcordance}%</strong></p>`
-      : "";
-
   const partySpan = deputy.partyShortName
     ? ` <span style="color:#6b7280;font-weight:400">(${escapeHtml(deputy.partyShortName)})</span>`
     : "";
@@ -298,7 +292,6 @@ export function buildPersonalDeputyHtml(deputy: PersonalDeputyContext | null): s
           <p style="font-size:14px;font-weight:600;margin:0 0 4px">${escapeHtml(deputy.fullName)}${partySpan}</p>
           ${constituencyLine}
           ${votesBlock}
-          ${concordanceLine}
           <p style="font-size:13px;margin:0"><a href="${escapeHtml(deputy.profileUrl)}" style="color:#1e3a5f">Voir son profil complet</a></p>
         </td>
       </tr>

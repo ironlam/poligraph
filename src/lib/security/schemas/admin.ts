@@ -4,6 +4,8 @@ import { SELECTABLE_TAGS } from "@/lib/cache-tags";
 // The cap only bounds what reaches verifyPassword; it says nothing about password policy.
 export const loginSchema = z.object({
   password: z.string().min(1).max(1024),
+  // Checked by verifySecondFactor; the format is left to it so every failure reads the same.
+  code: z.string().max(16).optional(),
 });
 
 /** Profile pages and the government section only: nothing broader may be revalidated by path. */

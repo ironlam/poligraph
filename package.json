@@ -151,6 +151,7 @@
     "generate:commune-names": "tsx --env-file=.env scripts/generate-commune-names.ts",
     "index:embeddings": "tsx scripts/index-embeddings.ts",
     "index:embeddings:stats": "tsx scripts/index-embeddings.ts --stats",
+    "admin:totp": "tsx scripts/admin-totp-secret.ts",
     "db:backup": "tsx scripts/backup-database.ts",
     "db:backup:list": "tsx scripts/backup-database.ts --list",
     "db:backup:clean": "tsx scripts/backup-database.ts --clean=30",

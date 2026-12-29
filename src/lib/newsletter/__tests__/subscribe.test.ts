@@ -27,6 +27,18 @@ describe("upsertSubscriber", () => {
     consentedAt: new Date("2026-05-06"),
   };
 
+  it("never writes a quiz profile, on creation or on reactivation", async () => {
+    findUniqueMock.mockResolvedValueOnce(null);
+    createMock.mockResolvedValue({ id: "id-1", confirmationToken: "abc" });
+    await upsertSubscriber(baseInput);
+    expect(createMock.mock.calls[0]![0].data).not.toHaveProperty("boussoleProfile");
+
+    findUniqueMock.mockResolvedValueOnce({ id: "id-2", status: "UNSUBSCRIBED" });
+    updateMock.mockResolvedValue({ id: "id-2", confirmationToken: "def" });
+    await upsertSubscriber(baseInput);
+    expect(updateMock.mock.calls[0]![0].data).not.toHaveProperty("boussoleProfile");
+  });
+
   it("creates a new subscriber when none exists", async () => {
     findUniqueMock.mockResolvedValue(null);
     createMock.mockResolvedValue({
