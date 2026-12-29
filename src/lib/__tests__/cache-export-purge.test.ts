@@ -29,7 +29,14 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
 }));
 
-import { invalidateEntity, revalidateAll, revalidateTags, updateTags } from "@/lib/cache";
+import {
+  communePageCdnTags,
+  invalidateEntity,
+  purgeCommunePages,
+  revalidateAll,
+  revalidateTags,
+  updateTags,
+} from "@/lib/cache";
 import { SCRUTIN_PAGE_CDN_TAG } from "@/lib/cache/cdn-cache-headers";
 import { SCRUTIN_PAGE_DATA_TAG } from "@/lib/cache-tags";
 
@@ -326,5 +333,37 @@ describe("purge des pages de scrutin gardées par le CDN", () => {
   it("n'expire pas les lecteurs de la page pour un tag qu'elle ne lit pas", () => {
     revalidateTags(["affairs"]);
     expect(revalidateTag).not.toHaveBeenCalledWith(SCRUTIN_PAGE_DATA_TAG, expect.anything());
+  });
+});
+
+describe("purge des pages d'une commune corrigée", () => {
+  beforeEach(() => {
+    vi.stubEnv("VERCEL", "1");
+    dangerouslyDeleteByTag.mockClear();
+    revalidateTag.mockClear();
+    scheduled.length = 0;
+    afterThrows = false;
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("nomme les pages par leur adresse lisible et par le code INSEE", () => {
+    expect(communePageCdnTags("69063", "Collonges-au-Mont-d'Or")).toEqual([
+      "commune-page-collonges-au-mont-d-or-69063",
+      "municipales-commune-69063",
+    ]);
+  });
+
+  it("expire les lectures de la commune avant de supprimer ses pages du CDN", async () => {
+    purgeCommunePages("31557", "Tournefeuille");
+    expect(revalidateTag).toHaveBeenCalledWith("territoire:31557", { expire: 0 });
+    await flushAfter();
+    expect(purged()).toEqual(["commune-page-tournefeuille-31557", "municipales-commune-31557"]);
+  });
+
+  it("ne purge aucune autre page", async () => {
+    purgeCommunePages("31557", "Tournefeuille");
+    await flushAfter();
+    expect(purged()).not.toContain(SCRUTIN_PAGE_CDN_TAG);
+    expect(purged().some((tag) => tag.startsWith("export"))).toBe(false);
   });
 });

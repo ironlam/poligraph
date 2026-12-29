@@ -80,6 +80,9 @@ export const electionAnnuleeAction = adminAction(
     if (result.kind === "commune-not-found") {
       return { ok: false, message: `Aucune commune ne porte le code ${input.communeId}.` };
     }
+    if (result.kind === "unchanged") {
+      return { ok: true, message: "Annulation déjà enregistrée à l'identique : rien à changer." };
+    }
     if (!result.created) return { ok: true, message: "Annulation mise à jour." };
     return { ok: true, message: "Annulation publiée." };
   },

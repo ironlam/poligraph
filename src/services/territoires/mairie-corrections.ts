@@ -1,5 +1,5 @@
 import { db, type DbTransactionClient } from "@/lib/db";
-import { invalidateEntity, revalidateTags } from "@/lib/cache";
+import { invalidateEntity, purgeCommunePages } from "@/lib/cache";
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 import type { RequestMeta } from "@/lib/security/audit";
 import {
@@ -122,6 +122,7 @@ export async function remplacerMaire(
       mandateId,
       closed: plan.close.length,
       communeId: commune.id,
+      communeName: commune.name,
       politicianIds: [found.id, ...current.map((m) => m.politicianId)],
       slugs: [input.politicianSlug, ...current.map((m) => m.politician.slug)],
     };
@@ -136,7 +137,7 @@ export async function remplacerMaire(
   );
   invalidateEntity("mandate");
   for (const slug of new Set(outcome.slugs)) invalidateEntity("politician", slug);
-  revalidateTags([`territoire:${outcome.communeId}`], "minutes");
+  purgeCommunePages(outcome.communeId, outcome.communeName);
 
   return { kind: "replaced", mandateId: outcome.mandateId, closed: outcome.closed };
 }
@@ -171,6 +172,8 @@ async function createManualMaire(
 
 export type ElectionAnnuleeResult =
   | { kind: "saved"; id: string; created: boolean }
+  /** Same decision entered again with the same fields: no write, no purge. */
+  | { kind: "unchanged" }
   | { kind: "commune-not-found" };
 
 /**
@@ -187,7 +190,7 @@ export async function enregistrerElectionAnnulee(
 
   const commune = await db.commune.findUnique({
     where: { id: input.communeId },
-    select: { id: true },
+    select: { id: true, name: true },
   });
   if (!commune) return { kind: "commune-not-found" };
 
@@ -202,8 +205,17 @@ export async function enregistrerElectionAnnulee(
   const saved = await db.$transaction(async (tx) => {
     const existing = await tx.territoireEvenement.findUnique({
       where: { dedupeKey },
-      select: { id: true },
+      select: { id: true, payload: true, sourceLabel: true, sourceUrl: true, status: true },
     });
+    if (
+      existing &&
+      existing.status === "PUBLISHED" &&
+      existing.sourceLabel === input.sourceLabel &&
+      existing.sourceUrl === input.sourceUrl &&
+      samePayload(existing.payload, payload)
+    ) {
+      return null;
+    }
     const data = {
       type: "ELECTION_ANNULEE",
       territoryType: "COM" as const,
@@ -214,17 +226,25 @@ export async function enregistrerElectionAnnulee(
       sourceUrl: input.sourceUrl,
       status: "PUBLISHED" as const,
     };
-    const row = existing
-      ? await tx.territoireEvenement.update({
-          where: { id: existing.id },
-          data,
-          select: { id: true },
-        })
-      : await tx.territoireEvenement.create({ data: { ...data, dedupeKey }, select: { id: true } });
+    let row: { id: string };
+    let action: "CREATE" | "UPDATE" = "CREATE";
+    if (existing) {
+      action = "UPDATE";
+      row = await tx.territoireEvenement.update({
+        where: { id: existing.id },
+        data,
+        select: { id: true },
+      });
+    } else {
+      row = await tx.territoireEvenement.create({
+        data: { ...data, dedupeKey },
+        select: { id: true },
+      });
+    }
 
     await tx.auditLog.create({
       data: {
-        action: existing ? "UPDATE" : "CREATE",
+        action,
         entityType: "TerritoireEvenement",
         entityId: row.id,
         changes: { ...data, occurredOn: input.decisionDate },
@@ -235,7 +255,8 @@ export async function enregistrerElectionAnnulee(
     return { id: row.id, created: !existing };
   });
 
-  revalidateTags([`territoire:${commune.id}`], "minutes");
+  if (!saved) return { kind: "unchanged" };
+  purgeCommunePages(commune.id, commune.name);
   return { kind: "saved", ...saved };
 }
 
@@ -246,16 +267,15 @@ export type DelegationSpecialeResult =
   | { kind: "commune-not-found" }
   | { kind: "before-current" };
 
-/** Whether a stored delegation payload says the same as the one entered. */
-function sameDelegationPayload(
+/** Whether a stored event payload holds exactly the fields entered, with the same values. */
+function samePayload(
   stored: Prisma.JsonValue,
-  entered: { president: string | null; partielle: string | null }
+  entered: Record<string, string | boolean | null>
 ): boolean {
   if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return false;
-  return (
-    (stored.president ?? null) === entered.president &&
-    (stored.partielle ?? null) === entered.partielle
-  );
+  const keys = Object.keys(entered);
+  if (Object.keys(stored).length !== keys.length) return false;
+  return keys.every((key) => (stored[key] ?? null) === entered[key]);
 }
 
 /**
@@ -281,7 +301,7 @@ export async function enregistrerDelegationSpeciale(
   const outcome = await db.$transaction(async (tx) => {
     const commune = await tx.commune.findUnique({
       where: { id: input.communeId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!commune) return { kind: "commune-not-found" as const };
     // Serialised with the mayor corrections of the same commune.
@@ -328,7 +348,7 @@ export async function enregistrerDelegationSpeciale(
       existing.status === "PUBLISHED" &&
       existing.sourceLabel === input.sourceLabel &&
       existing.sourceUrl === input.sourceUrl &&
-      sameDelegationPayload(existing.payload, payload)
+      samePayload(existing.payload, payload)
     ) {
       return { kind: "unchanged" as const };
     }
@@ -375,6 +395,7 @@ export async function enregistrerDelegationSpeciale(
       created: !existing,
       closed: plan.close.length,
       communeId: commune.id,
+      communeName: commune.name,
       politicianIds: current.map((m) => m.politicianId),
       slugs: current.map((m) => m.politician.slug),
     };
@@ -390,7 +411,7 @@ export async function enregistrerDelegationSpeciale(
     invalidateEntity("mandate");
     for (const slug of new Set(outcome.slugs)) invalidateEntity("politician", slug);
   }
-  revalidateTags([`territoire:${outcome.communeId}`], "minutes");
+  purgeCommunePages(outcome.communeId, outcome.communeName);
   return { kind: "saved", id: outcome.id, created: outcome.created, closed: outcome.closed };
 }
 
@@ -424,7 +445,13 @@ export async function retirerEvenementMairie(
       },
     }),
   ]);
-  if (row.territoryCode) revalidateTags([`territoire:${row.territoryCode}`], "minutes");
+  if (row.territoryCode) {
+    const commune = await db.commune.findUnique({
+      where: { id: row.territoryCode },
+      select: { id: true, name: true },
+    });
+    if (commune) purgeCommunePages(commune.id, commune.name);
+  }
   let type: (typeof EVENEMENTS_MAIRIE)[number] = "ELECTION_ANNULEE";
   if (row.type === "DELEGATION_SPECIALE") type = "DELEGATION_SPECIALE";
   return { kind: "withdrawn", type };

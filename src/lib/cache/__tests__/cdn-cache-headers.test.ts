@@ -62,12 +62,17 @@ describe("cache CDN de la longue traîne", () => {
     }
   });
 
-  it("étiquette les pages de scrutin pour les purger avec la synchro des votes", () => {
+  it("étiquette les pages de scrutin et de commune, et elles seules, pour les purger", () => {
     const tagged = CDN_PAGE_CACHE_HEADERS.filter((rule) =>
       rule.headers.some((h) => h.key === "Vercel-Cache-Tag")
     );
-    expect(tagged.map((rule) => rule.source)).toEqual(["/parlement/votes/:slug"]);
-    expect(tagged[0]?.headers.find((h) => h.key === "Vercel-Cache-Tag")?.value).toBe(
+    expect(tagged.map((rule) => rule.source)).toEqual([
+      "/territoires/communes/:code",
+      "/territoires/communes/:code/:suite(budget|elections|decisions)",
+      "/elections/:scrutin(municipales-2014|municipales-2020|municipales-2026)/communes/:code",
+      "/parlement/votes/:slug",
+    ]);
+    expect(tagged.at(-1)?.headers.find((h) => h.key === "Vercel-Cache-Tag")?.value).toBe(
       SCRUTIN_PAGE_CDN_TAG
     );
   });
@@ -126,5 +131,37 @@ describe("lecteurs de la page de scrutin", () => {
     const next = src.indexOf("\nexport ", start + 1);
     const body = src.slice(start, next === -1 ? undefined : next);
     expect(body).toMatch(/cacheTag\([^;]*SCRUTIN_PAGE_DATA_TAG/);
+  });
+});
+
+describe("tag CDN des pages de commune", () => {
+  // Same interpolation as Next's custom headers: the matched segment fills `:code`.
+  const { compileNonPath } = require("next/dist/shared/lib/router/utils/prepare-destination") as {
+    compileNonPath: (value: string, params: Record<string, string>) => string;
+  };
+  const tagOf = (path: string) => {
+    for (const rule of CDN_PAGE_CACHE_HEADERS) {
+      const keys: Array<{ name: string }> = [];
+      const match = pathToRegexp(rule.source, keys, {
+        delimiter: "/",
+        sensitive: false,
+        strict: false,
+      }).exec(path);
+      if (!match) continue;
+      const params = Object.fromEntries(keys.map((key, i) => [key.name, match[i + 1] ?? ""]));
+      const tag = rule.headers.find((h) => h.key === "Vercel-Cache-Tag")?.value;
+      return tag ? compileNonPath(tag, params) : null;
+    }
+    return null;
+  };
+
+  it("donne à la page et à ses sous-pages le tag que purgeCommunePages supprime", () => {
+    expect(tagOf("/territoires/communes/collonges-au-mont-d-or-69063")).toBe(
+      "commune-page-collonges-au-mont-d-or-69063"
+    );
+    expect(tagOf("/territoires/communes/collonges-au-mont-d-or-69063/elections")).toBe(
+      "commune-page-collonges-au-mont-d-or-69063"
+    );
+    expect(tagOf("/elections/municipales-2026/communes/69063")).toBe("municipales-commune-69063");
   });
 });
