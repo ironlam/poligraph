@@ -91,6 +91,12 @@ export type ExtMetadata = Record<string, { value?: unknown } | undefined>;
 const UNKNOWN_AUTHOR = /^(?:unknown(?: author)?|auteur inconnu|anonymous|anonyme)$/i;
 
 /**
+ * "Unknown author" inside a longer credit, repeated or after "Anonymous": "Anonymous Unknown author
+ * (Keystone France)", "Unknown author Unknown author derivative work: X".
+ */
+const UNKNOWN_RUN = /\b(?:anonymous\s+)?unknown(?:\s+author)?(?:\s+unknown(?:\s+author)?)*\b/gi;
+
+/**
  * Author as a credit can print it. Commons often repeats the author once per template on the
  * page ("Unknown author Unknown author"): a text made of the same words twice is kept once. An
  * unknown author is said in French, and only once.
@@ -107,7 +113,7 @@ export function cleanAuthor(text: string | null): string | null {
     if (repeated && (half > 1 || UNKNOWN_AUTHOR.test(first))) author = first;
   }
   if (UNKNOWN_AUTHOR.test(author)) return "auteur inconnu";
-  return author;
+  return author.replace(UNKNOWN_RUN, "auteur inconnu");
 }
 
 function field(meta: ExtMetadata, key: string): string | null {
