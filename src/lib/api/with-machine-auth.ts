@@ -18,7 +18,7 @@ export function refusalReason(secret: string | undefined, token: string): string
   if (!secret) return "secret non défini";
   if (secret.length < MIN_SECRET_LENGTH) return `secret trop court (${secret.length} caractères)`;
   if (secret === env.ADMIN_PASSWORD) return "secret identique au mot de passe admin";
-  if (!token) return "jeton absent ou en-tête non Bearer";
+  if (!token) return "jeton absent (ni Bearer ni X-Machine-Token)";
   // Same comparison as `auth-token.ts`: equal lengths first, then constant time.
   const received = Buffer.from(token);
   const expected = Buffer.from(secret);
@@ -28,9 +28,18 @@ export function refusalReason(secret: string | undefined, token: string): string
   return null;
 }
 
+/** The token the caller presents: the Bearer of `Authorization`, else `X-Machine-Token`. */
+export function presentedToken(headers: Headers): string {
+  const authorization = headers.get("authorization") ?? "";
+  if (authorization.startsWith("Bearer ")) return authorization.slice(7);
+  return headers.get("x-machine-token") ?? "";
+}
+
 /**
  * HOF wrapper for a route called by a machine (a scheduled routine), on the model of
- * `withAdminAuth`. The caller presents `Authorization: Bearer <token>`.
+ * `withAdminAuth`. The caller presents `Authorization: Bearer <token>`, or the token alone in
+ * `X-Machine-Token` when an outbound proxy on its side drops the `Authorization` header (as the
+ * egress proxy of the cloud routines does).
  *
  * One token, one right: each route passes the getter of its own secret, so a token opens the
  * route it was issued for and nothing else. The route answers 401 while its secret is unset,
@@ -42,8 +51,7 @@ export function withMachineAuth(
 ): RouteHandler {
   return async (request, context) => {
     const secret = getSecret();
-    const header = request.headers.get("authorization") ?? "";
-    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    const token = presentedToken(request.headers);
     const refus = refusalReason(secret, token);
     if (refus) {
       // The reason goes to the server log only, never to the caller, and never a value: it
