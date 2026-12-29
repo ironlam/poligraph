@@ -1,5 +1,5 @@
 import { env } from "@/config/env/server";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { describeRequest } from "./with-public-route";
 
@@ -10,7 +10,23 @@ type RouteHandler = (request: NextRequest, context: RouteContext) => Promise<Nex
 /** A shorter secret is treated as not configured: the route stays closed. */
 const MIN_SECRET_LENGTH = 32;
 
-const digest = (value: string) => createHash("sha256").update(value).digest();
+/**
+ * Why a call is refused, or null when it may pass. Exported for tests. The secret checks come
+ * first: while the route is not configured, no token can open it.
+ */
+export function refusalReason(secret: string | undefined, token: string): string | null {
+  if (!secret) return "secret non défini";
+  if (secret.length < MIN_SECRET_LENGTH) return `secret trop court (${secret.length} caractères)`;
+  if (secret === env.ADMIN_PASSWORD) return "secret identique au mot de passe admin";
+  if (!token) return "jeton absent ou en-tête non Bearer";
+  // Same comparison as `auth-token.ts`: equal lengths first, then constant time.
+  const received = Buffer.from(token);
+  const expected = Buffer.from(secret);
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
+    return `jeton différent (reçu ${token.length} caractères, attendu ${secret.length})`;
+  }
+  return null;
+}
 
 /**
  * HOF wrapper for a route called by a machine (a scheduled routine), on the model of
@@ -28,10 +44,11 @@ export function withMachineAuth(
     const secret = getSecret();
     const header = request.headers.get("authorization") ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-    const configured =
-      !!secret && secret.length >= MIN_SECRET_LENGTH && secret !== env.ADMIN_PASSWORD;
-    // Compared as digests: equal lengths for timingSafeEqual, whatever the caller sent.
-    if (!configured || !timingSafeEqual(digest(token), digest(secret))) {
+    const refus = refusalReason(secret, token);
+    if (refus) {
+      // The reason goes to the server log only, never to the caller, and never a value: it
+      // tells a misconfigured secret (unset, too short, admin password) from a wrong token.
+      console.warn("[machine-auth] 401", `${describeRequest(request)}:`, refus);
       return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
     }
     try {
