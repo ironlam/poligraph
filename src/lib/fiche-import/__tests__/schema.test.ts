@@ -42,6 +42,17 @@ describe("ficheImportSchema", () => {
     expect(ficheImportSchema.safeParse(input).success).toBe(false);
   });
 
+  it.each(["2025-02-30", "2025-13-01", "18/02/2025"])(
+    "refuse une date de publication de source invalide (%s) au lieu de la décaler",
+    (publishedAt) => {
+      const input = clone(FICHE_IMPORT_TEMPLATE) as unknown as {
+        affairs: Array<{ sources: Array<Record<string, unknown>> }>;
+      };
+      input.affairs[0]!.sources[0]!.publishedAt = publishedAt;
+      expect(ficheImportSchema.safeParse(input).success).toBe(false);
+    }
+  );
+
   it("garde les règles du formulaire de mandat (source obligatoire)", () => {
     const input = clone(FICHE_IMPORT_TEMPLATE) as unknown as {
       mandates: Array<Record<string, unknown>>;

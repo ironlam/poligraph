@@ -136,6 +136,24 @@ describe("FicheImportForm", () => {
     expect(sent.text).not.toContain("firstName");
   });
 
+  it("fige le texte pendant une vérification pour que la réponse décrive ce qui est affiché", async () => {
+    const user = userEvent.setup();
+    let resolve: (value: FicheImportActionResult) => void = () => {};
+    action.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    render(<FicheImportForm template="{}" prompt="consigne" />);
+    await paste(user);
+    await user.click(screen.getByRole("button", { name: "Vérifier" }));
+
+    const area = screen.getByLabelText("JSON de la fiche");
+    expect(area).toHaveAttribute("readonly");
+    await user.type(area, "x");
+    expect(area).toHaveValue(TEXT);
+
+    resolve({ kind: "report", report: report() });
+    await screen.findByText("Ce qui sera créé");
+    expect(area).not.toHaveAttribute("readonly");
+  });
+
   it("invalide la vérification dès que le texte change", async () => {
     const user = userEvent.setup();
     action.mockResolvedValueOnce({ kind: "report", report: report() });

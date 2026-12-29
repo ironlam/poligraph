@@ -206,9 +206,6 @@ export async function analyzeFicheImport(
           `${where} › source ${s + 1} : ${new URL(source.url).hostname} n'est pas dans la liste des médias admis pour une affaire.`
         );
       }
-      if (!/^\d{4}-\d{2}-\d{2}/.test(source.publishedAt)) {
-        errors.push(`${where} › source ${s + 1} : publishedAt attendu au format AAAA-MM-JJ.`);
-      }
     });
     affair.events.forEach((event, e) => {
       const at = `${where} › étape ${e + 1}`;

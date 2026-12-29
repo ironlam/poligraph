@@ -2,7 +2,11 @@ import { z } from "zod";
 import { createPoliticianSchema } from "@/lib/security/schemas/politician";
 import { createLocalMandateSchema } from "@/lib/security/schemas/mandate";
 import { eventDraftSchema } from "@/lib/security/schemas/affair-event";
-import { createAffairFields, withSentenceRefines } from "@/lib/validations/affairs";
+import {
+  createAffairFields,
+  sourceInputSchema,
+  withSentenceRefines,
+} from "@/lib/validations/affairs";
 
 /**
  * Format of a fiche import: one person (new or existing), their local mandates, their affairs,
@@ -65,7 +69,11 @@ const importAffairSchema = withSentenceRefines(
     factsDate: day.optional(),
     startDate: day.optional(),
     verdictDate: day.optional(),
-    sources: createAffairFields.shape.sources.max(FICHE_IMPORT_LIMITS.sourcesPerAffair),
+    // A real calendar day: "2025-02-30" would otherwise be stored as 2 March.
+    sources: z
+      .array(sourceInputSchema.extend({ publishedAt: day }))
+      .min(1, "Au moins une source est requise")
+      .max(FICHE_IMPORT_LIMITS.sourcesPerAffair),
     events: z.array(importEventSchema).max(FICHE_IMPORT_LIMITS.eventsPerAffair).default([]),
   })
 );

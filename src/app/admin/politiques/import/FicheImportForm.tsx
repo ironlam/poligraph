@@ -165,6 +165,7 @@ export function FicheImportForm({ template, prompt }: Props) {
   }
 
   function onTextChange(value: string) {
+    if (pending !== null) return;
     setText(value);
     // A checked report no longer describes the text: it must be checked again.
     if (result?.kind === "report") setResult(null);
@@ -223,6 +224,7 @@ export function FicheImportForm({ template, prompt }: Props) {
           type="button"
           variant="ghost"
           className="min-h-11"
+          disabled={pending !== null}
           onClick={() => onTextChange(template)}
         >
           Partir du modèle
@@ -239,6 +241,8 @@ export function FicheImportForm({ template, prompt }: Props) {
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
           spellCheck={false}
+          // Frozen while a request runs: its answer must describe the text on screen.
+          readOnly={pending !== null}
           rows={18}
           className="font-mono text-xs"
           placeholder='{ "format": "poligraph-fiche/1", "politician": { ... }, "mandates": [ ... ], "affairs": [ ... ] }'
@@ -251,6 +255,7 @@ export function FicheImportForm({ template, prompt }: Props) {
           type="file"
           accept="application/json,.json"
           onChange={onFile}
+          disabled={pending !== null}
           aria-label="Charger un fichier JSON"
           className="text-sm"
         />
