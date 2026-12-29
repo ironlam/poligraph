@@ -160,6 +160,19 @@ describe("cleanAuthor", () => {
     expect(cleanAuthor("Jean Dupont Jean Dupont")).toBe("Jean Dupont");
   });
 
+  it("traduit un auteur inconnu pris dans un crédit plus long", () => {
+    expect(cleanAuthor("Anonymous Unknown author")).toBe("auteur inconnu");
+    expect(cleanAuthor("Anonymous Unknown author (Keystone France)")).toBe(
+      "auteur inconnu (Keystone France)"
+    );
+    expect(cleanAuthor("a.jpg : Unknown author Unknown author derivative work: Agamitsudo")).toBe(
+      "a.jpg : auteur inconnu derivative work: Agamitsudo"
+    );
+    expect(cleanAuthor("unknown, image comes from the National Archives")).toBe(
+      "auteur inconnu, image comes from the National Archives"
+    );
+  });
+
   it("laisse un nom ordinaire tel quel", () => {
     expect(cleanAuthor("Rob Mieremet / Anefo")).toBe("Rob Mieremet / Anefo");
     expect(cleanAuthor("Jean Jean")).toBe("Jean Jean");
