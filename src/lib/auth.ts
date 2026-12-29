@@ -1,6 +1,7 @@
 import { env } from "@/config/env/server";
 import { cookies } from "next/headers";
 import { timingSafeEqual } from "crypto";
+import { verifyTotp } from "@/lib/totp";
 import {
   ADMIN_COOKIE_NAME,
   SESSION_DURATION,
@@ -27,6 +28,24 @@ export async function verifyPassword(password: string): Promise<boolean> {
   const b = Buffer.from(adminPassword);
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
+}
+
+/**
+ * Second factor: the 6-digit code of the authenticator app tied to ADMIN_TOTP_SECRET. Production
+ * cannot build without that secret (see productionEnvSchema) and refuses every login if it is
+ * missing at run time. Elsewhere (local, previews, tests), an unset secret leaves the password
+ * alone, so those logins keep working.
+ */
+export function verifySecondFactor(code: string | undefined): boolean {
+  const secret = env.ADMIN_TOTP_SECRET;
+  if (!secret) {
+    if (process.env.VERCEL_ENV === "production") {
+      console.error("ADMIN_TOTP_SECRET not set in production: login refused");
+      return false;
+    }
+    return true;
+  }
+  return verifyTotp(secret, code ?? "");
 }
 
 /**

@@ -20,7 +20,6 @@ const baseDeputy: PersonalDeputyContext = {
     { scrutinSlug: "v1", title: "Loi de finances", positionLabel: "POUR" },
     { scrutinSlug: "v2", title: "Réforme des retraites", positionLabel: "CONTRE" },
   ],
-  weeklyConcordance: 64,
   profileUrl: "https://poligraph.fr/politiques/aurelien-pradie",
 };
 
@@ -29,11 +28,11 @@ describe("buildPersonalDeputyHtml", () => {
     expect(buildPersonalDeputyHtml(null)).toBe("");
   });
 
-  it("renders deputy name, party, and concordance", () => {
+  it("renders deputy name and party, without any quiz-based line", () => {
     const html = buildPersonalDeputyHtml(baseDeputy);
     expect(html).toContain("Aurélien Pradié");
     expect(html).toContain("LR");
-    expect(html).toContain("Concordance avec ton profil cette semaine : <strong>64%</strong>");
+    expect(html).not.toContain("Concordance avec ton profil");
   });
 
   it("includes votes when present", () => {
@@ -45,11 +44,6 @@ describe("buildPersonalDeputyHtml", () => {
   it("falls back to no-votes message when weeklyVotes is empty", () => {
     const html = buildPersonalDeputyHtml({ ...baseDeputy, weeklyVotes: [] });
     expect(html).toContain("Pas de vote cette semaine");
-  });
-
-  it("omits concordance line when weeklyConcordance is null", () => {
-    const html = buildPersonalDeputyHtml({ ...baseDeputy, weeklyConcordance: null });
-    expect(html).not.toContain("Concordance avec ton profil");
   });
 
   it("escapes HTML in deputy name", () => {

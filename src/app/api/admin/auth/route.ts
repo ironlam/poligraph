@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyPassword, createSession, destroySession } from "@/lib/auth";
+import { verifyPassword, verifySecondFactor, createSession, destroySession } from "@/lib/auth";
 import { clearLoginRateLimit, reserveLoginAttempt } from "@/lib/rate-limit";
 import { resolveTrustedClientIdentity } from "@/lib/trusted-client-identity";
 import { loginSchema } from "@/lib/security/schemas/admin";
@@ -47,12 +47,15 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
-  const { password } = parsed.data;
+  const { password, code } = parsed.data;
 
   try {
-    const isValid = await verifyPassword(password);
+    // Both factors are checked before answering, and a failure of either reads the same, so the
+    // reply never says which one was wrong.
+    const passwordOk = await verifyPassword(password);
+    const codeOk = verifySecondFactor(code?.replace(/\s/g, ""));
 
-    if (!isValid) {
+    if (!passwordOk || !codeOk) {
       return NextResponse.json({ error: "Identifiants invalides" }, { status: 401 });
     }
 

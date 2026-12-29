@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({
   verifyPassword: vi.fn(async () => true),
+  verifySecondFactor: vi.fn((_code?: string) => true),
   createSession: vi.fn(async () => undefined),
   destroySession: vi.fn(async () => undefined),
 }));
@@ -42,6 +43,7 @@ describe("SEC-04 distributed login protection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     auth.verifyPassword.mockResolvedValue(true);
+    auth.verifySecondFactor.mockReturnValue(true);
     limiter.reserveLoginAttempt.mockResolvedValue({ allowed: true, remaining: 4, retryAfter: 0 });
     limiter.clearLoginRateLimit.mockResolvedValue(undefined);
     identity.resolveTrustedClientIdentity.mockReturnValue("trusted-test-client");
@@ -65,6 +67,23 @@ describe("SEC-04 distributed login protection", () => {
     expect(limiter.reserveLoginAttempt).toHaveBeenCalledOnce();
     expect(limiter.clearLoginRateLimit).not.toHaveBeenCalled();
     expect(auth.createSession).not.toHaveBeenCalled();
+  });
+
+  it("refuses a right password with a wrong code, with the same generic reply", async () => {
+    auth.verifySecondFactor.mockReturnValue(false);
+    const response = await POST(rawRequest(JSON.stringify({ password: "ok", code: "000000" })));
+    expect(response.status).toBe(401);
+    expect((await response.json()).error).toBe("Identifiants invalides");
+    expect(auth.verifySecondFactor).toHaveBeenCalledWith("000000");
+    expect(limiter.clearLoginRateLimit).not.toHaveBeenCalled();
+    expect(auth.createSession).not.toHaveBeenCalled();
+  });
+
+  it("checks the code even when the password is wrong, and strips spaces from it", async () => {
+    auth.verifyPassword.mockResolvedValue(false);
+    const response = await POST(rawRequest(JSON.stringify({ password: "no", code: "123 456" })));
+    expect(response.status).toBe(401);
+    expect(auth.verifySecondFactor).toHaveBeenCalledWith("123456");
   });
 
   it("stops before credential validation when the distributed limit denies", async () => {

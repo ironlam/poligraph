@@ -3541,9 +3541,8 @@ model Subscriber {
   confirmationToken String? @unique
   unsubscribeToken  String  @unique
 
-  deputySlug      String?
-  boussoleProfile Json?
-  postalCode      String?
+  deputySlug String?
+  postalCode String?
 
   lastOpenedAt      DateTime?
   consecutiveMisses Int       @default(0)

@@ -30,6 +30,7 @@ export const serverEnvSchema = z.object({
   ADMIN_SESSION_PREVIOUS_SECRET: text,
   ADMIN_SESSION_PREVIOUS_KEY_ID: text,
   ADMIN_SESSION_PREVIOUS_ISSUED_BEFORE: text,
+  ADMIN_TOTP_SECRET: text,
   CRON_SECRET: text,
   VEILLE_TOKEN: text,
   ADMIN_WEBHOOK_URL: text,
@@ -133,6 +134,12 @@ export const productionEnvSchema = z.object({
   ),
   ADMIN_SESSION_KEY_ID: required.regex(/^[A-Za-z0-9_-]{1,64}$/, "format invalide"),
   ADMIN_SESSION_EPOCH: required.regex(/^(0|[1-9][0-9]*)$/, "entier attendu"),
+  // Same rule as `isUsableTotpSecret` in src/lib/totp.ts (no import: path aliases are not
+  // available here): base32, 16 characters (80 bits) at least. `npm run admin:totp` makes one.
+  ADMIN_TOTP_SECRET: required.refine(
+    (value) => /^[A-Z2-7]{16,}=*$/.test(value.replace(/\s/g, "").toUpperCase()),
+    "secret base32 de 16 caractères au minimum"
+  ),
   CRON_SECRET: required,
 });
 

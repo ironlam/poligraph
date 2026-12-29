@@ -61,6 +61,11 @@ reste locale et ne contacte pas Upstash.
 
 ### 1.4 Sessions administrateur
 
+La connexion demande le mot de passe et un code à six chiffres d'une application
+d'authentification. `npm run admin:totp` génère le secret `ADMIN_TOTP_SECRET` et le lien à ajouter
+dans l'application. La production refuse de se construire sans ce secret. Pour remplacer un
+téléphone perdu, générer un nouveau secret, le déployer, puis augmenter `ADMIN_SESSION_EPOCH`.
+
 Les sessions administrateur sont stateless, signées avec une clé distincte de `ADMIN_PASSWORD` et
 expirent exactement 12 heures après le login. Elles ne sont jamais renouvelées silencieusement.
 La production requiert `ADMIN_SESSION_SECRET`, `ADMIN_SESSION_KEY_ID` et
