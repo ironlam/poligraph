@@ -87,6 +87,29 @@ function httpsOrNull(value: string | null | undefined): string | null {
 
 export type ExtMetadata = Record<string, { value?: unknown } | undefined>;
 
+/** "Unknown", "Unknown author", "Auteur inconnu" in any case: an unknown author is not a name. */
+const UNKNOWN_AUTHOR = /^(?:unknown(?: author)?|auteur inconnu|anonymous|anonyme)$/i;
+
+/**
+ * Author as a credit can print it. Commons often repeats the author once per template on the
+ * page ("Unknown author Unknown author"): a text made of the same words twice is kept once. An
+ * unknown author is said in French, and only once.
+ */
+export function cleanAuthor(text: string | null): string | null {
+  if (!text) return null;
+  const words = text.split(" ");
+  let author = text;
+  if (words.length % 2 === 0) {
+    const half = words.length / 2;
+    const first = words.slice(0, half).join(" ");
+    // One word twice may be a real name ("Jean Jean"): kept, unless it says the author is unknown.
+    const repeated = first === words.slice(half).join(" ");
+    if (repeated && (half > 1 || UNKNOWN_AUTHOR.test(first))) author = first;
+  }
+  if (UNKNOWN_AUTHOR.test(author)) return "auteur inconnu";
+  return author;
+}
+
 function field(meta: ExtMetadata, key: string): string | null {
   const value = meta[key]?.value;
   if (typeof value !== "string") return null;
@@ -109,7 +132,7 @@ export function parseCommonsCredit(
   if (!license) return null;
   const licenseUrlRaw = meta.LicenseUrl?.value;
   return {
-    author: field(meta, "Attribution") ?? field(meta, "Artist"),
+    author: cleanAuthor(field(meta, "Attribution") ?? field(meta, "Artist")),
     license,
     licenseUrl: httpsOrNull(typeof licenseUrlRaw === "string" ? licenseUrlRaw.trim() : null),
     pageUrl: commonsPageUrl(filename),

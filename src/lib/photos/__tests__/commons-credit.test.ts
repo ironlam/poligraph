@@ -8,6 +8,7 @@ import {
   htmlToText,
   parseCommonsCredit,
 } from "../commons-credit";
+import { cleanAuthor } from "../commons-credit";
 
 const THUMB =
   "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/Jean_Dupont_%282024%29.jpg/500px-Jean_Dupont_%282024%29.jpg";
@@ -149,5 +150,20 @@ describe("creditForPhoto", () => {
       photoLicenseUrl: null,
       photoPageUrl: null,
     });
+  });
+});
+
+describe("cleanAuthor", () => {
+  it("garde une seule fois un auteur répété par Commons", () => {
+    expect(cleanAuthor("Unknown author Unknown author")).toBe("auteur inconnu");
+    expect(cleanAuthor("Unknown Unknown")).toBe("auteur inconnu");
+    expect(cleanAuthor("Jean Dupont Jean Dupont")).toBe("Jean Dupont");
+  });
+
+  it("laisse un nom ordinaire tel quel", () => {
+    expect(cleanAuthor("Rob Mieremet / Anefo")).toBe("Rob Mieremet / Anefo");
+    expect(cleanAuthor("Jean Jean")).toBe("Jean Jean");
+    expect(cleanAuthor("Marie Claire Dupont")).toBe("Marie Claire Dupont");
+    expect(cleanAuthor(null)).toBeNull();
   });
 });
