@@ -6,7 +6,7 @@ interface ResultatsBannerProps {
   /** Winning or leading list */
   topList: {
     name: string;
-    leaderName: string;
+    leaderName: string | null;
     /** Meaning of the list's official nuance (2026 grid). */
     nuanceLibelle: string | null;
     round1Pct: number;
@@ -97,7 +97,7 @@ export function ResultatsBanner({
             <div className="min-w-0">
               <p className="font-bold text-base">{topList.name}</p>
               <p className="text-sm opacity-90">
-                Tête de liste : {topList.leaderName}
+                Tête de liste : {topList.leaderName ?? "non établie"}
                 {topList.nuanceLibelle ? ` (${topList.nuanceLibelle})` : ""}
               </p>
             </div>

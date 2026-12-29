@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   candidacyFindMany: vi.fn(),
   candidacyFindFirst: vi.fn(),
   affairGroupBy: vi.fn(),
-  mandateFindFirst: vi.fn(),
+  mandateFindMany: vi.fn(),
   communeElectionRoundFindMany: vi.fn(),
   queryRaw: vi.fn(),
 }));
@@ -18,7 +18,7 @@ vi.mock("@/lib/db", () => ({
     election: { findUnique: mocks.electionFindUnique },
     candidacy: { findMany: mocks.candidacyFindMany, findFirst: mocks.candidacyFindFirst },
     affair: { groupBy: mocks.affairGroupBy },
-    mandate: { findFirst: mocks.mandateFindFirst },
+    mandate: { findMany: mocks.mandateFindMany },
     communeElectionRound: { findMany: mocks.communeElectionRoundFindMany },
     $queryRaw: mocks.queryRaw,
   },
@@ -57,7 +57,7 @@ describe("municipales 2026 : nuance officielle des listes", () => {
       round2Date: null,
     });
     mocks.affairGroupBy.mockResolvedValue([]);
-    mocks.mandateFindFirst.mockResolvedValue(null);
+    mocks.mandateFindMany.mockResolvedValue([]);
     mocks.communeElectionRoundFindMany.mockResolvedValue([]);
   });
 
