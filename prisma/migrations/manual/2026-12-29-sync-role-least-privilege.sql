@@ -4,23 +4,18 @@
 -- lecteurs (abonnés, retours visiteurs, comptes d'administration) et sans droit de modifier le
 -- schéma. L'application sur Vercel garde sa propre connexion.
 --
--- Idempotent : peut être rejoué après l'ajout de nouvelles tables.
+-- Les droits sont idempotents : le script peut être rejoué, par exemple après l'ajout de tables.
 --   npx prisma db execute --file prisma/migrations/manual/2026-12-29-sync-role-least-privilege.sql
 --
--- Le rôle est créé sans connexion. Pour l'activer, dans l'éditeur SQL de Supabase :
+-- Le rôle est créé sans connexion (commande plus bas). Pour l'activer, dans l'éditeur SQL de Supabase :
 --   ALTER ROLE poligraph_sync WITH LOGIN PASSWORD '<mot de passe généré, 32 caractères au moins>';
 -- puis remplacer le secret DATABASE_URL des GitHub Actions par l'URL du pooler avec l'utilisateur
 -- `poligraph_sync.<référence du projet>`.
 
-DO $role$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'poligraph_sync') THEN
-    -- BYPASSRLS : toutes les tables ont la sécurité par ligne activée sans politique ; c'est la
-    -- liste des droits ci-dessous, pas RLS, qui borne ce rôle.
-    CREATE ROLE poligraph_sync NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT BYPASSRLS;
-  END IF;
-END
-$role$;
+-- La première fois seulement (le rôle n'existe pas encore), dans l'éditeur SQL de Supabase :
+--   CREATE ROLE poligraph_sync NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT BYPASSRLS;
+-- BYPASSRLS : toutes les tables ont la sécurité par ligne activée sans politique ; ce sont les
+-- droits ci-dessous, pas RLS, qui bornent ce rôle.
 
 -- USAGE sur le schéma public vient déjà de PUBLIC ; CREATE n'y est accordé à personne d'autre que
 -- son propriétaire, donc ce rôle ne peut ni créer ni modifier de table.
@@ -39,18 +34,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 
 -- Données personnelles des lecteurs : aucun accès. Seules l'application et l'administration
 -- (connexion de Vercel) les traitent.
-DO $personal$
-DECLARE
-  table_name text;
-BEGIN
-  FOREACH table_name IN ARRAY ARRAY['Subscriber', 'VisitorFeedback', 'AdminUser']
-  LOOP
-    IF to_regclass(format('public.%I', table_name)) IS NOT NULL THEN
-      EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.%I FROM poligraph_sync', table_name);
-    END IF;
-  END LOOP;
-END
-$personal$;
+REVOKE ALL PRIVILEGES ON TABLE public."Subscriber" FROM poligraph_sync;
+REVOKE ALL PRIVILEGES ON TABLE public."VisitorFeedback" FROM poligraph_sync;
+REVOKE ALL PRIVILEGES ON TABLE public."AdminUser" FROM poligraph_sync;
 
 -- Journal des modifications : les synchronisations y ajoutent et y lisent des traces, mais n'en
 -- modifient ni n'en suppriment aucune.
