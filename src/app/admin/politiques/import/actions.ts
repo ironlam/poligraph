@@ -27,6 +27,7 @@ function refused(errors: string[], notices: string[] = []): FicheImportActionRes
     errors,
     warnings: [],
     target: null,
+    changes: [],
     counts: { mandates: 0, affairs: 0, sources: 0, events: 0 },
   };
   return { kind: "report", report };

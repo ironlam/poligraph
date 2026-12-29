@@ -180,19 +180,28 @@ export async function updateDraftEvent(
   input: EventDraftInput,
   meta: EventActionMeta
 ): Promise<EventActionResult> {
-  return db.$transaction(async (tx) => {
-    const event = await lockEvent(tx, affairId, eventId);
-    if (!event) return NOT_FOUND;
-    if (event.status !== "DRAFT") return { ok: false, reason: "not_draft" };
+  return db.$transaction((tx) => updateDraftEventInTx(tx, affairId, eventId, input, meta));
+}
 
-    const data = draftData(input);
-    const messages = checkEventShape(data);
-    if (messages.length > 0) return { ok: false, reason: "invalid", messages };
+/** La même mise à jour dans une transaction ouverte par l'appelant (import JSON d'une fiche). */
+export async function updateDraftEventInTx(
+  tx: DbTransactionClient,
+  affairId: string,
+  eventId: string,
+  input: EventDraftInput,
+  meta: EventActionMeta
+): Promise<EventActionResult> {
+  const event = await lockEvent(tx, affairId, eventId);
+  if (!event) return NOT_FOUND;
+  if (event.status !== "DRAFT") return { ok: false, reason: "not_draft" };
 
-    await tx.affairEvent.update({ where: { id: eventId }, data });
-    await audit(tx, "UPDATE", eventId, "update", affairId, data, meta);
-    return done(tx, affairId, eventId);
-  });
+  const data = draftData(input);
+  const messages = checkEventShape(data);
+  if (messages.length > 0) return { ok: false, reason: "invalid", messages };
+
+  await tx.affairEvent.update({ where: { id: eventId }, data });
+  await audit(tx, "UPDATE", eventId, "update", affairId, data, meta);
+  return done(tx, affairId, eventId);
 }
 
 export async function deleteDraftEvent(

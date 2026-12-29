@@ -8,12 +8,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { safeJsonParse } from "@/lib/api/safe-json";
 import type {
   FicheImportActionResult,
+  FicheImportChange,
   FicheImportHomonym,
   FicheImportReport,
 } from "@/types/fiche-import";
 import { ficheImportAction } from "./actions";
 
-type Props = { template: string; prompt: string };
+type Props = { template: string; prompt: string; initialText?: string };
 
 function MessageList({
   title,
@@ -98,33 +99,111 @@ function HomonymCard({
   );
 }
 
+const ACTION_LABELS: Record<FicheImportChange["action"], string> = {
+  create: "Nouveau",
+  update: "Modifié",
+  unchanged: "Inchangé",
+  manual: "À reporter",
+};
+
+const ACTION_STYLES: Record<FicheImportChange["action"], string> = {
+  create: "bg-success/15 text-success-foreground",
+  update: "bg-warning/15 text-warning-foreground",
+  unchanged: "bg-muted text-muted-foreground",
+  manual: "bg-destructive/10 text-destructive",
+};
+
+function ChangeItem({ change }: { change: FicheImportChange }) {
+  return (
+    <li className="rounded-md border p-2">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <span
+          className={`rounded px-1.5 py-0.5 text-xs font-medium ${ACTION_STYLES[change.action]}`}
+        >
+          {ACTION_LABELS[change.action]}
+        </span>
+        <span className="text-xs text-muted-foreground">{change.scope}</span>
+        <span className="min-w-0 break-words">{change.label}</span>
+      </div>
+      {change.note && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {change.href ? (
+            <Link href={change.href} className="underline">
+              {change.note}
+            </Link>
+          ) : (
+            change.note
+          )}
+        </p>
+      )}
+      {change.fields.length > 0 && (
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+          {change.fields.map((f) => (
+            <div key={f.field} className="contents">
+              <dt className="font-mono text-muted-foreground">{f.field}</dt>
+              <dd className="min-w-0 break-words">
+                <del className="text-muted-foreground">{f.before}</del>{" "}
+                <span aria-hidden="true">→</span>
+                <span className="sr-only">devient</span>{" "}
+                <ins className="no-underline">{f.after}</ins>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </li>
+  );
+}
+
+/** The differential: what the import writes, changes, leaves alone or leaves to the editor. */
 function Summary({ report }: { report: FicheImportReport }) {
-  const { target, counts } = report;
+  const { target, changes } = report;
   if (!target) return null;
   const who =
     target.kind === "new"
       ? `Nouvelle fiche en brouillon : ${target.fullName}`
       : `Fiche existante : ${target.fullName} (${target.publicId ?? target.id}, ${target.publicationStatus})`;
+  const count = (action: FicheImportChange["action"]) =>
+    changes.filter((c) => c.action === action).length;
+  const visible = changes.filter((c) => c.action !== "unchanged");
+  const unchanged = changes.filter((c) => c.action === "unchanged");
   return (
-    <section className="rounded-md border p-3 text-sm">
-      <h3 className="mb-1 font-semibold">Ce qui sera créé</h3>
-      <ul className="list-disc space-y-1 pl-5">
-        <li>{who}</li>
-        <li>{counts.mandates} mandat(s) local(aux)</li>
-        <li>
-          {counts.affairs} affaire(s) en brouillon, {counts.sources} source(s), {counts.events}{" "}
-          étape(s) de chronologie en brouillon
-        </li>
-      </ul>
-      <p className="mt-2 text-muted-foreground">
-        Rien n{"'"}est publié : chaque affaire et chaque étape se publie ensuite depuis sa page.
+    <section className="space-y-2 rounded-md border p-3 text-sm">
+      <h3 className="font-semibold">Ce que l{"'"}import va faire</h3>
+      <p>{who}</p>
+      <p className="text-muted-foreground">
+        {count("create")} à créer, {count("update")} à modifier, {unchanged.length} inchangé(s)
+        {count("manual") > 0 && `, ${count("manual")} à reporter à la main`}.
+      </p>
+      {visible.length > 0 && (
+        <ul className="space-y-1.5">
+          {visible.map((c, i) => (
+            <ChangeItem key={i} change={c} />
+          ))}
+        </ul>
+      )}
+      {unchanged.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-muted-foreground">
+            Voir les {unchanged.length} élément(s) inchangé(s)
+          </summary>
+          <ul className="mt-1.5 space-y-1.5">
+            {unchanged.map((c, i) => (
+              <ChangeItem key={i} change={c} />
+            ))}
+          </ul>
+        </details>
+      )}
+      <p className="text-muted-foreground">
+        Rien n{"'"}est publié ni supprimé. Une affaire ou une étape publiée ne change pas ici : ses
+        différences sont listées, avec le lien pour les reporter.
       </p>
     </section>
   );
 }
 
-export function FicheImportForm({ template, prompt }: Props) {
-  const [text, setText] = useState("");
+export function FicheImportForm({ template, prompt, initialText = "" }: Props) {
+  const [text, setText] = useState(initialText);
   const [result, setResult] = useState<FicheImportActionResult | null>(null);
   const [acknowledged, setAcknowledged] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<"check" | "import" | null>(null);
@@ -277,7 +356,7 @@ export function FicheImportForm({ template, prompt }: Props) {
           disabled={!canImport}
           onClick={() => run("import")}
         >
-          {pending === "import" ? "Import en cours…" : "Importer en brouillon"}
+          {pending === "import" ? "Import en cours…" : "Importer"}
         </Button>
       </div>
 
@@ -290,7 +369,7 @@ export function FicheImportForm({ template, prompt }: Props) {
       <div aria-live="polite" className="space-y-3">
         {result?.kind === "imported" && (
           <section className="rounded-md border border-success-border bg-success/10 p-3 text-sm text-success-foreground">
-            <h3 className="mb-1 font-semibold">Import terminé, tout est en brouillon</h3>
+            <h3 className="mb-1 font-semibold">Import terminé</h3>
             <ul className="list-disc space-y-1 pl-5">
               <li>
                 <Link
@@ -300,14 +379,15 @@ export function FicheImportForm({ template, prompt }: Props) {
                   {result.created.politician.fullName}
                 </Link>{" "}
                 ({result.created.politician.created ? "fiche créée" : "fiche existante"},{" "}
-                {result.created.mandates} mandat(s) ajouté(s))
+                {result.created.applied.created} élément(s) créé(s),{" "}
+                {result.created.applied.updated} modifié(s))
               </li>
               {result.created.affairs.map((affair) => (
                 <li key={affair.id}>
                   <Link href={`/admin/affaires/${affair.id}`} className="underline">
                     {affair.title}
                   </Link>{" "}
-                  ({affair.events} étape(s))
+                  ({affair.created ? "créée" : "mise à jour"})
                 </li>
               ))}
             </ul>

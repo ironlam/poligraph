@@ -85,23 +85,154 @@ describe("analyzeFicheImport", () => {
     expect(report.errors).toEqual([]);
   });
 
-  it("bloque un mandat déjà présent sur la fiche existante", async () => {
-    h.findPolitician.mockResolvedValue({
-      id: "pol_1",
-      slug: "prenom-nom",
-      publicId: "PG-000123",
-      fullName: "Prénom Nom",
-      publicationStatus: "PUBLISHED",
+  describe("fiche existante : différentiel", () => {
+    const EXISTING = { politician: { existing: "PG-000123" } };
+    const storedMandate = (overrides: Record<string, unknown> = {}) => ({
+      id: "m_1",
+      type: "MAIRE_ARRONDISSEMENT",
+      title: "Maire du 3e arrondissement de Paris",
+      institution: "Mairie du 3e arrondissement",
+      departmentCode: null,
+      startDate: new Date("1995-07-03T00:00:00Z"),
+      endDate: new Date("2020-07-11T00:00:00Z"),
+      endDatePrecision: "DAY",
+      isCurrent: false,
+      officialUrl: null,
+      updatedAt: new Date("2026-12-01T10:00:00Z"),
+      localData: { communeId: "75056", regionCode: null, epciSiren: null },
+      ...overrides,
     });
-    h.findMandates.mockResolvedValue([
-      {
-        type: "MAIRE_ARRONDISSEMENT",
-        startDate: new Date("1995-07-03T00:00:00Z"),
-        localData: { communeId: "75056" },
-      },
-    ]);
-    const { report } = await analyzeFicheImport(parse({ politician: { existing: "PG-000123" } }));
-    expect(report.errors.join(" ")).toContain("mandat 1");
+    const template = FICHE_IMPORT_TEMPLATE.affairs[0];
+    const storedAffair = (overrides: Record<string, unknown> = {}) => ({
+      id: "aff_1",
+      publicId: "AF-000010",
+      slug: "nom-affaire",
+      publicationStatus: "DRAFT",
+      title: template.title,
+      description: template.description,
+      status: template.status,
+      category: template.category,
+      involvement: template.involvement,
+      isRelatedToMandate: true,
+      factsDate: new Date("2019-01-01T00:00:00Z"),
+      court: template.court,
+      sources: [{ url: template.sources[0].url }],
+      events: template.events.map((e, i) => ({
+        id: `ev_${i}`,
+        type: e.type,
+        date: new Date(`${e.date}T00:00:00Z`),
+        datePrecision: "DAY",
+        dateEnd: null,
+        occurrence: e.occurrence,
+        outcome: null,
+        title: e.title,
+        court: "court" in e ? e.court : null,
+        description: null,
+        sourceUrl: e.sourceUrl,
+        sourceTitle: "sourceTitle" in e ? e.sourceTitle : null,
+        sourceKind: e.sourceKind,
+        incidental: false,
+        corroborationUrl: null,
+        status: "DRAFT",
+      })),
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      h.findPolitician.mockResolvedValue({
+        id: "pol_1",
+        slug: "prenom-nom",
+        publicId: "PG-000123",
+        fullName: "Prénom Nom",
+        publicationStatus: "PUBLISHED",
+      });
+    });
+
+    it("refuse une réimportation identique : rien à écrire", async () => {
+      h.findMandates.mockResolvedValue([storedMandate()]);
+      h.findAffairs.mockResolvedValue([storedAffair()]);
+      const { report, resolved } = await analyzeFicheImport(parse(EXISTING));
+      expect(report.changes.every((c) => c.action === "unchanged")).toBe(true);
+      expect(report.errors).toEqual(["Rien à écrire : la fiche est déjà à jour."]);
+      expect(resolved.mandates).toEqual([{ action: "unchanged" }]);
+    });
+
+    it("exige un motif pour corriger un mandat, puis prévoit la correction", async () => {
+      h.findMandates.mockResolvedValue([storedMandate({ title: "Maire du IIIe" })]);
+      const withoutReason = await analyzeFicheImport(parse(EXISTING));
+      expect(withoutReason.report.errors.join(" ")).toContain("correctionReason");
+
+      const input = parse(EXISTING);
+      (input.mandates[0] as { correctionReason?: string }).correctionReason =
+        "Intitulé officiel, procès-verbal de 1995";
+      const { report, resolved } = await analyzeFicheImport(input);
+      expect(report.errors).toEqual([]);
+      expect(resolved.mandates[0]).toEqual({
+        action: "update",
+        mandateId: "m_1",
+        expectedUpdatedAt: "2026-12-01T10:00:00.000Z",
+      });
+      expect(report.changes[0]).toMatchObject({
+        scope: "mandat",
+        action: "update",
+        fields: [
+          {
+            field: "title",
+            before: "Maire du IIIe",
+            after: "Maire du 3e arrondissement de Paris",
+          },
+        ],
+      });
+    });
+
+    it("met à jour une affaire en brouillon reconnue par son titre", async () => {
+      h.findMandates.mockResolvedValue([storedMandate()]);
+      h.findAffairs.mockResolvedValue([storedAffair({ status: "ENQUETE_PRELIMINAIRE" })]);
+      const { report, resolved } = await analyzeFicheImport(parse(EXISTING));
+      expect(report.errors).toEqual([]);
+      expect(resolved.affairs[0]).toMatchObject({
+        existing: { id: "aff_1", published: false },
+        fields: ["status"],
+        newSources: [],
+        events: [{ action: "unchanged" }, { action: "unchanged" }],
+      });
+    });
+
+    it("n'écrit jamais une affaire publiée : différences listées avec le lien d'édition", async () => {
+      h.findMandates.mockResolvedValue([storedMandate()]);
+      h.findAffairs.mockResolvedValue([
+        storedAffair({ publicationStatus: "PUBLISHED", status: "ENQUETE_PRELIMINAIRE" }),
+      ]);
+      const { report, resolved } = await analyzeFicheImport(parse(EXISTING));
+      expect(resolved.affairs[0]!.fields).toEqual([]);
+      expect(report.changes.find((c) => c.scope === "affaire")).toMatchObject({
+        action: "manual",
+        href: "/admin/affaires/aff_1/edit",
+      });
+      expect(report.errors[0]).toContain("éléments publiés");
+    });
+
+    it("ajoute une source et une étape nouvelles, laisse une étape publiée", async () => {
+      h.findMandates.mockResolvedValue([storedMandate()]);
+      const stored = storedAffair({ sources: [] });
+      stored.events = [
+        { ...stored.events[0]!, title: "Autre titre" as never, status: "PUBLISHED" },
+      ];
+      h.findAffairs.mockResolvedValue([stored]);
+      const { resolved } = await analyzeFicheImport(parse(EXISTING));
+      expect(resolved.affairs[0]).toMatchObject({
+        newSources: [0],
+        events: [{ action: "manual" }, { action: "create" }],
+      });
+    });
+
+    it("refuse une référence d'affaire absente de la fiche", async () => {
+      h.findMandates.mockResolvedValue([storedMandate()]);
+      const input = parse(EXISTING);
+      (input.affairs[0] as { existing?: string }).existing = "AF-000999";
+      const { report } = await analyzeFicheImport(input);
+      expect(report.errors.join(" ")).toContain("AF-000999");
+    });
   });
 
   it("bloque une fiche existante introuvable", async () => {

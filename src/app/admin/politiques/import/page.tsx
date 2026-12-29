@@ -13,6 +13,7 @@ import { EVENT_OUTCOME_VALUES, EVENT_TYPE_VALUES } from "@/lib/security/schemas/
 import { createAffairFields } from "@/lib/validations/affairs";
 import { FICHE_IMPORT_LIMITS } from "@/lib/fiche-import/schema";
 import { FICHE_IMPORT_PROMPT, FICHE_IMPORT_TEMPLATE } from "@/lib/fiche-import/template";
+import { exportFiche } from "@/services/fiche-import/export";
 import { FicheImportForm } from "./FicheImportForm";
 
 export const metadata = {
@@ -41,7 +42,13 @@ function Vocabulary({ title, entries }: { title: string; entries: Array<[string,
 const labelled = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
   values.map((value): [string, string] => [value, labels[value] ?? value]);
 
-export default function FicheImportPage() {
+type PageProps = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
+
+export default async function FicheImportPage({ searchParams }: PageProps) {
+  // `?depuis=<id>`: the profile exported as an import file, to edit and re-import.
+  const { depuis } = await searchParams;
+  const sourceId = typeof depuis === "string" ? depuis.slice(0, 64) : null;
+  const exported = sourceId ? await exportFiche(sourceId) : null;
   const statuses = createAffairFields.shape.status.options;
   const categories = createAffairFields.shape.category.options;
   const involvements = createAffairFields.shape.involvement.unwrap().options;
@@ -57,9 +64,32 @@ export default function FicheImportPage() {
       <AdminPageHeader
         title="Importer une fiche en JSON"
         description="Une personne, ses mandats locaux, ses affaires avec leurs sources et leur chronologie, en une fois."
-        help={`Tout est créé en brouillon, ou rien. Une fiche à la fois : ${FICHE_IMPORT_LIMITS.mandates} mandats, ${FICHE_IMPORT_LIMITS.affairs} affaires et ${FICHE_IMPORT_LIMITS.eventsPerAffair} étapes par affaire au plus.`}
+        help={`Tout passe, ou rien. Une fiche existante est mise à jour : vérifier montre ce qui sera créé, modifié ou laissé tel quel. Rien n'est publié ni supprimé. Une fiche à la fois : ${FICHE_IMPORT_LIMITS.mandates} mandats, ${FICHE_IMPORT_LIMITS.affairs} affaires et ${FICHE_IMPORT_LIMITS.eventsPerAffair} étapes par affaire au plus.`}
       />
+      {sourceId && !exported && (
+        <p role="alert" className="text-sm text-destructive">
+          Aucune fiche à exporter pour cet identifiant.
+        </p>
+      )}
+      {exported && (
+        <section className="rounded-md border bg-muted/40 p-3 text-sm">
+          <p>
+            Fiche de <strong>{exported.fullName}</strong> chargée ci-dessous. Modifiez le JSON puis
+            vérifiez : seules les différences seront écrites. Un champ retiré du JSON garde sa
+            valeur.
+          </p>
+          {exported.notes.length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+              {exported.notes.map((note, i) => (
+                <li key={i}>{note}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <FicheImportForm
+        key={sourceId ?? "vide"}
+        initialText={exported?.text ?? ""}
         template={JSON.stringify(FICHE_IMPORT_TEMPLATE, null, 2)}
         prompt={FICHE_IMPORT_PROMPT}
       />

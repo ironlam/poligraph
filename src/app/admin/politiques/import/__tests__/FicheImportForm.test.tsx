@@ -13,6 +13,7 @@ const report = (overrides: Partial<FicheImportReport> = {}): FicheImportReport =
   errors: [],
   warnings: [],
   target: { kind: "new", fullName: "Pierre Exemple", homonyms: [] },
+  changes: [],
   counts: { mandates: 3, affairs: 1, sources: 2, events: 4 },
   ...overrides,
 });
@@ -49,12 +50,12 @@ describe("FicheImportForm", () => {
     } satisfies FicheImportActionResult);
     render(<FicheImportForm template="{}" prompt="consigne" />);
 
-    const importButton = screen.getByRole("button", { name: "Importer en brouillon" });
+    const importButton = screen.getByRole("button", { name: "Importer" });
     expect(importButton).toBeDisabled();
 
     await paste(user);
     await user.click(screen.getByRole("button", { name: "Vérifier" }));
-    expect(await screen.findByText("Ce qui sera créé")).toBeInTheDocument();
+    expect(await screen.findByText("Ce que l'import va faire")).toBeInTheDocument();
     expect(action).toHaveBeenLastCalledWith({
       mode: "check",
       text: TEXT,
@@ -67,8 +68,8 @@ describe("FicheImportForm", () => {
       report: report(),
       created: {
         politician: { id: "pol_new", fullName: "Pierre Exemple", created: true },
-        mandates: 3,
-        affairs: [{ id: "aff_1", title: "Procès", events: 4 }],
+        applied: { created: 8, updated: 0 },
+        affairs: [{ id: "aff_1", title: "Procès", created: true }],
         warnings: [],
       },
     } satisfies FicheImportActionResult);
@@ -90,7 +91,7 @@ describe("FicheImportForm", () => {
     await paste(user);
     await user.click(screen.getByRole("button", { name: "Vérifier" }));
     expect(await screen.findByText("mandat 1 : aucune commune")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Importer en brouillon" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Importer" })).toBeDisabled();
   });
 
   it("exige de trancher chaque homonyme, puis transmet le choix", async () => {
@@ -103,7 +104,7 @@ describe("FicheImportForm", () => {
     await paste(user);
     await user.click(screen.getByRole("button", { name: "Vérifier" }));
 
-    const importButton = screen.getByRole("button", { name: "Importer en brouillon" });
+    const importButton = screen.getByRole("button", { name: "Importer" });
     await screen.findByText(/fiche\(s\) du même nom/);
     expect(importButton).toBeDisabled();
 
@@ -150,7 +151,7 @@ describe("FicheImportForm", () => {
     expect(area).toHaveValue(TEXT);
 
     resolve({ kind: "report", report: report() });
-    await screen.findByText("Ce qui sera créé");
+    await screen.findByText("Ce que l'import va faire");
     expect(area).not.toHaveAttribute("readonly");
   });
 
@@ -160,8 +161,53 @@ describe("FicheImportForm", () => {
     render(<FicheImportForm template="{}" prompt="consigne" />);
     await paste(user);
     await user.click(screen.getByRole("button", { name: "Vérifier" }));
-    await screen.findByText("Ce qui sera créé");
+    await screen.findByText("Ce que l'import va faire");
     await user.type(screen.getByLabelText("JSON de la fiche"), " ");
-    expect(screen.getByRole("button", { name: "Importer en brouillon" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Importer" })).toBeDisabled();
+  });
+
+  it("affiche le différentiel : avant et après, inchangés repliés, publiés à reporter", async () => {
+    const user = userEvent.setup();
+    action.mockResolvedValueOnce({
+      kind: "report",
+      report: report({
+        target: {
+          kind: "existing",
+          id: "pol_1",
+          publicId: "PG-000042",
+          fullName: "Pierre Exemple",
+          publicationStatus: "PUBLISHED",
+        },
+        changes: [
+          {
+            scope: "affaire",
+            label: "Procès",
+            action: "update",
+            fields: [{ field: "status", before: "ENQUETE_PRELIMINAIRE", after: "PROCES_EN_COURS" }],
+          },
+          {
+            scope: "affaire",
+            label: "Ancienne affaire",
+            action: "manual",
+            fields: [{ field: "court", before: "∅", after: "Tribunal de Paris" }],
+            note: "affaire publiée : à reporter dans son édition",
+            href: "/admin/affaires/aff_9/edit",
+          },
+          { scope: "mandat", label: "Maire d'arrondissement", action: "unchanged", fields: [] },
+        ],
+      }),
+    } satisfies FicheImportActionResult);
+    render(<FicheImportForm template="{}" prompt="consigne" initialText={TEXT} />);
+    await user.click(screen.getByRole("button", { name: "Vérifier" }));
+
+    expect(
+      await screen.findByText(/0 à créer, 1 à modifier, 1 inchangé\(s\), 1 à reporter/)
+    ).toBeInTheDocument();
+    expect(screen.getByText("PROCES_EN_COURS")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /à reporter dans son édition/ })).toHaveAttribute(
+      "href",
+      "/admin/affaires/aff_9/edit"
+    );
+    expect(screen.getByText(/Voir les 1 élément\(s\) inchangé\(s\)/)).toBeInTheDocument();
   });
 });

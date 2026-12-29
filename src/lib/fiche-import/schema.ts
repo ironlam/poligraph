@@ -64,8 +64,18 @@ const importEventSchema = eventDraftSchema.refine((event) => event.sourceUrl !==
   path: ["sourceUrl"],
 });
 
-const importAffairSchema = withSentenceRefines(
+/**
+ * A mandate of the form, plus the reason an existing one is corrected: the admin asks for one on
+ * every correction, the import too. Ignored when the mandate is new.
+ */
+export const importMandateSchema = createLocalMandateSchema.and(
+  z.object({ correctionReason: z.string().trim().min(10).max(500).optional() })
+);
+
+export const importAffairSchema = withSentenceRefines(
   createAffairFields.omit({ politicianId: true, publicationStatus: true }).extend({
+    /** An affair already on the profile, by its poligraphId (AF-000123) or its slug. */
+    existing: z.string().trim().min(1).max(160).optional(),
     factsDate: day.optional(),
     startDate: day.optional(),
     verdictDate: day.optional(),
@@ -87,7 +97,7 @@ export const ficheImportSchema = z
       error:
         'Le champ "politician" attend soit { "existing": "PG-000123" }, soit une identité (firstName, lastName...)',
     }),
-    mandates: z.array(createLocalMandateSchema).max(FICHE_IMPORT_LIMITS.mandates).default([]),
+    mandates: z.array(importMandateSchema).max(FICHE_IMPORT_LIMITS.mandates).default([]),
     affairs: z.array(importAffairSchema).max(FICHE_IMPORT_LIMITS.affairs).default([]),
   })
   .strict();

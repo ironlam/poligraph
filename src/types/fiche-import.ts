@@ -22,6 +22,21 @@ export type FicheImportTarget =
       publicationStatus: string;
     };
 
+export type FicheImportFieldChange = { field: string; before: string; after: string };
+
+/**
+ * One line of the differential. `manual`: a difference the import will not write, because the
+ * row is published (RGPD art. 10: a published fiche changes through its edit form).
+ */
+export type FicheImportChange = {
+  scope: "mandat" | "affaire" | "source" | "étape";
+  label: string;
+  action: "create" | "update" | "unchanged" | "manual";
+  fields: FicheImportFieldChange[];
+  note?: string;
+  href?: string;
+};
+
 export type FicheImportReport = {
   /** Corrections applied to the text before validation (Paris, Lyon, Marseille codes). */
   notices: string[];
@@ -30,13 +45,15 @@ export type FicheImportReport = {
   /** Do not block the import, but each one will block a publication or deserves a look. */
   warnings: string[];
   target: FicheImportTarget | null;
+  changes: FicheImportChange[];
   counts: { mandates: number; affairs: number; sources: number; events: number };
 };
 
 export type FicheImportCreated = {
   politician: { id: string; fullName: string; created: boolean };
-  mandates: number;
-  affairs: Array<{ id: string; title: string; events: number }>;
+  /** Written rows, by kind of write. */
+  applied: { created: number; updated: number };
+  affairs: Array<{ id: string; title: string; created: boolean }>;
   warnings: string[];
 };
 

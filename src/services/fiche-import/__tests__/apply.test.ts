@@ -7,6 +7,10 @@ const h = vi.hoisted(() => ({
   resolve: vi.fn(),
   createAffair: vi.fn(),
   createEvent: vi.fn(),
+  updateEvent: vi.fn(),
+  correctMandate: vi.fn(),
+  updateAffairs: vi.fn(),
+  createSources: vi.fn(),
   audit: vi.fn(),
   membership: vi.fn(),
   updatePolitician: vi.fn(),
@@ -26,7 +30,11 @@ vi.mock("@/services/affairs/create-manual", () => ({
   resolveManualAffair: h.resolve,
   createManualDraftAffairInTx: h.createAffair,
 }));
-vi.mock("@/services/affairs/events/service", () => ({ createDraftEventInTx: h.createEvent }));
+vi.mock("@/services/affairs/events/service", () => ({
+  createDraftEventInTx: h.createEvent,
+  updateDraftEventInTx: h.updateEvent,
+}));
+vi.mock("@/lib/mandates/correct", () => ({ correctMandateInTx: h.correctMandate }));
 vi.mock("@/lib/politicians/profile-snapshot/request", () => ({
   requestProfileRefresh: h.refresh,
 }));
@@ -40,6 +48,8 @@ const tx = {
   auditLog: { create: h.audit },
   partyMembership: { create: h.membership },
   politician: { update: h.updatePolitician },
+  affair: { updateMany: h.updateAffairs },
+  source: { createMany: h.createSources },
   $queryRaw: h.queryRaw,
 };
 
@@ -105,15 +115,24 @@ const okReport = {
   errors: [],
   warnings: [],
   target: { kind: "new", fullName: "Pierre Exemple", homonyms: [] },
+  changes: [],
   counts: { mandates: 1, affairs: 1, sources: 1, events: 1 },
 };
+
+const NEW_AFFAIR = { existing: null, fields: [], newSources: [], events: [{ action: "create" }] };
+const EXISTING = { existing: { id: "pol_1", slug: "pierre-exemple" }, party: null };
 
 beforeEach(() => {
   vi.clearAllMocks();
   h.transaction.mockImplementation(async (fn) => fn(tx));
   h.analyze.mockResolvedValue({
     report: okReport,
-    resolved: { existing: null, party: { id: "party_ps", shortName: "PS" } },
+    resolved: {
+      existing: null,
+      party: { id: "party_ps", shortName: "PS" },
+      mandates: [{ action: "create" }],
+      affairs: [NEW_AFFAIR],
+    },
   });
   h.createPolitician.mockResolvedValue({
     kind: "created",
@@ -124,7 +143,15 @@ beforeEach(() => {
   h.createAffair.mockResolvedValue({ id: "aff_1", title: "Procès" });
   h.createEvent.mockResolvedValue({ ok: true, eventId: "ev_1" });
   h.membership.mockResolvedValue({ id: "mem_1" });
+  h.updateAffairs.mockResolvedValue({ count: 1 });
+  h.createSources.mockResolvedValue({ count: 1 });
+  h.updateEvent.mockResolvedValue({ ok: true, eventId: "ev_1" });
+  h.correctMandate.mockResolvedValue({ kind: "saved", politicianId: "pol_1", slug: "x" });
+  h.queryRaw.mockResolvedValue([{ id: "pol_1", slug: "pierre-exemple", fullName: "P E" }]);
 });
+
+const existingInput = () =>
+  input({ politician: { existing: "PG-000001" } } as Partial<FicheImport>);
 
 describe("applyFicheImport", () => {
   it("écrit la fiche, le parti, les mandats, l'affaire et ses étapes dans une seule transaction", async () => {
@@ -170,9 +197,8 @@ describe("applyFicheImport", () => {
   it("recalcule la fiche existante quand des mandats y sont ajoutés", async () => {
     h.analyze.mockResolvedValue({
       report: okReport,
-      resolved: { existing: { id: "pol_1", slug: "pierre-exemple" }, party: null },
+      resolved: { ...EXISTING, mandates: [{ action: "create" }], affairs: [NEW_AFFAIR] },
     });
-    h.queryRaw.mockResolvedValue([{ id: "pol_1", slug: "pierre-exemple", fullName: "P E" }]);
 
     const result = await applyFicheImport(
       input({ politician: { existing: "PG-000001" } } as Partial<FicheImport>),
@@ -223,5 +249,166 @@ describe("applyFicheImport", () => {
   it("laisse remonter une panne qui n'est pas un refus", async () => {
     h.createAffair.mockRejectedValue(new Error("connexion perdue"));
     await expect(applyFicheImport(input(), [], [], META)).rejects.toThrow("connexion perdue");
+  });
+
+  describe("mise à jour d'une fiche existante", () => {
+    it("n'écrit que les champs modifiés d'une affaire en brouillon, gardée sur DRAFT", async () => {
+      h.analyze.mockResolvedValue({
+        report: okReport,
+        resolved: {
+          ...EXISTING,
+          mandates: [{ action: "unchanged" }],
+          affairs: [
+            {
+              existing: { id: "aff_1", slug: "s", published: false },
+              fields: ["status"],
+              newSources: [],
+              events: [{ action: "unchanged" }],
+            },
+          ],
+        },
+      });
+      const result = await applyFicheImport(existingInput(), [], [], META);
+
+      expect(result).toMatchObject({ kind: "imported", created: { applied: { updated: 1 } } });
+      expect(h.resolve).not.toHaveBeenCalled();
+      expect(h.createAffair).not.toHaveBeenCalled();
+      expect(h.createMandate).not.toHaveBeenCalled();
+      expect(h.createEvent).not.toHaveBeenCalled();
+      const call = h.updateAffairs.mock.calls[0]![0];
+      expect(call.where).toEqual({ id: "aff_1", publicationStatus: "DRAFT" });
+      expect(call.data.status).toBe("RENVOI_TRIBUNAL");
+      expect(call.data.title).toBeUndefined();
+      expect(call.data.severity).toBeUndefined();
+      // A draft changes nothing public: no recompute, no purge.
+      expect(h.refresh).not.toHaveBeenCalled();
+      expect(h.invalidate).not.toHaveBeenCalled();
+    });
+
+    it("annule tout si l'affaire a été publiée entre la vérification et l'écriture", async () => {
+      h.updateAffairs.mockResolvedValue({ count: 0 });
+      h.analyze.mockResolvedValue({
+        report: okReport,
+        resolved: {
+          ...EXISTING,
+          mandates: [{ action: "unchanged" }],
+          affairs: [
+            {
+              existing: { id: "aff_1", slug: "s", published: false },
+              fields: ["status"],
+              newSources: [],
+              events: [{ action: "unchanged" }],
+            },
+          ],
+        },
+      });
+      const result = await applyFicheImport(existingInput(), [], [], META);
+      expect(result).toMatchObject({ kind: "refused" });
+    });
+
+    it("corrige un mandat avec son motif et purge comme la route de correction", async () => {
+      const withReason = existingInput();
+      (withReason.mandates[0] as { correctionReason?: string }).correctionReason =
+        "Intitulé officiel du procès-verbal";
+      h.analyze.mockResolvedValue({
+        report: okReport,
+        resolved: {
+          ...EXISTING,
+          mandates: [
+            { action: "update", mandateId: "m_1", expectedUpdatedAt: "2026-12-01T10:00:00.000Z" },
+          ],
+          affairs: [
+            {
+              existing: { id: "aff_1", slug: "s", published: false },
+              fields: [],
+              newSources: [],
+              events: [{ action: "unchanged" }],
+            },
+          ],
+        },
+      });
+      await applyFicheImport(withReason, [], [], META);
+      expect(h.correctMandate).toHaveBeenCalledWith(
+        tx,
+        "m_1",
+        expect.objectContaining({
+          action: "CORRECT",
+          politicianId: "pol_1",
+          reason: "Intitulé officiel du procès-verbal",
+          expectedUpdatedAt: "2026-12-01T10:00:00.000Z",
+        }),
+        META
+      );
+      expect(h.refresh).toHaveBeenCalledWith({ politicianIds: ["pol_1"] }, "admin:import-fiche");
+      expect(h.invalidate).toHaveBeenCalledWith("election");
+      expect(h.invalidate).not.toHaveBeenCalledWith("affair");
+    });
+
+    it("refuse si le mandat a changé depuis la vérification", async () => {
+      h.correctMandate.mockResolvedValue({ kind: "conflict" });
+      const withReason = existingInput();
+      (withReason.mandates[0] as { correctionReason?: string }).correctionReason =
+        "Intitulé officiel du procès-verbal";
+      h.analyze.mockResolvedValue({
+        report: okReport,
+        resolved: {
+          ...EXISTING,
+          mandates: [{ action: "update", mandateId: "m_1", expectedUpdatedAt: "x" }],
+          affairs: [NEW_AFFAIR],
+        },
+      });
+      const result = await applyFicheImport(withReason, [], [], META);
+      expect(result).toMatchObject({ kind: "refused" });
+      expect(h.createAffair).not.toHaveBeenCalled();
+    });
+
+    it("ajoute une source à une affaire publiée et purge l'affaire, sans toucher aux champs", async () => {
+      h.analyze.mockResolvedValue({
+        report: okReport,
+        resolved: {
+          ...EXISTING,
+          mandates: [{ action: "unchanged" }],
+          affairs: [
+            {
+              existing: { id: "aff_1", slug: "s", published: true },
+              fields: [],
+              newSources: [0],
+              events: [{ action: "manual" }],
+            },
+          ],
+        },
+      });
+      await applyFicheImport(existingInput(), [], [], META);
+      expect(h.updateAffairs).not.toHaveBeenCalled();
+      expect(h.updateEvent).not.toHaveBeenCalled();
+      expect(h.createSources).toHaveBeenCalledWith({
+        data: [expect.objectContaining({ affairId: "aff_1", url: "https://www.lemonde.fr/a" })],
+        skipDuplicates: true,
+      });
+      expect(h.refresh).toHaveBeenCalled();
+      expect(h.invalidate).toHaveBeenCalledWith("affair");
+      expect(h.invalidate).not.toHaveBeenCalledWith("mandate");
+    });
+
+    it("met à jour une étape en brouillon", async () => {
+      h.analyze.mockResolvedValue({
+        report: okReport,
+        resolved: {
+          ...EXISTING,
+          mandates: [{ action: "unchanged" }],
+          affairs: [
+            {
+              existing: { id: "aff_1", slug: "s", published: false },
+              fields: [],
+              newSources: [],
+              events: [{ action: "update", eventId: "ev_9" }],
+            },
+          ],
+        },
+      });
+      await applyFicheImport(existingInput(), [], [], META);
+      expect(h.updateEvent).toHaveBeenCalledWith(tx, "aff_1", "ev_9", event, META);
+      expect(h.createEvent).not.toHaveBeenCalled();
+    });
   });
 });
