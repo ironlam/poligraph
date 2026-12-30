@@ -6,10 +6,7 @@ import { OG_IMAGE_NOINDEX_HEADERS } from "./src/lib/seo/og-image-robots";
 import { API_NOINDEX_HEADERS } from "./src/lib/seo/api-robots";
 import { NEXT_STATIC_NOINDEX_HEADERS } from "./src/lib/seo/next-static-robots";
 import { LISTING_VARIANT_NOINDEX_HEADERS } from "./src/lib/seo/listing-variant-robots";
-import {
-  BLOCKING_METADATA_UA_MARKER,
-  CDN_PAGE_CACHE_HEADERS,
-} from "./src/lib/cache/cdn-cache-headers";
+import { CDN_PAGE_CACHE_HEADERS } from "./src/lib/cache/cdn-cache-headers";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
 
 // A production build that lacks a variable the site cannot run without stops here, so the previous
@@ -22,22 +19,21 @@ const LEGACY_STATS_REDIRECTS = [
   ["participation", "/statistiques/participation"],
 ] as const;
 
-export const HTML_LIMITED_BOTS = new RegExp(
-  [
-    /Googlebot|Google-InspectionTool|Storebot-Google|GoogleOther|[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/
-      .source,
-    // Pages kept in the CDN cache serve one copy to everyone: the proxy marks their requests so
-    // that browsers get the same <head> metadata as crawlers. See cdn-cache-headers.ts.
-    BLOCKING_METADATA_UA_MARKER,
-  ].join("|"),
-  "i"
-);
+/**
+ * Every user agent gets its metadata (title, description, canonical) in `<head>`.
+ *
+ * Next 16 streams the metadata of a page rendered per request into `<body>` for any user agent
+ * outside this pattern, Googlebot included: the government pages then served their canonical
+ * outside `<head>`, where Google ignores it. A page kept in the CDN cache also serves one copy to
+ * every visitor, so its render must not depend on who asked first. Matching every user agent
+ * covers both without the proxy rewriting requests: the proxy runs before the CDN cache and is
+ * billed on each request it matches (see `config` in src/proxy.ts). Prerendered and ISR pages
+ * already had their metadata in `<head>`; a page rendered per request now waits for
+ * `generateMetadata` before its first byte.
+ */
+export const HTML_LIMITED_BOTS = /.*/;
 
 const nextConfig: NextConfig = {
-  // Next 16 streams the metadata of dynamic pages into <body> for every user agent outside this
-  // list, Googlebot included: the government pages then served their <title>, description and
-  // canonical outside <head>, where Google ignores a canonical. Next's default list plus Google's
-  // own crawlers, so they receive the metadata in <head>. Humans keep streamed metadata.
   htmlLimitedBots: HTML_LIMITED_BOTS,
   serverExternalPackages: ["jsdom"],
   staticPageGenerationTimeout: 120,

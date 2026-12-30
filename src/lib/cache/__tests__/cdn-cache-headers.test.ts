@@ -3,12 +3,9 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { HTML_LIMITED_BOTS } from "../../../../next.config";
 import {
-  BLOCKING_METADATA_UA_MARKER,
   CDN_CACHED_PAGE_SOURCES,
   CDN_PAGE_CACHE_HEADERS,
   SCRUTIN_PAGE_CDN_TAG,
-  isCdnCachedPage,
-  withBlockingMetadataMarker,
 } from "../cdn-cache-headers";
 
 // Same matcher as Next's custom routes, so the test reflects production matching.
@@ -77,33 +74,24 @@ describe("cache CDN de la longue traîne", () => {
     );
   });
 
-  it.each(CACHED)("couvre %s, en-tête et proxy d'accord", (path) => {
+  it.each(CACHED)("couvre %s", (path) => {
     expect(headerMatches(path)).toBe(true);
-    expect(isCdnCachedPage(path)).toBe(true);
   });
 
-  it.each(NOT_CACHED)("laisse %s en dehors, en-tête et proxy d'accord", (path) => {
+  it.each(NOT_CACHED)("laisse %s en dehors", (path) => {
     expect(headerMatches(path)).toBe(false);
-    expect(isCdnCachedPage(path)).toBe(false);
   });
 });
 
+// One copy serves every visitor: a browser and a crawler must get the same HTML, metadata in
+// <head>, whichever of them asked first.
 describe("une seule copie pour tous les visiteurs", () => {
-  it("accepte la barre oblique finale", () => {
-    expect(isCdnCachedPage("/territoires/communes/brest-29019/")).toBe(true);
-  });
-
-  it("marque le user agent, même absent", () => {
-    expect(withBlockingMetadataMarker("Mozilla/5.0 Chrome/131")).toBe(
-      `Mozilla/5.0 Chrome/131 ${BLOCKING_METADATA_UA_MARKER}`
-    );
-    expect(withBlockingMetadataMarker(null)).toBe(BLOCKING_METADATA_UA_MARKER);
-  });
-
-  // A browser and a crawler must get the same HTML, metadata in <head>.
-  it("donne au navigateur marqué les métadonnées dans <head>, comme aux robots", () => {
-    expect(HTML_LIMITED_BOTS.test(withBlockingMetadataMarker("Mozilla/5.0 Chrome/131"))).toBe(true);
-    expect(HTML_LIMITED_BOTS.test(withBlockingMetadataMarker(null))).toBe(true);
+  it.each([
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    "",
+  ])("donne les métadonnées dans <head> à « %s »", (userAgent) => {
+    expect(HTML_LIMITED_BOTS.test(userAgent)).toBe(true);
   });
 });
 

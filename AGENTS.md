@@ -305,6 +305,19 @@ A sync, an import, a cron or an admin action triggers downstream work (Inngest e
 - **Generated values are not changes.** A random suffix, a fresh timestamp or a new upload URL for identical content changes every page that renders it: reuse the stored value when the content is the same.
 - **In review**, ask of each sync: what does a second run with the same source data trigger?
 
+### Function cost: every request that runs code is billed
+
+On Vercel, Functions are billed per invocation, per CPU millisecond, and per GB-hour of memory while a request is in flight, waiting on I/O included. The proxy (`src/proxy.ts`) runs **before** the CDN cache: a page served from the CDN or ISR cache still costs one invocation per view if the proxy matches it.
+
+- **The proxy matcher is an allowlist.** `config.matcher` lists only the paths the proxy acts on, and a query-dependent redirect or rewrite matches only when its query key is present (`has: [{ type: "query", key }]`), so the bare page stays out. A new proxy branch adds its paths there and a case to `src/proxy-matcher.test.ts`, which also checks that cached pages stay outside. Never widen it to "every page".
+- **Static routing before code.** A redirect, a rewrite or a response header that does not depend on a secret, a session or a database read goes in `next.config.ts` (`redirects`, `rewrites`, `headers`). The CDN applies those without running anything.
+- **A page does not read its query.** A view that depends on the query gets its own route segment, reached by an internal rewrite, so the page itself stays cached (see `departement-communes.ts`, `affaires-listing.ts`, `comparison-rewrite.ts`).
+- **Metadata stays in `<head>` for everyone** through `htmlLimitedBots` in `next.config.ts`, not through a request rewrite in the proxy.
+- **Long-lived responses are opt-in.** A stream (SSE, a streamed chat, an MCP `GET`) holds an instance and its memory until it closes. Open one only when the client uses it, and answer `405` otherwise.
+- **A route that can run long states its bound.** Set `export const maxDuration` on routes that legitimately exceed the project default, and give outbound calls a timeout, so a hung upstream does not hold an instance.
+- **Background jobs read in batches.** One query per row inside a loop over thousands of rows keeps an instance alive for minutes; read the rows a batch needs in one query.
+- **In review**, ask of each new route or proxy branch: does it run on a page view that the cache could have answered?
+
 ### Plan for content growth
 
 Every list on a public page grows: affairs, dossiers communs, measures, fact-checks, press, amendments. A design that reads well with today's ten items must still read well, load fast and stay crawlable with a hundred times more. Before shipping a page, a section or a data function:

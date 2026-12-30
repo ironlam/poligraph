@@ -282,6 +282,7 @@ Ouvrez une [Discussion](https://github.com/ironlam/poligraph/discussions) sur Gi
 - **Présomption d'innocence** : obligatoire pour les affaires en cours
 - **Accessibilité** : WCAG AA minimum
 - **Travail en aval seulement pour ce qui a changé** : une synchro, un import ou une tâche planifiée ne déclenche d'événement Inngest, de recalcul, de purge de cache ou d'envoi que pour les lignes qu'il a réellement modifiées. Relancer une synchro sur les mêmes données ne doit rien déclencher. Comparer avant d'écrire, et faire remonter par l'écriture si elle a changé quelque chose (détails dans `AGENTS.md`, section « Downstream work follows real changes »)
+- **Le proxy ne couvre que les chemins qu'il traite** : sur Vercel, `src/proxy.ts` s'exécute avant le cache CDN et chaque requête qu'il intercepte est facturée, même pour une page déjà en cache. Une nouvelle branche du proxy ajoute ses chemins à `config.matcher` et un cas à `src/proxy-matcher.test.ts`. Une redirection, une réécriture ou un en-tête statique va dans `next.config.ts` (détails dans `AGENTS.md`, section « Function cost »)
 
 ## Code de conduite
 
