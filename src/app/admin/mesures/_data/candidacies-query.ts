@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 
 /**
  * The candidacies a measure can be created from, in the 2027 hub.

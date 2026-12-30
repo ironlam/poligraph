@@ -25,7 +25,7 @@ import {
   pressPoints,
 } from "@/config/prominence";
 import { PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE } from "@/lib/data/presidential-candidacy-policy";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 
 // ---------------------------------------------------------------------------

@@ -10,7 +10,7 @@ import {
 } from "@/config/candidats-sources-programme";
 import { estAdresseDuSite, lireTexteSiteCampagne } from "@/lib/api/site-campagne";
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import {
   estPageDeContenu,
   lecturesDesSources,

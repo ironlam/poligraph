@@ -602,7 +602,7 @@ describe("doctrine — sitemap shares the indexability thresholds (no drift)", (
     expect(block.slice(0, 400)).toContain('getPublicFactCheckSqlWhere("fc")');
     const reads = [
       "src/lib/data/politician-profile-reads.ts",
-      "src/lib/seo/politician-index-signals.ts",
+      "src/lib/data/politician-index-signals.ts",
     ];
     for (const file of reads) {
       expect(readFileSync(join(process.cwd(), file), "utf8"), file).toContain(

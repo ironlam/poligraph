@@ -29,7 +29,7 @@ vi.mock("@/lib/db", () => {
   return { db };
 });
 vi.mock("@/lib/cache", () => ({ revalidateTags: h.revalidateTags }));
-vi.mock("@/lib/elections/election-id", () => ({
+vi.mock("@/lib/data/election-id", () => ({
   getElectionIdBySlug: vi.fn().mockResolvedValue("election-2027"),
 }));
 

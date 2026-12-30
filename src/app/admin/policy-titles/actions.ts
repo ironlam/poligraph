@@ -21,7 +21,7 @@ import {
   type ApprovalContext,
 } from "@/services/scrutin-policy-title/approval";
 import { queryQueue, type QueueFilters } from "@/app/admin/policy-titles/_data/queue-query";
-import { revalidatePublicPathsForScrutin } from "@/lib/votes/revalidate-public";
+import { revalidatePublicPathsForScrutin } from "@/services/votes/revalidate-public";
 import { updateTags } from "@/lib/cache";
 // A public policy title shows in the "Derniers votes" of every profile that voted the scrutin.
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";

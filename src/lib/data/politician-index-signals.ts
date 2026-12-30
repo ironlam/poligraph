@@ -2,8 +2,9 @@ import { cache } from "react";
 import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 import { getPublicFactCheckWhere } from "@/lib/api/public-contract";
+import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 import { CONFIRMED_MENTION_WHERE } from "@/lib/factchecks/mention-review";
-import type { PoliticianIndexSignals } from "./politician-robots";
+import type { PoliticianIndexSignals } from "@/lib/seo/politician-robots";
 
 /**
  * Loads just the index-richness signals of a politician, for the profile
@@ -38,7 +39,7 @@ export const getPoliticianIndexSignals = cache(async function getPoliticianIndex
           localData: { select: { commune: { select: { population: true } } } },
         },
       },
-      affairs: { where: { publicationStatus: "PUBLISHED" }, select: { id: true }, take: 1 },
+      affairs: { where: getPublishedAffairWhere(), select: { id: true }, take: 1 },
       // Same filter as the profile's own count (readPoliticianIdentity), so a tab cannot drift.
       factCheckMentions: {
         where: { factCheck: getPublicFactCheckWhere(), ...CONFIRMED_MENTION_WHERE },

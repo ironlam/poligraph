@@ -3,7 +3,7 @@ import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { withValidation } from "@/lib/security/validate";
 import { revalidateVotesSchema } from "@/lib/security/schemas";
 import { db } from "@/lib/db";
-import { revalidatePublicPathsForScrutin } from "@/lib/votes/revalidate-public";
+import { revalidatePublicPathsForScrutin } from "@/services/votes/revalidate-public";
 import { revalidateTags } from "@/lib/cache";
 import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
 import { partitionRevalidatable } from "./partition";

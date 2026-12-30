@@ -20,7 +20,7 @@ import { feminizeRole, SCRUTIN_TYPE_LABELS, SCRUTIN_TYPE_COLORS } from "@/config
 import { getPoliticianVoteChamberCoverage } from "@/services/vote-stats";
 import { politicianRobotsMetadata } from "@/lib/seo/politician-robots";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
-import { getPoliticianIndexSignals } from "@/lib/seo/politician-index-signals";
+import { getPoliticianIndexSignals } from "@/lib/data/politician-index-signals";
 import { SeoIntro } from "@/components/seo/SeoIntro";
 import {
   resolveVoteCorpusChamber,

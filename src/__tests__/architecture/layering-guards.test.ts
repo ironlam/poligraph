@@ -17,6 +17,11 @@
  * exception is no longer needed, so this file keeps that one check: a page that stopped importing
  * `@/lib/db`, or that no longer exists, must leave the list. A ratchet: the list shrinks as pages
  * move to `src/lib/data/`, it never grows.
+ *
+ * The same ratchet holds `src/lib/<domain>/`, pure since 2026-12-19 (AGENTS.md, "Where does my
+ * code go?"). The modules that still import `@/lib/db` are listed in `lib-db-debt.json`: a module
+ * missing from the list fails, and so does an entry that no longer imports the client or no
+ * longer exists.
  */
 
 import { describe, expect, it } from "vitest";
@@ -24,6 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import pageDbDebt from "./page-db-debt.json";
+import libDbDebt from "./lib-db-debt.json";
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, "src");
@@ -33,6 +39,12 @@ const SRC = path.join(ROOT, "src");
  * Ratchet: shrink this list as pages move to `src/lib/data/`, never grow it.
  */
 const PAGE_DB_DEBT = new Set<string>(pageDbDebt);
+
+/**
+ * Modules of `src/lib/<domain>/` that import the Prisma client, recorded on 2026-12-30.
+ * Ratchet: shrink this list as modules move to `src/lib/data/` or `src/services/`, never grow it.
+ */
+const LIB_DB_DEBT = new Set<string>(libDbDebt);
 
 interface SourceUnit {
   /** Repository-relative path with forward slashes. */
@@ -88,21 +100,43 @@ function walkNodes(node: ts.Node, visit: (node: ts.Node) => void): void {
   node.forEachChild((child) => walkNodes(child, visit));
 }
 
+/** The Prisma client module, as a repository path without extension. */
+const DB_MODULE = "src/lib/db";
+
+/**
+ * Whether an import specifier written in `file` points at the Prisma client: the alias, or a
+ * relative path (`./db`, `../db`) that resolves to it.
+ */
+function targetsPrismaClient(file: string, specifier: string): boolean {
+  if (specifier === "@/lib/db") return true;
+  if (!specifier.startsWith(".")) return false;
+  const target = path.posix
+    .normalize(path.posix.join(path.posix.dirname(file), specifier))
+    .replace(/\.(ts|tsx|js)$/, "")
+    .replace(/\/index$/, "");
+  return target === DB_MODULE;
+}
+
 function importsPrismaClient(unit: SourceUnit): ts.Node | null {
   let found: ts.Node | null = null;
 
   walkNodes(unit.source, (node) => {
     if (found) return;
 
-    const specifier = ts.isImportDeclaration(node)
-      ? node.moduleSpecifier
-      : ts.isCallExpression(node) &&
-          node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-          node.arguments.length > 0
-        ? node.arguments[0]
-        : undefined;
+    const specifier =
+      ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+        ? node.moduleSpecifier
+        : ts.isCallExpression(node) &&
+            node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+            node.arguments.length > 0
+          ? node.arguments[0]
+          : undefined;
 
-    if (specifier && ts.isStringLiteral(specifier) && specifier.text === "@/lib/db") {
+    if (
+      specifier &&
+      ts.isStringLiteral(specifier) &&
+      targetsPrismaClient(unit.file, specifier.text)
+    ) {
       found = node;
     }
   });
@@ -137,6 +171,53 @@ describe("L-01 layering contract", () => {
         (file) => !publicPages.some((u) => u.file === file)
       );
       expect(vanished, "PAGE_DB_DEBT names pages that no longer exist").toEqual([]);
+    });
+  });
+
+  it("recognises the Prisma client behind the alias and behind a relative path", () => {
+    expect(targetsPrismaClient("src/lib/sync/run-marker.ts", "@/lib/db")).toBe(true);
+    expect(targetsPrismaClient("src/lib/sync/run-marker.ts", "../db")).toBe(true);
+    expect(targetsPrismaClient("src/lib/name-matching.ts", "./db")).toBe(true);
+    expect(targetsPrismaClient("src/lib/name-matching.ts", "./db.ts")).toBe(true);
+    expect(targetsPrismaClient("src/lib/sync/run-marker.ts", "./db")).toBe(false);
+    expect(targetsPrismaClient("src/lib/data/x.ts", "@/lib/db-utils")).toBe(false);
+  });
+
+  describe("domain modules data access", () => {
+    // src/lib/data reads and src/lib/db is the client: both may import it.
+    const domainModules = UNITS.filter(
+      (u) =>
+        u.file.startsWith("src/lib/") &&
+        !u.file.startsWith("src/lib/data/") &&
+        !u.file.startsWith("src/lib/db/") &&
+        u.file !== "src/lib/db.ts"
+    );
+
+    it("keeps new domain modules off the database", () => {
+      const added = domainModules
+        .filter((u) => !LIB_DB_DEBT.has(u.file) && importsPrismaClient(u) !== null)
+        .map((u) => u.file);
+
+      expect(
+        added,
+        `src/lib/<domain> holds pure rules. Move the database access to src/lib/data/ (a read) or src/services/<domain>/ (a write):\n${added.join("\n")}`
+      ).toEqual([]);
+    });
+
+    it("shrinks the debt list as modules migrate", () => {
+      const settled = [...LIB_DB_DEBT].filter((file) => {
+        const unit = domainModules.find((u) => u.file === file);
+        return unit !== undefined && importsPrismaClient(unit) === null;
+      });
+      expect(
+        settled,
+        `These modules no longer import the Prisma client. Remove them from lib-db-debt.json:\n${settled.join("\n")}`
+      ).toEqual([]);
+
+      const vanished = [...LIB_DB_DEBT].filter(
+        (file) => !domainModules.some((u) => u.file === file)
+      );
+      expect(vanished, "lib-db-debt.json names modules that no longer exist").toEqual([]);
     });
   });
 });

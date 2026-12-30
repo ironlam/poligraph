@@ -15,7 +15,7 @@ vi.mock("@/lib/db", () => ({
     $executeRaw: vi.fn(async () => 0),
   },
 }));
-vi.mock("@/lib/elections/election-id", () => ({ getElectionIdBySlug: async () => "e-2027" }));
+vi.mock("@/lib/data/election-id", () => ({ getElectionIdBySlug: async () => "e-2027" }));
 
 import { recalculateProminence } from "../prominence";
 import { ACTIVITY_CONFIG, MEDIA_CONFIG, SCORE_CAPS, pressPoints } from "@/config/prominence";

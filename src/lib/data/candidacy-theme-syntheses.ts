@@ -1,7 +1,7 @@
 import "server-only";
 import type { ThemeCategory } from "@/generated/prisma";
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import {
   computeThemeCorpusFingerprint,
   computeThemeSynthesisContentFingerprint,

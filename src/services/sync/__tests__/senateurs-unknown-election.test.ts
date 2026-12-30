@@ -13,7 +13,7 @@ vi.mock("@/lib/db", () => ({
     candidacy: { findMany: h.findCandidacies },
   },
 }));
-vi.mock("@/lib/elections/election-id", () => ({ getElectionIdBySlug: h.getElectionIdBySlug }));
+vi.mock("@/lib/data/election-id", () => ({ getElectionIdBySlug: h.getElectionIdBySlug }));
 vi.mock("@/lib/prisma-helpers", () => ({
   upsertPoliticianExternalId: h.upsertPoliticianExternalId,
 }));

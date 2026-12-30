@@ -21,7 +21,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { revalidatePublicPathsForScrutin } from "@/lib/votes/revalidate-public";
+import { revalidatePublicPathsForScrutin } from "@/services/votes/revalidate-public";
 
 describe("revalidatePublicPathsForScrutin", () => {
   it("revalidates detail + list + theme paths, never the votes tag", async () => {

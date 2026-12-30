@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import { DEPARTMENTS } from "@/config/departments";
 import type { MapDepartmentData } from "@/types/election-map";
 

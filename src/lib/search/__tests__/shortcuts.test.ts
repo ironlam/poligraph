@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const { queryRaw, findMany } = vi.hoisted(() => ({ queryRaw: vi.fn(), findMany: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: { $queryRaw: queryRaw, candidacy: { findMany } } }));
-vi.mock("@/lib/elections/election-id", () => ({
+vi.mock("@/lib/data/election-id", () => ({
   getElectionIdBySlug: vi.fn(async () => "election-2027"),
 }));
 

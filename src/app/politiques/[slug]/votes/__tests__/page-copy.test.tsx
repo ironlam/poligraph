@@ -28,7 +28,7 @@ vi.mock("@/services/politician-legislature-votes", () => ({
   getPoliticianLegislatureVotes: (...args: unknown[]) => mocks.getLegislatureVotes(...args),
 }));
 vi.mock("@/lib/data/budget", () => ({ getPoliticianBudgetVotes: async () => [] }));
-vi.mock("@/lib/seo/politician-index-signals", () => ({
+vi.mock("@/lib/data/politician-index-signals", () => ({
   getPoliticianIndexSignals: vi.fn(async () => null),
 }));
 vi.mock("@/components/votes", () => ({

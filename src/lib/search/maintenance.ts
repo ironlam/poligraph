@@ -1,6 +1,6 @@
 import type { SearchEntityType } from "@/generated/prisma";
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import { lockMeasure, lockMeasureCandidacy } from "@/lib/measures/lock";
 import { syncSearchDocument } from "@/lib/measures/search-sync";
 import { syncCandidacySearchDocument } from "@/lib/presidentielle/search-sync";

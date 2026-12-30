@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import type { Prisma } from "@/generated/prisma";
 
 const PRESIDENTIAL_INCLUDE = {
