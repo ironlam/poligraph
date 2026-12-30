@@ -13,12 +13,10 @@
  * to browsers or other caches. Next.js keeps HTML and RSC responses apart with its `Vary`
  * header and the `_rsc` query parameter, both part of the CDN cache key.
  *
- * One copy serves every visitor, so the page must not vary with the user agent. Next.js puts
- * the metadata (title, description, canonical) in `<head>` for the crawlers listed in
- * `htmlLimitedBots` and streams it into `<body>` for everyone else. The proxy therefore appends
- * `BLOCKING_METADATA_UA_MARKER` to the user agent of these pages, a token that
- * `htmlLimitedBots` matches: every render, browser or crawler, puts the metadata in `<head>`,
- * as the ISR copy of the page did.
+ * One copy serves every visitor, so the page must not vary with the user agent: `htmlLimitedBots`
+ * in next.config.ts matches every user agent, so every render puts the metadata in `<head>`, as
+ * the ISR copy of the page did. The proxy stays out of these pages (see `config` in
+ * src/proxy.ts): it runs before the CDN cache and would cost an invocation per view.
  *
  * Freshness: `revalidateTag` does not purge this cache. A page may lag the database by up to
  * `max-age`, then is served stale for at most `stale-while-revalidate` while it re-renders in
@@ -53,8 +51,7 @@ export const MUNICIPALES_COMMUNE_CDN_TAG_PREFIX = "municipales-commune-";
 
 /**
  * The long tail of territorial pages: one page per commune, canton or intercommunality, read
- * rarely and mostly by robots. Each entry pairs the custom-route `source` that sets the CDN
- * header with the pattern the proxy uses to mark the user agent: both must cover the same pages.
+ * rarely and mostly by robots. Each entry is the custom-route `source` that sets the CDN header.
  *
  * The scrutin pages are the same shape: one page per scrutin (or per day of votes), written
  * once by the vote sync, then read rarely. Their copy is deleted with the sync that changes them
@@ -64,35 +61,29 @@ export const MUNICIPALES_COMMUNE_CDN_TAG_PREFIX = "municipales-commune-";
  * presidential election. A depublished affair must leave every page at once (AGENTS.md,
  * principe 9), which only the ISR cache guarantees today.
  */
-const CDN_CACHED_PAGES: ReadonlyArray<{ source: string; path: RegExp; cdnTag?: string }> = [
+const CDN_CACHED_PAGES: ReadonlyArray<{ source: string; cdnTag?: string }> = [
   {
     source: "/territoires/communes/:code",
-    path: /^\/territoires\/communes\/[^/]+\/?$/,
     cdnTag: `${COMMUNE_PAGE_CDN_TAG_PREFIX}:code`,
   },
   {
     source: "/territoires/communes/:code/:suite(budget|elections|decisions)",
-    path: /^\/territoires\/communes\/[^/]+\/(?:budget|elections|decisions)\/?$/,
     cdnTag: `${COMMUNE_PAGE_CDN_TAG_PREFIX}:code`,
   },
   {
     source:
       "/elections/:scrutin(municipales-2014|municipales-2020|municipales-2026)/communes/:code",
-    path: /^\/elections\/municipales-(?:2014|2020|2026)\/communes\/[^/]+\/?$/,
     cdnTag: `${MUNICIPALES_COMMUNE_CDN_TAG_PREFIX}:code`,
   },
-  { source: "/territoires/cantons/:slug", path: /^\/territoires\/cantons\/[^/]+\/?$/ },
+  { source: "/territoires/cantons/:slug" },
   {
     source: "/territoires/intercommunalites/:slug",
-    path: /^\/territoires\/intercommunalites\/[^/]+\/?$/,
   },
   {
     source: "/territoires/intercommunalites/:slug/budget",
-    path: /^\/territoires\/intercommunalites\/[^/]+\/budget\/?$/,
   },
   {
     source: "/parlement/votes/:slug",
-    path: /^\/parlement\/votes\/[^/]+\/?$/,
     cdnTag: SCRUTIN_PAGE_CDN_TAG,
   },
 ];
@@ -110,16 +101,3 @@ export const CDN_PAGE_CACHE_HEADERS: NextHeaderRule[] = CDN_CACHED_PAGES.map(
     ],
   })
 );
-
-/** The pages served from the CDN cache: one copy for every visitor. */
-export function isCdnCachedPage(pathname: string): boolean {
-  return CDN_CACHED_PAGES.some(({ path }) => path.test(pathname));
-}
-
-/** Matched by `htmlLimitedBots` in next.config.ts. */
-export const BLOCKING_METADATA_UA_MARKER = "poligraph-blocking-metadata";
-
-/** The user agent Next.js reads for a CDN-cached page: always the HTML-limited form. */
-export function withBlockingMetadataMarker(userAgent: string | null): string {
-  return userAgent ? `${userAgent} ${BLOCKING_METADATA_UA_MARKER}` : BLOCKING_METADATA_UA_MARKER;
-}

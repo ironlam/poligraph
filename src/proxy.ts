@@ -20,7 +20,6 @@ import { adminLoginNext } from "@/lib/admin-redirect";
 import { getLegacyMeasureId } from "@/lib/presidentielle/measure-route";
 import { departementCommunesRewritePath } from "@/lib/territoires/departement-communes";
 import { legacyCommunePath, TERRITOIRES_SEARCH_PATH } from "@/lib/territoires/paths";
-import { isCdnCachedPage, withBlockingMetadataMarker } from "@/lib/cache/cdn-cache-headers";
 import { presidentialAffairsRewritePath } from "@/lib/presidentielle/affaires-listing";
 import { presidentialComparisonRewritePath } from "@/lib/presidentielle/comparison-rewrite";
 
@@ -538,17 +537,75 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const rateLimited = await applyApiRateLimit(request, event);
   if (rateLimited) return rateLimited;
 
-  // A CDN-cached page is one copy for every visitor: render it the same way for all of them,
-  // metadata in <head>. See cdn-cache-headers.ts.
-  if (isCdnCachedPage(pathname)) {
-    const headers = new Headers(request.headers);
-    headers.set("user-agent", withBlockingMetadataMarker(request.headers.get("user-agent")));
-    return NextResponse.next({ request: { headers } });
-  }
-
   return NextResponse.next();
 }
 
+/**
+ * Where the proxy runs, as an allowlist.
+ *
+ * On Vercel the proxy runs before the CDN cache and is billed like a function (invocation, active
+ * CPU, memory) on every request it matches, cache hits included. A page kept in the CDN or ISR
+ * cache therefore still costs one invocation per view as long as the matcher covers it. So the
+ * matcher lists only what the function above acts on, and a query-dependent rewrite or redirect
+ * matches only when its query key is present: the bare page stays outside the proxy.
+ *
+ * Adding a branch to the proxy means adding its paths here: `src/proxy-matcher.test.ts` checks
+ * one URL per branch, and that the cached pages stay outside.
+ *
+ * Non-production hosts (staging and the *.vercel.app deployment URLs) keep the full matcher:
+ * their Basic Auth must cover every page.
+ *
+ * Kept as literals: Next.js reads `config.matcher` statically at build time and ignores computed
+ * values.
+ */
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|logo.svg).*)"],
+  matcher: [
+    // Non-production hosts: Basic Auth on every page.
+    {
+      source: "/((?!_next/static|_next/image|favicon.ico|icon.svg|logo.svg).*)",
+      has: [{ type: "host", value: "staging\\.poligraph\\.fr" }],
+    },
+    {
+      source: "/((?!_next/static|_next/image|favicon.ico|icon.svg|logo.svg).*)",
+      has: [{ type: "host", value: ".+\\.vercel\\.app" }],
+    },
+    // Malformed paths a scanner sends (encoded backslash): bare 404 instead of a 500.
+    "/:path(.*%5[cC].*)",
+    // API: per-IP rate limiting, admin session, CORS of the public API and of the subscription.
+    "/api/:path*",
+    // Admin pages: session check and login redirect.
+    "/admin/:path*",
+    // HTML search pages, rate-limited like the search API.
+    "/elections/presidentielle-2027/recherche",
+    "/territoires/recherche",
+    // Legacy addresses answered by a redirect or an internal rewrite.
+    "/elections/presidentielle-2027/mesures/:id(c[a-z0-9]{20,31})",
+    "/territoires/communes/:code([0-9]{5}|2[AB][0-9]{3})/:suite(elections|decisions)?",
+    // Query-dependent redirects and rewrites, only when the query key is there.
+    { source: "/parlement", has: [{ type: "query", key: "page" }] },
+    { source: "/parlement", has: [{ type: "query", key: "result" }] },
+    { source: "/parlement", has: [{ type: "query", key: "legislature" }] },
+    { source: "/parlement", has: [{ type: "query", key: "chamber" }] },
+    { source: "/parlement", has: [{ type: "query", key: "theme" }] },
+    { source: "/parlement", has: [{ type: "query", key: "type" }] },
+    { source: "/parlement", has: [{ type: "query", key: "search" }] },
+    { source: "/factchecks", has: [{ type: "query", key: "politician" }] },
+    { source: "/territoires/departements/:slug", has: [{ type: "query", key: "lettre" }] },
+    { source: "/territoires/departements/:slug", has: [{ type: "query", key: "page" }] },
+    {
+      source: "/elections/presidentielle-2027/affaires-judiciaires",
+      has: [{ type: "query", key: "candidat" }],
+    },
+    {
+      source: "/elections/presidentielle-2027/affaires-judiciaires",
+      has: [{ type: "query", key: "tri" }],
+    },
+    {
+      source: "/elections/presidentielle-2027/affaires-judiciaires",
+      has: [{ type: "query", key: "page" }],
+    },
+    // The comparison reads `page-<slug>` keys too, which a `has` condition cannot list: the bare
+    // page goes through the proxy, which leaves it alone.
+    "/elections/presidentielle-2027/comparer",
+  ],
 };
