@@ -12,7 +12,6 @@ import { formatDate } from "@/lib/utils";
 import { AffairPublishControl } from "@/components/admin/AffairPublishControl";
 import { involvementRequiresNote } from "@/lib/affairs/involvement-note";
 import { AffairMergePanel } from "@/components/admin/AffairMergePanel";
-import type { BlockingDecision as BlockingDecisionPayload } from "@/lib/data/blocking-decisions";
 import { PublicationStatus } from "@/generated/prisma";
 import { AffairMonitoringCard } from "@/components/admin/AffairMonitoringCard";
 import { AffairRepliesCard } from "@/components/admin/AffairRepliesCard";
@@ -22,6 +21,7 @@ import { dayKey } from "@/lib/affairs/monitoring/labels";
 import { getAffairMonitoringPanel } from "@/lib/data/affair-monitoring";
 import { parseEventPrefill } from "@/lib/affairs/events/prefill";
 import { AffairCaseAttach } from "@/components/admin/AffairCaseControls";
+import { deleteAffairFromDetail, updateAffairPublicationStatus } from "./_actions/affair";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -111,95 +111,6 @@ async function getSiblingAffairs(politicianId: string, exceptId: string) {
   });
 }
 
-async function updatePublicationStatus(
-  id: string,
-  status: PublicationStatus
-): Promise<{ ok: true } | { ok: false; error: string; blocking?: BlockingDecisionPayload[] }> {
-  "use server";
-  const { isAuthenticated } = await import("@/lib/auth");
-  const { db } = await import("@/lib/db");
-  const { invalidateEntity, invalidateAffectedPoliticians } = await import("@/lib/cache");
-  const { revalidatePath } = await import("next/cache");
-  const { assertPublishable, PublishGuardError, VERIFIED_BY_MODERATION, PUBLISHED_STATUS } =
-    await import("@/services/affairs/publish-guard");
-
-  const authenticated = await isAuthenticated();
-  if (!authenticated) {
-    return { ok: false, error: "Non autorisé" };
-  }
-
-  // Needed to invalidate the public surfaces: the affair page is keyed by slug
-  // and the politician profile embeds the affair list.
-  const target = await db.affair.findUnique({
-    where: { id },
-    select: { slug: true, politician: { select: { slug: true } } },
-  });
-  if (!target) {
-    return { ok: false, error: "Affaire introuvable" };
-  }
-
-  if (status === PUBLISHED_STATUS) {
-    // RGPD art. 10 : publication uniquement via le guard (sources +
-    // rattachements validés, verifiedAt/verifiedBy écrits atomiquement).
-    // Le refus est RETOURNÉ, pas jeté : en production, Next masque le message
-    // des erreurs levées par une action serveur et la page tombe sur l'error
-    // boundary générique au lieu d'afficher la raison au modérateur.
-    try {
-      await assertPublishable(id, { verifiedBy: VERIFIED_BY_MODERATION });
-    } catch (err) {
-      if (err instanceof PublishGuardError) {
-        // The reasons carry the blocking decision ids. Flattening them to a sentence used
-        // to strand the moderator: told that a decision blocked them, with no way to
-        // reach it. They travel to the client so the block is resolvable in place.
-        const { loadBlockingDecisions } = await import("@/lib/data/blocking-decisions");
-        // Toute raison qui porte des identifiants, pas seulement celle qui existait
-        // quand ce code a été écrit : la garde en a gagné une seconde
-        // (ASSISTED_MATCHING_DECISION), et filtrer sur un code nommé aurait rendu le
-        // panneau vide pour une affaire bloquée uniquement par une confirmation assistée.
-        const decisionIds = err.reasons.flatMap((r) => ("decisionIds" in r ? r.decisionIds : []));
-        return {
-          ok: false,
-          error: `Affaire non publiable : ${err.reasons.map((r) => r.message).join(" ; ")}`,
-          blocking: await loadBlockingDecisions(decisionIds),
-        };
-      }
-      throw err;
-    }
-    await db.auditLog.create({
-      data: {
-        action: "UPDATE",
-        entityType: "Affair",
-        entityId: id,
-        changes: { publicationStatus: status },
-      },
-    });
-  } else {
-    // Depublication: the row and its audit trail commit together, and nothing
-    // is invalidated until the commit succeeds (#572).
-    await db.$transaction([
-      db.affair.update({ where: { id }, data: { publicationStatus: status } }),
-      db.auditLog.create({
-        data: {
-          action: "UPDATE",
-          entityType: "Affair",
-          entityId: id,
-          changes: { publicationStatus: status },
-        },
-      }),
-    ]);
-  }
-
-  // Only past the commit. Purging "affairs" also regenerates the sitemap shards
-  // that announce this URL (#572).
-  invalidateEntity("affair", target.slug);
-  invalidateAffectedPoliticians([target.politician?.slug]);
-  const { refreshProfilesForModeration } =
-    await import("@/lib/politicians/profile-snapshot/moderation");
-  await refreshProfilesForModeration({ affairIds: [id] }, "admin:affaire-statut");
-  revalidatePath(`/admin/affaires/${id}`);
-  return { ok: true };
-}
-
 export default async function AdminAffairDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params;
   const prefill = parseEventPrefill(await searchParams);
@@ -242,7 +153,7 @@ export default async function AdminAffairDetailPage({ params, searchParams }: Pa
             politicianId={affair.politician.id}
             politicianName={affair.politician.fullName}
             currentStatus={affair.publicationStatus}
-            onChange={updatePublicationStatus}
+            onChange={updateAffairPublicationStatus}
           />
           <Button asChild>
             <Link href={`/admin/affaires/${affair.id}/edit`}>Modifier</Link>
@@ -520,32 +431,7 @@ export default async function AdminAffairDetailPage({ params, searchParams }: Pa
 
 function DeleteButton({ id }: { id: string }) {
   return (
-    <form
-      action={async () => {
-        "use server";
-        const { isAuthenticated } = await import("@/lib/auth");
-        const { redirect } = await import("next/navigation");
-        const { db } = await import("@/lib/db");
-        const { resolveProfileTargets } =
-          await import("@/lib/politicians/profile-snapshot/request");
-        const { refreshProfilesForModeration } =
-          await import("@/lib/politicians/profile-snapshot/moderation");
-
-        const authenticated = await isAuthenticated();
-        if (!authenticated) {
-          redirect("/admin/login");
-        }
-
-        // Resolved before the delete: the row and its links disappear with it.
-        const profileTargets = await resolveProfileTargets({ affairIds: [id] });
-        await db.affair.delete({ where: { id } });
-        await refreshProfilesForModeration(
-          { politicianIds: profileTargets },
-          "admin:affaire-supprimée"
-        );
-        redirect("/admin/affaires");
-      }}
-    >
+    <form action={deleteAffairFromDetail.bind(null, id)}>
       <Button type="submit" variant="destructive">
         Supprimer
       </Button>
