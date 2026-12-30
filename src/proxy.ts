@@ -144,7 +144,10 @@ function degradedResponse(
   request: NextRequest,
   event: NextFetchEvent
 ): NextResponse {
-  const mode = resolveRateLimitMode(false, isProductionRuntime(process.env));
+  const mode = resolveRateLimitMode(
+    false,
+    isProductionRuntime({ VERCEL_ENV: process.env.VERCEL_ENV, NODE_ENV: process.env.NODE_ENV })
+  );
   reportDegradedMode(mode, tier, pathname, event);
 
   if (degradedActionForTier(mode, tier) === "block") {
