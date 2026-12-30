@@ -9,7 +9,7 @@ function normalizeSingleAddress(value: string | null): string | null {
 }
 
 export function resolveTrustedClientIdentity(request: Request): string {
-  if (isProductionRuntime(process.env)) {
+  if (isProductionRuntime({ VERCEL_ENV: process.env.VERCEL_ENV, NODE_ENV: process.env.NODE_ENV })) {
     const identity = normalizeSingleAddress(request.headers.get("x-vercel-forwarded-for"));
     if (!identity) throw new TrustedClientIdentityError("Trusted client identity unavailable");
     return identity;

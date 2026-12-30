@@ -13,6 +13,13 @@ const ENV_RESTRICTIONS = [
     message:
       "Lire cette variable via `env` (@/config/env/server) ou `clientEnv` (@/config/env/client), après l'avoir déclarée dans src/config/env/schema.ts.",
   },
+  // `process.env` as a whole (passed, destructured, spread) escapes the check above.
+  {
+    selector:
+      "MemberExpression[object.name='process'][property.name='env']:not(MemberExpression > MemberExpression.object)",
+    message:
+      "Ne pas manipuler `process.env` en entier : lire les variables via `env` (@/config/env/server) ou `clientEnv` (@/config/env/client).",
+  },
   {
     selector:
       "Program:has(> ExpressionStatement[directive='use client']) ImportDeclaration[source.value=/config\\/env\\/server$/]",
@@ -121,6 +128,12 @@ const eslintConfig = defineConfig([
             "Program:has(> ExpressionStatement[directive='use server']) > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator:not([init.type='CallExpression'][init.callee.name=/^adminAction(Args)?$/])",
           message:
             "Une server action admin s'écrit `export const nom = adminAction(schema, handler)` (@/lib/admin/action).",
+        },
+        {
+          // An inline action ("use server" in a function body) escapes the two checks above.
+          selector: ":function > BlockStatement > ExpressionStatement[directive='use server']",
+          message:
+            "Pas de server action inline sous src/app/admin : la déclarer dans un module « use server » (_actions/ ou actions.ts) avec adminAction (@/lib/admin/action).",
         },
       ],
     },

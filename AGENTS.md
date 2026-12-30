@@ -232,7 +232,7 @@ dependency-cruiser enforces all three, and that a public page does not import `@
 - **Public routes**: `withPublicRoute()` from `@/lib/api/with-public-route` (try-catch, 500 handler).
 - **Admin routes**: `withAdminAuth()` from `@/lib/api/with-admin-auth`. Never write inline `isAuthenticated()`. CI blocks admin routes without it.
 - **Admin mutations**: always wrap with `withValidation(schema)` from `@/lib/security/validate` and write to `db.auditLog` on every mutation.
-- **Admin server actions**: in a `"use server"` file under `src/app/admin`, every export is `export const name = adminAction(schema, handler)` from `@/lib/admin/action` (`adminActionArgs` for positional arguments). The wrapper checks the session, then validates the arguments with zod: they arrive as `unknown`, whatever the caller's types say. ESLint refuses any other export. Pass `onInvalid` when the screen expects a returned error rather than a thrown one.
+- **Admin server actions**: in a `"use server"` file under `src/app/admin`, every export is `export const name = adminAction(schema, handler)` from `@/lib/admin/action` (`adminActionArgs` for positional arguments). The wrapper checks the session, then validates the arguments with zod: they arrive as `unknown`, whatever the caller's types say. ESLint refuses any other export, and refuses an inline action (a `"use server"` directive inside a function) anywhere under `src/app/admin`: put it in an `actions.ts` or `_actions/` module next to the page. Pass `onInvalid` when the screen expects a returned error rather than a thrown one.
 - **Pagination**: `parsePagination()` from `@/lib/api/pagination` — never inline `parseInt(searchParams.get("page"))`.
 - **v1 public API**: CORS `*`, tiered `withCache()` (`static` 1h, `daily` 5 min, `stats` 15 min).
 - **CSV exports**: `stripMarkdownForCSV()` from `@/lib/csv`, max 50k rows, `poligraphId` is the primary stable join key.
@@ -251,11 +251,11 @@ Moving an existing screen to this shape is its own PR, one screen at a time, nev
 
 ### Environment variables
 
-Application code never reads `process.env.NAME` directly. Declare the variable in `src/config/env/schema.ts`, add its line to `.env.example`, then read it through `env` (`@/config/env/server`) or, for a `NEXT_PUBLIC_*` name, through `clientEnv` (`@/config/env/client`). ESLint refuses a direct read and refuses the server module in a `"use client"` file.
+Application code never reads `process.env.NAME` directly. Declare the variable in `src/config/env/schema.ts`, add its line to `.env.example`, then read it through `env` (`@/config/env/server`) or, for a `NEXT_PUBLIC_*` name, through `clientEnv` (`@/config/env/client`). ESLint refuses a direct read, refuses `process.env` handled as a whole (passed to a function, destructured, spread), and refuses the server module in a `"use client"` file.
 
 - Every variable is optional by default: a missing one must not break a build, a test or a script. Handle the absence where the variable is used.
 - The few that production cannot run without are in `productionEnvSchema`. `next.config.ts` checks them when the build targets production and stops the build with the names at fault.
-- Names injected by the platform stay literal: `NODE_ENV`, `NEXT_RUNTIME`, `NEXT_PHASE`, `VERCEL_*`, `GITHUB_SHA`, `GITHUB_EVENT_NAME`.
+- Names injected by the platform stay literal: `NODE_ENV`, `NEXT_RUNTIME`, `NEXT_PHASE`, `VERCEL_*`, `GITHUB_SHA`, `GITHUB_EVENT_NAME`. A function that takes them as an argument gets an object built from those names, not `process.env`.
 - The site URL is `SITE_URL` from `@/config/site`, built from `NEXT_PUBLIC_SITE_URL`.
 - `scripts/` may still read `process.env` for what only a script needs.
 

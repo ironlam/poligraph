@@ -29,6 +29,9 @@ export interface ProfileRelayTarget {
  * Where to relay, or null when the caller should talk to Inngest itself: it has an event key, or
  * it lacks what the relay needs.
  */
+// Also runs in GitHub Actions scripts, where src/config/env would refuse the incomplete
+// environment; tests pass their own object.
+// eslint-disable-next-line no-restricted-syntax
 export function resolveProfileRelayTarget(env: RelayEnv = process.env): ProfileRelayTarget | null {
   if (env.INNGEST_EVENT_KEY?.trim()) return null;
   const secret = env.CRON_SECRET?.trim();

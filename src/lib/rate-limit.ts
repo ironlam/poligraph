@@ -113,7 +113,10 @@ function getLoginLimiter(): DistributedLoginRateLimiter | null {
 
 function requireLoginLimiter(): DistributedLoginRateLimiter | null {
   const limiter = getLoginLimiter();
-  if (!limiter && isProductionRuntime(process.env)) {
+  if (
+    !limiter &&
+    isProductionRuntime({ VERCEL_ENV: process.env.VERCEL_ENV, NODE_ENV: process.env.NODE_ENV })
+  ) {
     throw new LoginRateLimitUnavailableError("Login rate limiter unavailable");
   }
   return limiter;

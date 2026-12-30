@@ -308,11 +308,14 @@ describe("points d'écriture des fiches politicien", () => {
   it("les server actions qui changent une publication recalculent aussi dans la requête", () => {
     for (const file of [
       "src/app/admin/factchecks/actions.ts",
-      "src/app/admin/affaires/[id]/page.tsx",
-      "src/app/admin/affaires/[id]/edit/page.tsx",
+      "src/app/admin/affaires/[id]/_actions/affair.ts",
     ]) {
       expect(withoutComments(read(file)), file).toMatch(/refreshProfilesForModeration\(/);
     }
+    // The affair module holds three actions (status, delete from the detail page, delete from
+    // the edit page): each one recomputes.
+    const affairActions = withoutComments(read("src/app/admin/affaires/[id]/_actions/affair.ts"));
+    expect(affairActions.match(/refreshProfilesForModeration\(/g)).toHaveLength(3);
   });
 
   it("aucune exemption ne survit à son fichier ni ne masque un recalcul existant", () => {

@@ -6,6 +6,7 @@ import { AffairEditMatchingPanel } from "@/components/admin/AffairEditMatchingPa
 import { loadBlockingDecisionsForAffair } from "@/lib/data/affair-blocking";
 import { Button } from "@/components/ui/button";
 import { PUBLIC_PARTY_WHERE } from "@/lib/api/public-contract";
+import { deleteAffairFromEdit } from "../_actions/affair";
 
 /** Party registry size above which the full select list must give way to a search (#1626). */
 const PARTY_LIST_CEILING = 1000;
@@ -134,51 +135,7 @@ export default async function EditAffairPage({ params }: PageProps) {
 
 function DeleteButton({ id }: { id: string }) {
   return (
-    <form
-      action={async () => {
-        "use server";
-        const { isAuthenticated } = await import("@/lib/auth");
-        const { db } = await import("@/lib/db");
-        const { invalidateEntity } = await import("@/lib/cache");
-        const { resolveProfileTargets } =
-          await import("@/lib/politicians/profile-snapshot/request");
-        const { refreshProfilesForModeration } =
-          await import("@/lib/politicians/profile-snapshot/moderation");
-        const { redirect } = await import("next/navigation");
-
-        const authenticated = await isAuthenticated();
-        if (!authenticated) {
-          redirect("/admin/login");
-        }
-
-        const affair = await db.affair.findUnique({
-          where: { id },
-          select: { title: true, politician: { select: { slug: true } } },
-        });
-
-        // Resolved before the delete: the row and its links disappear with it.
-        const profileTargets = await resolveProfileTargets({ affairIds: [id] });
-        await db.affair.delete({ where: { id } });
-
-        await db.auditLog.create({
-          data: {
-            action: "DELETE",
-            entityType: "Affair",
-            entityId: id,
-            changes: { title: affair?.title },
-          },
-        });
-
-        invalidateEntity("affair");
-        if (affair?.politician?.slug) invalidateEntity("politician", affair.politician.slug);
-        await refreshProfilesForModeration(
-          { politicianIds: profileTargets },
-          "admin:affaire-supprimée"
-        );
-
-        redirect("/admin/affaires");
-      }}
-    >
+    <form action={deleteAffairFromEdit.bind(null, id)}>
       <Button type="submit" variant="destructive">
         Supprimer
       </Button>
