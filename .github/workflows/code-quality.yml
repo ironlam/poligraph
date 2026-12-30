@@ -107,6 +107,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      - name: Debt inventories only shrink
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # page-db-debt.json and lib-db-debt.json may lose entries, never gain one.
+          node --test scripts/check-debt-ratchet.test.mjs
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          node scripts/check-debt-ratchet.mjs "origin/$BASE_REF"
+
       - name: No unjustified any without eslint-disable
         run: |
           # Match TypeScript any annotations (: any, as any) but not English "any" in comments

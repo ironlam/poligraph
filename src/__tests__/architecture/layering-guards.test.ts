@@ -100,21 +100,43 @@ function walkNodes(node: ts.Node, visit: (node: ts.Node) => void): void {
   node.forEachChild((child) => walkNodes(child, visit));
 }
 
+/** The Prisma client module, as a repository path without extension. */
+const DB_MODULE = "src/lib/db";
+
+/**
+ * Whether an import specifier written in `file` points at the Prisma client: the alias, or a
+ * relative path (`./db`, `../db`) that resolves to it.
+ */
+function targetsPrismaClient(file: string, specifier: string): boolean {
+  if (specifier === "@/lib/db") return true;
+  if (!specifier.startsWith(".")) return false;
+  const target = path.posix
+    .normalize(path.posix.join(path.posix.dirname(file), specifier))
+    .replace(/\.(ts|tsx|js)$/, "")
+    .replace(/\/index$/, "");
+  return target === DB_MODULE;
+}
+
 function importsPrismaClient(unit: SourceUnit): ts.Node | null {
   let found: ts.Node | null = null;
 
   walkNodes(unit.source, (node) => {
     if (found) return;
 
-    const specifier = ts.isImportDeclaration(node)
-      ? node.moduleSpecifier
-      : ts.isCallExpression(node) &&
-          node.expression.kind === ts.SyntaxKind.ImportKeyword &&
-          node.arguments.length > 0
-        ? node.arguments[0]
-        : undefined;
+    const specifier =
+      ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+        ? node.moduleSpecifier
+        : ts.isCallExpression(node) &&
+            node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+            node.arguments.length > 0
+          ? node.arguments[0]
+          : undefined;
 
-    if (specifier && ts.isStringLiteral(specifier) && specifier.text === "@/lib/db") {
+    if (
+      specifier &&
+      ts.isStringLiteral(specifier) &&
+      targetsPrismaClient(unit.file, specifier.text)
+    ) {
       found = node;
     }
   });
@@ -150,6 +172,15 @@ describe("L-01 layering contract", () => {
       );
       expect(vanished, "PAGE_DB_DEBT names pages that no longer exist").toEqual([]);
     });
+  });
+
+  it("recognises the Prisma client behind the alias and behind a relative path", () => {
+    expect(targetsPrismaClient("src/lib/sync/run-marker.ts", "@/lib/db")).toBe(true);
+    expect(targetsPrismaClient("src/lib/sync/run-marker.ts", "../db")).toBe(true);
+    expect(targetsPrismaClient("src/lib/name-matching.ts", "./db")).toBe(true);
+    expect(targetsPrismaClient("src/lib/name-matching.ts", "./db.ts")).toBe(true);
+    expect(targetsPrismaClient("src/lib/sync/run-marker.ts", "./db")).toBe(false);
+    expect(targetsPrismaClient("src/lib/data/x.ts", "@/lib/db-utils")).toBe(false);
   });
 
   describe("domain modules data access", () => {
