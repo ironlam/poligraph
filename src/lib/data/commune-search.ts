@@ -59,7 +59,7 @@ type CandidacyStatsRow = {
 };
 
 // Lives in @/lib/elections now, where the readers of every election share it.
-export { getElectionIdBySlug } from "@/lib/elections/election-id";
+export { getElectionIdBySlug } from "@/lib/data/election-id";
 
 /** "01", "2A", "974". Rejects anything else before it reaches a query. */
 export function isValidDepartmentCode(code: string): boolean {

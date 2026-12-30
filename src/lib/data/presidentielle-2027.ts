@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import type { Candidacy, Politician, Party, CandidacyStatus } from "@/generated/prisma";
 
 export type PresidentielleCandidate = Candidacy & {

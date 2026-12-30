@@ -13,7 +13,7 @@ vi.mock("@/services/vote-stats", () => ({
   getPoliticianVotingStats: vi.fn(),
   getPoliticianVoteTabCounts: vi.fn(),
 }));
-vi.mock("@/lib/seo/politician-index-signals", () => ({
+vi.mock("@/lib/data/politician-index-signals", () => ({
   getPoliticianIndexSignals: vi.fn(async () => null),
 }));
 

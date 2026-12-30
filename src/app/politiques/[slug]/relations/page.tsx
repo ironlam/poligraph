@@ -6,7 +6,7 @@ import { RelationsClient } from "./RelationsClient";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { politicianRobotsMetadata } from "@/lib/seo/politician-robots";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
-import { getPoliticianIndexSignals } from "@/lib/seo/politician-index-signals";
+import { getPoliticianIndexSignals } from "@/lib/data/politician-index-signals";
 
 export const revalidate = 86400; // ISR: 24h backstop; real changes propagate on-demand via revalidateTag
 

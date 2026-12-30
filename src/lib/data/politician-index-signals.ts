@@ -3,7 +3,7 @@ import { cacheTag, cacheLife } from "next/cache";
 import { db } from "@/lib/db";
 import { getPublicFactCheckWhere } from "@/lib/api/public-contract";
 import { CONFIRMED_MENTION_WHERE } from "@/lib/factchecks/mention-review";
-import type { PoliticianIndexSignals } from "./politician-robots";
+import type { PoliticianIndexSignals } from "@/lib/seo/politician-robots";
 
 /**
  * Loads just the index-richness signals of a politician, for the profile

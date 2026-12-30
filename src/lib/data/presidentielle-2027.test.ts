@@ -8,7 +8,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 const getElectionIdBySlug = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/elections/election-id", () => ({ getElectionIdBySlug }));
+vi.mock("@/lib/data/election-id", () => ({ getElectionIdBySlug }));
 
 import { db } from "@/lib/db";
 

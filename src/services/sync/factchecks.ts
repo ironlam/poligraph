@@ -39,7 +39,7 @@ import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/reques
 import { SITE_HOSTNAME } from "@/config/site";
 import { PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE } from "@/lib/data/presidential-candidacy-policy";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import { isPendingVerdict } from "@/lib/factchecks/pending-verdict";
 import { createSyncLogger } from "@/lib/sync/logger";
 

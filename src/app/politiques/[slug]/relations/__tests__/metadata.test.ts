@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // generateMetadata only reads the politician row and the index signals.
 const findUnique = vi.fn();
 vi.mock("@/lib/db", () => ({ db: { politician: { findUnique: () => findUnique() } } }));
-vi.mock("@/lib/seo/politician-index-signals", () => ({
+vi.mock("@/lib/data/politician-index-signals", () => ({
   getPoliticianIndexSignals: vi.fn(async () => null),
 }));
 

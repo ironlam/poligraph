@@ -12,7 +12,7 @@ vi.mock("@/lib/db", () => ({
     candidacy: { findMany: h.candidacyFindMany },
   },
 }));
-vi.mock("@/lib/elections/election-id", () => ({
+vi.mock("@/lib/data/election-id", () => ({
   getElectionIdBySlug: async () => "election-2027",
 }));
 vi.mock("@/services/classify-theme", () => ({ classifyFactCheckTheme: vi.fn() }));

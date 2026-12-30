@@ -62,7 +62,7 @@ export const discoverAffairsWebWave = inngest.createFunction(
   { cron: "TZ=Europe/Paris 30 3 * * 1" },
   async ({ step }) => {
     const budget = await step.run("compute-budget", async () => {
-      const { countSearchesThisMonth } = await import("@/lib/affair-discovery/search-priority");
+      const { countSearchesThisMonth } = await import("@/lib/data/affair-search-targets");
       const spent = await countSearchesThisMonth();
       return { spent, remaining: remainingWaveSize(spent) };
     });

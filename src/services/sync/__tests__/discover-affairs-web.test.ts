@@ -24,7 +24,7 @@ vi.mock("@/lib/api/anthropic", () => ({
   callAnthropic: h.callAnthropic,
   extractToolUse: h.extractToolUse,
 }));
-vi.mock("@/lib/affair-discovery/search-priority", () => ({
+vi.mock("@/lib/data/affair-search-targets", () => ({
   selectSearchTargets: h.selectSearchTargets,
 }));
 vi.mock("@/lib/db", () => ({
@@ -58,7 +58,7 @@ vi.mock("@/services/affairs/matching", async (importOriginal) => ({
 vi.mock("@/config/rate-limits", () => ({ BRAVE_SEARCH_RATE_LIMIT_MS: 0 }));
 
 import { discoverAffairsWeb } from "../discover-affairs-web";
-import type { SearchTarget } from "@/lib/affair-discovery/search-priority";
+import type { SearchTarget } from "@/lib/data/affair-search-targets";
 
 // Typée : les cibles arrivent par un mock, donc sans ce type une colonne
 // ajoutée à SearchTarget passerait en `undefined` jusque dans le slug sans

@@ -1,7 +1,7 @@
 import { CANDIDATS_SITES } from "@/config/candidats-sites";
 import { Card } from "@/components/ui/card";
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import { parseEvenementPayload, phraseEvenement } from "@/lib/territoires/evenements";
 import { territoireCommunePath } from "@/lib/territoires/paths";
 import { departementDeLaCommune, RENDEZ_VOUS_ELECTION } from "@/lib/territoires/rendez-vous-liens";

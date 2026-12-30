@@ -5,7 +5,7 @@ import { isCandidatSiteUrl } from "@/config/candidats-sites";
 import { hoteHttps } from "@/config/veille-sources";
 import { revalidateTags } from "@/lib/cache";
 import { db } from "@/lib/db";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import type { RequestMeta } from "@/lib/security/audit";
 import {
   VEILLE_MOTIFS_REJET,

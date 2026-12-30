@@ -15,7 +15,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 vi.mock("@/lib/cache", () => ({ revalidateTags: h.revalidateTags }));
-vi.mock("@/lib/votes/revalidate-public", () => ({
+vi.mock("@/services/votes/revalidate-public", () => ({
   revalidatePublicPathsForScrutin: h.revalidatePublicPathsForScrutin,
 }));
 vi.mock("@/lib/politicians/profile-snapshot/request", () => ({

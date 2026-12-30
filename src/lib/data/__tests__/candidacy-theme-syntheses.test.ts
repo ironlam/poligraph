@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   findMeasures: vi.fn(),
 }));
 
-vi.mock("@/lib/elections/election-id", () => ({
+vi.mock("@/lib/data/election-id", () => ({
   getElectionIdBySlug: vi.fn(async () => "election-2027"),
 }));
 

@@ -2,7 +2,7 @@ import { Prisma } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { getPublicPartySqlWhere } from "@/lib/api/public-contract";
 import { PUBLIC_TRACKED_PRESIDENTIAL_CANDIDACY_WHERE } from "@/lib/data/presidential-candidacy-policy";
-import { getElectionIdBySlug } from "@/lib/elections/election-id";
+import { getElectionIdBySlug } from "@/lib/data/election-id";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import { detectSearchIntent, type SearchIntent, type SearchShortcut } from "./intents";
 import { normalizePartyQuery, partySlugsForAlias } from "./party-query";

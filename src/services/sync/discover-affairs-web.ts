@@ -24,7 +24,7 @@ import type { AffairStatus } from "@/generated/prisma";
 import { searchBrave, isBraveQuotaError, type BraveSearchResult } from "@/lib/api/brave-search";
 import { callAnthropic, extractToolUse } from "@/lib/api/anthropic";
 import { BRAVE_SEARCH_RATE_LIMIT_MS } from "@/config/rate-limits";
-import { selectSearchTargets, type SearchTarget } from "@/lib/affair-discovery/search-priority";
+import { selectSearchTargets, type SearchTarget } from "@/lib/data/affair-search-targets";
 import { screenWebResult } from "@/lib/affair-discovery/web-lead-filter";
 import { createDraftAffairFromDiscovery } from "@/services/affairs/create-draft";
 import { resolveAffairPolitician, previewAffairPolitician } from "@/lib/affair-matching/resolver";
