@@ -9,9 +9,11 @@ import { decodeHtmlEntities, stripHtml } from "@/lib/parsing/html-utils";
  * standfirst, the date, the address and the cover picture of each article leave this module: the
  * text of an article is never read nor shown, it stays on Substack.
  *
- * The feed is read at most once an hour (cache "hours") and never on a visitor's request: a page
- * that shows it is rendered by ISR, so a new article reaches it at its next regeneration, and an
- * unchanged feed changes nothing in the page.
+ * The feed is read at most once an hour (cache profile "newsletter") and never on a visitor's
+ * request: the page that shows it is rendered by ISR with a shorter revalidate of its own, which
+ * this cache does not lower. An unchanged feed gives the same articles, so the regenerated page is
+ * identical and nothing is written. When Substack does not answer, the refresh throws, nothing is
+ * cached, and the last good read keeps being served until the profile's expire (30 days).
  */
 
 export interface NewsletterArticle {
@@ -82,8 +84,9 @@ export function parseNewsletterFeed(xml: string): NewsletterArticle[] {
 }
 
 /**
- * The latest articles, or an empty list when the feed did not answer. A failure is caught here,
- * outside the cached reader, so it is never kept.
+ * The latest articles, or an empty list when the feed did not answer and no earlier read is
+ * cached (first render of a deployment). A failure is caught here, outside the cached reader, so
+ * it is never kept.
  */
 export async function getNewsletterArticles(): Promise<NewsletterArticle[]> {
   try {
@@ -97,7 +100,7 @@ export async function getNewsletterArticles(): Promise<NewsletterArticle[]> {
 /** One request to the fixed feed address. Throws on any failure. */
 async function loadNewsletterArticles(): Promise<NewsletterArticle[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("newsletter");
   cacheTag("newsletter");
 
   return parseNewsletterFeed(await lireFluxNewsletter());

@@ -50,6 +50,10 @@ const nextConfig: NextConfig = {
   // an unchanged result costs no write. Data changes still arrive through revalidateTag.
   cacheLife: {
     synced: { stale: 3600, revalidate: 86400, expire: 2_592_000 },
+    // Newsletter feed (home block « À lire »): read again at most once an hour. The long expire
+    // keeps the last good read served while Substack does not answer, so an outage neither empties
+    // the block nor rewrites the page; the home page keeps its own, shorter, revalidate.
+    newsletter: { stale: 300, revalidate: 3600, expire: 2_592_000 },
   },
   outputFileTracingIncludes: {
     "/territoires/departements/[slug]/opengraph-image": ["./public/data/departements.geojson"],
