@@ -62,6 +62,10 @@ export default function MentionsLegalesPage() {
             <Link href="/sources" className="underline">
               Sources et principes
             </Link>
+            . Les règles éditoriales de Poligraph figurent dans sa{" "}
+            <Link href="/charte" className="underline">
+              charte éditoriale
+            </Link>
             .
           </p>
         </section>
