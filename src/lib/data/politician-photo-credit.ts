@@ -20,6 +20,7 @@ export async function getPoliticianPhotoCredit(
     where: { id: politicianId },
     select: {
       photoUrl: true,
+      photoSource: true,
       photoAuthor: true,
       photoLicense: true,
       photoLicenseUrl: true,

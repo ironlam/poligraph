@@ -1,4 +1,5 @@
 import { matchesHost } from "@/lib/url-host";
+import { TEAM_PHOTO_SOURCE } from "@/config/photos";
 
 /**
  * Credit of a Wikimedia Commons portrait (#1671).
@@ -14,8 +15,11 @@ export interface PhotoCredit {
   /** Short licence name: "CC BY-SA 4.0", "Public domain". */
   license: string;
   licenseUrl: string | null;
-  /** The file's page on Commons, where the full terms are. */
-  pageUrl: string;
+  /**
+   * The file's page on Commons, where the full terms are. Null for a portrait sent by a
+   * candidate's team (`./team-photo`): it has no public page.
+   */
+  pageUrl: string | null;
 }
 
 const UPLOAD_HOST = "upload.wikimedia.org";
@@ -145,9 +149,10 @@ export function parseCommonsCredit(
   };
 }
 
-/** The four stored columns of a profile. */
+/** The four stored columns of a profile, with the photo they describe and its source. */
 export interface StoredPhotoCredit {
   photoUrl: string | null;
+  photoSource?: string | null;
   photoAuthor: string | null;
   photoLicense: string | null;
   photoLicenseUrl: string | null;
@@ -159,6 +164,7 @@ export interface StoredPhotoCredit {
  * profile shows: another sync can replace `photoUrl` without touching these columns.
  */
 export function creditForPhoto(row: StoredPhotoCredit): PhotoCredit | null {
+  if (row.photoSource === TEAM_PHOTO_SOURCE) return teamCredit(row);
   const filename = commonsFilenameFromUrl(row.photoUrl);
   if (!filename || !row.photoLicense || !row.photoPageUrl) return null;
   if (row.photoPageUrl !== commonsPageUrl(filename)) return null;
@@ -168,6 +174,15 @@ export function creditForPhoto(row: StoredPhotoCredit): PhotoCredit | null {
     licenseUrl: httpsOrNull(row.photoLicenseUrl),
     pageUrl: row.photoPageUrl,
   };
+}
+
+/**
+ * Credit of a portrait sent by a candidate's team: the photographer and the terms of use, no file
+ * page. Any writer that replaces the photo sets another `photoSource`, which hides the credit.
+ */
+function teamCredit(row: StoredPhotoCredit): PhotoCredit | null {
+  if (!row.photoUrl || !row.photoAuthor || !row.photoLicense) return null;
+  return { author: row.photoAuthor, license: row.photoLicense, licenseUrl: null, pageUrl: null };
 }
 
 /** Columns to write for a credit, or to clear when there is none. */

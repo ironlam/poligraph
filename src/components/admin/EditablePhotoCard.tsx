@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { normalizeImageUrl } from "@/lib/utils";
 import { PHOTO_SOURCES } from "@/config/labels";
+import { TEAM_PHOTO_SOURCE } from "@/config/photos";
+import { TeamPhotoForm } from "./TeamPhotoForm";
 
 interface EditablePhotoCardProps {
   politician: {
@@ -26,6 +28,7 @@ interface EditablePhotoCardProps {
     publicationStatus: string;
     photoUrl: string | null;
     photoSource: string | null;
+    photoAuthor?: string | null;
     currentPartyId: string | null;
     externalIds: Array<{
       id: string;
@@ -127,6 +130,13 @@ export function EditablePhotoCard({ politician }: EditablePhotoCardProps) {
             variant="outline"
             size="sm"
             onClick={() => {
+              // From the latest props: an upload through TeamPhotoForm refreshes them without
+              // remounting this card, and an editor left on the old URL would restore it.
+              setForm({
+                photoUrl: politician.photoUrl || "",
+                photoSource: politician.photoSource || "",
+              });
+              setPreviewError(false);
               setIsEditing(true);
               setStatus("idle");
             }}
@@ -218,10 +228,19 @@ export function EditablePhotoCard({ politician }: EditablePhotoCardProps) {
 
               <span className="text-muted-foreground">Source</span>
               <span>
-                {PHOTO_SOURCES.find((s) => s.value === politician.photoSource)?.label ||
-                  politician.photoSource ||
-                  "—"}
+                {politician.photoSource === TEAM_PHOTO_SOURCE
+                  ? "Équipe de campagne (accord écrit)"
+                  : PHOTO_SOURCES.find((s) => s.value === politician.photoSource)?.label ||
+                    politician.photoSource ||
+                    "—"}
               </span>
+
+              {politician.photoAuthor && (
+                <>
+                  <span className="text-muted-foreground">Crédit</span>
+                  <span>{politician.photoAuthor}</span>
+                </>
+              )}
             </div>
 
             {normalizedUrl ? (
@@ -237,6 +256,8 @@ export function EditablePhotoCard({ politician }: EditablePhotoCardProps) {
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">Aucune photo</p>
             )}
+
+            <TeamPhotoForm politicianId={politician.id} />
           </div>
         )}
       </CardContent>
