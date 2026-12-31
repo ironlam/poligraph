@@ -85,11 +85,14 @@ export function parseNewsletterFeed(xml: string): NewsletterArticle[] {
 }
 
 /**
- * The latest articles, or an empty list when the feed did not answer and no earlier read is
- * cached (first render of a deployment). A failure is caught here, outside the cached reader, so
+ * The latest articles, or an empty list during the build, or when the feed did not answer and no
+ * earlier read is cached. A failure is caught here, outside the cached reader, so
  * it is never kept.
  */
 export async function getNewsletterArticles(): Promise<NewsletterArticle[]> {
+  // The production build reaches no third party (scripts/check-build-network.mts): the home page
+  // is prerendered without the block, and its first ISR regeneration reads the feed.
+  if (process.env.NEXT_PHASE === "phase-production-build") return [];
   try {
     return await loadNewsletterArticles();
   } catch (error) {

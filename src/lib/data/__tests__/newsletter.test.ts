@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("next/cache", () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 
-import { parseNewsletterFeed } from "@/lib/data/newsletter";
+import { getNewsletterArticles, parseNewsletterFeed } from "@/lib/data/newsletter";
 
 const IMG =
   "https://substackcdn.com/image/fetch/$s_!tNvF!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F8db4f094_1200x630.png";
@@ -77,5 +77,19 @@ describe("parseNewsletterFeed", () => {
   it("rend une liste vide pour un flux sans article ou illisible", () => {
     expect(parseNewsletterFeed(feed())).toEqual([]);
     expect(parseNewsletterFeed("<html>pas un flux</html>")).toEqual([]);
+  });
+});
+
+describe("getNewsletterArticles", () => {
+  it("ne joint pas Substack pendant le build de production", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    try {
+      expect(await getNewsletterArticles()).toEqual([]);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      fetchSpy.mockRestore();
+    }
   });
 });
