@@ -11,6 +11,7 @@ import { syncPresidentialSearchDocumentsForCandidacy } from "@/lib/presidentiell
 import { lockMeasureCandidacy } from "@/lib/measures/lock";
 import { fetchPublicPhoto } from "@/lib/api/fetch-public-photo";
 import { uploadSourcePhotoCopy } from "@/lib/photos/blob";
+import { creditColumns } from "@/lib/photos/commons-credit";
 import type { DataSource } from "@/generated/prisma";
 import type { z } from "zod/v4";
 
@@ -127,6 +128,9 @@ export const PUT = withAdminAuth(
           photoUrl,
           blobPhotoUrl,
           photoSource: body.photoSource || null,
+          // A credit describes one file: a new photo drops it (the Commons sync credits the new
+          // one, a team portrait is credited by its own upload).
+          ...(photoUrl !== existing.photoUrl ? creditColumns(null) : {}),
           currentPartyId: body.currentPartyId || null,
           deathDate: body.deathDate ? new Date(body.deathDate) : null,
           biography: body.biography || null,

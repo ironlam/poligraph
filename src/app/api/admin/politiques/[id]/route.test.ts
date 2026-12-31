@@ -112,6 +112,8 @@ describe("PUT /api/admin/politiques/[id] : photo", () => {
     expect(response.status).toBe(200);
     expect(h.uploadSourcePhotoCopy).toHaveBeenCalledWith("pol-1", buffer, "image/jpeg");
     expect(written()).toMatchObject({ photoUrl: NEW_PHOTO, blobPhotoUrl: NEW_BLOB });
+    // Le crédit décrivait l'ancienne photo : il part avec elle.
+    expect(written()).toMatchObject({ photoAuthor: null, photoLicense: null, photoPageUrl: null });
   });
 
   it.each([
@@ -141,6 +143,7 @@ describe("PUT /api/admin/politiques/[id] : photo", () => {
 
     expect(h.fetchPublicPhoto).not.toHaveBeenCalled();
     expect(written()).toMatchObject({ photoUrl: OLD_PHOTO, blobPhotoUrl: OLD_BLOB });
+    expect(written()).not.toHaveProperty("photoAuthor");
   });
 
   it("clears the copy when the photo is removed", async () => {

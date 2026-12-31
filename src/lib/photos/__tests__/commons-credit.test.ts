@@ -143,6 +143,26 @@ describe("creditForPhoto", () => {
     ).toBeNull();
   });
 
+  it("affiche le crédit d'un portrait transmis par l'équipe, sans page de fichier", () => {
+    const team = {
+      photoUrl: "https://abc.public.blob.vercel-storage.com/politicians/pol-1-Xy7",
+      photoSource: "equipe-campagne",
+      photoAuthor: "Delphine Herbin",
+      photoLicense: "avec l'accord de l'équipe",
+      photoLicenseUrl: null,
+      photoPageUrl: null,
+    };
+    expect(creditForPhoto(team)).toEqual({
+      author: "Delphine Herbin",
+      license: "avec l'accord de l'équipe",
+      licenseUrl: null,
+      pageUrl: null,
+    });
+    expect(creditForPhoto({ ...team, photoAuthor: null })).toBeNull();
+    // Le même crédit sans la source « équipe » n'est pas un crédit Commons : rien n'est affiché.
+    expect(creditForPhoto({ ...team, photoSource: "manual" })).toBeNull();
+  });
+
   it("clears the columns when there is no credit", () => {
     expect(creditColumns(null)).toEqual({
       photoAuthor: null,
