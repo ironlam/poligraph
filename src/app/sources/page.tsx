@@ -580,6 +580,17 @@ export default function SourcesPage() {
               </p>
             </div>
             <div>
+              <h3 className="font-semibold mb-1">Charte éditoriale</h3>
+              <p className="text-sm text-muted-foreground">
+                Indépendance, financement, vérification, corrections et plaintes : nos engagements
+                sont réunis dans la{" "}
+                <Link href="/charte" className="link-inline">
+                  charte éditoriale
+                </Link>
+                .
+              </p>
+            </div>
+            <div>
               <h3 className="font-semibold mb-1">Données personnelles</h3>
               <p className="text-sm text-muted-foreground">
                 Les données publiées sont issues de sources publiques officielles. Conformément au

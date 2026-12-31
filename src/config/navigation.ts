@@ -365,6 +365,7 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     links: [
       { href: "/chat", label: "Assistant IA" },
       { href: "/sources", label: "Sources et principes" },
+      { href: "/charte", label: "Charte éditoriale" },
       { href: "/methodologie", label: "Méthodologie" },
       { href: "/changelog", label: "Journal des évolutions" },
       { href: "/docs/api", label: "API" },

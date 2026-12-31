@@ -128,6 +128,12 @@ export const LLMS_TXT_SECTIONS: LlmsTxtSection[] = [
         description: "Liste des sources de données utilisées par Poligraph.",
       },
       {
+        path: "/charte",
+        title: "Charte éditoriale",
+        description:
+          "Règles d'indépendance, de vérification, de correction et de droit de réponse de Poligraph.",
+      },
+      {
         path: "/docs/api",
         title: "API publique",
         description: "Documentation de l'API publique de Poligraph.",
