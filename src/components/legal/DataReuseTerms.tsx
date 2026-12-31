@@ -46,7 +46,12 @@ export function DataReuseTerms({
       </ul>
       <p className="mt-3">
         Trois jeux de données font exception. Poligraph les publie sur{" "}
-        <a href={DATA_GOUV_ORGANIZATION_URL} className="underline">
+        <a
+          href={DATA_GOUV_ORGANIZATION_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
           data.gouv.fr
         </a>{" "}
         sous licence ODbL 1.0 : la table de correspondance des identifiants d{"'"}élus, les scrutins
