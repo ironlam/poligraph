@@ -1,5 +1,6 @@
 import { XMLParser } from "fast-xml-parser";
 import { USER_AGENT } from "@/config/site";
+import { readBoundedText } from "@/lib/api/read-bounded";
 import { getJuridictionFinanciere } from "@/config/juridictions-financieres";
 
 /**
@@ -118,25 +119,6 @@ export function parseFluxCcomptes(xml: string): FluxCcomptes {
   return { publications, ignores };
 }
 
-/** The body as text, aborted as soon as it passes `max` bytes. */
-async function readBounded(response: Response, max: number): Promise<string> {
-  if (!response.body) return "";
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > max) {
-      await reader.cancel();
-      throw new CcomptesError("LIMITE", `Réponse ccomptes.fr au-delà de ${max} octets.`);
-    }
-    chunks.push(value);
-  }
-  return new TextDecoder("utf-8").decode(Buffer.concat(chunks));
-}
-
 /**
  * GET on the fixed origin, no redirect followed, body bounded. `url` is always built here or
  * checked by `publicationUrl`, never taken raw from a caller.
@@ -159,7 +141,11 @@ async function telecharger(
     if (!typeAttendu.test(response.headers.get("content-type") ?? "")) {
       throw new CcomptesError("REPONSE", `${url} : type de réponse inattendu.`);
     }
-    return await readBounded(response, maxBytes);
+    return await readBoundedText(
+      response,
+      maxBytes,
+      () => new CcomptesError("LIMITE", `Réponse ccomptes.fr au-delà de ${maxBytes} octets.`)
+    );
   } catch (error) {
     if (error instanceof CcomptesError) throw error;
     // Network failure, refused redirect, timeout, or body cut short.

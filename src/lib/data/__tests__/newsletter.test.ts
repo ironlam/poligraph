@@ -74,9 +74,13 @@ describe("parseNewsletterFeed", () => {
     expect(articles[0]!.title).toContain("Un titre");
   });
 
-  it("rend une liste vide pour un flux sans article ou illisible", () => {
+  it("rend une liste vide pour un flux valide sans article", () => {
     expect(parseNewsletterFeed(feed())).toEqual([]);
-    expect(parseNewsletterFeed("<html>pas un flux</html>")).toEqual([]);
+  });
+
+  it("refuse une page HTML servie à la place du flux, pour garder la dernière lecture en cache", () => {
+    expect(() => parseNewsletterFeed("<html><body>Erreur</body></html>")).toThrow();
+    expect(() => parseNewsletterFeed("")).toThrow();
   });
 });
 

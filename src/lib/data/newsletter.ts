@@ -58,11 +58,17 @@ function under(prefix: string, value: unknown): string | null {
 
 /**
  * Pure. The latest articles of the feed, newest first. An item without title, without a valid
- * date or whose address is not an article of the newsletter is left out.
+ * date or whose address is not an article of the newsletter is left out. Throws when the body is
+ * not an RSS channel.
  */
 export function parseNewsletterFeed(xml: string): NewsletterArticle[] {
-  const doc = parser.parse(xml) as { rss?: { channel?: { item?: unknown } } };
-  const raw = doc.rss?.channel?.item;
+  const doc = parser.parse(xml) as { rss?: { channel?: { item?: unknown } | string } };
+  const channel = doc.rss?.channel;
+  // An error page served with a 200 must not pass for an empty feed: it would replace the last
+  // good read in the cache. Only a real RSS channel, even without items, is an answer.
+  if (channel === undefined || channel === null)
+    throw new Error("Réponse qui n'est pas un flux RSS");
+  const raw = typeof channel === "object" ? channel.item : undefined;
   const items = Array.isArray(raw) ? raw : raw ? [raw] : [];
   const articles: NewsletterArticle[] = [];
   for (const item of items as Record<string, unknown>[]) {

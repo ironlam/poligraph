@@ -1,5 +1,6 @@
 import { USER_AGENT } from "@/config/site";
 import { NEWSLETTER_FEED_URL } from "@/config/newsletter";
+import { readBoundedText } from "@/lib/api/read-bounded";
 
 /**
  * Client of the public feed of the Poligraph newsletter on Substack. Unauthenticated, read-only.
@@ -24,7 +25,5 @@ export async function lireFluxNewsletter(): Promise<string> {
   if (Number(reponse.headers.get("content-length") ?? 0) > FEED_MAX_BYTES) {
     throw new Error("Flux trop volumineux");
   }
-  const xml = await reponse.text();
-  if (xml.length > FEED_MAX_BYTES) throw new Error("Flux trop volumineux");
-  return xml;
+  return readBoundedText(reponse, FEED_MAX_BYTES, () => new Error("Flux trop volumineux"));
 }
