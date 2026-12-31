@@ -142,10 +142,14 @@ export default function ChartePage() {
               de sa source d&apos;origine.
             </Item>
             <Item label="Affaires judiciaires.">
-              Chaque affaire est documentée par au moins une source journalistique de référence ou
-              une décision de justice publique. La déclaration d&apos;une partie seule ne suffit
-              pas. Le statut judiciaire exact est toujours indiqué (enquête, mise en examen,
-              jugement, appel, condamnation définitive).
+              Chaque affaire est documentée par au moins une source journalistique vérifiable, issue
+              d&apos;un{" "}
+              <Link href="/methodologie/sources-medias" className="underline">
+                média admis comme source
+              </Link>
+              . Une décision de justice publique complète cette source sans la remplacer. La
+              déclaration d&apos;une partie seule ne suffit pas. Le statut judiciaire exact est
+              toujours indiqué (enquête, mise en examen, jugement, appel, condamnation définitive).
             </Item>
             <Item label="Chiffres et statistiques.">
               Un chiffre est publié avec sa source, sa date et son périmètre. Les comptages agrégés
@@ -224,8 +228,8 @@ export default function ChartePage() {
             </li>
             <li>
               Poligraph s&apos;appuie sur des sources variées : données officielles, plusieurs
-              titres de presse nationale, et plusieurs rédactions de fact-checking. Aucune source ne
-              paie pour être citée.
+              titres de presse nationale et régionale, et plusieurs rédactions de fact-checking.
+              Aucune source ne paie pour être citée.
             </li>
             <li>
               Les données personnelles sont traitées selon le RGPD. Les droits d&apos;accès, de
