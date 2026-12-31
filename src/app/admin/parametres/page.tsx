@@ -12,8 +12,9 @@ import { LogOut, AlertTriangle, ToggleLeft, Trash2, Loader2, RefreshCw, Bell } f
 import type { CacheTag } from "@/lib/cache";
 import type { OPERATOR_STANDALONE_TAGS } from "@/lib/cache-tags";
 
-// "declarations" is the one narrow tag offered here: its readers (the declarations hub and its
-// rankings) carry no broad tag, so no other box refreshes them after a HATVP sync run by hand.
+// "declarations" and "newsletter" are the narrow tags offered here: their readers (the declarations
+// hub and its rankings, the « À lire » block of the home page) carry no broad tag, so no other box
+// refreshes them, after a HATVP sync run by hand or a newsletter article just published.
 type OperatorTag = CacheTag | (typeof OPERATOR_STANDALONE_TAGS)[number];
 
 const TAG_LABELS: Record<OperatorTag, string> = {
@@ -26,6 +27,7 @@ const TAG_LABELS: Record<OperatorTag, string> = {
   factchecks: "Fact-checks",
   elections: "Élections",
   declarations: "Déclarations HATVP",
+  newsletter: "Articles de la newsletter (accueil)",
 };
 
 const ALL_CACHE_TAGS = Object.keys(TAG_LABELS) as OperatorTag[];

@@ -9,6 +9,8 @@ import { BudgetCandidates } from "@/components/budget/BudgetCandidates";
 import { BudgetDecisionRow } from "@/components/budget/BudgetDecisionRow";
 import { ThemeFactChecks } from "@/components/factchecks/ThemeFactChecks";
 import { ChapterHeading } from "@/components/ui/ChapterHeading";
+import { NewsletterPageLink } from "@/components/newsletter/NewsletterPageLink";
+import { newsletterLinkFor } from "@/config/newsletter";
 import { ContextBlock } from "@/components/ui/ContextBlock";
 import { TerritoireOnglets } from "@/components/territoires/TerritoireOnglets";
 import { CollectionPageJsonLd, FAQJsonLd, ItemListJsonLd } from "@/components/seo/JsonLd";
@@ -204,6 +206,7 @@ export default async function BudgetEtDettePage() {
   // three. Both are extras on a page that stands without them, so a failed read hides its block.
   const candidates = await getBudgetCandidates(BUDGET_YEAR).catch(() => []);
   const factChecks = await getThemeFactChecks("ECONOMIE_BUDGET", "all").catch(() => null);
+  const newsletterLink = newsletterLinkFor("/comprendre/budget-et-dette", new Date());
   const decisions = allDecisions(data);
   const faq = budgetFaq(data, candidates);
   const motsDuBudget = glossaireTermes(GLOSSAIRE_BUDGET_IDS);
@@ -318,6 +321,7 @@ export default async function BudgetEtDettePage() {
             n&apos;est pas définitivement adopté, puis promulgué. Le dernier vote de chaque texte
             est affiché, les précédents se déplient.
           </p>
+          <NewsletterPageLink link={newsletterLink} placement="budget" />
           {data.textes.map((t) => (
             <TexteSection key={t.texte} texte={t} />
           ))}

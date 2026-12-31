@@ -61,8 +61,12 @@ export const FROZEN_TAGS = ["elections-municipales-2026", "parrainages"] as cons
 // "declarations" is the HATVP declarations readers (src/lib/data/declarations.ts and the
 // presidential « Patrimoine et intérêts » page). The HATVP sync purges it by name after a run
 // that wrote something; no other sync changes what they read.
+// "newsletter" is the feed of the Substack newsletter (src/lib/data/newsletter.ts), read on the
+// home page. Purged by an operator after publishing an article; otherwise the daily revalidate of
+// its profile brings the new article.
 export const NARROW_TAGS = [
   "declarations",
+  "newsletter",
   "votes-key",
   "homepage",
   "gouvernements",
@@ -97,9 +101,10 @@ export function scrutinAnalysisTag(scrutinId: string): string {
  * asks for everything means every page. Held out of the post-sync `revalidateAll()`, which must
  * not regenerate them on each daily run.
  */
-export const OPERATOR_STANDALONE_TAGS = ["declarations"] as const satisfies ReadonlyArray<
-  (typeof NARROW_TAGS)[number]
->;
+export const OPERATOR_STANDALONE_TAGS = [
+  "declarations",
+  "newsletter",
+] as const satisfies ReadonlyArray<(typeof NARROW_TAGS)[number]>;
 
 /** Every tag an operator may name explicitly (admin endpoint, cron endpoint). */
 export const SELECTABLE_TAGS = [...ALL_TAGS, ...FROZEN_TAGS, ...NARROW_TAGS] as const;
