@@ -51,34 +51,37 @@ export async function setTeamPhoto(input: SetTeamPhotoInput): Promise<SetTeamPho
 
   const url = await uploadSourcePhotoCopy(politician.id, buffer, check.contentType);
 
-  await db.politician.update({
-    where: { id: politician.id },
-    data: {
-      photoUrl: url,
-      blobPhotoUrl: url,
-      photoSource: TEAM_PHOTO_SOURCE,
-      photoCheckedAt: new Date(),
-      ...teamCreditColumns(fields.photographer),
-    },
-  });
-
-  await db.auditLog.create({
-    data: {
-      action: "UPDATE",
-      entityType: "Politician",
-      entityId: politician.id,
-      changes: {
-        teamPhoto: {
-          photoUrl: url,
-          photographer: fields.photographer,
-          agreementDate: fields.agreementDate,
-          agreementReference: fields.agreementReference,
-        },
-        previousPhoto: { photoUrl: politician.photoUrl, photoSource: politician.photoSource },
+  // The portrait and the proof of its agreement are written together, or neither is.
+  await db.$transaction(async (tx) => {
+    await tx.politician.update({
+      where: { id: politician.id },
+      data: {
+        photoUrl: url,
+        blobPhotoUrl: url,
+        photoSource: TEAM_PHOTO_SOURCE,
+        photoCheckedAt: new Date(),
+        ...teamCreditColumns(fields.photographer),
       },
-      ipAddress: meta.ip,
-      userAgent: meta.userAgent,
-    },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        action: "UPDATE",
+        entityType: "Politician",
+        entityId: politician.id,
+        changes: {
+          teamPhoto: {
+            photoUrl: url,
+            photographer: fields.photographer,
+            agreementDate: fields.agreementDate,
+            agreementReference: fields.agreementReference,
+          },
+          previousPhoto: { photoUrl: politician.photoUrl, photoSource: politician.photoSource },
+        },
+        ipAddress: meta.ip,
+        userAgent: meta.userAgent,
+      },
+    });
   });
 
   // One candidacy per presidential election at most: the bound is never reached.

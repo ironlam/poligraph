@@ -130,6 +130,13 @@ export function EditablePhotoCard({ politician }: EditablePhotoCardProps) {
             variant="outline"
             size="sm"
             onClick={() => {
+              // From the latest props: an upload through TeamPhotoForm refreshes them without
+              // remounting this card, and an editor left on the old URL would restore it.
+              setForm({
+                photoUrl: politician.photoUrl || "",
+                photoSource: politician.photoSource || "",
+              });
+              setPreviewError(false);
               setIsEditing(true);
               setStatus("idle");
             }}

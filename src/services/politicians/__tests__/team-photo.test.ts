@@ -14,8 +14,9 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => ({
   db: {
-    politician: { findUnique: h.findUnique, update: h.update },
-    auditLog: { create: h.auditCreate },
+    politician: { findUnique: h.findUnique },
+    $transaction: async (callback: (tx: unknown) => unknown) =>
+      callback({ politician: { update: h.update }, auditLog: { create: h.auditCreate } }),
     candidacy: { findMany: h.candidacies },
   },
 }));
