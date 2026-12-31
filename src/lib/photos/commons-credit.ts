@@ -1,5 +1,6 @@
 import { matchesHost } from "@/lib/url-host";
 import { TEAM_PHOTO_SOURCE } from "@/config/photos";
+import { institutionCreditFor } from "./institution-credit";
 
 /**
  * Credit of a Wikimedia Commons portrait (#1671).
@@ -160,11 +161,15 @@ export interface StoredPhotoCredit {
 }
 
 /**
- * The credit to show for a profile, or null. Shown only when the stored credit names the file the
- * profile shows: another sync can replace `photoUrl` without touching these columns.
+ * The credit to show for a profile, or null: a team portrait's stored credit, an official
+ * portrait's institution (from its host), or a Commons credit. The Commons one is shown only when
+ * it names the file the profile shows: another sync can replace `photoUrl` without touching these
+ * columns.
  */
 export function creditForPhoto(row: StoredPhotoCredit): PhotoCredit | null {
   if (row.photoSource === TEAM_PHOTO_SOURCE) return teamCredit(row);
+  const institution = institutionCreditFor(row.photoUrl);
+  if (institution) return { author: null, license: institution, licenseUrl: null, pageUrl: null };
   const filename = commonsFilenameFromUrl(row.photoUrl);
   if (!filename || !row.photoLicense || !row.photoPageUrl) return null;
   if (row.photoPageUrl !== commonsPageUrl(filename)) return null;

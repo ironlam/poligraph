@@ -134,7 +134,16 @@ describe("creditForPhoto", () => {
   });
 
   it("hides a credit left over from a replaced photo", () => {
-    expect(creditForPhoto({ ...stored, photoUrl: "https://www.senat.fr/senimg/x.jpg" })).toBeNull();
+    expect(
+      creditForPhoto({ ...stored, photoUrl: "https://abc.public.blob.vercel-storage.com/x.jpg" })
+    ).toBeNull();
+    // Remplacée par un portrait officiel : c'est l'institution qui est créditée, plus l'auteur Commons.
+    expect(creditForPhoto({ ...stored, photoUrl: "https://www.senat.fr/senimg/x.jpg" })).toEqual({
+      author: null,
+      license: "© Sénat",
+      licenseUrl: null,
+      pageUrl: null,
+    });
     expect(
       creditForPhoto({
         ...stored,
