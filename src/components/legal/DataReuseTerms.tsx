@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DATA_REUSE_TERMS_PATH } from "@/config/site";
+import { DATA_GOUV_ORGANIZATION_URL, DATA_REUSE_TERMS_PATH } from "@/config/site";
 
 /**
  * Data reuse terms. The single wording rendered by /docs/api, /mentions-legales and
@@ -44,6 +44,23 @@ export function DataReuseTerms({
           ni comme un jugement sur sa tenue.
         </li>
       </ul>
+      <p className="mt-3">
+        Trois jeux de données font exception. Poligraph les publie sur{" "}
+        <a
+          href={DATA_GOUV_ORGANIZATION_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          data.gouv.fr
+        </a>{" "}
+        sous licence ODbL 1.0 : la table de correspondance des identifiants d{"'"}élus, les scrutins
+        de l{"'"}Assemblée nationale et du Sénat, et la composition des gouvernements. Ils sont
+        réutilisables sans accord préalable, y compris à des fins commerciales, aux conditions de
+        cette licence : mention de la source et partage à l{"'"}identique des bases dérivées. L{"'"}
+        exception porte sur ces jeux tels qu{"'"}ils sont publiés sur data.gouv.fr, pas sur le reste
+        de la base.
+      </p>
       <p className="mt-3">
         Pour une demande d{"'"}accord :{" "}
         <a href="mailto:contact@poligraph.fr" className="underline">

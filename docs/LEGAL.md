@@ -1,6 +1,6 @@
 # Considérations juridiques
 
-> **Dernière mise à jour** : 2026-12-12
+> **Dernière mise à jour** : 2026-12-31
 
 Ce document détaille le cadre juridique applicable au projet Poligraph et les mesures prises pour assurer sa conformité.
 
@@ -307,6 +307,18 @@ Texte public unique dans `src/components/legal/DataReuseTerms.tsx`, affiché sur
 - Extraction ou republication d'une partie substantielle du corpus soumise à accord écrit préalable.
 - Réutilisation commerciale soumise à accord écrit préalable.
 - Un rapprochement mesure-dossier signale un objet commun. Il ne doit pas être présenté comme un vote pour ou contre la promesse.
+
+#### Exception : jeux publiés sur data.gouv.fr
+
+Décision du 31 décembre 2026. Trois jeux sont publiés par l'Association Sankofa sur data.gouv.fr sous licence ODbL 1.0, et sortent donc des conditions ci-dessus :
+
+- la table de correspondance des identifiants d'élus (`poligraphId`, Assemblée nationale, Sénat, HATVP, Wikidata, RNE) ;
+- les scrutins de l'Assemblée nationale et du Sénat dans un format commun ;
+- la composition des gouvernements (fonctions et personnes).
+
+Raisons : data.gouv.fr n'accepte que des licences ouvertes, et aucune ne permet d'interdire l'usage commercial. Ces trois jeux sont des faits publics remis en forme, pas le traitement décrit en 8.2. L'ODbL impose la mention de la source et le partage à l'identique des bases dérivées.
+
+Restent hors de l'exception, et hors de data.gouv.fr : les mesures de programme, les rapprochements mesure-dossier, les affaires judiciaires, les fact-checks et les photos. L'exception porte sur les jeux tels qu'ils sont publiés, pas sur une extraction équivalente faite par l'API. Une licence ouverte est irrévocable pour les copies déjà obtenues : retirer un jeu ne vaut que pour la suite.
 
 ### 8.4 Historique
 
