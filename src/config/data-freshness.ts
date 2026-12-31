@@ -61,7 +61,12 @@ export const FRESHNESS_DATASETS: readonly FreshnessDatasetConfig[] = [
     cadence: "Hebdomadaire (Assemblée, Sénat, gouvernement)",
     syncKeyPrefixes: [],
     lateAfterHours: null,
-    endpoints: ["/api/politiques", "/api/mandats", "/api/export/politiques"],
+    endpoints: [
+      "/api/politiques",
+      "/api/mandats",
+      "/api/export/politiques",
+      "/api/export/identifiants",
+    ],
   },
   {
     id: "factchecks",

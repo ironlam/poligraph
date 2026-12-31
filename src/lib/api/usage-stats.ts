@@ -34,6 +34,7 @@ const STATIC_PATHS = new Set([
   "/api/elections/senatoriales-2026/commune",
   "/api/export/affaires",
   "/api/export/factchecks",
+  "/api/export/identifiants",
   "/api/export/politiques",
   "/api/export/votes",
   "/api/factchecks",
