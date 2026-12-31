@@ -40,17 +40,24 @@ function VoteBar({ pour, contre, abstain }: { pour: number; contre: number; abst
   );
 }
 
+/** Pure. True when the week has something to show; the block renders nothing otherwise. */
+export function weekFeedHasContent(recap: WeeklyRecapData | null): recap is WeeklyRecapData {
+  if (!recap) return false;
+  return (
+    recap.votes.scrutins.length > 0 ||
+    recap.platformUpdates.updates.length > 0 ||
+    recap.affairs.total > 0 ||
+    recap.factChecks.total > 0
+  );
+}
+
 export function WeekFeed({ recap }: WeekFeedProps) {
-  if (!recap) return null;
+  if (!weekFeedHasContent(recap)) return null;
 
   const scrutins = recap.votes.scrutins.slice(0, SCRUTINS_SHOWN);
   const updates = recap.platformUpdates.updates.slice(0, UPDATES_SHOWN);
   const affairsTotal = recap.affairs.total;
   const factChecksTotal = recap.factChecks.total;
-
-  const hasContent =
-    scrutins.length > 0 || updates.length > 0 || affairsTotal > 0 || factChecksTotal > 0;
-  if (!hasContent) return null;
 
   const range = `${formatDay(recap.weekStart)} au ${formatDay(
     new Date(new Date(recap.weekEnd).getTime() - 1)

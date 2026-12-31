@@ -96,6 +96,9 @@ const nextConfig: NextConfig = {
       // data.gouv.fr (election photos)
       { protocol: "https", hostname: "www.data.gouv.fr" },
       { protocol: "https", hostname: "static.data.gouv.fr" },
+      // Cover pictures of the newsletter articles (home block « À lire »): served by the image
+      // optimizer, so the visitor's browser never asks Substack for anything before a click.
+      { protocol: "https", hostname: "substackcdn.com", pathname: "/image/fetch/**" },
       // Vercel Blob (cached politician photos)
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
     ],
