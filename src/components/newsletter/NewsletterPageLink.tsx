@@ -22,7 +22,7 @@ export function NewsletterPageLink({
     <a
       href={newsletterHref(link.url, placement)}
       target="_blank"
-      rel="noopener"
+      rel="noopener noreferrer"
       className="mt-3 flex max-w-2xl items-center gap-3 rounded-xl border bg-card px-4 py-3 transition-colors hover:bg-accent/40"
       data-umami-event="newsletter_click"
       data-umami-event-placement={placement}

@@ -59,7 +59,7 @@ export function NewsletterArticles({
         <a
           href={newsletterHref(latest.url, "accueil")}
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3 text-sm transition-colors hover:bg-accent/40"
           {...event("1")}
         >
@@ -85,7 +85,7 @@ export function NewsletterArticles({
         <a
           href={newsletterHref(NEWSLETTER_ARCHIVE_URL, "accueil")}
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-link"
           {...event("archive")}
         >
@@ -102,7 +102,7 @@ export function NewsletterArticles({
           <a
             href={newsletterHref(latest.url, "accueil")}
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             className="flex gap-3.5 px-4 py-3.5 transition-colors hover:bg-accent/40"
             {...event("1")}
           >
@@ -137,7 +137,7 @@ export function NewsletterArticles({
             <a
               href={newsletterHref(previous.url, "accueil")}
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
               className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/40"
               {...event("2")}
             >

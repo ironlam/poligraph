@@ -9,11 +9,12 @@ import { decodeHtmlEntities, stripHtml } from "@/lib/parsing/html-utils";
  * standfirst, the date, the address and the cover picture of each article leave this module: the
  * text of an article is never read nor shown, it stays on Substack.
  *
- * The feed is read at most once an hour (cache profile "newsletter") and never on a visitor's
- * request: the page that shows it is rendered by ISR with a shorter revalidate of its own, which
- * this cache does not lower. An unchanged feed gives the same articles, so the regenerated page is
- * identical and nothing is written. When Substack does not answer, the refresh throws, nothing is
- * cached, and the last good read keeps being served until the profile's expire (30 days).
+ * The feed is read under the site-wide "synced" profile (revalidate 24 h, AGENTS.md « Caching
+ * strategy »): a shorter profile would lower the revalidate of every route that reads it. A new
+ * article reaches the page within a day, or at once when an operator purges the "newsletter" tag
+ * from the admin cache screen. An unchanged feed gives the same articles, so the regenerated page
+ * is identical and nothing is written. When Substack does not answer, the refresh throws, nothing
+ * is cached, and the last good read keeps being served until the profile's expire (30 days).
  */
 
 export interface NewsletterArticle {
@@ -100,7 +101,7 @@ export async function getNewsletterArticles(): Promise<NewsletterArticle[]> {
 /** One request to the fixed feed address. Throws on any failure. */
 async function loadNewsletterArticles(): Promise<NewsletterArticle[]> {
   "use cache";
-  cacheLife("newsletter");
+  cacheLife("synced");
   cacheTag("newsletter");
 
   return parseNewsletterFeed(await lireFluxNewsletter());

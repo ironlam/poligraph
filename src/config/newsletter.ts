@@ -20,8 +20,8 @@ export const NEWSLETTER_STALE_AFTER_DAYS = 30;
 export type NewsletterPlacement = "accueil" | "budget";
 
 /**
- * Address of an article or of the archive, with the campaign of the placement, so that Substack
- * and Umami can tell which block brought the reader.
+ * Address of an article or of the archive, with the campaign of the placement. External links carry
+ * `noreferrer` (AGENTS.md), so these parameters are what tells Substack which block brought the reader.
  */
 export function newsletterHref(url: string, placement: NewsletterPlacement): string {
   const target = new URL(url);
