@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { db } from "@/lib/db";
+import { Prisma } from "@/generated/prisma";
 import type { NormalizedAmendment, AmendmentResolveRef } from "./types";
 import { diffAmendmentRow } from "./change-detection";
 
@@ -159,6 +160,10 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
   let metadataOnly = 0;
   let unchanged = 0;
   const changedSubstanceAmendmentIds: string[] = [];
+  // Rows whose only change is the author reference: written together below, in one statement.
+  // The full resync that fills the column on existing rows touches every amendment once, and
+  // one update per row would mean ~160,000 round trips.
+  const authorRefOnly: { externalId: string; ref: string }[] = [];
 
   for (const r of updateRows) {
     const prev = existingByExternalId.get(r.externalId);
@@ -179,7 +184,22 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
       continue; // nothing to write
     }
 
+    const keys = Object.keys(diff.data);
+    if (keys.length === 1 && keys[0] === "authorActeurRef" && diff.data.authorActeurRef) {
+      authorRefOnly.push({ externalId, ref: diff.data.authorActeurRef });
+      continue;
+    }
     await db.amendment.update({ where: { externalId }, data: diff.data });
+  }
+
+  if (authorRefOnly.length > 0) {
+    await db.$executeRaw(Prisma.sql`
+      UPDATE "Amendment" AS a SET "authorActeurRef" = v.ref
+      FROM (VALUES ${Prisma.join(
+        authorRefOnly.map((r) => Prisma.sql`(${r.externalId}, ${r.ref})`)
+      )}) AS v(ext, ref)
+      WHERE a."externalId" = v.ext
+    `);
   }
 
   return {

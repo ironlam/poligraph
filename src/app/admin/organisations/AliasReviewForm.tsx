@@ -28,7 +28,9 @@ export function AliasReviewForm({
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   const [publicId, setPublicId] = useState(suggestions[0]?.publicId ?? "");
-  const [name, setName] = useState(label);
+  // Default official name: the label without its leading article ("la FNSEA" gives "FNSEA").
+  const [name, setName] = useState(label.replace(/^(?:les?|la|l['’]|des|du|d['’])\s*/i, ""));
+  const suggested = suggestions.find((s) => s.publicId === publicId);
   const [siren, setSiren] = useState("");
 
   function run(action: () => Promise<ReviewOutcome>) {
@@ -67,6 +69,12 @@ export function AliasReviewForm({
         >
           Rattacher
         </Button>
+        {suggested && (
+          <p className="text-sm text-muted-foreground">
+            {suggested.name}
+            {suggested.category ? ` · ${suggested.category}` : ""}
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-sm">

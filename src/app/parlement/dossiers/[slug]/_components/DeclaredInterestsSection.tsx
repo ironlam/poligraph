@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Building2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDossierDeclaredInterests } from "@/lib/data/dossier-interests";
-import type { DossierDeclaredOrganization } from "@/types/interests";
+import type { DossierDeclaredInterests, DossierDeclaredOrganization } from "@/types/interests";
 
 /**
  * Organisations that declared to the HATVP an action on this text. Rendered on the server, every
@@ -11,7 +11,7 @@ import type { DossierDeclaredOrganization } from "@/types/interests";
  */
 
 /** Names shown before the fold. */
-export const OPEN_ORGANIZATIONS = 8;
+export const OPEN_ORGANIZATIONS = 6;
 
 function Row({ org }: { org: DossierDeclaredOrganization }) {
   return (
@@ -33,7 +33,10 @@ function Row({ org }: { org: DossierDeclaredOrganization }) {
 
 export async function DeclaredInterestsSection({ dossierId }: { dossierId: string }) {
   const data = await getDossierDeclaredInterests(dossierId);
-  if (!data) return null;
+  return data ? <DeclaredInterestsView data={data} /> : null;
+}
+
+export function DeclaredInterestsView({ data }: { data: DossierDeclaredInterests }) {
   const total = data.organizations.length + data.more;
   const open = data.organizations.slice(0, OPEN_ORGANIZATIONS);
   const folded = data.organizations.slice(OPEN_ORGANIZATIONS);
