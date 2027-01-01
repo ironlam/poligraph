@@ -59,7 +59,9 @@ export function suggestionGroups(s: Suggestions): SearchSuggestionGroup[] {
 export function ParlementBandeauSearch() {
   return (
     <form role="search" action={ROUTES.votes} method="get" className="w-full">
-      <label htmlFor="parlement-search" className="mb-2 block text-sm font-bold text-white">
+      {/* Read by screen readers only: the placeholder and the button already say what the field
+          does, and a visible label cost a line of the banner. */}
+      <label htmlFor="parlement-search" className="sr-only">
         Rechercher un parlementaire, un groupe ou un scrutin
       </label>
       <div className="flex items-stretch gap-2 rounded-xl bg-white p-1.5">

@@ -4,11 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Mail } from "lucide-react";
 import { HexPattern } from "@/components/ui/HexPattern";
-import {
-  BandeauFilAriane,
-  BandeauSurtitre,
-  RubriqueBandeau,
-} from "@/components/ui/RubriqueBandeau";
+import { BandeauFilAriane, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
 import { AddToCalendar } from "@/components/elections/AddToCalendar";
 import { CollectionPageJsonLd, EventJsonLd } from "@/components/seo/JsonLd";
 import { getHubCandidacyField, getHubLatestUpdates, getHubMeasureContext } from "@/lib/data/hub";
@@ -116,7 +112,7 @@ export default async function PresidentialHubPage() {
       />
       <RubriqueBandeau labelledBy="hub-title" className="relative">
         <HexPattern className="pointer-events-none absolute inset-0 text-white opacity-[0.06]" />
-        <div className="relative space-y-3 sm:space-y-6">
+        <div className="relative space-y-3 sm:space-y-5">
           {/* From sm up: on a phone the lone "Élections" link pushed the title down. The other
               elections are one tap away in the menu, and linked at the foot of this page. */}
           <div className="max-sm:hidden">
@@ -125,14 +121,13 @@ export default async function PresidentialHubPage() {
             />
           </div>
           <header className="max-w-3xl space-y-3">
-            <BandeauSurtitre>Présidentielle 2027</BandeauSurtitre>
             <h1
               id="hub-title"
-              className="font-display text-xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-5xl"
+              className="font-display text-xl font-extrabold leading-tight tracking-tight sm:text-3xl md:text-4xl"
             >
               {copy.heading}
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-white/85 max-sm:sr-only md:text-lg">
+            <p className="max-w-2xl text-sm leading-relaxed text-white/85 max-sm:sr-only md:text-base">
               {copy.lead}
             </p>
             {context.round1Date && (

@@ -19,7 +19,7 @@ import {
   getPoliticianNameBySlug,
   getPoliticianFactcheckContext,
 } from "@/lib/data/factchecks";
-import { BandeauSurtitre, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
+import { RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { listingRobotsMetadata, hasActiveListingFilter } from "@/lib/seo/listing-robots";
 import { filteredPoliticianViewMetadata } from "@/lib/seo/factcheck-robots";
@@ -155,13 +155,12 @@ export default async function FactChecksPage({ searchParams }: PageProps) {
         url="https://poligraph.fr/factchecks"
         numberOfItems={stats.totalFactChecks}
       />
-      <RubriqueBandeau labelledBy="factchecks-titre" contentClassName="sm:py-6">
+      <RubriqueBandeau labelledBy="factchecks-titre">
         <div className="flex flex-wrap items-end gap-6">
           <div className="min-w-0 flex-[1_1_32rem]">
-            <BandeauSurtitre>Fact-checks</BandeauSurtitre>
             <h1
               id="factchecks-titre"
-              className="font-display text-[22px] font-extrabold leading-tight tracking-tight sm:mt-3 sm:text-[34px]"
+              className="font-display text-[22px] font-extrabold leading-tight tracking-tight sm:text-[34px]"
             >
               Fact-checks : ce qu{"'"}ils ont dit, ce que les rédactions ont vérifié
             </h1>

@@ -4,7 +4,8 @@ import { HeroSpotlight } from "@/components/votes/HeroSpotlight";
 import { KeyVoteCard } from "@/components/votes/KeyVoteCard";
 import { DossierCard } from "@/components/legislation";
 import { CompositionHemicycle } from "./CompositionHemicycle";
-import { BandeauSurtitre, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
+import { RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
+import { ParlementActivite } from "./ParlementActivite";
 import { ParlementBandeauSearch } from "./ParlementBandeauSearch";
 import { RubriqueEntrees, type RubriqueEntree } from "@/components/ui/RubriqueEntrees";
 // Direct import (not the barrel) to avoid a self-referential cycle: the
@@ -27,7 +28,6 @@ import {
   Info,
   ArrowRight,
   Building2,
-  AlertTriangle,
   Calendar,
   Tag,
   BarChart3,
@@ -40,44 +40,7 @@ import {
   resolveParliamentaryPeriod,
   PARLIAMENTARY_PERIOD_FLAG,
   type PeriodOverride,
-  type ParliamentaryPeriodType,
 } from "@/config/parliamentary-calendar";
-
-const PERIOD_STYLES: Record<
-  ParliamentaryPeriodType,
-  { bg: string; border: string; text: string; icon: string }
-> = {
-  dissolution: {
-    bg: "bg-amber-50 dark:bg-amber-950/30",
-    border: "border-amber-200 dark:border-amber-800",
-    text: "text-amber-700 dark:text-amber-300",
-    icon: "text-amber-600 dark:text-amber-400",
-  },
-  electoral: {
-    bg: "bg-amber-50 dark:bg-amber-950/30",
-    border: "border-amber-200 dark:border-amber-800",
-    text: "text-amber-700 dark:text-amber-300",
-    icon: "text-amber-600 dark:text-amber-400",
-  },
-  intersession: {
-    bg: "bg-blue-50 dark:bg-blue-950/30",
-    border: "border-blue-200 dark:border-blue-800",
-    text: "text-blue-700 dark:text-blue-300",
-    icon: "text-primary",
-  },
-  extraordinary: {
-    bg: "bg-blue-50 dark:bg-blue-950/30",
-    border: "border-blue-200 dark:border-blue-800",
-    text: "text-blue-700 dark:text-blue-300",
-    icon: "text-primary",
-  },
-  recess: {
-    bg: "bg-blue-50 dark:bg-blue-950/30",
-    border: "border-blue-200 dark:border-blue-800",
-    text: "text-blue-700 dark:text-blue-300",
-    icon: "text-primary",
-  },
-};
 
 const ENTREES: RubriqueEntree[] = [
   {
@@ -118,16 +81,6 @@ const ENTREES: RubriqueEntree[] = [
   },
 ];
 
-function getPeriodIcon(type: ParliamentaryPeriodType) {
-  if (type === "dissolution" || type === "electoral") {
-    return AlertTriangle;
-  }
-  if (type === "intersession") {
-    return Calendar;
-  }
-  return Info;
-}
-
 export async function ParlementHub() {
   const [hubStats, lastDate, today, keyVotes, latestDossiers, allGroups] = await Promise.all([
     getHubStats(),
@@ -152,6 +105,13 @@ export async function ParlementHub() {
     { href: ROUTES.glossaire, label: "Glossaire" },
   ];
   const period = resolveParliamentaryPeriod(lastDate, periodOverride);
+  const lastDateLabel = lastDate
+    ? new Date(lastDate).toLocaleDateString("fr-FR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : null;
 
   const anGroups = allGroups.filter((g) => g.chamber === "AN" && g.seatCount > 0);
   const senatGroups = allGroups.filter((g) => g.chamber === "SENAT" && g.seatCount > 0);
@@ -163,33 +123,38 @@ export async function ParlementHub() {
   return (
     <>
       <RubriqueBandeau labelledBy="parlement-titre">
-        <div className="max-w-3xl">
-          <BandeauSurtitre>Parlement</BandeauSurtitre>
-          <h1
-            id="parlement-titre"
-            className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl"
-          >
-            Parlement
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-white/85 sm:text-lg">
-            Scrutins, lois en construction et groupes de l{"'"}Assemblée nationale et du Sénat, vote
-            par vote, à partir des données publiques des deux chambres.
-          </p>
-          <div className="mt-6 max-w-xl">
-            <ParlementBandeauSearch />
+        <div className="flex flex-wrap items-end gap-6">
+          <div className="min-w-0 flex-[1_1_32rem]">
+            <h1
+              id="parlement-titre"
+              className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl"
+            >
+              Parlement
+            </h1>
+            <p className="mt-2.5 max-w-2xl text-sm text-white/85 max-sm:sr-only sm:text-base">
+              Scrutins, lois en construction et groupes de l{"'"}Assemblée nationale et du Sénat,
+              vote par vote, à partir des données publiques des deux chambres.
+            </p>
+            <div className="mt-3 max-w-xl sm:mt-5">
+              <ParlementBandeauSearch />
+            </div>
+            {/* Below lg the activity card leaves: its figures and the period fit on one line. */}
+            <p className="mt-3 text-sm text-white/85 lg:hidden">
+              <strong className="font-bold text-white">
+                {hubStats.totalScrutins.toLocaleString("fr-FR")}
+              </strong>{" "}
+              scrutins suivis
+              {lastDateLabel && `, dernier le ${lastDateLabel}`}
+              {period && period.type !== "recess" && `. ${period.message}`}
+            </p>
           </div>
-          <p className="mt-4 text-sm text-white/85">
-            <strong className="font-bold text-white">
-              {hubStats.totalScrutins.toLocaleString("fr-FR")}
-            </strong>{" "}
-            scrutins suivis
-            {lastDate &&
-              `, dernier le ${new Date(lastDate).toLocaleDateString("fr-FR", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}`}
-          </p>
+          <ParlementActivite
+            className="min-w-0 flex-[1_1_22rem] max-lg:hidden"
+            totalScrutins={hubStats.totalScrutins}
+            totalDossiers={hubStats.totalDossiers}
+            lastDate={lastDate ? new Date(lastDate) : null}
+            period={period}
+          />
         </div>
       </RubriqueBandeau>
       {/* Mobile: the main destinations one swipe away, without scrolling the whole page */}
@@ -210,21 +175,6 @@ export async function ParlementHub() {
       </nav>
       {/* A column so that one section can be moved by `order` below sm (see "Les deux chambres"). */}
       <div className="container mx-auto flex flex-col px-4 pt-8">
-        {/* Parliamentary period banner */}
-        {period &&
-          (() => {
-            const style = PERIOD_STYLES[period.type];
-            const Icon = getPeriodIcon(period.type);
-            return (
-              <div
-                className={`flex items-start gap-3 mb-8 px-4 py-3 ${style.bg} border ${style.border} rounded-lg`}
-              >
-                <Icon className={`h-5 w-5 ${style.icon} mt-0.5 shrink-0`} />
-                <p className={`text-sm ${style.text}`}>{period.message}</p>
-              </div>
-            );
-          })()}
-
         {/* Les deux chambres: first choice for a citizen who does not know the institutions. Below
             sm it closes the page instead: two tall cards stood there between the banner and the
             votes of the day, and the quick-access row above already routes to both chambers. */}

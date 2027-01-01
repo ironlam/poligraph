@@ -26,7 +26,7 @@ import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { hasActiveListingFilter, listingRobotsMetadata } from "@/lib/seo/listing-robots";
 import { POLITIQUES_LISTING_FILTER_KEYS } from "@/lib/seo/listing-filters";
 import { SITE_URL } from "@/config/site";
-import { BandeauSurtitre, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
+import { RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
 import { HemicycleDecor } from "@/components/ui/HemicycleDecor";
 import { RubriqueEntrees, type RubriqueEntree } from "@/components/ui/RubriqueEntrees";
 import { SurChaqueFiche } from "@/components/politicians/SurChaqueFiche";
@@ -558,18 +558,17 @@ export default async function PolitiquesPage({ searchParams }: PageProps) {
         <RubriqueBandeau labelledBy="politiques-titre">
           <div className="flex items-center gap-10">
             <div className="min-w-0 max-w-3xl flex-1">
-              <BandeauSurtitre>Politiques</BandeauSurtitre>
               <h1
                 id="politiques-titre"
-                className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:mt-4 sm:text-5xl"
+                className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl"
               >
                 Représentants politiques
               </h1>
-              <p className="mt-4 max-w-2xl text-base text-white/85 max-sm:sr-only sm:text-lg">
+              <p className="mt-2.5 max-w-2xl text-base text-white/85 max-sm:sr-only">
                 Mandats, votes, déclarations d{"'"}intérêts et affaires judiciaires. Chaque
                 information renvoie à sa source.
               </p>
-              <div className="mt-3 max-w-xl sm:mt-6">{searchForm("marine")}</div>
+              <div className="mt-3 max-w-xl sm:mt-5">{searchForm("marine")}</div>
               <p className="mt-3 text-sm text-white/85 sm:mt-4">
                 <strong className="font-bold text-white">
                   {counts.total.toLocaleString("fr-FR")}
@@ -590,6 +589,25 @@ export default async function PolitiquesPage({ searchParams }: PageProps) {
             </div>
             <HemicycleDecor className="hidden w-[420px] shrink-0 lg:block" />
           </div>
+        </RubriqueBandeau>
+      )}
+      {/* A search or a filter keeps the section head, shortened to the title and the count, so the
+          page does not turn into a bare list under the same menu entry. */}
+      {!isLanding && (
+        <RubriqueBandeau labelledBy="politiques-titre">
+          <h1
+            id="politiques-titre"
+            className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl"
+          >
+            Représentants politiques
+          </h1>
+          <p className="mt-1 text-sm text-white/85 sm:mt-2">
+            {total.toLocaleString("fr-FR")} représentants
+            {search && ` pour « ${search} »`}
+            {activeFilterCount > 0 &&
+              ` (${activeFilterCount} filtre${activeFilterCount > 1 ? "s" : ""} actif${activeFilterCount > 1 ? "s" : ""})`}
+          </p>
+          {seoIntro}
         </RubriqueBandeau>
       )}
       <div className="container mx-auto px-4 pt-4 pb-8">
@@ -617,18 +635,6 @@ export default async function PolitiquesPage({ searchParams }: PageProps) {
           </div>
         ) : (
           <>
-            <div className="mb-6">
-              <h1 className="text-3xl font-display font-extrabold tracking-tight mb-1">
-                Représentants politiques
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                {total} représentants
-                {search && ` pour "${search}"`}
-                {activeFilterCount > 0 &&
-                  ` (${activeFilterCount} filtre${activeFilterCount > 1 ? "s" : ""} actif${activeFilterCount > 1 ? "s" : ""})`}
-              </p>
-              {seoIntro}
-            </div>
             <div className="mb-6">{searchForm("clair")}</div>
           </>
         )}

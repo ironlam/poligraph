@@ -1,6 +1,6 @@
 import { REGIONS } from "@/config/regions";
 import { territoireRegionPath } from "@/lib/territoires/paths";
-import { BandeauSurtitre, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
+import { RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
 import { TerritoireSearch } from "./TerritoireSearch";
 import { TerritoryShape } from "./TerritoryShape";
 
@@ -11,18 +11,17 @@ export function EntreeHero({ query = "" }: { query?: string }) {
     <RubriqueBandeau labelledBy="territoires-titre">
       <div className="flex items-center gap-10">
         <div className="min-w-0 max-w-3xl flex-1">
-          <BandeauSurtitre>Territoires · communes, départements, régions</BandeauSurtitre>
           <h1
             id="territoires-titre"
-            className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl"
+            className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl"
           >
             Les élus et les décisions de votre territoire
           </h1>
-          <p className="mt-4 max-w-2xl text-base text-white/85 sm:text-lg">
+          <p className="mt-2.5 max-w-2xl text-base text-white/85 max-sm:sr-only">
             Commune, département, région : qui exerce quel mandat et les résultats des élections,
             avec la source officielle de chaque information.
           </p>
-          <div className="mt-6 max-w-xl">
+          <div className="mt-3 max-w-xl sm:mt-5">
             <TerritoireSearch defaultValue={query} />
           </div>
         </div>
