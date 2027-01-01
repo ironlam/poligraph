@@ -251,6 +251,82 @@ export default function MethodologiePage() {
         </p>
       </section>
 
+      <section
+        id="interets-declares"
+        aria-labelledby="interets-declares-title"
+        className="mb-12 scroll-mt-24"
+      >
+        <h2
+          id="interets-declares-title"
+          className="mb-2 font-display text-2xl font-extrabold tracking-tight"
+        >
+          Intérêts déclarés
+        </h2>
+        <p className="mb-4 text-muted-foreground">
+          Trois sources publiques, chacune affichée avec sa date et son lien : les déclarations
+          d&apos;intérêts publiées par la{" "}
+          <a
+            href="https://www.hatvp.fr/"
+            className="link-inline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            HATVP
+          </a>
+          , les registres des déports de l&apos;Assemblée nationale et du Sénat, et les exposés
+          sommaires des amendements.
+        </p>
+        <ul className="mb-4 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+          <li>
+            <strong className="text-foreground">Déports.</strong> Un parlementaire peut déclarer
+            qu&apos;il ne prend pas part à un vote ou à des travaux parce qu&apos;il estime être en
+            situation de conflit d&apos;intérêts. Poligraph reprend la date, le texte visé et la
+            portée. Le motif n&apos;est jamais repris : il nomme souvent un proche. Une ligne du
+            registre n&apos;est rattachée à une fiche que si un seul parlementaire de la chambre, en
+            fonction ce jour-là, porte ce nom.
+          </li>
+          <li>
+            <strong className="text-foreground">Organisations citées.</strong> Certains auteurs
+            écrivent dans l&apos;exposé sommaire qu&apos;un amendement a été travaillé avec une
+            organisation ou proposé par elle. Citer une organisation est une bonne pratique de
+            transparence. Un nom n&apos;est affiché qu&apos;après relecture humaine, qui le rattache
+            à une organisation identifiée (SIREN ou répertoire de la HATVP) ; seul l&apos;auteur de
+            l&apos;amendement est concerné, pas les cosignataires.
+          </li>
+          <li>
+            <strong className="text-foreground">
+              Organisations qui déclarent agir sur un texte.
+            </strong>{" "}
+            Le répertoire des représentants d&apos;intérêts de la HATVP (Licence Ouverte) liste les
+            actions que les organisations déclarent. Une action n&apos;est rattachée à un dossier
+            que si elle le désigne sans ambiguïté (projet de loi de finances ou de financement de la
+            sécurité sociale d&apos;une année, numéro du texte à l&apos;Assemblée). Ces
+            organisations ne sont jamais reliées à un élu.
+          </li>
+        </ul>
+        <h3 className="mb-2 font-display text-lg font-bold text-foreground">
+          Ce que ces données ne disent pas
+        </h3>
+        <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+          <li>
+            Elles ne mesurent aucune influence. Aucun score, aucun classement : un intérêt déclaré,
+            un déport ou une organisation citée n&apos;est jamais mis en regard d&apos;un vote.
+          </li>
+          <li>
+            Un déport est une démarche volontaire de prévention. Son absence ne signifie pas
+            l&apos;absence de conflit, ni sa présence l&apos;existence d&apos;une faute.
+          </li>
+          <li>
+            Le répertoire de la HATVP ne dit pas quels élus ont été rencontrés. Un auteur qui ne
+            cite aucune organisation peut en avoir consulté.
+          </li>
+          <li>
+            Les données peuvent être incomplètes ou en retard sur les sources. Une erreur se signale
+            depuis chaque page.
+          </li>
+        </ul>
+      </section>
+
       <section id="affaires-judiciaires" aria-labelledby="affaires-judiciaires-title">
         <h2
           id="affaires-judiciaires-title"
