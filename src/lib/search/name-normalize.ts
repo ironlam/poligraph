@@ -14,15 +14,19 @@ const LIGATURES: Record<string, string> = { œ: "oe", æ: "ae", ß: "ss" };
  * n'est ni lettre ni chiffre devient une espace. « Jean-Luc Mélenchon » donne
  * « jean luc melenchon », exactement comme la colonne indexée.
  */
-export function normalizeNameQuery(raw: string): string {
+export function normalizeName(raw: string): string {
   return raw
-    .slice(0, MAX_QUERY_LENGTH)
     .toLowerCase()
     .replace(/[œæß]/g, (ch) => LIGATURES[ch] ?? ch)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+/** `normalizeName` borné à la longueur d'une requête : ce qui part vers la base. */
+export function normalizeNameQuery(raw: string): string {
+  return normalizeName(raw.slice(0, MAX_QUERY_LENGTH));
 }
 
 /** Les mots distincts de la requête normalisée. Ils ne contiennent que [a-z0-9] : rien à échapper pour LIKE. */
