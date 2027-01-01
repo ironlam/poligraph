@@ -35,6 +35,7 @@ export function MeasureActionPanel({
   actions,
   revisionTexts,
   revisionDetails,
+  carriedSubtopics = {},
   canGenerateContext,
   isWithdrawn,
   pointersAmbiguous,
@@ -44,6 +45,8 @@ export function MeasureActionPanel({
   actions: AvailableAction[];
   revisionTexts: Record<string, string>;
   revisionDetails: Record<string, string | null>;
+  /** By revision: subtopics approved on the text it replaces, pending again on this one. */
+  carriedSubtopics?: Record<string, Array<{ id: string; label: string }>>;
   canGenerateContext: boolean;
   isWithdrawn: boolean;
   pointersAmbiguous: boolean;
@@ -52,6 +55,14 @@ export function MeasureActionPanel({
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ message: string; stale: boolean } | null>(null);
+  // Unticked rather than ticked ids: a refresh that brings new subtopics shows them ticked, and
+  // what is sent is always what is on screen.
+  const [dropped, setDropped] = useState<string[]>([]);
+
+  const keptSubtopicIds = (revisionId: string): string[] =>
+    (carriedSubtopics[revisionId] ?? [])
+      .map((subtopic) => subtopic.id)
+      .filter((id) => !dropped.includes(id));
 
   function run(action: () => Promise<ActionResult>): void {
     setFailure(null);
@@ -118,6 +129,42 @@ export function MeasureActionPanel({
         </div>
       )}
 
+      {actions.map((action) => {
+        if (action.kind !== "publish") return null;
+        const carried = carriedSubtopics[action.revisionId] ?? [];
+        if (carried.length === 0) return null;
+        return (
+          <fieldset
+            key={`subtopics-${action.revisionId}`}
+            className="rounded border border-border bg-muted/40 p-3 text-sm"
+          >
+            <legend className="px-1 font-medium">Sous-thèmes à conserver</legend>
+            <p className="text-muted-foreground">
+              Validés sur la version précédente. Un sous-thème décoché disparaît du site à la
+              publication et redevient une proposition à examiner.
+            </p>
+            <div className="mt-1 flex flex-wrap gap-x-4">
+              {carried.map((subtopic) => (
+                <label key={subtopic.id} className="inline-flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={!dropped.includes(subtopic.id)}
+                    disabled={pending}
+                    onChange={(event) => {
+                      const { checked } = event.target;
+                      setDropped((ids) =>
+                        checked ? ids.filter((id) => id !== subtopic.id) : [...ids, subtopic.id]
+                      );
+                    }}
+                  />
+                  {subtopic.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        );
+      })}
+
       <div className="flex flex-wrap gap-2">
         {canGenerateContext && (
           <button
@@ -158,6 +205,7 @@ export function MeasureActionPanel({
                       measureId,
                       revisionId: action.revisionId,
                       expectedUpdatedAt,
+                      keepSubtopicIds: keptSubtopicIds(action.revisionId),
                     })
                   )
                 }
