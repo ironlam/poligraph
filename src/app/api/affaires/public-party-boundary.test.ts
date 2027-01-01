@@ -115,6 +115,19 @@ describe("API affaires, frontière partyAtTime", () => {
     expect(JSON.stringify(body)).not.toContain('"shortName":"PD"');
   });
 
+  it("expose le poligraphId de l'affaire et de la personne, sans la clé interne publicId", async () => {
+    mocks.affairFindMany.mockResolvedValue([publicAffair()]);
+
+    const response = await callRoute(getAffairs, new NextRequest("http://localhost/api/affaires"));
+    const [affair] = (await response.json()).data;
+
+    expect(Object.keys(affair).slice(0, 2)).toEqual(["id", "poligraphId"]);
+    expect(affair.poligraphId).toBe("AF000001");
+    expect(affair.politician).toMatchObject({ id: "politician-public", poligraphId: "PG000001" });
+    expect(affair).not.toHaveProperty("publicId");
+    expect(affair.politician).not.toHaveProperty("publicId");
+  });
+
   it("la route d'une personnalité applique la même neutralisation", async () => {
     mocks.politicianFindFirst.mockResolvedValue({
       id: "politician-public",

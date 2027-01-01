@@ -5,6 +5,7 @@ import { withCache } from "@/lib/cache";
 import { parsePagination, buildPaginationMeta } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { pickEnumValue } from "@/lib/data/enum-guards";
+import { withPoligraphId } from "@/lib/api/poligraph-id";
 
 /**
  * @openapi
@@ -98,6 +99,7 @@ export const GET = withPublicRoute(async (request) => {
       where,
       select: {
         id: true,
+        publicId: true,
         slug: true,
         type: true,
         title: true,
@@ -119,7 +121,7 @@ export const GET = withPublicRoute(async (request) => {
   ]);
 
   const data = elections.map(({ _count, ...election }) => ({
-    ...election,
+    ...withPoligraphId(election),
     candidacyCount: _count.candidacies,
   }));
 

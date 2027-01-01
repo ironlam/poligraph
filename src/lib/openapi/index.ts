@@ -6,7 +6,7 @@ const options: swaggerJsdoc.Options = {
     openapi: "3.0.0",
     info: {
       title: "Poligraph API",
-      version: "1.2.0",
+      version: "1.3.0",
       description: `
 API publique pour accéder aux données des représentants politiques français.
 
@@ -28,6 +28,10 @@ API publique pour accéder aux données des représentants politiques français.
 | \`/api/elections/{slug}\` | Détails d'une élection |
 | \`/api/elections/{slug}/measures\` | Mesures de programme d'une présidentielle |
 | \`/api/fraicheur\` | Fraîcheur de chaque jeu de données (dernière synchro, dernière modification) |
+
+## Identifiants
+
+Chaque objet porte trois clés : \`id\` (identifiant technique), \`slug\` quand l'entité a une page, et \`poligraphId\` (ex. \`PG-000062\`), l'identifiant public stable. Utilisez \`poligraphId\` pour citer une entité ou joindre l'API aux exports CSV : il ne change jamais, et https://poligraph.fr/id/{poligraphId} redirige vers la page. Voir https://poligraph.fr/docs/api#poligraphid
 
 ## Pagination
 
