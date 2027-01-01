@@ -75,3 +75,10 @@ describe("quota des suggestions de votes", () => {
     expect(getRateLimitTier("/api/search/parlement")).toBe("search");
   });
 });
+
+describe("quota du rapprochement de noms", () => {
+  it("compte les lots à part, sans entamer le quota de la recherche", () => {
+    expect(getRateLimitTier("/api/reconcile")).toBe("reconcile");
+    expect(getRateLimitTier("/api/search/politicians")).toBe("search");
+  });
+});

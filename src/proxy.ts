@@ -29,6 +29,7 @@ type RateLimitTier =
   | "general"
   | "search"
   | "autocomplete"
+  | "reconcile"
   | "export"
   | "admin"
   | "subscribe"
@@ -42,6 +43,9 @@ const TIER_CONFIG: Record<RateLimitTier, { tokens: number; window: string }> = {
   general: { tokens: 60, window: "1m" },
   search: { tokens: 30, window: "1m" },
   autocomplete: { tokens: 60, window: "1m" },
+  // One token buys a batch of up to fifty name searches, whatever its size: the quota is sized
+  // for full batches and kept apart from the interactive search.
+  reconcile: { tokens: 10, window: "1m" },
   export: { tokens: 5, window: "1m" },
   admin: { tokens: 30, window: "1m" },
   subscribe: { tokens: 8, window: "1m" },
@@ -204,8 +208,7 @@ export function getRateLimitTier(pathname: string): RateLimitTier | null {
   // The palette's local index: one shared CDN entry loaded once per tab, not a search.
   if (pathname === "/api/search/popular") return "general";
   if (pathname.startsWith("/api/search")) return "search";
-  // A reconciliation batch runs up to fifty name searches: it spends the search quota.
-  if (pathname === "/api/reconcile") return "search";
+  if (pathname === "/api/reconcile") return "reconcile";
   if (pathname.startsWith("/api/")) return "general";
 
   return null;
