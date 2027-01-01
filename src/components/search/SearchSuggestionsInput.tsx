@@ -23,6 +23,7 @@ export function SearchSuggestionsInput<T>({
   inputClassName,
   required,
   notice,
+  ariaLabel,
 }: {
   id: string;
   /** Query-string key of the free-text submit. */
@@ -35,6 +36,8 @@ export function SearchSuggestionsInput<T>({
   inputClassName: string;
   required?: boolean;
   notice?: string;
+  /** Accessible name when the field has no visible label (AGENTS.md: visible label or aria-label). */
+  ariaLabel?: string;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -149,6 +152,7 @@ export function SearchSuggestionsInput<T>({
           }
         }}
         placeholder={placeholder}
+        aria-label={ariaLabel}
         className={inputClassName}
       />
       <ul
