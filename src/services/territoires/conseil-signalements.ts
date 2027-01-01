@@ -92,7 +92,10 @@ export async function creerSignalementConseil(
     });
     if (enAttente >= CONSEIL_BROUILLONS_PAR_COMMUNE) return { statut: "FILE_COMMUNE_PLEINE" };
 
-    const cles = documents.map((doc) => ({ doc, dedupeKey: conseilDedupeKey(commune.id, doc) }));
+    const cles = documents.map((doc) => ({
+      doc,
+      dedupeKey: conseilDedupeKey(commune.id, input.seance, doc),
+    }));
     const connues = new Set(
       (
         await tx.territoireEvenement.findMany({
@@ -102,6 +105,8 @@ export async function creerSignalementConseil(
       ).map((r) => r.dedupeKey)
     );
     const nouveaux = cles.filter((c) => !connues.has(c.dedupeKey));
+    // The batch counts against the hourly cap too, not only the rows already written.
+    if (recents + nouveaux.length > CONSEIL_SIGNALEMENT_CAP_HEURE) return { statut: "PLAFOND" };
     // All or nothing: a partial save would confirm links that never reach the review queue.
     if (enAttente + nouveaux.length > CONSEIL_BROUILLONS_PAR_COMMUNE) {
       return { statut: "FILE_COMMUNE_PLEINE" };

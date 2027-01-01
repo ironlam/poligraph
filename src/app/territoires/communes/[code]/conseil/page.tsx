@@ -15,7 +15,7 @@ import { conseilMunicipalRobotsMetadata } from "@/lib/seo/territoire-robots";
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
 import {
   communeCodeFromSegment,
-  isCommuneSegment,
+  territoireCommunePath,
   territoireCommuneConseilPath,
 } from "@/lib/territoires/paths";
 
@@ -29,17 +29,28 @@ interface PageProps {
 
 /**
  * The page exists for a commune of the trial (CONSEIL_PAGE_MIN_POPULATION and more) that has a
- * town hall and a council: elsewhere it is a 404, never an empty shell. The segment is
- * `brest-29019` or the bare code; a wrong name is a 404.
+ * town hall and a council: elsewhere it is a 404, never an empty shell. Only the readable
+ * segment (`brest-29019`) answers: the page never had a bare-code address, and a second address
+ * would be a second CDN entry that a publication does not purge.
  */
 const loadDossier = cache(async (segment: string) => {
   const code = communeCodeFromSegment(segment);
   const dossier = code ? await getCommuneDossier(code) : null;
-  if (!dossier || !isCommuneSegment(segment, code!, dossier.identity.name)) return null;
+  if (!dossier) return null;
+  const canonique = territoireCommunePath(code!, dossier.identity.name);
+  if (`/territoires/communes/${decodeSegment(segment)}` !== canonique) return null;
   if ((dossier.population.value ?? 0) < CONSEIL_PAGE_MIN_POPULATION) return null;
   if (!aUneMairie(dossier.identity.department.code)) return null;
   return dossier;
 });
+
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
 
 const loadSeances = cache((inseeCode: string) => getSeancesConseil(inseeCode));
 

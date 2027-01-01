@@ -50,7 +50,8 @@ export async function getSeancesConseil(inseeCode: string): Promise<SeancesConse
         type: "DOCUMENT_CONSEIL_MUNICIPAL",
       },
       orderBy: [{ occurredOn: "desc" }, { createdAt: "asc" }],
-      take: CONSEIL_DOCUMENTS_LECTURE,
+      // One row past the bound: it tells whether the oldest session read goes on beyond it.
+      take: CONSEIL_DOCUMENTS_LECTURE + 1,
       select: { id: true, occurredOn: true, payload: true, sourceUrl: true },
     });
   } catch (error) {
@@ -58,7 +59,13 @@ export async function getSeancesConseil(inseeCode: string): Promise<SeancesConse
     throw error;
   }
 
-  const documents = rows.flatMap((row): DocumentSeance[] => {
+  const auPlafond = rows.length > CONSEIL_DOCUMENTS_LECTURE;
+  const lus = auPlafond ? rows.slice(0, CONSEIL_DOCUMENTS_LECTURE) : rows;
+  // The date of the look-ahead row: only a session that reaches it may be missing documents.
+  const dateSuivante = auPlafond
+    ? rows[CONSEIL_DOCUMENTS_LECTURE]!.occurredOn.toISOString().slice(0, 10)
+    : null;
+  const documents = lus.flatMap((row): DocumentSeance[] => {
     const evenement = parseEvenementPayload("DOCUMENT_CONSEIL_MUNICIPAL", row.payload);
     if (evenement?.type !== "DOCUMENT_CONSEIL_MUNICIPAL") return [];
     if (!isEvenementSourceUrl(row.sourceUrl)) return [];
@@ -72,10 +79,10 @@ export async function getSeancesConseil(inseeCode: string): Promise<SeancesConse
       },
     ];
   });
-  // At the read bound, the oldest session read may be missing documents: it is left out whole.
-  const auPlafond = rows.length === CONSEIL_DOCUMENTS_LECTURE;
-  const plusAncienne = documents.at(-1)?.date;
-  const complets = auPlafond ? documents.filter((d) => d.date !== plusAncienne) : documents;
+  // A session cut by the bound is left out whole; a complete one at the bound is kept. When the
+  // cut session is the only one read, it is shown as read rather than emptying the page.
+  const sansCoupee = dateSuivante ? documents.filter((d) => d.date !== dateSuivante) : documents;
+  const complets = sansCoupee.length > 0 ? sansCoupee : documents;
   const { seances, tronque } = grouperParSeance(complets, CONSEIL_SEANCES_LIMITE);
   return { seances, total: complets.length, tronque: tronque || auPlafond };
 }

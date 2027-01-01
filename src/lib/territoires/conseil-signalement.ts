@@ -112,10 +112,12 @@ export function verdictDateSeance(
   return seance > limite ? "FUTURE" : "OK";
 }
 
-/** Idempotence on (commune, kind of document, address): the same link is never drafted twice. */
-export function conseilDedupeKey(commune: string, doc: DocumentSignale): string {
+/** Idempotence on (commune, session, kind of document, address): never drafted twice. */
+export function conseilDedupeKey(commune: string, seance: string, doc: DocumentSignale): string {
   const empreinte = createHash("sha256").update(doc.url).digest("hex").slice(0, 32);
-  return `${CONSEIL_SIGNALEMENT_CLE}${commune}:${doc.document}:${empreinte}`;
+  // The session date is part of the identity: a link rejected for a wrong date can be reported
+  // again with the right one.
+  return `${CONSEIL_SIGNALEMENT_CLE}${commune}:${seance}:${doc.document}:${empreinte}`;
 }
 
 /** Host of an address, without `www.`. */

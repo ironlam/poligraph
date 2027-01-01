@@ -26,8 +26,13 @@ export function SignalementActions({ id }: { id: string }) {
         : { id, action: "REJETER", motif: champ("motif"), detail: champ("detail") || undefined };
     setError(null);
     startTransition(async () => {
-      const result = await traiterSignalementConseilAction(input);
-      if (!result.ok) setError(result.message);
+      // An expired session or a network failure rejects: shown here, the queue stays usable.
+      try {
+        const result = await traiterSignalementConseilAction(input);
+        if (!result.ok) setError(result.message);
+      } catch {
+        setError("L'action n'a pas abouti. Rechargez la page puis réessayez.");
+      }
     });
   }
 

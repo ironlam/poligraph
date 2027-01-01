@@ -68,7 +68,9 @@ describe("POST /api/feedback/conseil", () => {
       payload: { document: "LISTE_DELIBERATIONS" },
       sourceLabel: "Liste des délibérations (ville-poissy.fr)",
     });
-    expect(first.dedupeKey).toMatch(/^citoyen:conseil:78498:LISTE_DELIBERATIONS:[0-9a-f]{32}$/);
+    expect(first.dedupeKey).toMatch(
+      /^citoyen:conseil:78498:2026-12-10:LISTE_DELIBERATIONS:[0-9a-f]{32}$/
+    );
     expect(create.mock.calls[1]![0].data.sourceUrl).toBe(
       "https://www.ville-poissy.fr/pv-10-12-2026.pdf"
     );
@@ -157,6 +159,13 @@ describe("POST /api/feedback/conseil", () => {
 
   it("refuse tout l'envoi plutôt que d'en garder une partie quand la file déborde", async () => {
     count.mockResolvedValueOnce(0).mockResolvedValueOnce(CONSEIL_BROUILLONS_PAR_COMMUNE - 1);
+    const response = await POST(request(valid), context);
+    expect(response.status).toBe(503);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("compte l'envoi dans le plafond global avant d'écrire", async () => {
+    count.mockResolvedValueOnce(CONSEIL_SIGNALEMENT_CAP_HEURE - 1);
     const response = await POST(request(valid), context);
     expect(response.status).toBe(503);
     expect(create).not.toHaveBeenCalled();
