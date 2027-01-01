@@ -312,7 +312,7 @@ Texte public unique dans `src/components/legal/DataReuseTerms.tsx`, affiché sur
 
 Décision du 31 décembre 2026. Trois jeux sont publiés par l'Association Sankofa sur data.gouv.fr sous licence ODbL 1.0, et sortent donc des conditions ci-dessus :
 
-- la table de correspondance des identifiants d'élus (`poligraphId`, Assemblée nationale, Sénat, HATVP, Wikidata, RNE) ;
+- la table de correspondance des identifiants d'élus (`poligraphId`, Assemblée nationale, Sénat, Parlement européen, HATVP, Wikidata) ;
 - les scrutins de l'Assemblée nationale et du Sénat dans un format commun ;
 - la composition des gouvernements (fonctions et personnes).
 
