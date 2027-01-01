@@ -14,6 +14,7 @@ import { getPresidentialSpeakingTime } from "@/lib/data/speaking-time";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import {
   compareBySurname,
+  hasPresidentialSpeakingTime,
   formatIsoDay,
   formatMonth,
   formatSpeakingDuration,
@@ -21,7 +22,6 @@ import {
 import type {
   CampaignPhase,
   MonthlyCandidateTime,
-  PresidentialSpeakingTime,
   SpeakingTimeSource,
 } from "@/types/speaking-time";
 
@@ -33,18 +33,13 @@ const PAGE_TITLE = "Temps de parole des candidats à la présidentielle 2027";
 const PAGE_DESCRIPTION =
   "Le temps de parole des candidats à la présidentielle 2027 à la télévision et à la radio, période par période, d'après les relevés de l'Arcom. Sans classement ni jugement.";
 
-function hasData(data: PresidentialSpeakingTime | null): boolean {
-  if (data === null) return false;
-  return data.phases.length > 0 || (data.monthly?.candidates.length ?? 0) > 0;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getPresidentialSpeakingTime(PRESIDENTIELLE_2027_SLUG);
   return {
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     // Nothing to send a reader to before the first file: out of the index until then.
-    robots: hasData(data) ? undefined : { index: false, follow: true },
+    robots: hasPresidentialSpeakingTime(data) ? undefined : { index: false, follow: true },
     alternates: { canonical: PRESIDENTIAL_SPEAKING_TIME_PATH },
   };
 }
@@ -175,8 +170,8 @@ export default async function PresidentialSpeakingTimePage() {
           {PAGE_TITLE}
         </h1>
         <p className="text-sm leading-relaxed text-muted-foreground-strong md:text-base">
-          La règle en vigueur : l{"'"}équité. Les chaînes répartissent le temps, l{"'"}Arcom
-          contrôle.{" "}
+          Avant la campagne officielle, la règle est l{"'"}équité, puis l{"'"}égalité. Les chaînes
+          répartissent le temps, l{"'"}Arcom contrôle.{" "}
           <Link href={SPEAKING_TIME_METHOD_PATH} prefetch={false} className="link-inline">
             Critères et méthode
           </Link>
@@ -223,7 +218,7 @@ export default async function PresidentialSpeakingTimePage() {
         />
       )}
 
-      {!hasData(data) && (
+      {!hasPresidentialSpeakingTime(data) && (
         <section className="max-w-3xl rounded-2xl border border-border bg-card p-6">
           <h2 className="font-display text-xl font-bold">Premier relevé attendu</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground-strong">

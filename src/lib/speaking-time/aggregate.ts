@@ -1,6 +1,7 @@
 import type {
   CampaignCandidateTime,
   CampaignPhase,
+  PresidentialSpeakingTime,
   ProfileSpeakingTime,
   SpeakingTimeShare,
   SpeakingTimeSource,
@@ -234,4 +235,10 @@ export function formatIsoDay(isoDate: string): string {
   const [year, month, day] = isoDate.split("-");
   const dayNumber = Number(day);
   return `${dayNumber === 1 ? "1er" : dayNumber} ${MONTH_NAMES[Number(month) - 1]} ${year}`;
+}
+
+/** Whether the presidential page has figures to show: the page's robots rule and the sitemap's. */
+export function hasPresidentialSpeakingTime(data: PresidentialSpeakingTime | null): boolean {
+  if (data === null) return false;
+  return data.phases.length > 0 || (data.monthly?.candidates.length ?? 0) > 0;
 }

@@ -118,6 +118,17 @@ describe("parseMonthlyMatrix", () => {
     expect(() => parseMonthlyMatrix(broken)).toThrow(/Durée illisible/);
   });
 
+  it("refuse une ligne tronquée au lieu de compter des zéros", () => {
+    const truncated = MONTHLY.replace(
+      "ATTAL Gabriel;Renaissance;00:10:05;-;00:00:40;01:02:03",
+      "ATTAL Gabriel;Renaissance;00:10:05"
+    );
+    expect(() => parseMonthlyMatrix(truncated)).toThrow(/incomplète/);
+    expect(() => parseCampaignLong(CAMPAIGN + "\nTF1;00_NATIONAL;Jean DUPONT;Candidat")).toThrow(
+      /incomplète/
+    );
+  });
+
   it("refuse un type d'émission inconnu", () => {
     const broken = MONTHLY.replace(";MAG;", ";DOC;");
     expect(() => parseMonthlyMatrix(broken)).toThrow(SpeakingTimeShapeError);

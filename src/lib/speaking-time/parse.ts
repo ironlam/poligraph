@@ -119,6 +119,10 @@ export function parseMonthlyMatrix(text: string): MonthlyRow[] {
   for (const person of people) {
     const label = person[0] ?? "";
     if (!label) continue;
+    // A short row is a truncated file, not empty cells: refused rather than read as zeros.
+    if (person.length < services.length) {
+      throw new SpeakingTimeShapeError(`Ligne incomplète pour ${label}`);
+    }
     const affiliation = person[1] && person[1] !== "-" ? person[1] : null;
     columns.forEach((column, index) => {
       const seconds = parseDuration(person[index + 2] ?? "");
@@ -155,7 +159,11 @@ export function parseCampaignLong(text: string): CampaignRow[] {
     throw new SpeakingTimeShapeError("Fichier de campagne : en-têtes inattendus");
   }
   const rows: CampaignRow[] = [];
+  const lastDuration = Math.max(...durationIndexes);
   for (const line of lines) {
+    if (line.length <= lastDuration) {
+      throw new SpeakingTimeShapeError(`Ligne incomplète : ${line.join(";")}`);
+    }
     const kind = speakingTimePersonKey(line[kindIndex] ?? "");
     const category = CAMPAIGN_CATEGORIES[kind];
     if (!category) {

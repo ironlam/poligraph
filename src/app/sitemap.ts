@@ -42,6 +42,7 @@ import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declare
 import { loadPresidentialHatvpDeclarations } from "@/lib/data/presidential-hatvp-declarations";
 import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
 import { getPresidentialSpeakingTime } from "@/lib/data/speaking-time";
+import { hasPresidentialSpeakingTime } from "@/lib/speaking-time/aggregate";
 import { getSlappStats } from "@/lib/data/slapp";
 import { PRESIDENTIAL_SPEAKING_TIME_PATH, SPEAKING_TIME_METHOD_PATH } from "@/config/speaking-time";
 import { indexableLegislatureNumbers } from "@/lib/seo/legislature-robots";
@@ -972,16 +973,17 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
   const presidentialSpeakingTime = await getPresidentialSpeakingTime(PRESIDENTIELLE_2027_SLUG);
   const presidentialSpeakingTimeSource =
     presidentialSpeakingTime?.phases[0]?.source ?? presidentialSpeakingTime?.monthly?.source;
-  const presidentialSpeakingTimePage: MetadataRoute.Sitemap = presidentialSpeakingTimeSource
-    ? [
-        {
-          url: `${SITE_URL}${PRESIDENTIAL_SPEAKING_TIME_PATH}`,
-          lastModified: new Date(presidentialSpeakingTimeSource.publishedAt),
-          changeFrequency: "weekly" as const,
-          priority: 0.6,
-        },
-      ]
-    : [];
+  const presidentialSpeakingTimePage: MetadataRoute.Sitemap =
+    presidentialSpeakingTimeSource && hasPresidentialSpeakingTime(presidentialSpeakingTime)
+      ? [
+          {
+            url: `${SITE_URL}${PRESIDENTIAL_SPEAKING_TIME_PATH}`,
+            lastModified: new Date(presidentialSpeakingTimeSource.publishedAt),
+            changeFrequency: "weekly" as const,
+            priority: 0.6,
+          },
+        ]
+      : [];
 
   // Listed only once a case is published, like the page's own robots rule: an empty page has
   // nothing to send a reader to.

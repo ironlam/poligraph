@@ -61,7 +61,6 @@ export async function getPoliticianSpeakingTime(
   politicianId: string
 ): Promise<ProfileSpeakingTime | null> {
   "use cache";
-  cacheTag("speaking-time");
   cacheLife("synced");
 
   return orNull(async () => {
@@ -71,7 +70,10 @@ export async function getPoliticianSpeakingTime(
       select: { personKey: true, label: true },
       take: 5,
     });
+    // Tagged only once a label is linked: an import purges the profiles that show the block, not
+    // the whole corpus. A label linked for the first time shows when the `synced` entry expires.
     if (persons.length === 0) return null;
+    cacheTag("speaking-time");
 
     const months = (await loadMonthlyReleases()).slice(-SPEAKING_TIME_PROFILE_MONTHS);
     if (months.length === 0) return null;
@@ -107,7 +109,8 @@ export async function getPresidentialSpeakingTime(
   electionSlug: string
 ): Promise<PresidentialSpeakingTime | null> {
   "use cache";
-  cacheTag("speaking-time", "elections");
+  // "politicians": the links depend on which profiles are published.
+  cacheTag("speaking-time", "elections", "politicians");
   cacheLife("synced");
 
   return orNull(async () => {
@@ -167,11 +170,24 @@ export async function getPresidentialSpeakingTime(
     if (!latest) return { phases: [], monthly: null };
     const candidates = await getPublicPresidentialCandidates(electionSlug);
     const officialListPublished = candidates.some((candidate) => candidate.status === "OFFICIAL");
-    const running = candidates.filter(
+    const listed = candidates.filter(
       (candidate) =>
         candidate.politicianSlug !== null &&
         (officialListPublished ? candidate.status === "OFFICIAL" : candidate.status !== "RETIRE")
     );
+    // The candidacy is public, but its profile must be too: a withdrawn profile gets no line.
+    const publicSlugs = new Set(
+      (
+        await db.politician.findMany({
+          where: {
+            ...PUBLIC_POLITICIAN_WHERE,
+            slug: { in: listed.map((candidate) => candidate.politicianSlug!) },
+          },
+          select: { slug: true },
+        })
+      ).map((politician) => politician.slug)
+    );
+    const running = listed.filter((candidate) => publicSlugs.has(candidate.politicianSlug!));
     const persons = await db.speakingTimePerson.findMany({
       where: {
         politician: { slug: { in: running.map((candidate) => candidate.politicianSlug!) } },

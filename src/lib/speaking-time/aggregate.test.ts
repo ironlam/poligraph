@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareBySurname,
+  hasPresidentialSpeakingTime,
   surnameSortKey,
   buildCampaignPhases,
   buildProfileSpeakingTime,
@@ -164,5 +165,19 @@ describe("ordre alphabétique", () => {
       "Édouard PHILIPPE",
       "Bruno RETAILLEAU",
     ]);
+  });
+});
+
+describe("hasPresidentialSpeakingTime", () => {
+  it("ne compte pas un mois sans candidat affiché", () => {
+    expect(hasPresidentialSpeakingTime(null)).toBe(false);
+    const monthly = { month: "2025-12", source: source("2025-12"), candidates: [] };
+    expect(hasPresidentialSpeakingTime({ phases: [], monthly })).toBe(false);
+    expect(
+      hasPresidentialSpeakingTime({
+        phases: [],
+        monthly: { ...monthly, candidates: [{ label: "x", politicianSlug: "x", seconds: 0 }] },
+      })
+    ).toBe(true);
   });
 });
