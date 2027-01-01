@@ -104,3 +104,13 @@ export function keyTextTitle({ dossierShortTitle, title }: KeyTextTitleInput): s
     title;
   return chosen.charAt(0).toUpperCase() + chosen.slice(1);
 }
+
+/**
+ * Postgres patterns (`~*`) for a vote on a whole text, read in SQL before the dossier dedup and
+ * the row limit. `ScrutinType.FINAL` also covers votes on one part of a budget bill, which must
+ * never be shown as a vote on the text: same reading as `classifyVoteScope` ("WHOLE", not "PART").
+ */
+export const WHOLE_TEXT_TITLE_PATTERN =
+  "l['’]ensemble\\s+(du|de la|des|la)\\s+(projet|proposition)";
+export const PART_TITLE_PATTERN =
+  "(première|deuxième|seconde|troisième|quatrième|cinquième)\\s+partie\\s+d(u|e\\s+la)\\s+(projet|proposition)";

@@ -7,6 +7,8 @@ import {
   chamberParticipationAverage,
   groupAgreement,
   keyTextTitle,
+  PART_TITLE_PATTERN,
+  WHOLE_TEXT_TITLE_PATTERN,
   type ParliamentaryChamber,
 } from "@/lib/votes/parliamentary-overview";
 import type { GroupPosition, VotePosition } from "@/generated/prisma";
@@ -98,6 +100,8 @@ export async function getPoliticianKeyTexts(
       LEFT JOIN "LegislativeDossier" d ON d.id = s."dossierLegislatifId"
       WHERE s.chamber = ${chamber}::"Chamber"
         AND s.type = 'FINAL'::"ScrutinType"
+        AND s.title ~* ${WHOLE_TEXT_TITLE_PATTERN}
+        AND s.title !~* ${PART_TITLE_PATTERN}
         AND s."votingDate" >= ${since}
       ORDER BY COALESCE(s."dossierLegislatifId", s.id), s."votingDate" DESC, s.sequence DESC
     ),

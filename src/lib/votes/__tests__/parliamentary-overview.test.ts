@@ -1,9 +1,12 @@
+import { classifyVoteScope } from "@/lib/scrutin-scope";
 import { describe, expect, it } from "vitest";
 import {
   chamberParticipationAverage,
   groupAgreement,
   keyTextTitle,
   parliamentaryMandateLine,
+  PART_TITLE_PATTERN,
+  WHOLE_TEXT_TITLE_PATTERN,
 } from "../parliamentary-overview";
 
 describe("parliamentaryMandateLine", () => {
@@ -98,5 +101,23 @@ describe("keyTextTitle", () => {
         title: "l'ensemble du projet de loi de finances pour 2027 (première lecture).",
       })
     ).toBe("Projet de loi de finances pour 2027");
+  });
+});
+
+describe("sélection des votes sur l'ensemble d'un texte", () => {
+  const isWhole = (title: string) =>
+    new RegExp(WHOLE_TEXT_TITLE_PATTERN, "i").test(title) &&
+    !new RegExp(PART_TITLE_PATTERN, "i").test(title);
+
+  it("suit la portée de classifyVoteScope sur les votes finaux", () => {
+    const titles = [
+      "l'ensemble du projet de loi de finances pour 2026 (première lecture)",
+      "l'ensemble de la proposition de loi relative à la fin de vie",
+      "la première partie du projet de loi de finances pour 2026",
+      "L’ensemble du projet de loi de financement de la sécurité sociale pour 2026",
+    ];
+    for (const title of titles) {
+      expect(isWhole(title)).toBe(classifyVoteScope(title) === "WHOLE");
+    }
   });
 });
