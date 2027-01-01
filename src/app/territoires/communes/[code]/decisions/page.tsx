@@ -16,6 +16,7 @@ import {
 } from "@/lib/territoires/paths";
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
 import { openGraph } from "@/lib/seo/open-graph";
+import { communeSousPageTitle } from "@/lib/territoires/commune-display";
 
 // Rendered per request and kept in Vercel's CDN cache, not in the ISR cache: one page per
 // territory, read rarely and mostly by robots. See src/lib/cache/cdn-cache-headers.ts.
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // No published decision: the page does not exist, it is never an empty indexable shell.
   if (!decisions || !dossier) return missingEntityMetadata("Décisions introuvables");
 
-  const title = `${decisions.commune.name} : décisions du conseil`;
+  const title = communeSousPageTitle(dossier.identity, "decisions");
   const description = `Décisions du conseil municipal de ${decisions.commune.name}, datées et sourcées, classées par période institutionnelle.`;
   return {
     title,

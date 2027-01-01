@@ -116,7 +116,13 @@ function detailsCoordonnees(fiche: CoordonneesTerritoire["fiche"], partie: AgirC
  * particular case and says so.
  */
 export function Agir(
-  props: { coordonnees?: CoordonneesTerritoire | null } & (
+  props: {
+    coordonnees?: CoordonneesTerritoire | null;
+    /** Ids of the ways to show, in their own order; all of them when absent. */
+    seulement?: readonly string[];
+    /** Title of the section; « Agir » when absent. */
+    titre?: string;
+  } & (
     | { niveau?: "commune"; departmentCode: string }
     | { niveau: "departement"; departmentCode: string }
     | { niveau: "region" }
@@ -127,18 +133,22 @@ export function Agir(
   const departmentCode = "departmentCode" in props ? props.departmentCode : null;
   // Without a commune there is neither a municipal council nor a town hall to write to.
   if (niveau === "commune" && !aUneMairie(departmentCode!)) return null;
-  const voies =
+  const toutes =
     niveau === "region"
       ? AGIR_VOIES_REGION
       : niveau === "departement"
         ? AGIR_VOIES_DEPARTEMENT
         : voiesAgir(departmentCode!);
+  const voies = props.seulement
+    ? toutes.filter((voie) => props.seulement!.includes(voie.id))
+    : toutes;
+  if (voies.length === 0) return null;
   // A commune and a departmental council sit in their department. The seat of a regional council
   // is not recorded here, so no court is named for a region.
   const siege = departmentCode ? siegeTribunalAdministratif(departmentCode) : null;
   const auteur = niveau === "departement" ? "du département" : "de la commune";
   return (
-    <SectionCard id="agir" title="Agir">
+    <SectionCard id="agir" title={props.titre ?? "Agir"}>
       {/* One folded line per way: its title, and the fact proper to the territory when it has one. */}
       <ul className="divide-y divide-border border-y">
         {voies.map((voie) => {

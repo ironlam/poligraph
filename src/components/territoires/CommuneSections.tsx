@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ReportLink } from "@/components/feedback/ReportLink";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { DATA_SOURCE_URLS } from "@/config/labels";
+import { CONSEIL_PAGE_MIN_POPULATION } from "@/config/conseil-municipal";
 import { TERRITOIRES_SANS_COMMUNE } from "@/config/regions";
+import { aUneMairie } from "@/config/territoires-agir";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import {
   IntercommunaliteCard,
@@ -40,6 +42,7 @@ import { isIndexableTerritoireCommune } from "@/lib/seo/territoire-robots";
 import { formatDate } from "@/lib/utils";
 import {
   TERRITOIRES_DONNEES_PATH,
+  territoireCommuneConseilPath,
   territoireCommuneDecisionsPath,
   territoireCommuneElectionsPath,
   territoireDepartementPath,
@@ -184,20 +187,38 @@ export function QuiDecideSection({
   const sansCommune = TERRITOIRES_SANS_COMMUNE.has(identity.territoireHorsRegion?.code ?? "");
   const municipales = dossier.elections.municipales2026;
   const composition = municipales ? compositionConseil(municipales.listes) : null;
+  // Same conditions as the conseil page itself, which answers 404 otherwise.
+  const pageConseil =
+    !sansCommune &&
+    aUneMairie(identity.department.code) &&
+    (dossier.population.value ?? 0) >= CONSEIL_PAGE_MIN_POPULATION;
   return (
     <SectionCard
       id="vos-elus"
       title="Vos élus"
       action={
-        // No link to the sub-page while it has nothing to show.
-        dossier.decisionsPubliees > 0 && (
-          <Link
-            href={territoireCommuneDecisionsPath(identity.inseeCode, identity.name)}
-            prefetch={false}
-            className={`${TAP} ${LINK} text-sm`}
-          >
-            Décisions
-          </Link>
+        (pageConseil || dossier.decisionsPubliees > 0) && (
+          <span className="flex flex-wrap gap-x-4">
+            {pageConseil && (
+              <Link
+                href={territoireCommuneConseilPath(identity.inseeCode, identity.name)}
+                prefetch={false}
+                className={`${TAP} ${LINK} text-sm`}
+              >
+                Conseil municipal et séances
+              </Link>
+            )}
+            {/* No link to the sub-page while it has nothing to show. */}
+            {dossier.decisionsPubliees > 0 && (
+              <Link
+                href={territoireCommuneDecisionsPath(identity.inseeCode, identity.name)}
+                prefetch={false}
+                className={`${TAP} ${LINK} text-sm`}
+              >
+                Décisions
+              </Link>
+            )}
+          </span>
         )
       }
     >

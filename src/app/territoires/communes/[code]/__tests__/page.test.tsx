@@ -23,6 +23,9 @@ vi.mock("@/lib/data/territoire-fil", () => ({
   getFilTerritoire: vi.fn(async () => []),
   getRapportsCrcTerritoire: vi.fn(async () => []),
 }));
+vi.mock("@/lib/data/territoire-voisines", () => ({
+  getCommunesVoisines: vi.fn(async () => [{ inseeCode: "29075", name: "Guipavas" }]),
+}));
 vi.mock("@/lib/data/territoire-coordonnees", () => ({
   getCoordonneesTerritoire: vi.fn(async () => null),
 }));
@@ -94,6 +97,15 @@ describe("/territoires/communes/[code]", () => {
     expect(
       document.querySelector('a[href="/territoires/communes/rennes-35238/decisions"]')?.textContent
     ).toBe("Décisions");
+  });
+
+  it("lie les communes proches du département", async () => {
+    const { document } = await render(dossier());
+    expect(
+      document.querySelector(
+        'nav[aria-labelledby="voisines-titre"] a[href="/territoires/communes/guipavas-29075"]'
+      )?.textContent
+    ).toBe("Guipavas");
   });
 
   it("affiche la superficie en km² avec sa source, et rien quand elle est inconnue", async () => {
@@ -736,7 +748,7 @@ describe("metadata /territoires/communes/[code]", () => {
   it("donne un titre nominatif, une description factuelle et une canonique", async () => {
     const m = await metadataFor(dossier());
 
-    expect(m.title).toBe("Rennes (35) : maire, élus et résultats");
+    expect(m.title).toBe("Rennes (35) : maire Camille Exemple, élus et résultats 2026");
     expect(m.description).toContain("Maire : Camille Exemple.");
     expect(m.alternates?.canonical).toBe("/territoires/communes/rennes-35238");
     expect(m.robots).toBeUndefined();
@@ -745,7 +757,7 @@ describe("metadata /territoires/communes/[code]", () => {
   it("ne promet pas de maire non établi dans le titre et ne l'indexe pas", async () => {
     const m = await metadataFor(withMaire("NON_ETABLI"));
 
-    expect(m.title).toBe("Rennes (35) : élus et résultats");
+    expect(m.title).toBe("Rennes (35) : élus et résultats 2026");
     expect(m.robots).toEqual({ index: false, follow: true });
   });
 

@@ -1,4 +1,6 @@
+import { NUANCE_SEUIL_POPULATION } from "@/config/nuances-municipales-2026";
 import type { CommuneDossier } from "@/lib/data/territoires";
+import { listeMaireVue } from "@/lib/territoires/maire-rattachement";
 
 /**
  * Pure wording of the Territoires commune page (#1052), shared by the page, its metadata and its
@@ -52,21 +54,56 @@ export function maireSince(maire: CommuneDossier["maire"]): string | null {
 }
 
 /**
- * Nominative title (D14). The department code disambiguates the many homonyms (Saint-Denis 93
- * and 974). "maire" is promised only when a mayor is established, "résultats" only when there are.
+ * Nominative title (D14, revised 2027-01-01). The commune stays the subject, the department code
+ * disambiguates the homonyms (Saint-Denis 93 and 974), and the title answers the question people
+ * ask about it: who the mayor is. The mayor is named only when established; the nuance of the
+ * mayor's 2026 list follows, worded as a nuance of the ministry's grid, only at 3 500 inhabitants
+ * and more (the ministry attributes none below). "résultats 2026" only when there are.
  */
 export function communeTitle(dossier: CommuneDossier): string {
+  const { maire, population, identity } = dossier;
+  const nuance =
+    population.value != null && population.value >= NUANCE_SEUIL_POPULATION
+      ? listeMaireVue(maire.liste2026, population.value)?.nuance
+      : null;
+  const maireTexte =
+    maire.state === "ETABLI" && maire.person
+      ? `maire ${maire.person.fullName}${nuance ? ` (nuance ${nuance.libelle})` : ""}`
+      : null;
   const parts = [
-    dossier.maire.state === "ETABLI" ? "maire" : null,
+    maireTexte,
     "élus",
-    dossier.elections.municipales2026?.state === "DISPONIBLE" ? "résultats" : null,
+    dossier.elections.municipales2026?.state === "DISPONIBLE" ? "résultats 2026" : null,
   ].filter((p): p is string => p !== null);
   // "Papeete : élus" alone reads truncated: without mayor nor results, say what the page holds.
   const list =
     parts.length > 1
       ? `${parts.slice(0, -1).join(", ")} et ${parts.at(-1)}`
       : "élus et informations publiques";
-  return `${dossier.identity.name} (${dossier.identity.department.code}) : ${list}`;
+  return `${communeTitrePrefixe(identity)} : ${list}`;
+}
+
+/** "Poissy (78)": the head of every title of the commune and of its sub-pages. */
+export function communeTitrePrefixe(identity: {
+  name: string;
+  department: { code: string };
+}): string {
+  return `${identity.name} (${identity.department.code})`;
+}
+
+/** Titles of the sub-pages: the commune first, then what the sub-page holds. */
+export const COMMUNE_SOUS_PAGE_TITRES = {
+  budget: "budget, dette et comptes",
+  decisions: "décisions du conseil municipal",
+  elections: "résultats des élections",
+  conseil: "conseil municipal, séances et procès-verbaux",
+} as const;
+
+export function communeSousPageTitle(
+  identity: { name: string; department: { code: string } },
+  sousPage: keyof typeof COMMUNE_SOUS_PAGE_TITRES
+): string {
+  return `${communeTitrePrefixe(identity)} : ${COMMUNE_SOUS_PAGE_TITRES[sousPage]}`;
 }
 
 export function communeDescription(dossier: CommuneDossier): string {

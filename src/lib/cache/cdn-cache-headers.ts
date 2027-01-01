@@ -67,7 +67,7 @@ const CDN_CACHED_PAGES: ReadonlyArray<{ source: string; cdnTag?: string }> = [
     cdnTag: `${COMMUNE_PAGE_CDN_TAG_PREFIX}:code`,
   },
   {
-    source: "/territoires/communes/:code/:suite(budget|elections|decisions)",
+    source: "/territoires/communes/:code/:suite(budget|elections|decisions|conseil)",
     cdnTag: `${COMMUNE_PAGE_CDN_TAG_PREFIX}:code`,
   },
   {

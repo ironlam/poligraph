@@ -75,6 +75,7 @@ import {
 import { PARTICIPATION_POSITIONS } from "@/lib/data/factcheck-context";
 import { SCRUTIN_THEMES } from "@/config/scrutin-themes";
 import { REGIONS } from "@/config/regions";
+import { CONSEIL_PAGE_MIN_POPULATION } from "@/config/conseil-municipal";
 import { REPERE_METHODES, repereMethodePath } from "@/config/territoire-methodes";
 import {
   TERRITOIRES_DONNEES_PATH,
@@ -82,6 +83,7 @@ import {
   TERRITOIRES_PATH,
   territoireCantonPath,
   territoireCommunePath,
+  territoireCommuneConseilPath,
   territoireCommuneElectionsPath,
   territoireIntercommunalitePath,
   territoireRegionPath,
@@ -1279,6 +1281,25 @@ async function buildTerritoiresSitemap(): Promise<MetadataRoute.Sitemap> {
   `
   );
 
+  // Conseil pages: isIndexableConseilMunicipal(), an indexable commune (the set above) of
+  // CONSEIL_PAGE_MIN_POPULATION and more with at least one published document. The type filter
+  // reads the COM rows of the table (68 000 on 2027-01-01).
+  const conseils = await db.$queryRaw<Array<{ code: string; lastmod: Date }>>(Prisma.sql`
+    SELECT e."territoryCode" AS "code", MAX(e."createdAt") AS "lastmod"
+    FROM "TerritoireEvenement" e
+    JOIN "Commune" c ON c."id" = e."territoryCode"
+    WHERE e."type" = 'DOCUMENT_CONSEIL_MUNICIPAL'
+      AND e."territoryType" = 'COM'
+      AND e."status" = 'PUBLISHED'
+      AND c."population" >= ${CONSEIL_PAGE_MIN_POPULATION}
+    GROUP BY 1
+  `);
+  const communeNoms = new Map(communes.map((c) => [c.id, c.name]));
+  const conseilPages = conseils.flatMap((c) => {
+    const name = communeNoms.get(c.code);
+    return name ? [{ path: territoireCommuneConseilPath(c.code, name), lastmod: c.lastmod }] : [];
+  });
+
   const sectionLastmod = communes.reduce<Date | null>(
     (latest, c) => (latest === null || c.lastmod > latest ? c.lastmod : latest),
     null
@@ -1345,6 +1366,12 @@ async function buildTerritoiresSitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: c.lastmod,
       changeFrequency: "monthly" as const,
       priority: 0.5,
+    })),
+    ...conseilPages.map((p) => ({
+      url: `${SITE_URL}${p.path}`,
+      lastModified: p.lastmod,
+      changeFrequency: "monthly" as const,
+      priority: 0.4,
     })),
     ...intercommunalites.map((i) => ({
       url: `${SITE_URL}${territoireIntercommunalitePath(i.siren, i.name)}`,

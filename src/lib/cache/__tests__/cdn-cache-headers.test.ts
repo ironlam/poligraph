@@ -24,6 +24,7 @@ const CACHED = [
   "/territoires/communes/brest-29019/elections",
   "/territoires/communes/brest-29019/budget",
   "/territoires/communes/brest-29019/decisions",
+  "/territoires/communes/brest-29019/conseil",
   "/elections/municipales-2014/communes/29019",
   "/elections/municipales-2020/communes/29019",
   "/elections/municipales-2026/communes/29019",
@@ -65,7 +66,7 @@ describe("cache CDN de la longue traîne", () => {
     );
     expect(tagged.map((rule) => rule.source)).toEqual([
       "/territoires/communes/:code",
-      "/territoires/communes/:code/:suite(budget|elections|decisions)",
+      "/territoires/communes/:code/:suite(budget|elections|decisions|conseil)",
       "/elections/:scrutin(municipales-2014|municipales-2020|municipales-2026)/communes/:code",
       "/parlement/votes/:slug",
     ]);

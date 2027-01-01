@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { withPublicRoute } from "@/lib/api/with-public-route";
+import { isSameOrigin } from "@/lib/security/same-origin";
 import { withValidation } from "@/lib/security/validate";
 import { feedbackSchema } from "@/lib/security/schemas/feedback";
 import { isMissingTableError } from "@/lib/data/commune-population";
@@ -8,17 +9,6 @@ import { FEEDBACK_GLOBAL_CAP, FEEDBACK_GLOBAL_WINDOW_MS } from "@/config/feedbac
 
 /** Clé du verrou consultatif qui met en file les envois le temps du compte et de l'écriture. */
 const FEEDBACK_GLOBAL_CAP_LOCK = "visitor-feedback-global-cap";
-
-/** Un navigateur envoie toujours Origin sur un POST : une origine différente n'est pas notre formulaire. */
-function isSameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  try {
-    return new URL(origin).host === request.headers.get("host");
-  } catch {
-    return false;
-  }
-}
 
 export const POST = withPublicRoute(async (request, context) => {
   if (!isSameOrigin(request)) {

@@ -83,7 +83,7 @@ describe("proxy : pages servies depuis un cache, hors du proxy", () => {
   it("laisse dehors chaque famille de pages en cache CDN", () => {
     const samples: Record<string, string> = {
       "/territoires/communes/:code": "/territoires/communes/quimper-29232",
-      "/territoires/communes/:code/:suite(budget|elections|decisions)":
+      "/territoires/communes/:code/:suite(budget|elections|decisions|conseil)":
         "/territoires/communes/quimper-29232/elections",
       "/elections/:scrutin(municipales-2014|municipales-2020|municipales-2026)/communes/:code":
         "/elections/municipales-2020/communes/29232",

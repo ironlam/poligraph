@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  conseilMunicipalRobotsMetadata,
+  isIndexableConseilMunicipal,
   isIndexableTerritoireCommune,
   territoireCommuneRobotsMetadata,
   TERRITOIRE_COMMUNE_MIN_POPULATION,
@@ -37,5 +39,28 @@ describe("indexation des pages commune Territoires", () => {
   it("ne présume rien d'une population inconnue", () => {
     expect(isIndexableTerritoireCommune({ population: null, maireEtabli: true })).toBe(false);
     expect(isIndexableTerritoireCommune({ population: undefined, maireEtabli: true })).toBe(false);
+  });
+});
+
+describe("indexation des pages conseil municipal", () => {
+  const base = { population: 12_000, maireEtabli: true };
+
+  it("reste hors index tant qu'aucun document n'est publié", () => {
+    expect(conseilMunicipalRobotsMetadata({ ...base, documentsPublies: 0 })).toEqual(
+      NOINDEX_FOLLOW
+    );
+  });
+
+  it("s'indexe avec un premier document relu, si la page commune l'est aussi", () => {
+    expect(isIndexableConseilMunicipal({ ...base, documentsPublies: 1 })).toBe(true);
+    expect(isIndexableConseilMunicipal({ ...base, maireEtabli: false, documentsPublies: 3 })).toBe(
+      false
+    );
+  });
+
+  it("n'indexe rien sous 10 000 habitants", () => {
+    expect(
+      isIndexableConseilMunicipal({ population: 9_999, maireEtabli: true, documentsPublies: 5 })
+    ).toBe(false);
   });
 });

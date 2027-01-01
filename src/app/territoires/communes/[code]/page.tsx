@@ -7,6 +7,8 @@ import { AdministrativeAreaJsonLd } from "@/components/seo/JsonLd";
 import { Agir } from "@/components/territoires/Agir";
 import { CommuneBandeau } from "@/components/territoires/CommuneBandeau";
 import { EchelleTerritoires } from "@/components/territoires/EchelleTerritoires";
+import { CommunesVoisines } from "@/components/territoires/CommunesVoisines";
+import { getCommunesVoisines } from "@/lib/data/territoire-voisines";
 import { FilTerritoire } from "@/components/territoires/FilTerritoire";
 import { TerritoireOnglets } from "@/components/territoires/TerritoireOnglets";
 import { VotesParlementaires, type VotesMode } from "@/components/territoires/VotesParlementaires";
@@ -115,6 +117,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
     coordonnees,
     annulation,
     delegation,
+    voisines,
   ] = await Promise.all([
     getCommuneElections(identity.inseeCode),
     getCommuneChiffres(identity.inseeCode),
@@ -131,6 +134,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
       : null,
     getCommuneElectionAnnulee(identity.inseeCode),
     getCommuneDelegationSpeciale(identity.inseeCode),
+    getCommunesVoisines(identity.inseeCode),
   ]);
   // A name only when the base establishes one deputy for the commune; otherwise no name.
   const { deputes } = dossier.parlement;
@@ -207,6 +211,7 @@ export default async function TerritoireCommunePage({ params }: PageProps) {
                 echelles: echellesComptes,
               })}
             />
+            <CommunesVoisines communes={voisines} />
             <CommuneSidebar
               dossier={dossier}
               chiffresSources={hasChiffres(chiffres) ? chiffresSourceLignes(chiffres) : []}
