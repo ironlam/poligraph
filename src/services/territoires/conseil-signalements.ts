@@ -101,9 +101,11 @@ export async function creerSignalementConseil(
         })
       ).map((r) => r.dedupeKey)
     );
-    const nouveaux = cles
-      .filter((c) => !connues.has(c.dedupeKey))
-      .slice(0, CONSEIL_BROUILLONS_PAR_COMMUNE - enAttente);
+    const nouveaux = cles.filter((c) => !connues.has(c.dedupeKey));
+    // All or nothing: a partial save would confirm links that never reach the review queue.
+    if (enAttente + nouveaux.length > CONSEIL_BROUILLONS_PAR_COMMUNE) {
+      return { statut: "FILE_COMMUNE_PLEINE" };
+    }
 
     for (const { doc, dedupeKey } of nouveaux) {
       const cree = await tx.territoireEvenement.create({

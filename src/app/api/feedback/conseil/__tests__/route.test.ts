@@ -154,4 +154,11 @@ describe("POST /api/feedback/conseil", () => {
     expect(response.status).toBe(503);
     expect(create).not.toHaveBeenCalled();
   });
+
+  it("refuse tout l'envoi plutôt que d'en garder une partie quand la file déborde", async () => {
+    count.mockResolvedValueOnce(0).mockResolvedValueOnce(CONSEIL_BROUILLONS_PAR_COMMUNE - 1);
+    const response = await POST(request(valid), context);
+    expect(response.status).toBe(503);
+    expect(create).not.toHaveBeenCalled();
+  });
 });
