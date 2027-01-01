@@ -60,7 +60,7 @@ export function ParliamentaryOverview({
       <h2 id="votes-en-bref-title" className="sr-only">
         Votes au Parlement
       </h2>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5">
           <h3 className="font-display text-lg font-bold">
             {rate !== null ? "Participation aux scrutins publics" : "Votes enregistrés"}

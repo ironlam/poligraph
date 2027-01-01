@@ -173,13 +173,13 @@ export function VoteCard({
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{metaLine}</p>
             {groupPosition && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-sm">
+              <p className="mt-1.5 text-sm">
                 <span
-                  className="h-2 w-2 shrink-0 rounded-full"
+                  className="mr-1.5 inline-block h-2 w-2 rounded-full align-middle"
                   style={{ background: GROUP_POSITION_DOT[groupPosition] }}
                   aria-hidden="true"
                 />
-                <span className="text-muted-foreground">Position du groupe :</span>
+                <span className="text-muted-foreground">Position du groupe&nbsp;:</span>{" "}
                 <span className="font-semibold">{GROUP_POSITION_LABELS[groupPosition]}</span>
               </p>
             )}
