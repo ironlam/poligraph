@@ -129,7 +129,10 @@ export function buildPoliticianDescription(
 ): string {
   const sentences: string[] = [];
 
-  const currentMandate = identity.mandates.find((m) => m.isCurrent);
+  // The seat comes first, like the header: a newer local office must not hide it.
+  const currentMandate =
+    identity.mandates.find((m) => m.isCurrent && (m.type === "DEPUTE" || m.type === "SENATEUR")) ??
+    identity.mandates.find((m) => m.isCurrent);
   if (currentMandate) {
     // A seat names its department: "Députée de la 10ème circonscription" alone did not.
     const label =

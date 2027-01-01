@@ -21,11 +21,13 @@ export const getPoliticianForVotesPage = cache(async function getPoliticianForVo
       blobPhotoUrl: true,
       civility: true,
       currentParty: true,
-      // Every current mandate: the page reads the chamber presidency (role) and whether a
-      // parliamentary seat is held, which scopes the statistics to the current mandate.
+      // Current mandates and parliamentary seats, latest first: the page reads the chamber
+      // presidency (role), the current seat that scopes the statistics, and otherwise the chamber
+      // of the last seat, which the statistics fall back to (getPoliticianVotingStats).
       mandates: {
-        where: { isCurrent: true },
+        where: { OR: [{ isCurrent: true }, { type: { in: ["DEPUTE", "SENATEUR"] } }] },
         select: { role: true, type: true, isCurrent: true, startDate: true, endDate: true },
+        orderBy: { startDate: "desc" },
         take: 10,
       },
     },

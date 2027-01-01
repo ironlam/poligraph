@@ -94,7 +94,7 @@ export async function getPoliticianKeyTexts(
     latest AS (
       SELECT DISTINCT ON (COALESCE(s."dossierLegislatifId", s.id))
         s.id, s.slug, s.title, s."votingDate", s.legislature, s.chamber,
-        d."shortTitle", i.score
+        d."shortTitle"
       FROM "Scrutin" s
       JOIN "ScrutinImportance" i ON i."scrutinId" = s.id AND i."isKeyVote" = true
       LEFT JOIN "LegislativeDossier" d ON d.id = s."dossierLegislatifId"
@@ -106,7 +106,7 @@ export async function getPoliticianKeyTexts(
       ORDER BY COALESCE(s."dossierLegislatifId", s.id), s."votingDate" DESC, s.sequence DESC
     ),
     top AS (
-      SELECT * FROM latest ORDER BY score DESC, "votingDate" DESC LIMIT ${KEY_TEXTS_LIMIT}
+      SELECT * FROM latest ORDER BY "votingDate" DESC LIMIT ${KEY_TEXTS_LIMIT}
     )
     SELECT t.id, t.slug, t.title, t."votingDate", t."shortTitle",
       v.position::text AS position,

@@ -13,6 +13,9 @@ vi.mock("@/services/vote-stats", () => ({
   getPoliticianVotingStats: vi.fn(),
   getPoliticianVoteTabCounts: vi.fn(async () => ({ totalAll: 0 })),
 }));
+vi.mock("@/services/politician-legislature-votes", () => ({
+  getPoliticianAnLegislatures: vi.fn(async () => [{ legislature: 17, totalVotes: 1234 }]),
+}));
 vi.mock("@/lib/data/politician-index-signals", () => ({
   getPoliticianIndexSignals: vi.fn(async () => null),
 }));
@@ -54,6 +57,8 @@ describe("/politiques/[slug]/votes metadata", () => {
     );
     expect(m.title).toBe("Votes de Jean Dupont à l'Assemblée nationale");
     expect(m.description).toContain("à l'Assemblée nationale");
+    // The default legislature's count, as in the page's subtitle.
+    expect(m.description).toContain("1\u202f234 votes enregistrés");
     expect(m.alternates?.canonical).toBe("/politiques/jean-dupont/votes");
   });
 

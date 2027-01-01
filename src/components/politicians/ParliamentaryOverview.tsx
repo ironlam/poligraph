@@ -53,7 +53,8 @@ export function ParliamentaryOverview({
   const dissidenceCount = dissidence?.count ?? null;
   const votesHref = `/politiques/${slug}/votes`;
 
-  if (stats.total === 0 && keyTexts.length === 0) return null;
+  // A sitting deputy with no recorded vote still has a rate to show: 0 %, next to the average.
+  if (stats.total === 0 && keyTexts.length === 0 && rate === null) return null;
 
   return (
     <section aria-labelledby="votes-en-bref-title" className="mb-8">

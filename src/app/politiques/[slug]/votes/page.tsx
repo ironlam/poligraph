@@ -65,12 +65,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return missingEntityMetadata("Politicien non trouvé");
   }
 
-  const [voteChambers, counts] = await Promise.all([
-    getPoliticianVoteChamberCoverage(politician.id),
-    getPoliticianVoteTabCounts(politician.id),
-  ]);
-  const chamber = resolveVoteCorpusChamber(voteChambers);
-  const seo = buildPoliticianVotesSeo(politician.fullName, chamber, counts.totalAll);
+  const chamber = resolveVoteCorpusChamber(await getPoliticianVoteChamberCoverage(politician.id));
+  // Same figure as the page's subtitle: the default legislature for the Assemblée nationale,
+  // every vote otherwise.
+  const totalVotes =
+    chamber === "AN"
+      ? ((await getPoliticianAnLegislatures(politician.id))[0]?.totalVotes ?? 0)
+      : (await getPoliticianVoteTabCounts(politician.id)).totalAll;
+  const seo = buildPoliticianVotesSeo(politician.fullName, chamber, totalVotes);
 
   return {
     title: seo.title,
@@ -81,6 +83,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ...(signals ? politicianRobotsMetadata(signals) : {}),
     alternates: { canonical: `/politiques/${slug}/votes` },
   };
+}
+
+function statsScopeLabel(
+  currentSeat: { type: string } | undefined,
+  lastSeat: { type: string } | undefined
+): string {
+  if (currentSeat) return "Mandat en cours";
+  if (!lastSeat) return "Tous mandats confondus";
+  return lastSeat.type === "DEPUTE" ? "Assemblée nationale, tous mandats" : "Sénat, tous mandats";
 }
 
 export default async function PoliticianVotesPage({ params, searchParams }: PageProps) {
@@ -97,6 +108,10 @@ export default async function PoliticianVotesPage({ params, searchParams }: Page
   }
 
   const typeFilter = TYPE_TAB_MAP[typeTab] ?? {};
+  const isSeat = (m: { type: string }) => m.type === "DEPUTE" || m.type === "SENATEUR";
+  const currentSeat = politician.mandates.find((m) => m.isCurrent && isSeat(m));
+  // Without a current seat the statistics cover every vote in the chamber of the last one.
+  const lastSeat = politician.mandates.find(isSeat);
   const voteChambers = await getPoliticianVoteChamberCoverage(politician.id);
   const chamber = resolveVoteCorpusChamber(voteChambers);
 
@@ -124,7 +139,7 @@ export default async function PoliticianVotesPage({ params, searchParams }: Page
           getPoliticianBudgetVotes(politician.id, BUDGET_YEAR),
           loadParliamentaryOverview({
             politicianId: politician.id,
-            mandate: politician.mandates.find((m) => m.type === "DEPUTE" || m.type === "SENATEUR"),
+            mandate: currentSeat,
           }),
         ])
       : [[], null];
@@ -351,11 +366,7 @@ export default async function PoliticianVotesPage({ params, searchParams }: Page
                 : // Without a legislature the list covers every mandate, the figures the current
                   // seat when there is one (getPoliticianVotingStats).
                   {
-                    label: politician.mandates.some(
-                      (m) => m.type === "DEPUTE" || m.type === "SENATEUR"
-                    )
-                      ? "Mandat en cours"
-                      : "Tous mandats confondus",
+                    label: statsScopeLabel(currentSeat, lastSeat),
                     issue: null,
                     periods: [],
                   }

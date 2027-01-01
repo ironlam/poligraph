@@ -63,7 +63,7 @@ export function VotesMethodology() {
           <dd>
             Le vote sur l&apos;ensemble d&apos;un texte, quand le scrutin est marqué comme important
             (participation, écart du résultat, couverture de presse). Une ligne par texte, sa
-            dernière lecture, {KEY_TEXTS_LIMIT} textes au plus sur la fiche. « Comme son groupe »
+            dernière lecture, les {KEY_TEXTS_LIMIT} plus récents sur la fiche. « Comme son groupe »
             compare le vote à la position majoritaire de son groupe actuel sur ce scrutin.
           </dd>
         </div>
