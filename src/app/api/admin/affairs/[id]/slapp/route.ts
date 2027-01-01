@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod/v4";
 import { withAdminAuth } from "@/lib/api/with-admin-auth";
 import { withValidation } from "@/lib/security/validate";
@@ -34,7 +35,8 @@ export const POST = withAdminAuth(
     if (!evaluation.qualified) {
       return NextResponse.json(
         {
-          error: "Critères insuffisants pour qualifier en SLAPP",
+          error:
+            "Qualification externe manquante : un juge ou un tiers nommé, avec une source publique, est obligatoire",
           metCount: evaluation.metCount,
         },
         { status: 400 }
@@ -71,6 +73,10 @@ export const POST = withAdminAuth(
       },
     });
 
+    // The page and the sitemap read closed cases only: the tag is purged either way, a case shows
+    // the day its status closes.
+    revalidateTag("slapp", { expire: 0 });
+
     return NextResponse.json({
       affair,
       qualification: evaluation,
@@ -102,6 +108,8 @@ export const DELETE = withAdminAuth(async (request, context) => {
       userAgent: meta.userAgent,
     },
   });
+
+  revalidateTag("slapp", { expire: 0 });
 
   return NextResponse.json({ affair });
 });

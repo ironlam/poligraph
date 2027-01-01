@@ -164,6 +164,9 @@ const PARTY_SURFACES = [
   "src/app/elections/presidentielle-2027/recherche/page.tsx",
   "src/app/elections/presidentielle-2027/reperes/[slug]/page.tsx",
   "src/app/elections/presidentielle-2027/reperes/page.tsx",
+  // Arcom speaking time: the running candidates, read through getPublicPresidentialCandidates,
+  // and the linked profile of each campaign label, under PUBLIC_POLITICIAN_WHERE.
+  "src/app/elections/presidentielle-2027/temps-de-parole/page.tsx",
   "src/app/elections/presidentielle-2027/themes/[theme]/page.tsx",
   "src/app/elections/presidentielle-2027/themes/page.tsx",
   "src/app/factchecks/[slug]/page.tsx",

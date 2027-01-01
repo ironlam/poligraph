@@ -46,11 +46,11 @@ describe("HubExplore", () => {
     expect(screen.getByRole("form", { name: "Comparateur" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Explorer les thèmes/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Comparer deux candidats/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(screen.getAllByRole("link")).toHaveLength(6);
     expect(screen.getByText(/1 a déjà des propositions publiées, sur 2/)).toBeInTheDocument();
   });
 
-  it("garde les quatre entrées sans onglet, avec titre court et titre complet dans le HTML", () => {
+  it("garde les cinq entrées sans onglet, avec titre court et titre complet dans le HTML", () => {
     render(<HubExplore candidacies={[]} comparison={null} />);
     const nav = screen.getByRole("navigation", { name: "Autres entrées de la présidentielle" });
     const links = within(nav).getAllByRole("link");
@@ -58,11 +58,13 @@ describe("HubExplore", () => {
       "/elections/presidentielle-2027/montants-annonces",
       "/elections/presidentielle-2027/patrimoine-et-interets",
       "/elections/presidentielle-2027/affaires-judiciaires",
+      "/elections/presidentielle-2027/temps-de-parole",
       "/elections/presidentielle-2027/parrainages",
     ]);
     expect(links[0]).toHaveTextContent("Montants annoncés");
     expect(links[0]).toHaveTextContent("Voir les montants annoncés");
-    expect(links[3]).toHaveTextContent("Suivre les parrainages");
+    expect(links[3]).toHaveTextContent("Voir le temps de parole");
+    expect(links[4]).toHaveTextContent("Suivre les parrainages");
     // The list is not published yet: the entry says so and points to the previous one.
     expect(within(nav).getByText(/la liste de 2022/)).toBeInTheDocument();
     expect(within(nav).getByText(/Sans addition ni classement/)).toBeInTheDocument();

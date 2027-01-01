@@ -143,12 +143,6 @@ export const NAV_SECONDARY: NavItem[] = [
     icon: "landmark",
     description: "Groupes de l'AN et du Sénat",
   },
-  {
-    href: "/procedures-baillons",
-    label: "Procédures-bâillons",
-    icon: "shieldAlert",
-    description: "Catalogue documenté des procédures-bâillons (SLAPP) en France",
-  },
   // No Boussole here: the mobile menu already shows it next to the theme toggle. Neither
   // Fact-checks nor Mon député: both are reached from NAV_PRIMARY.
 ];
@@ -222,7 +216,6 @@ export const NAV_MENU_GROUPS: NavGroup[] = [
       { href: "/politiques/gouvernements", label: "Gouvernements", featureFlag: "gouvernements" },
       { href: "/parlement/groupes", label: "Groupes parlementaires" },
       { href: ROUTES.budgetEtDette, label: "Budget et dette" },
-      { href: "/procedures-baillons", label: "Procédures-bâillons" },
     ],
   },
   {
@@ -351,7 +344,6 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     title: "Explorer",
     links: [
       { href: "/recap", label: "Le Recap" },
-      { href: "/procedures-baillons", label: "Procédures-bâillons" },
       { href: "/programmes", label: "Programmes des partis", featureFlag: "PROGRAMMES_ENABLED" },
       { href: "/presse", label: "Revue de presse", featureFlag: "PRESS_SECTION" },
       { href: TERRITOIRES_PATH, label: "Territoires" },

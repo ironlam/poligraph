@@ -68,7 +68,8 @@ export function parseCaseImport(payload: unknown): CaseImportResult {
   if (!evaluation.qualified) {
     return {
       success: false,
-      error: "Aucune règle de qualification SLAPP satisfaite (ni 3/5, ni critère 5 documenté)",
+      error:
+        "Qualification externe manquante : un juge ou un tiers nommé, avec une source publique, est obligatoire",
     };
   }
 

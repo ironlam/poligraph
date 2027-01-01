@@ -14,7 +14,15 @@ const h = vi.hoisted(() => {
   const affairFindMany = vi.fn(async () => [] as unknown[]);
   const dbHandler: ProxyHandler<Record<string, unknown>> = {
     get(_t, model: string) {
-      if (model === "affair") return { findMany: affairFindMany, findFirst: async () => null };
+      if (model === "affair") {
+        return {
+          findMany: affairFindMany,
+          findFirst: async () => null,
+          // getSlappStats: the gag lawsuits page is listed only once a case is public.
+          count: async () => 0,
+          groupBy: async () => [],
+        };
+      }
       if (model === "election") return { findUnique: electionFindUnique, findMany: async () => [] };
       if (model === "$queryRaw" || model === "$queryRawUnsafe") {
         return async () => {

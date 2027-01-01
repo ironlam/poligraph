@@ -1,9 +1,16 @@
 import type { SlappCriteriaPayload, QualificationRule } from "@/config/slapp";
 
+/**
+ * Why a case is refused. `external_missing`: no judge or named third party with a public source.
+ * Poligraph never qualifies a procedure as a gag lawsuit on its own criteria.
+ */
+export type QualificationRefusal = "external_missing";
+
 export type QualificationResult = {
   qualified: boolean;
   rule: QualificationRule | null;
   metCount: number;
+  refusal: QualificationRefusal | null;
 };
 
 function isExternalQualificationDocumented(
@@ -15,6 +22,11 @@ function isExternalQualificationDocumented(
   return true;
 }
 
+/**
+ * A case qualifies only when a judge or a named third party qualified it, with a public source.
+ * The four other criteria document the case; they never qualify it on their own. `rule` records
+ * whether the documentation also meets three criteria out of five.
+ */
 export function evaluateQualification(criteria: SlappCriteriaPayload): QualificationResult {
   const metCount = [
     criteria.asymmetry.met,
@@ -24,17 +36,12 @@ export function evaluateQualification(criteria: SlappCriteriaPayload): Qualifica
     criteria.externalQualification.met,
   ].filter(Boolean).length;
 
-  const externalDocumented = isExternalQualificationDocumented(criteria.externalQualification);
-
-  if (metCount >= 3) {
-    return { qualified: true, rule: "3of5", metCount };
+  if (!isExternalQualificationDocumented(criteria.externalQualification)) {
+    return { qualified: false, rule: null, metCount, refusal: "external_missing" };
   }
-
-  if (metCount === 1 && externalDocumented) {
-    return { qualified: true, rule: "criterion5_only", metCount };
-  }
-
-  return { qualified: false, rule: null, metCount };
+  let rule: QualificationRule = "criterion5_only";
+  if (metCount >= 3) rule = "3of5";
+  return { qualified: true, rule, metCount, refusal: null };
 }
 
 export function isQualified(criteria: SlappCriteriaPayload): boolean {

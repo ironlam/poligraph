@@ -1,3 +1,6 @@
+import type { AffairStatus } from "@/generated/prisma";
+import { getCertaintyLevel, isActiveCertainty } from "./certainty";
+
 export const SLAPP_CRITERIA = [
   {
     id: "asymmetry",
@@ -31,7 +34,7 @@ export const SLAPP_CRITERIA = [
     id: "externalQualification",
     label: "Qualification externe par tiers identifié",
     description:
-      "Au moins une source qualifiée explicite la nature SLAPP du cas : RSF, Article 19, syndicat journalistes, avocat spécialisé anti-SLAPP cité publiquement, décision judiciaire motivée invoquant l'article 32-1 du CPC, CASE Coalition.",
+      "Obligatoire. Un juge ou un tiers nommé a qualifié la procédure de bâillon, avec une source publique : décision rendue sur le fondement des articles 499-1 à 499-3 du code de procédure civile, de l'article 32-1 du même code ou de l'article 472 du code de procédure pénale, ou prise de position publique d'une organisation nommée (RSF, Article 19, syndicat de journalistes, CASE Coalition). Poligraph ne qualifie jamais lui-même.",
     isExternalQualifier: true,
   },
 ] as const satisfies readonly {
@@ -68,3 +71,28 @@ export const SLAPP_DIRECTIVE_EU = {
   url: "https://eur-lex.europa.eu/eli/dir/2024/1069/oj",
   shortName: "Directive anti-SLAPP",
 } as const;
+
+/**
+ * Décret n° 2026-337 du 30 avril 2026 : procédure accélérée contre les procédures-bâillons
+ * (articles 499-1 à 499-3 du code de procédure civile), en vigueur depuis le 7 mai 2026, devant
+ * le juge civil seulement. La diffamation poursuivie au pénal (loi du 29 juillet 1881) n'est pas
+ * concernée.
+ */
+export const SLAPP_DECREE_FR = {
+  identifier: "2026-337",
+  title:
+    "Décret n° 2026-337 du 30 avril 2026 relatif à la procédure applicable aux procédures-bâillons",
+  url: "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000054026906",
+  inForceFrom: "2026-05-07",
+  articles: "articles 499-1 à 499-3 du code de procédure civile",
+} as const;
+
+/**
+ * Une procédure n'est publiée qu'une fois close : condamnation définitive, ou procédure close
+ * sans condamnation. Une affaire en cours, ou jugée en première instance seulement, reste hors de
+ * la page quoi qu'il arrive.
+ */
+export function isSlappPublishableStatus(status: AffairStatus): boolean {
+  const level = getCertaintyLevel(status);
+  return level === "ETABLI" || !isActiveCertainty(level);
+}

@@ -132,6 +132,7 @@ model Politician {
   dossierAuthors             DossierAuthor[] // Dossiers authored/initiated by this politician
   measures                   Measure[] // Programme measures attributed to this politician (lot 1)
   primeMinisterOf            Government[] // Gouvernements dirigés (Premier ministre)
+  speakingTimePersons        SpeakingTimePerson[] // Arcom speaking-time labels linked to this person
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -5173,4 +5174,95 @@ model ImpactRegenerationLog {
   handledAt DateTime @default(now())
 
   @@index([handledAt])
+}
+
+/// Kind of Arcom speaking-time file. MONTHLY: out-of-campaign monthly totals per personality,
+/// antenna and programme type. CAMPAIGN: cumulative totals of candidates and their supporters over
+/// one period of an election, as published during the campaign.
+enum SpeakingTimeReleaseKind {
+  MONTHLY
+  CAMPAIGN
+}
+
+/// What a speaking-time row measures. PAROLE: speaking time of a personality (monthly files).
+/// CANDIDAT, SOUTIENS: speaking time of a candidate and of their supporters; ANTENNE: airtime
+/// devoted to a candidate outside their speaking time (campaign files).
+enum SpeakingTimeCategory {
+  PAROLE
+  CANDIDAT
+  SOUTIENS
+  ANTENNE
+}
+
+/// One Arcom file as published on data.gouv.fr (Licence Ouverte 2.0). The importer rewrites its
+/// rows only when the file's checksum changes, so a rerun on the same files writes nothing.
+model SpeakingTimeRelease {
+  id           String                  @id @default(cuid())
+  /// data.gouv.fr resource id, the idempotence key of the importer.
+  resourceId   String                  @unique
+  datasetId    String
+  datasetSlug  String
+  title        String
+  /// Download URL of the file, shown as the source.
+  url          String
+  kind         SpeakingTimeReleaseKind
+  /// Election the campaign file belongs to (Election.slug), null for a monthly file.
+  electionSlug String?
+  /// First and last day covered, read from the file title, never guessed.
+  periodStart  DateTime                @db.Date
+  periodEnd    DateTime                @db.Date
+  /// Date data.gouv.fr gives for the file, shown as the publication date.
+  publishedAt  DateTime
+  /// SHA-256 of the file bytes.
+  checksum     String
+  rowCount     Int
+  importedAt   DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  rows SpeakingTime[]
+
+  @@index([kind, periodEnd])
+  @@index([electionSlug, periodStart, periodEnd])
+}
+
+/// One Arcom label as published ("LE PEN Marine"), and the profile it is linked to. A label is
+/// linked only when exactly one published profile carries the same name, or by a reviewed
+/// override; an unlinked label is shown on no profile.
+model SpeakingTimePerson {
+  /// Normalised name: lower case, no accents, letters and single spaces only.
+  personKey    String   @id
+  /// Label as last published by the Arcom.
+  label        String
+  politicianId String?
+  /// AUTO (unique name match), OVERRIDE (reviewed, src/config/speaking-time.ts), AMBIGUOUS
+  /// (several profiles carry the name), NONE (no profile).
+  linkStatus   String
+  updatedAt    DateTime @updatedAt
+
+  politician Politician?    @relation(fields: [politicianId], references: [id], onDelete: SetNull)
+  rows       SpeakingTime[]
+
+  @@index([politicianId])
+}
+
+/// One published figure: a label, an antenna, a programme type and a duration in seconds.
+model SpeakingTime {
+  id          String               @id @default(cuid())
+  releaseId   String
+  personKey   String
+  /// Affiliation as published by the Arcom ("Rassemblement national", "Ministre").
+  affiliation String?
+  /// Antenna as published ("France Inter", "TF1").
+  service     String
+  /// Programme type of the monthly files: JTF (news), MAG (magazines), PROG (other programmes).
+  /// Null in campaign files.
+  programType String?
+  category    SpeakingTimeCategory
+  seconds     Int
+
+  release SpeakingTimeRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  person  SpeakingTimePerson  @relation(fields: [personKey], references: [personKey], onDelete: Cascade)
+
+  @@index([releaseId])
+  @@index([personKey, releaseId])
 }

@@ -26,7 +26,8 @@ export const SITEMAP_SHARD_TAGS = {
   0: ["politicians", "affairs", "factchecks", "gouvernements", "changelog"],
   // Affair pages, party pages, elections, departments. "parrainages": the presentation pages
   // listed with the elections, whose lastmod is the latest publication of the list.
-  1: ["affairs", "parties", "elections", "parrainages"],
+  // "speaking-time": the presidential speaking time page, listed from the first Arcom file.
+  1: ["affairs", "parties", "elections", "parrainages", "speaking-time"],
   // Dossiers + parliamentary groups. "votes" is the tag the groups listing carries
   // (getGroupesListing), so a group that loses its last member leaves with it.
   2: ["dossiers", "votes"],

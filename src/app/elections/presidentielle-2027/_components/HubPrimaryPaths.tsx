@@ -5,12 +5,14 @@ import {
   Banknote,
   ClipboardList,
   FileText,
+  Mic,
   Scale,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import { PoliticianAvatar } from "@/components/politicians/PoliticianAvatar";
 import { PARRAINAGES_A_VENIR, parrainagesPath } from "@/config/parrainages";
+import { PRESIDENTIAL_SPEAKING_TIME_PATH } from "@/config/speaking-time";
 import type { HubCandidacy } from "@/lib/data/hub";
 import { matchesPublishedProposals } from "@/lib/presidentielle/candidacy-filters";
 import { PRESIDENTIAL_AFFAIRS_PATH } from "@/lib/presidentielle/affaires-listing";
@@ -113,11 +115,23 @@ const AFFAIRS_PATH: Path = {
   showsFaces: false,
 };
 
+const SPEAKING_TIME_PATH: Path = {
+  title: "Voir le temps de parole",
+  shortTitle: "Temps de parole",
+  description:
+    "Les minutes des candidats à la télévision et à la radio, période par période, d'après l'Arcom. Sans classement.",
+  href: PRESIDENTIAL_SPEAKING_TIME_PATH,
+  icon: Mic,
+  tile: "bg-brand/10 text-brand-on-surface",
+  showsFaces: false,
+};
+
 /** The entries the hub navigation has no tab for. */
 const SECONDARY_PATHS: Path[] = [
   DECLARED_AMOUNTS_PATH,
   HATVP_DECLARATIONS_PATH,
   AFFAIRS_PATH,
+  SPEAKING_TIME_PATH,
   PARRAINAGES_PATH,
 ];
 

@@ -13,130 +13,103 @@ function baseCriteria(): SlappCriteriaPayload {
   };
 }
 
+const documented = {
+  met: true,
+  source: "https://www.the-case.eu/case/abc",
+  qualifierName: "CASE Coalition",
+};
+
 describe("evaluateQualification", () => {
   it("rejette si aucun critère n'est rempli", () => {
     const result = evaluateQualification(baseCriteria());
     expect(result.qualified).toBe(false);
     expect(result.metCount).toBe(0);
+    expect(result.refusal).toBe("external_missing");
   });
 
-  it("rejette avec seulement 2 critères sur les 4 premiers", () => {
-    const criteria = baseCriteria();
-    criteria.asymmetry.met = true;
-    criteria.publicInterest.met = true;
-    const result = evaluateQualification(criteria);
-    expect(result.qualified).toBe(false);
-    expect(result.metCount).toBe(2);
-  });
-
-  it("qualifie via règle 3/5 avec 3 critères non-5", () => {
-    const criteria = baseCriteria();
-    criteria.asymmetry.met = true;
-    criteria.publicInterest.met = true;
-    criteria.disproportion.met = true;
-    const result = evaluateQualification(criteria);
-    expect(result.qualified).toBe(true);
-    expect(result.rule).toBe("3of5");
-    expect(result.metCount).toBe(3);
-  });
-
-  it("qualifie via règle 3/5 quand 3 critères dont le 5 sont rencontrés", () => {
-    const criteria = baseCriteria();
-    criteria.asymmetry.met = true;
-    criteria.publicInterest.met = true;
-    criteria.externalQualification = {
-      met: true,
-      source: "https://rsf.org/x",
-      qualifierName: "RSF",
-    };
-    const result = evaluateQualification(criteria);
-    expect(result.qualified).toBe(true);
-    expect(result.rule).toBe("3of5");
-    expect(result.metCount).toBe(3);
-  });
-
-  it("qualifie via règle critère 5 seul avec source documentée", () => {
-    const criteria = baseCriteria();
-    criteria.externalQualification = {
-      met: true,
-      source: "https://www.the-case.eu/case/abc",
-      qualifierName: "CASE Coalition",
-    };
-    const result = evaluateQualification(criteria);
-    expect(result.qualified).toBe(true);
-    expect(result.rule).toBe("criterion5_only");
-    expect(result.metCount).toBe(1);
-  });
-
-  it("rejette critère 5 seul sans source documentée", () => {
-    const criteria = baseCriteria();
-    criteria.externalQualification = { met: true };
-    const result = evaluateQualification(criteria);
-    expect(result.qualified).toBe(false);
-    expect(result.rule).toBeNull();
-  });
-
-  it("rejette critère 5 sans qualifierName même si source présente", () => {
-    const criteria = baseCriteria();
-    criteria.externalQualification = { met: true, source: "https://x" };
-    const result = evaluateQualification(criteria);
-    expect(result.qualified).toBe(false);
-  });
-
-  it("retourne metCount=5 et rule=3of5 quand tous les critères sont remplis", () => {
+  it("rejette 4 critères sur 5 sans qualification par un juge ou un tiers nommé", () => {
     const criteria = baseCriteria();
     criteria.asymmetry.met = true;
     criteria.publicInterest.met = true;
     criteria.disproportion.met = true;
     criteria.outcomeUnfavorable.met = true;
-    criteria.externalQualification = {
-      met: true,
-      source: "https://x",
-      qualifierName: "RSF",
-    };
+    const result = evaluateQualification(criteria);
+    expect(result.qualified).toBe(false);
+    expect(result.rule).toBeNull();
+    expect(result.metCount).toBe(4);
+    expect(result.refusal).toBe("external_missing");
+  });
+
+  it("qualifie avec la seule qualification externe documentée", () => {
+    const criteria = baseCriteria();
+    criteria.externalQualification = { ...documented };
+    const result = evaluateQualification(criteria);
+    expect(result.qualified).toBe(true);
+    expect(result.rule).toBe("criterion5_only");
+    expect(result.metCount).toBe(1);
+    expect(result.refusal).toBeNull();
+  });
+
+  it("note 3of5 quand la qualification externe s'ajoute à deux autres critères", () => {
+    const criteria = baseCriteria();
+    criteria.asymmetry.met = true;
+    criteria.publicInterest.met = true;
+    criteria.externalQualification = { ...documented };
     const result = evaluateQualification(criteria);
     expect(result.qualified).toBe(true);
     expect(result.rule).toBe("3of5");
-    expect(result.metCount).toBe(5);
+    expect(result.metCount).toBe(3);
   });
 
-  it("rejette une source whitespace-only même si met=true et qualifierName présent", () => {
-    const criteria = baseCriteria();
-    criteria.externalQualification = {
-      met: true,
-      source: "   ",
-      qualifierName: "RSF",
-    };
-    const result = evaluateQualification(criteria);
-    expect(result.qualified).toBe(false);
-    expect(result.rule).toBeNull();
-  });
-
-  it("rejette quand metCount=2 même avec externalQualification documentée", () => {
+  it("garde la qualification externe quand un seul autre critère est rempli", () => {
     const criteria = baseCriteria();
     criteria.asymmetry.met = true;
-    criteria.externalQualification = {
-      met: true,
-      source: "https://rsf.org/x",
-      qualifierName: "RSF",
-    };
+    criteria.externalQualification = { ...documented };
+    const result = evaluateQualification(criteria);
+    expect(result.qualified).toBe(true);
+    expect(result.rule).toBe("criterion5_only");
+    expect(result.metCount).toBe(2);
+  });
+
+  it("rejette une qualification externe sans source", () => {
+    const criteria = baseCriteria();
+    criteria.externalQualification = { met: true, qualifierName: "RSF" };
+    expect(evaluateQualification(criteria).qualified).toBe(false);
+  });
+
+  it("rejette une qualification externe sans nom du tiers", () => {
+    const criteria = baseCriteria();
+    criteria.externalQualification = { met: true, source: "https://x" };
+    expect(evaluateQualification(criteria).qualified).toBe(false);
+  });
+
+  it("rejette une source faite d'espaces", () => {
+    const criteria = baseCriteria();
+    criteria.externalQualification = { met: true, source: "   ", qualifierName: "RSF" };
     const result = evaluateQualification(criteria);
     expect(result.qualified).toBe(false);
     expect(result.rule).toBeNull();
-    expect(result.metCount).toBe(2);
+  });
+
+  it("rejette une qualification documentée mais marquée non remplie", () => {
+    const criteria = baseCriteria();
+    criteria.externalQualification = { ...documented, met: false };
+    expect(evaluateQualification(criteria).qualified).toBe(false);
   });
 });
 
 describe("isQualified", () => {
-  it("retourne true quand la qualification est valide", () => {
+  it("retourne true quand un juge ou un tiers nommé a qualifié la procédure", () => {
+    const criteria = baseCriteria();
+    criteria.externalQualification = { ...documented };
+    expect(isQualified(criteria)).toBe(true);
+  });
+
+  it("retourne false sur trois critères éditoriaux seuls", () => {
     const criteria = baseCriteria();
     criteria.asymmetry.met = true;
     criteria.publicInterest.met = true;
     criteria.disproportion.met = true;
-    expect(isQualified(criteria)).toBe(true);
-  });
-
-  it("retourne false quand la qualification échoue", () => {
-    expect(isQualified(baseCriteria())).toBe(false);
+    expect(isQualified(criteria)).toBe(false);
   });
 });
