@@ -59,15 +59,13 @@ export function suggestionGroups(s: Suggestions): SearchSuggestionGroup[] {
 export function ParlementBandeauSearch() {
   return (
     <form role="search" action={ROUTES.votes} method="get" className="w-full">
-      <label htmlFor="parlement-search" className="mb-2 block text-sm font-bold text-white">
-        Rechercher un parlementaire, un groupe ou un scrutin
-      </label>
       <div className="flex items-stretch gap-2 rounded-xl bg-white p-1.5">
         <SearchSuggestionsInput
           id="parlement-search"
           endpoint="/api/search/parlement"
           mapSuggestions={suggestionGroups}
           placeholder="Nom, groupe, scrutin, loi"
+          ariaLabel="Rechercher un parlementaire, un groupe ou un scrutin"
           required
           inputClassName="min-h-11 w-full rounded-lg bg-transparent px-3 text-base text-neutral-900 placeholder:text-neutral-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         />

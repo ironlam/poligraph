@@ -30,7 +30,7 @@ import {
 import { CERTAINTY_LABELS, type CertaintyLevel } from "@/config/certainty";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { SITE_URL } from "@/config/site";
-import { BandeauSurtitre, RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
+import { RubriqueBandeau } from "@/components/ui/RubriqueBandeau";
 import { AffairesBandeauFilterForm } from "@/components/affairs/AffairesSearchInput";
 import {
   certaintyFilterOptions,
@@ -268,16 +268,15 @@ export default async function AffairesPage({ searchParams }: PageProps) {
       {isLanding && (
         <RubriqueBandeau labelledBy="affaires-titre">
           <div className="max-w-4xl">
-            <BandeauSurtitre>Affaires</BandeauSurtitre>
             <h1
               id="affaires-titre"
-              className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:mt-4 sm:text-5xl"
+              className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl"
             >
               Affaires judiciaires
             </h1>
             {/* Below sm the description leaves the screen, never the presumption of innocence: it
                 is the one sentence a reader of this list must see before the first affair. */}
-            <p className="mt-2 max-w-2xl text-sm text-white/85 sm:mt-4 sm:text-lg">
+            <p className="mt-2 max-w-2xl text-sm text-white/85 sm:mt-2.5 sm:text-base">
               <span className="max-sm:sr-only">
                 Procédures visant des responsables politiques, chacune appuyée sur au moins une
                 source vérifiable.{" "}
@@ -286,7 +285,7 @@ export default async function AffairesPage({ searchParams }: PageProps) {
               jusqu{"'"}à ce qu{"'"}elle ait été déclarée coupable par une décision de justice
               définitive.
             </p>
-            <div className="mt-3 sm:mt-6">
+            <div className="mt-3 sm:mt-5">
               <AffairesBandeauFilterForm
                 action="/affaires"
                 idPrefix="affaires"
@@ -312,16 +311,19 @@ export default async function AffairesPage({ searchParams }: PageProps) {
           </div>
         </RubriqueBandeau>
       )}
+      {/* A search or a filter keeps the section head, shortened to the title, like the Votes pages. */}
+      {!isLanding && (
+        <RubriqueBandeau labelledBy="affaires-titre">
+          <h1
+            id="affaires-titre"
+            className="font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl"
+          >
+            Affaires judiciaires
+          </h1>
+          {seoIntro}
+        </RubriqueBandeau>
+      )}
       <div className="container mx-auto px-4 pt-4 pb-8">
-        {!isLanding && (
-          <div className="mb-6">
-            <h1 className="text-3xl font-display font-extrabold tracking-tight mb-1">
-              Affaires judiciaires
-            </h1>
-            {seoIntro}
-          </div>
-        )}
-
         {/* Hub tiles: route the strong judicial/statistics/victim intents from the bare listing */}
         <div className="mb-4">
           <AffairHubTiles etabliCount={adverseCertaintyCounts.ETABLI} />

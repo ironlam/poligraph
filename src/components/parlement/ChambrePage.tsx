@@ -85,7 +85,7 @@ export function ChambrePage({
             </div>
             <h1
               id={titleId}
-              className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl"
+              className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl"
             >
               {profile.name}
             </h1>

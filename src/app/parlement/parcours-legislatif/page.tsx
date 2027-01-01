@@ -79,7 +79,7 @@ export default function ParcoursLegislatifPage() {
           </div>
           <h1
             id="parcours-titre"
-            className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl"
+            className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl"
           >
             Le parcours d{"'"}une loi
           </h1>

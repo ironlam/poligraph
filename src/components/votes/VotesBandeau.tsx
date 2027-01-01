@@ -22,7 +22,7 @@ export function VotesBandeau({
   children?: ReactNode;
 }) {
   return (
-    <RubriqueBandeau labelledBy={titleId} className="mb-4 sm:mb-8" contentClassName="sm:py-8">
+    <RubriqueBandeau labelledBy={titleId} className="mb-4 sm:mb-8">
       <BandeauFilAriane items={trail} />
       <h1
         id={titleId}

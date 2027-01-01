@@ -32,7 +32,7 @@ export function RubriqueBandeau({
         <span className="flex-1" style={{ backgroundColor: BRAND_PAGE }} />
         <span className="flex-1" style={{ backgroundColor: BRAND_RED }} />
       </div>
-      <div className={cn("container mx-auto px-4 py-4 sm:py-10", contentClassName)}>{children}</div>
+      <div className={cn("container mx-auto px-4 py-4 sm:py-6", contentClassName)}>{children}</div>
     </section>
   );
 }
