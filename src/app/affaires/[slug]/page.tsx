@@ -61,6 +61,7 @@ import {
 import { SlappBadge } from "@/components/slapp/SlappBadge";
 import { CriteriaList } from "@/components/slapp/CriteriaList";
 import { isSlappPublishableStatus, type SlappCriteriaPayload } from "@/config/slapp";
+import { isQualified } from "@/lib/slapp/qualification";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
 export const revalidate = 86400; // ISR: 24h backstop; real changes propagate on-demand via revalidateTag
@@ -384,7 +385,11 @@ export default async function AffairDetailPage({ params }: PageProps) {
   const showPeine = accused || hasSentence;
   const showJuridiction = accused || hasJuridiction;
   // Closed procedures only, like /procedures-baillons: an ongoing case shows no qualification.
-  const showSlapp = affair.isSlapp && isSlappPublishableStatus(affair.status);
+  const showSlapp =
+    affair.isSlapp &&
+    isSlappPublishableStatus(affair.status) &&
+    affair.slappCriteria !== null &&
+    isQualified(affair.slappCriteria as unknown as SlappCriteriaPayload);
 
   return (
     <>

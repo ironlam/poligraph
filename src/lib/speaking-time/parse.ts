@@ -48,6 +48,20 @@ export function speakingTimePersonKey(label: string): string {
     .replace(/ +/g, " ");
 }
 
+/**
+ * Key of a campaign label. The campaign files write "Prénom NOM" ("Marine LE PEN"), the monthly
+ * files and the profile keys "NOM Prénom": the trailing words in capitals move to the front, so
+ * both formats give the same key.
+ */
+export function campaignPersonKey(label: string): string {
+  const words = label.trim().split(/\s+/);
+  const isCapitals = (word: string) => /\p{Lu}{2}/u.test(word) && word === word.toUpperCase();
+  let split = words.length;
+  while (split > 0 && isCapitals(words[split - 1]!)) split--;
+  if (split === 0 || split === words.length) return speakingTimePersonKey(label);
+  return speakingTimePersonKey([...words.slice(split), ...words.slice(0, split)].join(" "));
+}
+
 /** "01:02:03" to seconds; "-", "" and "00:00:00" to 0; anything else to null. */
 export function parseDuration(value: string): number | null {
   const trimmed = value.trim();

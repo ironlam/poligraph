@@ -155,9 +155,27 @@ export function buildCampaignPhases(
       periodEnd: release.periodEnd,
       source: release.source,
       hasAntenna: rows.some((row) => row.category === "ANTENNE"),
-      candidates: [...byLabel.values()].sort((a, b) => a.label.localeCompare(b.label, "fr")),
+      candidates: [...byLabel.values()].sort((a, b) => compareBySurname(a.label, b.label)),
     };
   });
+}
+
+/**
+ * Sort key of a published name: the surname first. The Arcom writes the surname in capitals,
+ * before the first name in the monthly files ("LE PEN Marine") and after it in the campaign files
+ * ("Jean DUPONT"): the words in capitals come first either way.
+ */
+export function surnameSortKey(label: string): string {
+  const words = label.trim().split(/\s+/);
+  const isSurname = (word: string) => /\p{Lu}{2}/u.test(word) && word === word.toUpperCase();
+  const surname = words.filter(isSurname);
+  const rest = words.filter((word) => !isSurname(word));
+  return [...surname, ...rest].join(" ");
+}
+
+/** Alphabetical by surname, accents aside, as the pages list people. */
+export function compareBySurname(a: string, b: string): number {
+  return surnameSortKey(a).localeCompare(surnameSortKey(b), "fr", { sensitivity: "base" });
 }
 
 /** 45 → "45 s", 600 → "10 min", 8040 → "2 h 14". */

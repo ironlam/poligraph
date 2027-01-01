@@ -1,5 +1,5 @@
 import type { AffairStatus } from "@/generated/prisma";
-import { getCertaintyLevel, isActiveCertainty } from "./certainty";
+import { getCertaintyLevel } from "./certainty";
 
 export const SLAPP_CRITERIA = [
   {
@@ -89,10 +89,11 @@ export const SLAPP_DECREE_FR = {
 
 /**
  * Une procédure n'est publiée qu'une fois close : condamnation définitive, ou procédure close
- * sans condamnation. Une affaire en cours, ou jugée en première instance seulement, reste hors de
- * la page quoi qu'il arrive.
+ * sans condamnation (relaxe, acquittement, non-lieu, prescription, classement). Une affaire en
+ * cours, jugée en première instance seulement, ou dont l'instruction attend encore son issue
+ * (clôturée sans mise en examen), reste hors de la page quoi qu'il arrive.
  */
 export function isSlappPublishableStatus(status: AffairStatus): boolean {
   const level = getCertaintyLevel(status);
-  return level === "ETABLI" || !isActiveCertainty(level);
+  return level === "ETABLI" || level === "CLOS_FAVORABLE";
 }

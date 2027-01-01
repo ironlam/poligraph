@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { CollectionPageJsonLd } from "@/components/seo/JsonLd";
 import { SpeakingTimeBar } from "@/components/speaking-time/SpeakingTimeBar";
@@ -11,7 +12,12 @@ import {
 } from "@/config/speaking-time";
 import { getPresidentialSpeakingTime } from "@/lib/data/speaking-time";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
-import { formatIsoDay, formatMonth, formatSpeakingDuration } from "@/lib/speaking-time/aggregate";
+import {
+  compareBySurname,
+  formatIsoDay,
+  formatMonth,
+  formatSpeakingDuration,
+} from "@/lib/speaking-time/aggregate";
 import type {
   CampaignPhase,
   MonthlyCandidateTime,
@@ -44,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 function byLabel<T extends { label: string }>(rows: readonly T[]): T[] {
-  return [...rows].sort((a, b) => a.label.localeCompare(b.label, "fr"));
+  return [...rows].sort((a, b) => compareBySurname(a.label, b.label));
 }
 
 function SourceLine({ source }: { source: SpeakingTimeSource }) {
@@ -106,7 +112,8 @@ function MonthlyList({
   source: SpeakingTimeSource;
   candidates: readonly MonthlyCandidateTime[];
 }) {
-  const rows = byLabel(candidates);
+  // Already by surname: the order of getPublicPresidentialCandidates, shared with the hub.
+  const rows = candidates;
   const max = Math.max(...rows.map((row) => row.seconds), 0);
   return (
     <section aria-labelledby="temps-mensuel" className="max-w-3xl space-y-3">
@@ -127,11 +134,6 @@ function MonthlyList({
               max={max}
               href={candidateHref(row.politicianSlug)}
             />
-            {row.seconds === 0 && (
-              <p className="mt-0.5 text-xs text-muted-foreground-strong">
-                Aucun relevé rattaché à ce nom ce mois-ci.
-              </p>
-            )}
           </li>
         ))}
       </ul>
@@ -197,9 +199,13 @@ export default async function PresidentialSpeakingTimePage() {
           </h2>
           {earlier.map((phase) => (
             // Folded, but in the served HTML: every period stays readable by crawlers.
-            <details key={phase.periodStart} className="rounded-lg border bg-card">
-              <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold text-primary">
+            <details key={phase.periodStart} className="group rounded-lg border bg-card">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
                 {phaseTitle(phase)}
+                <ChevronDown
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+                />
               </summary>
               <div className="space-y-3 border-t p-4">
                 <PhaseList phase={phase} />

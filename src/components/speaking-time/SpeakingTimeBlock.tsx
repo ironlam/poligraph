@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import {
   ARCOM_LICENSE_LABEL,
   SPEAKING_TIME_METHOD_PATH,
@@ -84,9 +85,13 @@ export function SpeakingTimeBlock({ data }: { data: ProfileSpeakingTime }) {
         </div>
       )}
 
-      <details className="text-sm">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">
+      <details className="group text-sm">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-primary [&::-webkit-details-marker]:hidden">
           Chiffres mois par mois
+          <ChevronDown
+            aria-hidden="true"
+            className="h-4 w-4 transition-transform group-open:rotate-180"
+          />
         </summary>
         <table className="mt-1 w-full max-w-sm text-left">
           <thead>

@@ -26,6 +26,9 @@ function getPublicSlappWhere(status?: AffairStatus) {
   return {
     ...getPublishedAffairWhere(),
     isSlapp: true,
+    // A case stored under an earlier rule shows only if a judge or a named third party qualified
+    // it: the rule applies to what is public, not only to new writes.
+    slappCriteria: { path: ["externalQualification", "met"], equals: true },
     ...statusWhere,
     politician: PUBLIC_POLITICIAN_WHERE,
   };

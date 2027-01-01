@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  compareBySurname,
+  surnameSortKey,
   buildCampaignPhases,
   buildProfileSpeakingTime,
   formatIsoDay,
@@ -143,5 +145,24 @@ describe("formats", () => {
     expect(formatShortMonth("2025-12")).toBe("déc. 2025");
     expect(formatIsoDay("2027-01-01")).toBe("1er janvier 2027");
     expect(formatIsoDay("2027-01-04")).toBe("4 janvier 2027");
+  });
+});
+
+describe("ordre alphabétique", () => {
+  it("range par nom de famille, que l'Arcom l'écrive avant ou après le prénom", () => {
+    expect(surnameSortKey("Bruno RETAILLEAU")).toBe("RETAILLEAU Bruno");
+    expect(surnameSortKey("LE PEN Marine")).toBe("LE PEN Marine");
+    const labels = [
+      "Bruno RETAILLEAU",
+      "Jordan BARDELLA",
+      "Édouard PHILIPPE",
+      "Jean-Luc MÉLENCHON",
+    ];
+    expect([...labels].sort(compareBySurname)).toEqual([
+      "Jordan BARDELLA",
+      "Jean-Luc MÉLENCHON",
+      "Édouard PHILIPPE",
+      "Bruno RETAILLEAU",
+    ]);
   });
 });

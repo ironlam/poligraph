@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  campaignPersonKey,
   decodeArcomFile,
   monthTokenOfTitle,
   parseCampaignLong,
@@ -36,6 +37,17 @@ describe("speakingTimePersonKey", () => {
   it("normalise accents, casse et ponctuation", () => {
     expect(speakingTimePersonKey("BÉTHUNE  Élise-Marie")).toBe("bethune elise marie");
     expect(speakingTimePersonKey("LE PEN Marine")).toBe("le pen marine");
+  });
+});
+
+describe("campaignPersonKey", () => {
+  it("met le nom en tête, comme les fichiers mensuels et les fiches", () => {
+    expect(campaignPersonKey("Jean DUPONT")).toBe("dupont jean");
+    expect(campaignPersonKey("Marine LE PEN")).toBe(speakingTimePersonKey("LE PEN Marine"));
+    expect(campaignPersonKey("Jean-Luc MÉLENCHON")).toBe("melenchon jean luc");
+    // Nothing in capitals, or nothing else: the label is kept in its order.
+    expect(campaignPersonKey("Jean Dupont")).toBe("jean dupont");
+    expect(campaignPersonKey("DUPONT")).toBe("dupont");
   });
 });
 

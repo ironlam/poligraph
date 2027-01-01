@@ -28,6 +28,7 @@ import {
   parseMonthlyMatrix,
   resolveMonthlyPeriods,
   speakingTimePersonKey,
+  campaignPersonKey,
   SpeakingTimeShapeError,
   type Period,
 } from "@/lib/speaking-time/parse";
@@ -120,7 +121,7 @@ function parseFile(kind: SpeakingTimeReleaseKind, text: string) {
     }
   } else {
     for (const row of parseCampaignLong(text)) {
-      const personKey = speakingTimePersonKey(row.label);
+      const personKey = campaignPersonKey(row.label);
       labels.set(personKey, row.label);
       rows.push({
         personKey,

@@ -29,7 +29,7 @@ export function SpeakingTimeBar({
           <span className="truncate font-medium">{label}</span>
         )}
         <span className="shrink-0 tabular-nums text-muted-foreground-strong">
-          {formatSpeakingDuration(seconds)}
+          {seconds > 0 ? formatSpeakingDuration(seconds) : "aucun relevé rattaché"}
         </span>
       </div>
       <div className="mt-1 h-2 rounded-full bg-muted" aria-hidden="true">

@@ -85,7 +85,6 @@ describe("slapp config", () => {
         "NON_LIEU",
         "PRESCRIPTION",
         "CLASSEMENT_SANS_SUITE",
-        "INSTRUCTION_CLOTUREE_SANS_MISE_EN_EXAMEN",
       ] as const) {
         expect(isSlappPublishableStatus(status), status).toBe(true);
       }
@@ -96,6 +95,7 @@ describe("slapp config", () => {
         "PLAINTE_DEPOSEE",
         "ENQUETE_PRELIMINAIRE",
         "INSTRUCTION",
+        "INSTRUCTION_CLOTUREE_SANS_MISE_EN_EXAMEN",
         "PROCES_EN_COURS",
         "CONDAMNATION_PREMIERE_INSTANCE",
         "APPEL_EN_COURS",
