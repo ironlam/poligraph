@@ -2,12 +2,29 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findMany = vi.hoisted(() => vi.fn());
+const searchPoliticianIdsByName = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/db", () => ({
   db: { politician: { findMany } },
 }));
 
+vi.mock("@/lib/search/politician-name", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/search/politician-name")>()),
+  searchPoliticianIdsByName,
+}));
+
 import { GET, POST } from "./route";
+
+function row(id: string, fullName: string, birthDate: string | null, departmentCode: string) {
+  return {
+    id,
+    publicId: `PG-${id}`,
+    slug: id,
+    fullName,
+    birthDate: birthDate ? new Date(birthDate) : null,
+    mandates: [{ type: "MAIRE", constituency: null, departmentCode }],
+  };
+}
 
 const context = { params: Promise.resolve({}) };
 const validQueries = { q0: { query: "Jane Doe", limit: 1 } };
@@ -24,6 +41,7 @@ describe("POST /api/reconcile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     findMany.mockResolvedValue([]);
+    searchPoliticianIdsByName.mockResolvedValue({ ids: [], matchKind: "exact" });
   });
 
   it.each(["{invalid", ""])("retourne 400 pour le corps JSON invalide %j", async (body) => {
@@ -64,7 +82,67 @@ describe("POST /api/reconcile", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ q0: { result: [] } });
-    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(searchPoliticianIdsByName).toHaveBeenCalledTimes(1);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it("refuse un lot de plus de cinquante requêtes", async () => {
+    const queries = Object.fromEntries(
+      Array.from({ length: 51 }, (_, i) => [`q${i}`, { query: "Jane Doe" }])
+    );
+
+    const response = await POST(postRequest(JSON.stringify(queries)), context);
+
+    expect(response.status).toBe(400);
+    expect(searchPoliticianIdsByName).not.toHaveBeenCalled();
+  });
+
+  describe("homonymes", () => {
+    beforeEach(() => {
+      searchPoliticianIdsByName.mockResolvedValue({ ids: ["a", "b"], matchKind: "exact" });
+      // Ordre de la base volontairement inverse de celui de la recherche.
+      findMany.mockResolvedValue([
+        row("b", "Olivier Faure", "1974-03-02", "07"),
+        row("a", "Olivier Faure", "1968-08-18", "77"),
+      ]);
+    });
+
+    async function reconcile(query: Record<string, unknown>) {
+      const response = await POST(postRequest(JSON.stringify({ q0: query })), context);
+      return (await response.json()).q0.result as Array<{ id: string; match: boolean }>;
+    }
+
+    it("ne tranche pas entre deux homonymes sans indice, dans l'ordre de la recherche", async () => {
+      const result = await reconcile({ query: "FAURE Olivier" });
+
+      expect(result.map((r) => [r.id, r.match])).toEqual([
+        ["PG-a", false],
+        ["PG-b", false],
+      ]);
+    });
+
+    it("retient celui que la date de naissance désigne et le place en tête", async () => {
+      const result = await reconcile({
+        query: "Olivier Faure",
+        properties: [{ pid: "birthDate", v: "1974-03-02" }],
+      });
+
+      expect(result.map((r) => [r.id, r.match])).toEqual([
+        ["PG-b", true],
+        ["PG-a", false],
+      ]);
+    });
+
+    it("retient celui que le département désigne", async () => {
+      const result = await reconcile({
+        query: "Olivier Faure",
+        limit: 1,
+        properties: [{ pid: "department", v: "07" }],
+      });
+
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({ id: "PG-b", match: true });
+    });
   });
 });
 

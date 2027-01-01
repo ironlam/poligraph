@@ -204,6 +204,8 @@ export function getRateLimitTier(pathname: string): RateLimitTier | null {
   // The palette's local index: one shared CDN entry loaded once per tab, not a search.
   if (pathname === "/api/search/popular") return "general";
   if (pathname.startsWith("/api/search")) return "search";
+  // A reconciliation batch runs up to fifty name searches: it spends the search quota.
+  if (pathname === "/api/reconcile") return "search";
   if (pathname.startsWith("/api/")) return "general";
 
   return null;
