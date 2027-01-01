@@ -461,7 +461,9 @@ export default async function GroupeDetailPage({ params }: PageProps) {
                 result={gp.scrutin.result}
                 sourceUrl={gp.scrutin.sourceUrl}
                 theme={gp.scrutin.theme}
+                type={gp.scrutin.type}
                 policy={gp.scrutin.policyTitle}
+                groupPosition={gp.position}
               />
             ))}
           </div>

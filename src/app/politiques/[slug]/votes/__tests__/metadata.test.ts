@@ -11,7 +11,7 @@ vi.mock("@/services/vote-stats", () => ({
   getPoliticianVoteChamberCoverage: (politicianId: string) =>
     getPoliticianVoteChamberCoverage(politicianId),
   getPoliticianVotingStats: vi.fn(),
-  getPoliticianVoteTabCounts: vi.fn(),
+  getPoliticianVoteTabCounts: vi.fn(async () => ({ totalAll: 0 })),
 }));
 vi.mock("@/lib/data/politician-index-signals", () => ({
   getPoliticianIndexSignals: vi.fn(async () => null),

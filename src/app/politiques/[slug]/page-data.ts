@@ -27,6 +27,7 @@ import type { DeclarationDetails } from "@/types/hatvp";
 import type { PoliticianProfileBodyProps } from "./_components/PoliticianProfileBody";
 import { parisDay } from "@/lib/governments/dates";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
+import { parliamentaryMandateLine } from "@/lib/votes/parliamentary-overview";
 
 export type PoliticianPageData = {
   profile: StoredPoliticianProfile;
@@ -130,7 +131,18 @@ export function buildPoliticianDescription(
 
   const currentMandate = identity.mandates.find((m) => m.isCurrent);
   if (currentMandate) {
-    const title = currentMandate.title.charAt(0).toUpperCase() + currentMandate.title.slice(1);
+    // A seat names its department: "Députée de la 10ème circonscription" alone did not.
+    const label =
+      currentMandate.type === "DEPUTE" || currentMandate.type === "SENATEUR"
+        ? parliamentaryMandateLine({
+            type: currentMandate.type,
+            civility: identity.civility,
+            constituency: currentMandate.constituency,
+            departmentCode: currentMandate.departmentCode,
+            title: currentMandate.title,
+          }).replace(" · ", ", ")
+        : currentMandate.title;
+    const title = label.charAt(0).toUpperCase() + label.slice(1);
     const shortName = identity.currentParty?.shortName;
     // Some titles already name the party ("Président de l'Union populaire républicaine (UPR)").
     const party = shortName && !title.includes(`(${shortName})`) ? ` (${shortName})` : "";
@@ -270,6 +282,19 @@ export function derivePoliticianPageModel(
     (m) => m.isCurrent && (m.type === "DEPUTE" || m.type === "SENATEUR")
   );
   const currentGroup = currentParliamentaryMandate?.parliamentaryData?.parliamentaryGroup;
+  // Said in the header, under the name, so the first mobile screen names the seat.
+  const mandateLine =
+    currentParliamentaryMandate &&
+    (currentParliamentaryMandate.type === "DEPUTE" ||
+      currentParliamentaryMandate.type === "SENATEUR")
+      ? parliamentaryMandateLine({
+          type: currentParliamentaryMandate.type,
+          civility: identity.civility,
+          constituency: currentParliamentaryMandate.constituency,
+          departmentCode: currentParliamentaryMandate.departmentCode,
+          title: currentParliamentaryMandate.title,
+        })
+      : null;
   const isActiveParliamentarian = currentParliamentaryMandate !== undefined;
   const isChamberPresident = identity.mandates.some(
     (m) => m.isCurrent && m.role != null && /^Président /.test(m.role)
@@ -376,6 +401,7 @@ export function derivePoliticianPageModel(
     currentMandate,
     currentParliamentaryMandate,
     currentGroup,
+    mandateLine,
     mandateType,
     share,
     personJsonLd,

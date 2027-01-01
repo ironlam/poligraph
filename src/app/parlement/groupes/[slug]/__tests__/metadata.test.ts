@@ -33,13 +33,13 @@ const metadataFor = async (over: Record<string, unknown> = {}) => {
 describe("/parlement/groupes/[slug] metadata", () => {
   it("names the Assemblée nationale for an AN group", async () => {
     const m = await metadataFor();
-    expect(m.title).toBe("Groupe Les Démocrates à l'Assemblée nationale : membres et votes");
+    expect(m.title).toBe("Groupe DEM à l'Assemblée nationale : députés et votes");
     expect(m.alternates?.canonical).toBe("/parlement/groupes/dem");
   });
 
   it("names the Sénat for a Senate group", async () => {
     const m = await metadataFor({ name: "Groupe Les Républicains", code: "LR", chamber: "SENAT" });
-    expect(m.title).toBe("Groupe Les Républicains au Sénat : membres et votes");
+    expect(m.title).toBe("Groupe LR au Sénat : sénateurs et votes");
     expect(m.title).not.toContain("Assemblée nationale");
   });
 

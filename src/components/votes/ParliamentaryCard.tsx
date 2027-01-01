@@ -27,11 +27,9 @@ function ParticipationGauge({ rate }: { rate: number }) {
   const circumference = Math.PI * radius;
   const filled = (rate / 100) * circumference;
 
-  // Color based on rate
-  const color = rate >= 75 ? "text-emerald-500" : rate >= 50 ? "text-amber-500" : "text-red-500";
-
-  // Semantic label for accessibility
-  const label = rate >= 75 ? "Bonne" : rate >= 50 ? "Moyenne" : "Faible";
+  // One neutral colour and no "Faible / Moyenne / Bonne" label: fixed thresholds judged a rate
+  // that only reads against the chamber average, shown at the top of the profile.
+  const color = "text-primary";
 
   return (
     <div className="relative w-32 h-[70px]" role="img" aria-label={`Participation : ${rate}%`}>
@@ -62,7 +60,6 @@ function ParticipationGauge({ rate }: { rate: number }) {
           {rate.toFixed(0)}
           <span className="text-base">%</span>
         </span>
-        <span className="text-[10px] text-muted-foreground mt-0.5">{label}</span>
       </div>
     </div>
   );
@@ -176,13 +173,7 @@ export function ParliamentaryCard({
                 </div>
                 <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all ${
-                      publishedParticipationRate >= 75
-                        ? "bg-emerald-500"
-                        : publishedParticipationRate >= 50
-                          ? "bg-amber-500"
-                          : "bg-red-500"
-                    }`}
+                    className="h-full rounded-full bg-primary transition-all"
                     style={{
                       width: `${Math.min(publishedParticipationRate, 100)}%`,
                     }}

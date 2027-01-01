@@ -347,8 +347,15 @@ export async function getGroupesListing(
   }));
 }
 
-/** Top 5 votes where this group had a distinctive position (high cohesion). */
-export async function getGroupKeyVotes(groupId: string, limit = 5) {
+/**
+ * The group's position on the chamber's key votes (`ScrutinImportance.isKeyVote`), latest first.
+ *
+ * A key vote is chosen for what it decides, not for how united the group was, so the list shows
+ * how the group voted on the texts that matter, agreeing or not. When the chamber has no key vote
+ * attested for this group yet, it falls back to the votes where the group was most united.
+ * Bounded by `limit`: the list never grows with the chamber's history.
+ */
+export async function getGroupKeyVotes(groupId: string, limit = 6) {
   "use cache";
   cacheTag("votes", "groupes");
   cacheLife("synced");
@@ -361,42 +368,55 @@ export async function getGroupKeyVotes(groupId: string, limit = 5) {
   if (!group) return [];
   if (group.chamber === "AN" && group.legislature === null) return [];
 
-  return db.scrutinGroupPosition.findMany({
-    where: {
-      groupId,
-      ...(group.chamber === "AN" && { scrutin: { legislature: group.legislature as number } }),
-    },
-    orderBy: { cohesionPct: "desc" },
-    take: limit,
-    include: {
-      scrutin: {
-        select: {
-          id: true,
-          externalId: true,
-          slug: true,
-          title: true,
-          votingDate: true,
-          legislature: true,
-          chamber: true,
-          votesFor: true,
-          votesAgainst: true,
-          votesAbstain: true,
-          result: true,
-          sourceUrl: true,
-          theme: true,
-          // Plan 6: public policy title (shown only when APPROVED + valid).
-          policyTitle: {
-            select: {
-              status: true,
-              policyTitle: true,
-              policySubtitle: true,
-              officialSourceUrl: true,
-              proceduralLabel: true,
-            },
+  const legislatureScope =
+    group.chamber === "AN" ? { legislature: group.legislature as number } : {};
+  const include = {
+    scrutin: {
+      select: {
+        id: true,
+        externalId: true,
+        slug: true,
+        title: true,
+        votingDate: true,
+        legislature: true,
+        chamber: true,
+        votesFor: true,
+        votesAgainst: true,
+        votesAbstain: true,
+        result: true,
+        sourceUrl: true,
+        theme: true,
+        type: true,
+        // Plan 6: public policy title (shown only when APPROVED + valid).
+        policyTitle: {
+          select: {
+            status: true,
+            policyTitle: true,
+            policySubtitle: true,
+            officialSourceUrl: true,
+            proceduralLabel: true,
           },
         },
       },
     },
+  } as const;
+
+  const keyVotes = await db.scrutinGroupPosition.findMany({
+    where: {
+      groupId,
+      scrutin: { ...legislatureScope, importance: { isKeyVote: true } },
+    },
+    orderBy: { scrutin: { votingDate: "desc" } },
+    take: limit,
+    include,
+  });
+  if (keyVotes.length > 0) return keyVotes;
+
+  return db.scrutinGroupPosition.findMany({
+    where: { groupId, scrutin: legislatureScope },
+    orderBy: { cohesionPct: "desc" },
+    take: limit,
+    include,
   });
 }
 

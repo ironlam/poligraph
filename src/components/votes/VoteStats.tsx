@@ -83,6 +83,7 @@ export function VoteStats({ stats, isChamberPresident, scope }: VoteStatsProps) 
         )}
         {!isChamberPresident &&
           scope &&
+          scope.periods.length > 0 &&
           participationAvailable &&
           stats.eligibleScrutins != null && (
             <p className="text-sm text-muted-foreground">

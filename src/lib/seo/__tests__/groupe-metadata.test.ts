@@ -10,7 +10,7 @@ describe("buildGroupeSeo", () => {
       seatCount: 36,
       hasStats: true,
     });
-    expect(seo.title).toBe("Groupe Les Démocrates à l'Assemblée nationale : membres et votes");
+    expect(seo.title).toBe("Groupe DEM à l'Assemblée nationale : députés et votes");
     expect(seo.description).toBe(
       "Groupe Les Démocrates (DEM) à l'Assemblée nationale : 36 membres, votes parlementaires, cohésion du groupe."
     );
@@ -24,7 +24,7 @@ describe("buildGroupeSeo", () => {
       seatCount: 132,
       hasStats: true,
     });
-    expect(seo.title).toBe("Groupe Les Républicains au Sénat : membres et votes");
+    expect(seo.title).toBe("Groupe LR au Sénat : sénateurs et votes");
     expect(seo.description).toContain("au Sénat : 132 membres");
     expect(seo.title).not.toContain("Assemblée nationale");
     expect(seo.description).not.toContain("Assemblée nationale");

@@ -9,6 +9,8 @@ import { ParrainagesFiche } from "@/components/parrainages/ParrainagesFiche";
 import { getPoliticianProfile } from "@/lib/data/politician-profile";
 import { getOptionalPoliticianPresidentialCandidacy } from "@/lib/data/politician-candidacy";
 import { loadParliamentaryPath } from "@/lib/data/politician-parliamentary-path";
+import { loadParliamentaryOverview } from "@/lib/data/parliamentary-overview";
+import { ParliamentaryOverview } from "@/components/politicians/ParliamentaryOverview";
 import { getPoliticianPhotoCredit } from "@/lib/data/politician-photo-credit";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
@@ -80,7 +82,15 @@ export default async function PoliticianPage({ params }: PageProps) {
     politicianId: politician.id,
     mandates: politician.mandates,
   });
-  const photoCredit = await getPoliticianPhotoCredit(politician.id, politician.slug);
+  const [photoCredit, overview] = await Promise.all([
+    getPoliticianPhotoCredit(politician.id, politician.slug),
+    profile.voteStats
+      ? loadParliamentaryOverview({
+          politicianId: politician.id,
+          mandate: model.currentParliamentaryMandate,
+        })
+      : null,
+  ]);
 
   const now = new Date();
   // Null only when there is no sourced candidacy, which is the one case the fiche route sends back
@@ -107,6 +117,7 @@ export default async function PoliticianPage({ params }: PageProps) {
         <PoliticianHeader
           politician={politician}
           currentGroup={model.currentGroup}
+          mandateLine={model.mandateLine}
           photoCredit={photoCredit}
           share={
             <PoliticianShareSheet
@@ -133,6 +144,22 @@ export default async function PoliticianPage({ params }: PageProps) {
               ficheHref={ficheHref}
             />
           </div>
+        )}
+
+        {overview && profile.voteStats && (
+          <ParliamentaryOverview
+            slug={politician.slug}
+            chamber={overview.chamber}
+            mandateStart={overview.mandateStart}
+            stats={profile.voteStats.voteData.stats}
+            dissidence={{
+              count: profile.voteStats.parliamentaryCard.dissidenceCount,
+              total: profile.voteStats.parliamentaryCard.dissidenceTotal,
+            }}
+            benchmark={overview.benchmark}
+            keyTexts={overview.keyTexts}
+            isChamberPresident={model.body.isChamberPresident}
+          />
         )}
 
         {/* The tab bodies render from the document already in hand: nothing left to stream. */}

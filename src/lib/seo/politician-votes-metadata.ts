@@ -35,9 +35,15 @@ export interface PoliticianVotesSeo {
 
 export function buildPoliticianVotesSeo(
   fullName: string,
-  chamber: ParliamentaryChamber | null
+  chamber: ParliamentaryChamber | null,
+  /** Every recorded vote, all types and mandates: the figure the page's subtitle gives. */
+  totalVotes?: number
 ): PoliticianVotesSeo {
   const preposition = chamberPreposition(chamber);
+  const counted =
+    totalVotes && totalVotes > 0
+      ? `${totalVotes.toLocaleString("fr-FR")} ${totalVotes > 1 ? "votes enregistrés" : "vote enregistré"}`
+      : null;
 
   if (!preposition) {
     return {
@@ -49,7 +55,9 @@ export function buildPoliticianVotesSeo(
 
   return {
     title: `Votes de ${fullName} ${preposition}`,
-    description: `Consultez les votes parlementaires de ${fullName} ${preposition} : textes de loi, amendements et positions enregistrées.`,
+    description: counted
+      ? `${fullName} ${preposition} : ${counted}, votes sur les grands textes, textes de loi et amendements.`
+      : `Consultez les votes parlementaires de ${fullName} ${preposition} : textes de loi, amendements et positions enregistrées.`,
     heading: `Votes de ${fullName} ${preposition}`,
   };
 }

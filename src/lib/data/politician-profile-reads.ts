@@ -360,7 +360,7 @@ export async function readProfileVoteStats(
       orderBy: VOTE_RECENT_FIRST,
       take: 5,
     }),
-    voteStatsService.getPoliticianThemeDistribution(politicianId),
+    voteStatsService.getPoliticianThemeDistribution(politicianId, mandateType),
     getPoliticianDissidence(politicianId),
   ]);
 

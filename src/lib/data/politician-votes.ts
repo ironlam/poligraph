@@ -21,9 +21,12 @@ export const getPoliticianForVotesPage = cache(async function getPoliticianForVo
       blobPhotoUrl: true,
       civility: true,
       currentParty: true,
+      // Every current mandate: the page reads the chamber presidency (role) and whether a
+      // parliamentary seat is held, which scopes the statistics to the current mandate.
       mandates: {
-        where: { isCurrent: true, role: { not: null } },
-        select: { role: true, type: true, isCurrent: true },
+        where: { isCurrent: true },
+        select: { role: true, type: true, isCurrent: true, startDate: true, endDate: true },
+        take: 10,
       },
     },
   });

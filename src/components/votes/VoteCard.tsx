@@ -12,7 +12,8 @@ import { formatDate } from "@/lib/utils";
 import { formatLegislature } from "@/lib/votes/legislature";
 import { formatVoteMargin } from "@/lib/votes/vote-margin";
 import type { ScrutinGroupPositionData } from "@/lib/data/groupes";
-import type { VotingResult, Chamber, ThemeCategory, ScrutinType } from "@/types";
+import type { VotingResult, Chamber, ThemeCategory, ScrutinType, GroupPosition } from "@/types";
+import { GROUP_POSITION_LABELS } from "@/config/labels";
 import {
   CHAMBER_SHORT_LABELS,
   THEME_CATEGORY_LABELS,
@@ -46,8 +47,16 @@ interface VoteCardProps {
   /** Group positions for this scrutin (batch-loaded by the listing). Rendered
    *  below the suffrage bar in non-compact mode; omitted entirely when empty. */
   groupPositions?: ScrutinGroupPositionData[];
+  /** The position of the group whose page lists the card, shown under the date line. */
+  groupPosition?: GroupPosition | null;
   compact?: boolean;
 }
+
+const GROUP_POSITION_DOT: Record<GroupPosition, string> = {
+  POUR: "var(--vote-pour)",
+  CONTRE: "var(--vote-contre)",
+  ABSTENTION: "var(--vote-abstention)",
+};
 
 function extractScrutinNumber(externalId: string): string | null {
   const anMatch = externalId.match(/V(\d+)$/);
@@ -76,6 +85,7 @@ export function VoteCard({
   dossier,
   policy,
   groupPositions,
+  groupPosition,
   compact = false,
 }: VoteCardProps) {
   // Use slug for URL if available, fallback to id
@@ -162,6 +172,17 @@ export function VoteCard({
               )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{metaLine}</p>
+            {groupPosition && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-sm">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ background: GROUP_POSITION_DOT[groupPosition] }}
+                  aria-hidden="true"
+                />
+                <span className="text-muted-foreground">Position du groupe :</span>
+                <span className="font-semibold">{GROUP_POSITION_LABELS[groupPosition]}</span>
+              </p>
+            )}
             {dossier?.slug && (
               <Link
                 href={`/parlement/dossiers/${dossier.slug}`}

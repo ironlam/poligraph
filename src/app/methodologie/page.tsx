@@ -14,6 +14,7 @@ import {
   HistoricalPositionsMethodology,
 } from "./HistoricalPositionsMethodology";
 import { PROMINENCE_SECTION_ID, ProminenceMethodology } from "./ProminenceMethodology";
+import { VOTES_SECTION_ID, VotesMethodology } from "./VotesMethodology";
 
 export const metadata: Metadata = {
   title: "Méthodologie de Poligraph",
@@ -153,6 +154,15 @@ export default function MethodologiePage() {
             pas.
           </span>
         </Link>
+        <Link
+          href={`#${VOTES_SECTION_ID}`}
+          className="rounded-xl border border-border p-4 hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span className="block font-bold">Votes et participation</span>
+          <span className="mt-1 block text-sm text-muted-foreground">
+            Votes enregistrés, participation, moyenne de l{"'"}Assemblée et grands textes.
+          </span>
+        </Link>
         {HISTORICAL_GROUP_POSITIONS_PUBLIC && (
           <Link
             href={`#${HISTORICAL_POSITIONS_SECTION_ID}`}
@@ -167,6 +177,8 @@ export default function MethodologiePage() {
       </nav>
 
       {HISTORICAL_GROUP_POSITIONS_PUBLIC && <HistoricalPositionsMethodology />}
+
+      <VotesMethodology />
 
       <ProminenceMethodology />
 
