@@ -39,7 +39,7 @@ const EXPORT_CAP = 50000;
  *             schema:
  *               type: string
  *       429:
- *         description: Plus de 5 requêtes par minute depuis la même adresse IP. L'en-tête Retry-After indique le délai en secondes.
+ *         description: Plus de 5 requêtes par minute depuis la même adresse IP (20 pour l'adresse du fichier publié sur data.gouv.fr). L'en-tête Retry-After indique le délai en secondes.
  */
 export const GET = withPublicRoute(async () => {
   // Paged: the nested `externalIds` read binds one parameter per politician of the page.

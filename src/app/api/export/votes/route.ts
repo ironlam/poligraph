@@ -57,7 +57,7 @@ export const dynamic = "force-dynamic";
  *       400:
  *         description: Chambre, résultat ou législature invalide
  *       429:
- *         description: Plus de 5 requêtes par minute depuis la même adresse IP. L'en-tête Retry-After indique le délai en secondes.
+ *         description: Plus de 5 requêtes par minute depuis la même adresse IP (20 pour l'adresse du fichier publié sur data.gouv.fr). L'en-tête Retry-After indique le délai en secondes.
  */
 export const GET = withPublicRoute(async (request) => {
   const searchParams = request.nextUrl.searchParams;
