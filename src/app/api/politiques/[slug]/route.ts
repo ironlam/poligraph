@@ -54,6 +54,7 @@ export const GET = withPublicRoute(async (_request, context) => {
   return withCache(
     NextResponse.json({
       id: politician.id,
+      poligraphId: politician.publicId,
       slug: politician.slug,
       fullName: politician.fullName,
       firstName: politician.firstName,
@@ -66,6 +67,7 @@ export const GET = withPublicRoute(async (_request, context) => {
       currentParty: politician.currentParty
         ? {
             id: politician.currentParty.id,
+            poligraphId: politician.currentParty.publicId,
             name: politician.currentParty.name,
             shortName: politician.currentParty.shortName,
             color: politician.currentParty.color,
@@ -79,6 +81,7 @@ export const GET = withPublicRoute(async (_request, context) => {
         };
         return {
           id: mandate.id,
+          poligraphId: mandate.publicId,
           type: mandate.type,
           title: mandate.title,
           institution: mandate.institution,

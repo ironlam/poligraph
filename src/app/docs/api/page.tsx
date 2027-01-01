@@ -193,7 +193,10 @@ export default async function ApiDocsPage() {
             Chaque entité citable reçoit un identifiant opaque, court et immuable que vous pouvez
             utiliser dans un article scientifique, un notebook, un export CSV ou un lien entrant.
             Contrairement aux slugs (qui peuvent changer si un titre est corrigé ou un nom mis à
-            jour), le poligraphId est garanti stable dans le temps.
+            jour), le poligraphId est garanti stable dans le temps. Il figure dans chaque export CSV
+            et, depuis la version 1.3 de l{"'"}API, dans les réponses JSON sous la clé{" "}
+            <code className="font-mono">poligraphId</code>, à côté de{" "}
+            <code className="font-mono">id</code> et <code className="font-mono">slug</code>.
           </p>
           <div className="rounded-lg border bg-card p-4 mb-4">
             <p className="text-sm font-semibold mb-2">Préfixes</p>

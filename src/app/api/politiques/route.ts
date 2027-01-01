@@ -138,6 +138,7 @@ export const GET = withPublicRoute(async (request) => {
     NextResponse.json({
       data: result.data.map((p) => ({
         id: p.id,
+        poligraphId: p.publicId,
         slug: p.slug,
         fullName: p.fullName,
         firstName: p.firstName,
@@ -150,6 +151,7 @@ export const GET = withPublicRoute(async (request) => {
         currentParty: p.currentParty
           ? {
               id: p.currentParty.id,
+              poligraphId: p.currentParty.publicId,
               name: p.currentParty.name,
               shortName: p.currentParty.shortName,
               color: p.currentParty.color,

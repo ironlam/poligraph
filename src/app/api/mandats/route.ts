@@ -5,6 +5,7 @@ import { withCache } from "@/lib/cache";
 import { parsePagination, buildPaginationMeta } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { getMandateStartDatePublicationStatus } from "@/lib/api/public-contract";
+import { withPoligraphId } from "@/lib/api/poligraph-id";
 
 /**
  * @openapi
@@ -114,6 +115,7 @@ export const GET = withPublicRoute(async (request) => {
       where,
       select: {
         id: true,
+        publicId: true,
         type: true,
         title: true,
         institution: true,
@@ -126,6 +128,7 @@ export const GET = withPublicRoute(async (request) => {
         politician: {
           select: {
             id: true,
+            publicId: true,
             slug: true,
             fullName: true,
             photoUrl: true,
@@ -142,7 +145,8 @@ export const GET = withPublicRoute(async (request) => {
   return withCache(
     NextResponse.json({
       data: mandates.map((mandate) => ({
-        ...mandate,
+        ...withPoligraphId(mandate),
+        politician: withPoligraphId(mandate.politician),
         startDatePublicationStatus: getMandateStartDatePublicationStatus(mandate.type),
       })),
       pagination: buildPaginationMeta(page, limit, total),

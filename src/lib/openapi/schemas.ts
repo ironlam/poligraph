@@ -35,12 +35,40 @@
  *           nullable: true
  *           example: "#0066CC"
  *
+ *     CurrentParty:
+ *       type: object
+ *       nullable: true
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "PT-000001"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
+ *         name:
+ *           type: string
+ *           example: "Les Républicains"
+ *         shortName:
+ *           type: string
+ *           example: "LR"
+ *         color:
+ *           type: string
+ *           nullable: true
+ *           example: "#0066CC"
+ *
  *     PoliticianSummary:
  *       type: object
  *       properties:
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "PG-000062"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         slug:
  *           type: string
  *           example: "jean-dupont"
@@ -59,6 +87,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "PG-000062"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         slug:
  *           type: string
  *           example: "jean-dupont"
@@ -90,7 +123,7 @@
  *           type: string
  *           nullable: true
  *         currentParty:
- *           $ref: '#/components/schemas/PartySummary'
+ *           $ref: '#/components/schemas/CurrentParty'
  *
  *     Mandate:
  *       type: object
@@ -98,6 +131,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "MA-000542"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         type:
  *           type: string
  *           enum: [DEPUTE, SENATEUR, DEPUTE_EUROPEEN, PRESIDENT_REPUBLIQUE, PREMIER_MINISTRE, MINISTRE, SECRETAIRE_ETAT, MINISTRE_DELEGUE, PRESIDENT_REGION, VICE_PRESIDENT_REGION, PRESIDENT_DEPARTEMENT, VICE_PRESIDENT_DEPARTEMENT, MAIRE, ADJOINT_MAIRE, CONSEILLER_REGIONAL, CONSEILLER_DEPARTEMENTAL, CONSEILLER_MUNICIPAL, PRESIDENT_PARTI, OTHER]
@@ -151,6 +189,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "PG-000062"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         slug:
  *           type: string
  *         fullName:
@@ -178,7 +221,7 @@
  *           type: string
  *           nullable: true
  *         currentParty:
- *           $ref: '#/components/schemas/PartySummary'
+ *           $ref: '#/components/schemas/CurrentParty'
  *         mandates:
  *           type: array
  *           items:
@@ -228,6 +271,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "AF-000042"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         slug:
  *           type: string
  *         title:
@@ -318,6 +366,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "FC-000542"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         slug:
  *           type: string
  *           nullable: true
@@ -356,6 +409,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "SC-000542"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         externalId:
  *           type: string
  *         title:
@@ -449,6 +507,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "PT-000001"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         slug:
  *           type: string
  *           nullable: true
@@ -491,6 +554,16 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "PT-000001"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
+ *         publicId:
+ *           type: string
+ *           nullable: true
+ *           deprecated: true
+ *           description: Ancien nom de poligraphId, conservé pour compatibilité. Utilisez poligraphId.
  *         slug:
  *           type: string
  *           nullable: true
@@ -537,6 +610,11 @@
  *             properties:
  *               id:
  *                 type: string
+ *               poligraphId:
+ *                 type: string
+ *                 nullable: true
+ *                 example: "PG-000062"
+ *                 description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *               slug:
  *                 type: string
  *               fullName:
@@ -572,6 +650,11 @@
  *           properties:
  *             id:
  *               type: string
+ *             poligraphId:
+ *               type: string
+ *               nullable: true
+ *               example: "PT-000012"
+ *               description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *             slug:
  *               type: string
  *             name:
@@ -585,6 +668,11 @@
  *             properties:
  *               id:
  *                 type: string
+ *               poligraphId:
+ *                 type: string
+ *                 nullable: true
+ *                 example: "PT-000034"
+ *                 description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *               slug:
  *                 type: string
  *               name:
@@ -598,6 +686,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "MA-000542"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         type:
  *           type: string
  *           enum: [DEPUTE, SENATEUR, DEPUTE_EUROPEEN, PRESIDENT_REPUBLIQUE, PREMIER_MINISTRE, MINISTRE, SECRETAIRE_ETAT, MINISTRE_DELEGUE, PRESIDENT_REGION, VICE_PRESIDENT_REGION, PRESIDENT_DEPARTEMENT, VICE_PRESIDENT_DEPARTEMENT, MAIRE, ADJOINT_MAIRE, CONSEILLER_REGIONAL, CONSEILLER_DEPARTEMENTAL, CONSEILLER_MUNICIPAL, PRESIDENT_PARTI, OTHER]
@@ -632,6 +725,11 @@
  *           properties:
  *             id:
  *               type: string
+ *             poligraphId:
+ *               type: string
+ *               nullable: true
+ *               example: "PG-000062"
+ *               description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *             slug:
  *               type: string
  *             fullName:
@@ -646,6 +744,11 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "EL-000003"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *         slug:
  *           type: string
  *           example: "municipales-2026"
@@ -689,6 +792,16 @@
  *         id:
  *           type: string
  *           format: cuid
+ *         poligraphId:
+ *           type: string
+ *           nullable: true
+ *           example: "EL-000003"
+ *           description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
+ *         publicId:
+ *           type: string
+ *           nullable: true
+ *           deprecated: true
+ *           description: Ancien nom de poligraphId, conservé pour compatibilité. Utilisez poligraphId.
  *         slug:
  *           type: string
  *         type:
@@ -782,6 +895,11 @@
  *                     properties:
  *                       id:
  *                         type: string
+ *                       poligraphId:
+ *                         type: string
+ *                         nullable: true
+ *                         example: "PG-000062"
+ *                         description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *                       slug:
  *                         type: string
  *                       fullName:
@@ -795,6 +913,11 @@
  *                     properties:
  *                       id:
  *                         type: string
+ *                       poligraphId:
+ *                         type: string
+ *                         nullable: true
+ *                         example: "PT-000001"
+ *                         description: Identifiant public stable, à privilégier pour citer ou joindre (voir /docs/api#poligraphid).
  *                       slug:
  *                         type: string
  *                       shortName:

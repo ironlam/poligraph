@@ -4,6 +4,7 @@ import { withCache } from "@/lib/cache";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { PUBLIC_PARTY_WHERE, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
+import { withPoligraphId } from "@/lib/api/poligraph-id";
 
 /**
  * @openapi
@@ -37,6 +38,10 @@ import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
  *                         properties:
  *                           politicianId:
  *                             type: string
+ *                           politicianPoligraphId:
+ *                             type: string
+ *                             nullable: true
+ *                             example: "PG-000062"
  *                           politicianSlug:
  *                             type: string
  *                           politicianName:
@@ -78,6 +83,7 @@ export const GET = withPublicRoute(async (_request, context) => {
         where: PUBLIC_POLITICIAN_WHERE,
         select: {
           id: true,
+          publicId: true,
           slug: true,
           fullName: true,
           photoUrl: true,
@@ -95,6 +101,7 @@ export const GET = withPublicRoute(async (_request, context) => {
       predecessor: {
         select: {
           id: true,
+          publicId: true,
           slug: true,
           name: true,
           shortName: true,
@@ -105,7 +112,7 @@ export const GET = withPublicRoute(async (_request, context) => {
       },
       successors: {
         where: PUBLIC_PARTY_WHERE,
-        select: { id: true, slug: true, name: true, shortName: true },
+        select: { id: true, publicId: true, slug: true, name: true, shortName: true },
       },
     },
   });
@@ -129,27 +136,33 @@ export const GET = withPublicRoute(async (_request, context) => {
       endDate: true,
       isCurrent: true,
       politician: {
-        select: { id: true, slug: true, fullName: true, photoUrl: true },
+        select: { id: true, publicId: true, slug: true, fullName: true, photoUrl: true },
       },
     },
     orderBy: { startDate: "desc" },
   });
 
-  const { politicians, predecessor, ...rest } = party;
+  const { id, politicians, predecessor, ...rest } = party;
 
   const members = politicians.map(({ mandates, _count, ...p }) => ({
-    ...p,
+    ...withPoligraphId(p),
     currentMandate: mandates[0] ? { type: mandates[0].type, title: mandates[0].title } : null,
     affairsCount: _count.affairs,
   }));
 
   return withCache(
     NextResponse.json({
+      // `publicId` stays in the payload: this endpoint spread the full row before
+      // `poligraphId` existed, and removing it would break existing clients.
+      id,
+      poligraphId: rest.publicId,
       ...rest,
+      successors: rest.successors.map(withPoligraphId),
       predecessor:
         predecessor && predecessor._count.politicians > 0
           ? {
               id: predecessor.id,
+              poligraphId: predecessor.publicId,
               slug: predecessor.slug,
               name: predecessor.name,
               shortName: predecessor.shortName,
@@ -159,6 +172,7 @@ export const GET = withPublicRoute(async (_request, context) => {
       members,
       leadership: leadership.map((m) => ({
         politicianId: m.politician.id,
+        politicianPoligraphId: m.politician.publicId,
         politicianSlug: m.politician.slug,
         politicianName: m.politician.fullName,
         politicianPhoto: m.politician.photoUrl,

@@ -6,6 +6,7 @@ import { withCache } from "@/lib/cache";
 import { parsePagination, buildPaginationMeta } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { PUBLIC_PARTY_WHERE, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
+import { withPoligraphId } from "@/lib/api/poligraph-id";
 
 /**
  * @openapi
@@ -103,6 +104,7 @@ export const GET = withPublicRoute(async (request) => {
       where,
       select: {
         id: true,
+        publicId: true,
         slug: true,
         name: true,
         shortName: true,
@@ -128,7 +130,7 @@ export const GET = withPublicRoute(async (request) => {
   ]);
 
   const data = parties.map(({ _count, ...party }) => ({
-    ...party,
+    ...withPoligraphId(party),
     memberCount: _count.politicians,
   }));
 

@@ -4,6 +4,7 @@ import { withCache } from "@/lib/cache";
 import { parsePagination, buildPaginationMeta } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { getPublicFactCheckWhere } from "@/lib/api/public-contract";
+import { withPoligraphId } from "@/lib/api/poligraph-id";
 
 /**
  * @openapi
@@ -64,6 +65,7 @@ export const GET = withPublicRoute(async (request, context) => {
     where: { slug, publicationStatus: "PUBLISHED" },
     select: {
       id: true,
+      publicId: true,
       slug: true,
       fullName: true,
       firstName: true,
@@ -91,6 +93,7 @@ export const GET = withPublicRoute(async (request, context) => {
         factCheck: {
           select: {
             id: true,
+            publicId: true,
             slug: true,
             claimText: true,
             claimant: true,
@@ -115,6 +118,7 @@ export const GET = withPublicRoute(async (request, context) => {
     NextResponse.json({
       politician: {
         id: politician.id,
+        poligraphId: politician.publicId,
         slug: politician.slug,
         fullName: politician.fullName,
         firstName: politician.firstName,
@@ -122,7 +126,7 @@ export const GET = withPublicRoute(async (request, context) => {
         photoUrl: politician.photoUrl,
         party: politician.currentParty,
       },
-      factchecks: mentions.map((m) => m.factCheck),
+      factchecks: mentions.map((m) => withPoligraphId(m.factCheck)),
       total,
       pagination: buildPaginationMeta(page, limit, total),
     }),

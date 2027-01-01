@@ -57,6 +57,7 @@ describe("contrat OpenAPI MCP-01", () => {
 
     expect(Object.keys(factCheckProperties)).toEqual([
       "id",
+      "poligraphId",
       "slug",
       "claimText",
       "claimant",
@@ -121,6 +122,32 @@ describe("contrat OpenAPI MCP-01", () => {
         type: "string",
         format: "cuid",
       });
+    }
+  });
+
+  it("documente le poligraphId juste après l'id de chaque entité citable", () => {
+    const expectedPrefix: Record<string, string> = {
+      PoliticianSummary: "PG",
+      Politician: "PG",
+      PoliticianDetails: "PG",
+      CurrentParty: "PT",
+      Mandate: "MA",
+      MandateSummary: "MA",
+      Affair: "AF",
+      FactCheck: "FC",
+      Scrutin: "SC",
+      Party: "PT",
+      PartyDetails: "PT",
+      ElectionSummary: "EL",
+      ElectionDetails: "EL",
+    };
+    for (const [schema, prefix] of Object.entries(expectedPrefix)) {
+      const properties = asObject(at(openapiSpec, "components", "schemas", schema, "properties"));
+      expect(Object.keys(properties).slice(0, 2), schema).toEqual(["id", "poligraphId"]);
+      expect(properties.poligraphId, schema).toMatchObject({ type: "string", nullable: true });
+      expect(String(asObject(properties.poligraphId).example), schema).toMatch(
+        new RegExp(`^${prefix}-\\d{6}$`)
+      );
     }
   });
 

@@ -7,6 +7,7 @@ import { withPublicRoute } from "@/lib/api/with-public-route";
 import { getPublicAffairSemantics } from "@/lib/api/public-contract";
 import { getPublishedAffairWhere } from "@/lib/affairs/public-filters";
 import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
+import { withPoligraphId } from "@/lib/api/poligraph-id";
 
 /**
  * @openapi
@@ -110,6 +111,7 @@ export const GET = withPublicRoute(async (request) => {
       where,
       select: {
         id: true,
+        publicId: true,
         slug: true,
         title: true,
         description: true,
@@ -127,6 +129,7 @@ export const GET = withPublicRoute(async (request) => {
         politician: {
           select: {
             id: true,
+            publicId: true,
             slug: true,
             fullName: true,
             currentParty: {
@@ -167,7 +170,8 @@ export const GET = withPublicRoute(async (request) => {
             ? { shortName: affair.partyAtTime.shortName, name: affair.partyAtTime.name }
             : null;
         return {
-          ...affair,
+          ...withPoligraphId(affair),
+          politician: withPoligraphId(affair.politician),
           partyAtTime,
           semantics: getPublicAffairSemantics(affair),
         };

@@ -5,6 +5,7 @@ import { parsePagination, buildPaginationMeta } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { parseIntFilter } from "@/lib/data/query-params";
 import { SCRUTIN_RECENT_FIRST } from "@/lib/votes/scrutin-order";
+import { withPoligraphId } from "@/lib/api/poligraph-id";
 
 /**
  * @openapi
@@ -98,6 +99,7 @@ export const GET = withPublicRoute(async (request) => {
       where,
       select: {
         id: true,
+        publicId: true,
         externalId: true,
         title: true,
         votingDate: true,
@@ -121,7 +123,7 @@ export const GET = withPublicRoute(async (request) => {
   return withCache(
     NextResponse.json({
       data: scrutins.map((s) => ({
-        ...s,
+        ...withPoligraphId(s),
         totalVotes: s._count.votes,
         _count: undefined,
       })),

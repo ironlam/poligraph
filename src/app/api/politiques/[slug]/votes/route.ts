@@ -5,6 +5,7 @@ import { getPoliticianVotingStats } from "@/services/vote-stats";
 import { parsePagination, buildPaginationMeta } from "@/lib/api/pagination";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { VOTE_RECENT_FIRST } from "@/lib/votes/scrutin-order";
+import { withPoligraphId } from "@/lib/api/poligraph-id";
 
 /**
  * @openapi
@@ -69,6 +70,7 @@ export const GET = withPublicRoute(async (request, context) => {
     where: { slug, publicationStatus: "PUBLISHED" },
     select: {
       id: true,
+      publicId: true,
       slug: true,
       fullName: true,
       firstName: true,
@@ -91,6 +93,7 @@ export const GET = withPublicRoute(async (request, context) => {
         scrutin: {
           select: {
             id: true,
+            publicId: true,
             externalId: true,
             title: true,
             votingDate: true,
@@ -117,6 +120,7 @@ export const GET = withPublicRoute(async (request, context) => {
     NextResponse.json({
       politician: {
         id: politician.id,
+        poligraphId: politician.publicId,
         slug: politician.slug,
         fullName: politician.fullName,
         firstName: politician.firstName,
@@ -128,7 +132,7 @@ export const GET = withPublicRoute(async (request, context) => {
       votes: votes.map((v) => ({
         id: v.id,
         position: v.position,
-        scrutin: v.scrutin,
+        scrutin: withPoligraphId(v.scrutin),
       })),
       pagination: buildPaginationMeta(page, limit, total),
     }),

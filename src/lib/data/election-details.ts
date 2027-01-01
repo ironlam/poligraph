@@ -59,6 +59,7 @@ const ELECTION_DETAILS_SELECT = {
       politician: {
         select: {
           id: true,
+          publicId: true,
           slug: true,
           fullName: true,
           photoUrl: true,
@@ -68,6 +69,7 @@ const ELECTION_DETAILS_SELECT = {
       party: {
         select: {
           id: true,
+          publicId: true,
           slug: true,
           shortName: true,
           color: true,
@@ -113,9 +115,13 @@ async function queryPublicElectionDetails(slug: string, pagination: PaginationRe
   if (!election) return null;
 
   const total = await db.candidacy.count({ where: { electionId: election.id } });
-  const { candidacies, ...electionDetails } = election;
+  const { id, candidacies, ...electionDetails } = election;
 
   return {
+    // `publicId` stays in the payload next to `poligraphId`: it was exposed under this name
+    // before `poligraphId` became the public key, and removing it would break clients.
+    id,
+    poligraphId: electionDetails.publicId,
     ...electionDetails,
     candidacies: {
       data: candidacies.map((candidacy) => ({
@@ -124,6 +130,7 @@ async function queryPublicElectionDetails(slug: string, pagination: PaginationRe
           candidacy.politician?.publicationStatus === PUBLIC_POLITICIAN_PUBLICATION_STATUS
             ? {
                 id: candidacy.politician.id,
+                poligraphId: candidacy.politician.publicId,
                 slug: candidacy.politician.slug,
                 fullName: candidacy.politician.fullName,
                 photoUrl: candidacy.politician.photoUrl,
@@ -133,6 +140,7 @@ async function queryPublicElectionDetails(slug: string, pagination: PaginationRe
           candidacy.party && candidacy.party._count.politicians > 0
             ? {
                 id: candidacy.party.id,
+                poligraphId: candidacy.party.publicId,
                 slug: candidacy.party.slug,
                 shortName: candidacy.party.shortName,
                 color: candidacy.party.color,
