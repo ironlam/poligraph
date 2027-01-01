@@ -21,9 +21,10 @@ export type DegradedAction = "allow" | "block";
  * would lock operators out during an outage, and blocking search/general would
  * break the public site. `feedback` is an anonymous write endpoint: a form that
  * is unavailable for a few minutes costs less than an unthrottled flood of
- * rows.
+ * rows. `opendata` holds exports too (the files published on data.gouv.fr): a
+ * cold or purged CDN entry still runs the full export.
  */
-const FAIL_CLOSED_TIERS: ReadonlySet<string> = new Set(["export", "feedback"]);
+const FAIL_CLOSED_TIERS: ReadonlySet<string> = new Set(["export", "opendata", "feedback"]);
 
 /**
  * Vercel marks preview builds with `NODE_ENV=production`, so `VERCEL_ENV` is the

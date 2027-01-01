@@ -50,6 +50,11 @@ describe("degradedActionForTier", () => {
     expect(degradedActionForTier("degraded-prod", "export")).toBe("block");
   });
 
+  it("fails the data.gouv.fr files closed in production, like the other exports", () => {
+    expect(degradedActionForTier("degraded-prod", "opendata")).toBe("block");
+    expect(degradedActionForTier("degraded-dev", "opendata")).toBe("allow");
+  });
+
   it("fails the anonymous feedback form closed in production (public write endpoint)", () => {
     expect(degradedActionForTier("degraded-prod", "feedback")).toBe("block");
     expect(degradedActionForTier("degraded-dev", "feedback")).toBe("allow");
