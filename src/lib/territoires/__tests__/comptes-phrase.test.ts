@@ -84,6 +84,15 @@ describe("gabarit des comptes de la collectivité", () => {
     expect(comptesPhrase({ dernierExercice: null, agregats: [], source: null }, "REG")).toBeNull();
   });
 
+  it("n'affiche jamais « 0 € » par habitant pour un montant non nul", () => {
+    // Indre, encours de dette 2025 : 1 514,04 € au total, 0,01 € par habitant.
+    expect(formatEurosParHabitant(0.01)).toBe("moins de 1\u00a0€");
+    expect(formatEurosParHabitant(0.49)).toBe("moins de 1\u00a0€");
+    expect(formatEurosParHabitant(0.5)).toBe("1\u00a0€");
+    expect(formatEurosParHabitant(0)).toBe("0\u00a0€");
+    expect(formatEurosParHabitant(-0.3)).toBe("entre -1\u00a0€ et 0\u00a0€");
+  });
+
   it("écrit les montants en français, signe compris, sans tiret long", () => {
     expect(formatMontant(606192.9)).toBe("606 193 €");
     expect(formatMontant(1_000_000)).toBe("1 million d'euros");

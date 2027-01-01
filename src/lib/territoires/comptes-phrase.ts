@@ -20,8 +20,13 @@ const nbsp = (s: string) => s.replace(/\u202f/g, "\u00a0");
 const fmt = (n: number, digits: number) =>
   nbsp(n.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: digits }));
 
-/** "934 €", rounded to the euro: the producer's figure carries more digits than it means. */
+/**
+ * "934 €", rounded to the euro: the producer's figure carries more digits than it means.
+ * A non-zero figure that would round to zero is worded, never shown as "0 €".
+ */
 export function formatEurosParHabitant(n: number): string {
+  if (n !== 0 && Math.round(n) === 0)
+    return n > 0 ? "moins de 1\u00a0€" : "entre -1\u00a0€ et 0\u00a0€";
   return `${fmt(Math.round(n), 0)}\u00a0€`;
 }
 
