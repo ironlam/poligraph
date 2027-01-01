@@ -3,8 +3,18 @@ import { z } from "zod";
 import { safeJsonParse } from "@/lib/api/safe-json";
 import { withPublicRoute } from "@/lib/api/with-public-route";
 import { db } from "@/lib/db";
-import { nameTokens, parseBirthDate, pickMatchIndex, scoreCandidate } from "@/lib/reconcile/score";
-import { orderByIds, searchPoliticianIdsByName } from "@/lib/search/politician-name";
+import {
+  birthDateWindow,
+  nameTokens,
+  parseBirthDate,
+  pickMatchIndex,
+  scoreCandidate,
+} from "@/lib/reconcile/score";
+import {
+  lexicalNameWhere,
+  orderByIds,
+  searchPoliticianIdsByName,
+} from "@/lib/search/politician-name";
 
 /** Un lot OpenRefine en compte dix ; au-delà de cinquante, le client découpe son fichier. */
 const MAX_QUERIES_PER_BATCH = 50;
@@ -15,6 +25,10 @@ const QUERY_CONCURRENCY = 5;
  * celui que la date de naissance désigne peut être le moins connu.
  */
 const CANDIDATE_POOL = 50;
+/** Fiches nées le jour indiqué et partageant un mot du nom : une poignée, même pour un nom courant. */
+const BIRTH_DATE_POOL = 20;
+/** Mots du nom soumis à cette recherche : au-delà, la requête n'est plus un nom de personne. */
+const BIRTH_DATE_MAX_WORDS = 8;
 
 const reconciliationQuerySchema = z.object({
   query: z.string().min(1).max(500),
@@ -120,10 +134,38 @@ async function reconcileOne(query: ReconciliationQuery): Promise<ReconciliationR
   // Recherche de personnes commune au site : sans accents, mots dans n'importe quel ordre,
   // puis noms approchants si rien ne correspond.
   const { ids } = await searchPoliticianIdsByName(query.query, { limit: CANDIDATE_POOL });
-  if (ids.length === 0) return [];
+
+  const props = new Map((query.properties ?? []).map((p) => [p.pid, p.v]));
+  const hints = {
+    birthDate: parseBirthDate(props.get("birthDate")),
+    department: props.get("department")?.trim() || null,
+  };
+
+  // La recherche exige tous les mots tapés : un deuxième prénom absent de la fiche l'écarte.
+  // La date de naissance la rattrape, parmi les fiches qui partagent un mot du nom.
+  const sharedWord = queryTokens
+    .slice(0, BIRTH_DATE_MAX_WORDS)
+    .flatMap((token) => lexicalNameWhere(token) ?? []);
+  const bornThatDay =
+    hints.birthDate && sharedWord.length > 0
+      ? await db.politician.findMany({
+          where: {
+            publicationStatus: "PUBLISHED",
+            birthDate: birthDateWindow(hints.birthDate),
+            id: { notIn: ids },
+            OR: sharedWord,
+          },
+          select: { id: true },
+          orderBy: [{ prominenceScore: "desc" }, { id: "asc" }],
+          take: BIRTH_DATE_POOL,
+        })
+      : [];
+
+  const poolIds = [...new Set([...ids, ...bornThatDay.map((row) => row.id)])];
+  if (poolIds.length === 0) return [];
 
   const rows = await db.politician.findMany({
-    where: { id: { in: ids }, publicationStatus: "PUBLISHED" },
+    where: { id: { in: poolIds }, publicationStatus: "PUBLISHED" },
     select: {
       id: true,
       publicId: true,
@@ -137,13 +179,7 @@ async function reconcileOne(query: ReconciliationQuery): Promise<ReconciliationR
       },
     },
   });
-  const candidates = orderByIds(rows, ids);
-
-  const props = new Map((query.properties ?? []).map((p) => [p.pid, p.v]));
-  const hints = {
-    birthDate: parseBirthDate(props.get("birthDate")),
-    department: props.get("department")?.trim() || null,
-  };
+  const candidates = orderByIds(rows, poolIds);
 
   const scores = candidates.map((candidate) =>
     scoreCandidate(
@@ -156,7 +192,12 @@ async function reconcileOne(query: ReconciliationQuery): Promise<ReconciliationR
       hints
     )
   );
-  const matchIndex = pickMatchIndex(scores);
+  const picked = pickMatchIndex(scores);
+  // Au plafond, un homonyme a pu rester hors de la liste : seule une date de naissance
+  // concordante autorise encore à retenir une fiche d'office.
+  const poolIsComplete = ids.length < CANDIDATE_POOL;
+  const matchIndex =
+    picked !== null && (poolIsComplete || scores[picked]!.birthDateMatches) ? picked : null;
 
   return (
     candidates

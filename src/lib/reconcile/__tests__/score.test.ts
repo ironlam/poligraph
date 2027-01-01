@@ -59,8 +59,8 @@ describe("scoreCandidate", () => {
       birthDate: new Date("1974-03-02"),
     });
 
-    expect(same).toMatchObject({ score: 100, birthDateMatches: true, birthDateConflicts: false });
-    expect(other).toMatchObject({ score: 40, birthDateMatches: false, birthDateConflicts: true });
+    expect(same).toMatchObject({ score: 95, birthDateMatches: true, birthDateConflicts: false });
+    expect(other).toMatchObject({ score: 35, birthDateMatches: false, birthDateConflicts: true });
   });
 
   it("laisse le département départager deux homonymes sans être écrasé par le plafond", () => {
@@ -78,7 +78,16 @@ describe("scoreCandidate", () => {
     );
 
     expect(here.score).toBeGreaterThan(elsewhere.score);
-    expect(elsewhere.score).toBe(90);
+    expect(elsewhere.score).toBe(85);
+  });
+
+  it("compare tous les mots, au-delà des plafonds de la recherche", () => {
+    const result = scoreCandidate(
+      nameTokens("Jean Louis Marie Pierre Paul Martin Durand"),
+      candidate({ fullName: "Jean Louis Marie Pierre Paul Martin" }),
+      {}
+    );
+    expect(result.nameKind).toBe("partial");
   });
 });
 
@@ -135,6 +144,24 @@ describe("pickMatchIndex", () => {
     expect(pickMatchIndex([bare])).toBeNull();
   });
 
+  it("laisse le département départager deux homonymes nés le même jour", () => {
+    const hints = { birthDate: new Date("1968-08-18"), department: "77" };
+    const born = new Date("1968-08-18");
+    const scores = [
+      scoreCandidate(
+        nameTokens("Olivier Faure"),
+        candidate({ birthDate: born, departmentCodes: ["07"] }),
+        hints
+      ),
+      scoreCandidate(
+        nameTokens("Olivier Faure"),
+        candidate({ birthDate: born, departmentCodes: ["77"] }),
+        hints
+      ),
+    ];
+    expect(pickMatchIndex(scores)).toBe(1);
+  });
+
   it("ne retient jamais un nom seulement approchant", () => {
     expect(
       pickMatchIndex([scoreCandidate(nameTokens("Olivier Faur"), candidate(), {})])
@@ -144,9 +171,12 @@ describe("pickMatchIndex", () => {
 });
 
 describe("parseBirthDate", () => {
-  it("lit une date ISO et écarte le reste", () => {
+  it("lit un jour ISO qui existe et écarte le reste", () => {
     expect(parseBirthDate("1968-08-18")?.toISOString()).toBe("1968-08-18T00:00:00.000Z");
     expect(parseBirthDate("pas une date")).toBeNull();
+    expect(parseBirthDate("1968")).toBeNull();
+    expect(parseBirthDate("1968-02-30")).toBeNull();
+    expect(parseBirthDate("18/08/1968")).toBeNull();
     expect(parseBirthDate(undefined)).toBeNull();
   });
 });

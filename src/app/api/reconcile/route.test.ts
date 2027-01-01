@@ -133,6 +133,39 @@ describe("POST /api/reconcile", () => {
       ]);
     });
 
+    it("rattrape par la date de naissance la fiche qu'un deuxième prénom écartait", async () => {
+      searchPoliticianIdsByName.mockResolvedValue({ ids: ["a"], matchKind: "exact" });
+      findMany
+        .mockResolvedValueOnce([{ id: "b" }])
+        .mockResolvedValueOnce([
+          row("a", "Camille Dominique Martin", "1980-01-01", "75"),
+          row("b", "Camille Martin", "1974-03-02", "07"),
+        ]);
+
+      const result = await reconcile({
+        query: "Camille Dominique Martin",
+        properties: [{ pid: "birthDate", v: "1974-03-02" }],
+      });
+
+      expect(result.map((r) => [r.id, r.match])).toEqual([
+        ["PG-b", true],
+        ["PG-a", false],
+      ]);
+    });
+
+    it("ne retient rien sans date de naissance quand la recherche atteint son plafond", async () => {
+      const ids = Array.from({ length: 50 }, (_, i) => `p${i}`);
+      searchPoliticianIdsByName.mockResolvedValue({ ids, matchKind: "exact" });
+      findMany.mockResolvedValue([
+        row("p0", "Olivier Faure", null, "77"),
+        ...ids.slice(1).map((id) => row(id, "Olivier Faure-Dupont", null, "07")),
+      ]);
+
+      const result = await reconcile({ query: "Olivier Faure" });
+
+      expect(result[0]).toMatchObject({ id: "PG-p0", match: false });
+    });
+
     it("retient celui que le département désigne", async () => {
       const result = await reconcile({
         query: "Olivier Faure",

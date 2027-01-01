@@ -1,4 +1,4 @@
-import { nameQueryTokens, normalizeNameQuery } from "@/lib/search/name-normalize";
+import { normalizeName } from "@/lib/search/name-normalize";
 
 /**
  * Notation d'un rapprochement de nom, sans accès à la base : la route `/api/reconcile` lui
@@ -14,7 +14,8 @@ import { nameQueryTokens, normalizeNameQuery } from "@/lib/search/name-normalize
 /** Un jour : une date de naissance saisie peut glisser d'un jour selon le fuseau de la source. */
 const BIRTH_DATE_TOLERANCE_MS = 86_400_000;
 
-const NAME_SCORE = { exact: 90, partial: 60, approximate: 40 } as const;
+/** Un nom exact laisse la place des deux bonus sous le plafond de 100 : chacun départage. */
+const NAME_SCORE = { exact: 85, partial: 60, approximate: 40 } as const;
 const BIRTH_DATE_BONUS = 10;
 const BIRTH_DATE_PENALTY = 50;
 const DEPARTMENT_BONUS = 5;
@@ -39,17 +40,42 @@ export interface CandidateScore {
   birthDateConflicts: boolean;
 }
 
-/** Les mots d'un nom, normalisés comme la colonne de recherche. */
+/**
+ * Tous les mots distincts d'un nom, normalisés comme la colonne de recherche. Les plafonds de la
+ * recherche (longueur, nombre de mots) ne s'appliquent pas ici : un mot ignoré ferait passer un
+ * nom plus long pour le même nom.
+ */
 export function nameTokens(raw: string): string[] {
-  return nameQueryTokens(normalizeNameQuery(raw));
+  return [
+    ...new Set(
+      normalizeName(raw)
+        .split(" ")
+        .filter((token) => token.length > 0)
+    ),
+  ];
 }
 
-/** Une date de naissance lue dans une propriété de requête ; `null` si elle n'est pas lisible. */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Une date de naissance lue dans une propriété de requête : un jour ISO (`1968-08-18`) qui
+ * existe au calendrier, sinon `null`. Une année seule ou un 30 février ne confirment rien.
+ */
 export function parseBirthDate(raw: string | undefined): Date | null {
-  if (!raw) return null;
-  const date = new Date(raw.trim());
+  const value = raw?.trim();
+  if (!value || !ISO_DAY.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime())) return null;
+  if (date.toISOString().slice(0, 10) !== value) return null;
   return date;
+}
+
+/** Les bornes d'une recherche par date de naissance, avec la même tolérance que la notation. */
+export function birthDateWindow(birthDate: Date): { gte: Date; lte: Date } {
+  return {
+    gte: new Date(birthDate.getTime() - BIRTH_DATE_TOLERANCE_MS),
+    lte: new Date(birthDate.getTime() + BIRTH_DATE_TOLERANCE_MS),
+  };
 }
 
 function isSubset(subset: readonly string[], of: ReadonlySet<string>): boolean {
