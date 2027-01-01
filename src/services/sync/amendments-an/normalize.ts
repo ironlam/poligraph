@@ -80,6 +80,7 @@ export function normalizeAmendment(raw: unknown, ctx: NormalizeContext): Normali
     identicalDiscussionId: str(get(discussionIdentique, "idDiscussion")),
     authorType: str(get(auteur, "typeAuteur")),
     authorName: decodeText(str(get(signataires, "libelle"))),
+    authorActeurRef: str(get(auteur, "acteurRef")),
     legislature: ctx.legislature,
     chamber: "AN",
   };

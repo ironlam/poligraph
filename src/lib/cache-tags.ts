@@ -77,6 +77,8 @@ export const NARROW_TAGS = [
   "politician-votes",
   "press",
   "factcheck-programmes",
+  // Organisations declaring an action on a dossier (HATVP directory). Also carries "dossiers".
+  "declared-interests",
 ] as const;
 
 export const POLITICIAN_VOTES_TAG = "politician-votes" satisfies (typeof NARROW_TAGS)[number];

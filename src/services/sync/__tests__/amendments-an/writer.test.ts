@@ -22,6 +22,7 @@ const base = (over: Partial<NormalizedAmendment>): NormalizedAmendment => ({
   identicalDiscussionId: null,
   authorType: null,
   authorName: null,
+  authorActeurRef: null,
   legislature: 17,
   chamber: "AN",
   ...over,

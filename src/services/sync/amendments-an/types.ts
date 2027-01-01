@@ -13,6 +13,7 @@ export interface NormalizedAmendment {
   identicalDiscussionId: string | null; // discussionIdentique.idDiscussion
   authorType: string | null; // signataires.auteur.typeAuteur
   authorName: string | null; // signataires.libelle
+  authorActeurRef: string | null; // signataires.auteur.acteurRef (PA…), the link to a profile
   legislature: number;
   chamber: Chamber;
 }

@@ -67,6 +67,7 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
     status: NormalizedAmendment["status"];
     authorType: string | null;
     authorName: string | null;
+    authorActeurRef: string | null;
     legislature: number;
     chamber: NormalizedAmendment["chamber"];
     dossierId: string | null;
@@ -94,6 +95,7 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
       status: a.status,
       authorType: a.authorType,
       authorName: a.authorName,
+      authorActeurRef: a.authorActeurRef,
       legislature: a.legislature,
       chamber: a.chamber,
       dossierId,
@@ -130,6 +132,7 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
       status: true,
       authorType: true,
       authorName: true,
+      authorActeurRef: true,
       legislature: true,
       chamber: true,
       dossierId: true,

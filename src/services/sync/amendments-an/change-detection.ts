@@ -14,6 +14,7 @@ export interface AmendmentComparable {
   status: AmendmentStatus;
   authorType: string | null;
   authorName: string | null;
+  authorActeurRef: string | null;
   legislature: number;
   chamber: Chamber;
   dossierId: string | null;
@@ -90,6 +91,11 @@ export function diffAmendmentRow(
   }
   if (textReallyChanged(existing.authorName, incoming.authorName)) {
     data.authorName = incoming.authorName;
+    metadataChanged = true;
+  }
+  // Only adopt a parsed reference, like the dossier below: a record without one keeps the link.
+  if (incoming.authorActeurRef !== null && incoming.authorActeurRef !== existing.authorActeurRef) {
+    data.authorActeurRef = incoming.authorActeurRef;
     metadataChanged = true;
   }
   if (existing.authorType !== incoming.authorType) {

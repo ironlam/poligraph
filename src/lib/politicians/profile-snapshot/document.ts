@@ -7,6 +7,7 @@ import type {
   ProfileParrainagesRecus,
   ProfileVoteStats,
 } from "@/lib/data/politician-profile-reads";
+import type { ProfileInterests } from "@/types/interests";
 
 /** Bump when the shape of the document changes; readers ignore rows with another version. */
 export const PROFILE_SNAPSHOT_VERSION = 1;
@@ -25,6 +26,8 @@ export type PoliticianProfileDocument = {
   parrainages?: ProfileParrainage[];
   /** Presentations the person received as a presidential candidate. Absent in the same way. */
   parrainagesRecus?: ProfileParrainagesRecus[];
+  /** Déports and organisations cited in the person's amendments. Absent in the same way. */
+  interests?: ProfileInterests;
 };
 
 type Json = Prisma.InputJsonValue;

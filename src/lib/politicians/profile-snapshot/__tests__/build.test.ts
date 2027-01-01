@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   voteStats: vi.fn(),
   parrainages: vi.fn(),
   recus: vi.fn(),
+  interests: vi.fn(),
 }));
 
 vi.mock("@/lib/data/politician-profile-reads", () => ({
@@ -14,6 +15,10 @@ vi.mock("@/lib/data/politician-profile-reads", () => ({
   readProfileVoteStats: h.voteStats,
   readProfileParrainages: h.parrainages,
   readProfileParrainagesRecus: h.recus,
+}));
+
+vi.mock("@/lib/data/politician-interests", () => ({
+  readProfileInterests: h.interests,
 }));
 
 import { buildPoliticianProfileDocument } from "../build";
@@ -32,6 +37,7 @@ beforeEach(() => {
   h.dossier.mockResolvedValue({ affairs: [] });
   h.parrainages.mockResolvedValue([]);
   h.recus.mockResolvedValue([]);
+  h.interests.mockResolvedValue(null);
 });
 
 describe("buildPoliticianProfileDocument, présentations", () => {
@@ -70,5 +76,34 @@ describe("buildPoliticianProfileDocument, présentations", () => {
     h.identity.mockResolvedValue(null);
     expect(await buildPoliticianProfileDocument({ slug: "inconnu" })).toBeNull();
     expect(h.parrainages).not.toHaveBeenCalled();
+  });
+});
+
+describe("buildPoliticianProfileDocument, intérêts déclarés", () => {
+  it("n'ajoute aucune clé sans déport ni organisation citée", async () => {
+    const document = await buildPoliticianProfileDocument({ slug: "jeanne-exemple" });
+    expect(h.interests).toHaveBeenCalledWith("pol_1");
+    expect(document).not.toHaveProperty("interests");
+  });
+
+  it("porte les intérêts déclarés quand il y en a", async () => {
+    const interests = {
+      deports: [
+        {
+          chamber: "AN" as const,
+          declaredOn: "2026-01-30",
+          target: "Projet de loi de finances pour 2026",
+          scope: null,
+          reading: null,
+          instance: null,
+          sourceUrl: "https://www.assemblee-nationale.fr/dyn/deports",
+        },
+      ],
+      citedOrganizations: [],
+      citedOrganizationsMore: 0,
+    };
+    h.interests.mockResolvedValue(interests);
+    const document = await buildPoliticianProfileDocument({ slug: "jeanne-exemple" });
+    expect(document?.interests).toEqual(interests);
   });
 });

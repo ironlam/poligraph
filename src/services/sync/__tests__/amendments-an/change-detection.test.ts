@@ -15,6 +15,7 @@ const base = (over: Partial<AmendmentComparable> = {}): AmendmentComparable => (
   status: "DEPOSE",
   authorType: null,
   authorName: null,
+  authorActeurRef: null,
   legislature: 17,
   chamber: "AN",
   dossierId: null,
@@ -178,5 +179,20 @@ describe("diffAmendmentRow - summary as substance", () => {
     expect(diff.summaryChanged).toBe(true);
     expect(diff.substanceChanged).toBe(true); // single boolean, not double-counted
     expect(diff.data).toEqual({ content: "nouveau dispositif", summary: "nouvel expose" });
+  });
+});
+
+describe("diffAmendmentRow: author reference", () => {
+  it("adopts a parsed reference as a metadata change", () => {
+    const diff = diffAmendmentRow(base(), base({ authorActeurRef: "PA1008" }));
+    expect(diff.data.authorActeurRef).toBe("PA1008");
+    expect(diff.metadataChanged).toBe(true);
+    expect(diff.substanceChanged).toBe(false);
+  });
+
+  it("never clears a stored reference from a record without one", () => {
+    const diff = diffAmendmentRow(base({ authorActeurRef: "PA1008" }), base());
+    expect(diff.data).not.toHaveProperty("authorActeurRef");
+    expect(diff.metadataChanged).toBe(false);
   });
 });

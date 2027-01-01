@@ -6,6 +6,7 @@ import {
   readProfileVoteStats,
   type PoliticianIdentity,
 } from "@/lib/data/politician-profile-reads";
+import { readProfileInterests } from "@/lib/data/politician-interests";
 import type { PoliticianProfileDocument } from "./document";
 
 /**
@@ -37,6 +38,7 @@ export async function buildPoliticianProfileDocument(
   const voteStats = mandateType ? await readProfileVoteStats(identity.id, mandateType) : null;
   const parrainages = await readProfileParrainages(identity.id);
   const parrainagesRecus = await readProfileParrainagesRecus(identity);
+  const interests = await readProfileInterests(identity.id);
   return {
     identity,
     dossier,
@@ -44,5 +46,6 @@ export async function buildPoliticianProfileDocument(
     mandateType,
     ...(parrainages.length > 0 && { parrainages }),
     ...(parrainagesRecus.length > 0 && { parrainagesRecus }),
+    ...(interests && { interests }),
   };
 }
