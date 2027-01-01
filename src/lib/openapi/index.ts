@@ -31,7 +31,7 @@ API publique pour accéder aux données des représentants politiques français.
 
 ## Identifiants
 
-Chaque objet porte trois clés : \`id\` (identifiant technique), \`slug\` quand l'entité a une page, et \`poligraphId\` (ex. \`PG-000062\`), l'identifiant public stable. Utilisez \`poligraphId\` pour citer une entité ou joindre l'API aux exports CSV : il ne change jamais, et https://poligraph.fr/id/{poligraphId} redirige vers la page. Voir https://poligraph.fr/docs/api#poligraphid
+Les entités citables (politiques, mandats, affaires, fact-checks, scrutins, partis, élections) portent, en plus de \`id\` (identifiant technique) et de \`slug\` quand elles ont une page, un \`poligraphId\` (ex. \`PG-000062\`), l'identifiant public stable. Il est servi par les endpoints listés ci-dessus, sauf \`/api/politiques/{slug}/relations\` ; les objets \`Source\`, \`Vote\` et \`Declaration\` n'en ont pas. Utilisez \`poligraphId\` pour citer une entité ou joindre l'API aux exports CSV : il ne change jamais, et https://poligraph.fr/id/{poligraphId} redirige vers la page. Voir https://poligraph.fr/docs/api#poligraphid
 
 ## Pagination
 
