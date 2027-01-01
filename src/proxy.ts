@@ -22,6 +22,7 @@ import { departementCommunesRewritePath } from "@/lib/territoires/departement-co
 import { legacyCommunePath, TERRITOIRES_SEARCH_PATH } from "@/lib/territoires/paths";
 import { presidentialAffairsRewritePath } from "@/lib/presidentielle/affaires-listing";
 import { presidentialComparisonRewritePath } from "@/lib/presidentielle/comparison-rewrite";
+import { isOpenDataFile } from "@/lib/api/open-data-files";
 
 // ─── Rate limit tiers ────────────────────────────────────────────
 
@@ -31,6 +32,7 @@ type RateLimitTier =
   | "autocomplete"
   | "reconcile"
   | "export"
+  | "opendata"
   | "admin"
   | "subscribe"
   | "feedback";
@@ -47,6 +49,10 @@ const TIER_CONFIG: Record<RateLimitTier, { tokens: number; window: string }> = {
   // for full batches and kept apart from the interactive search.
   reconcile: { tokens: 10, window: "1m" },
   export: { tokens: 5, window: "1m" },
+  // Files of the datasets published on data.gouv.fr, in their exact published form: one CDN entry
+  // each, so the database is not the limit here. Same ceiling as the firewall rule on /api/export.
+  // See src/lib/api/open-data-files.ts.
+  opendata: { tokens: 20, window: "1m" },
   admin: { tokens: 30, window: "1m" },
   subscribe: { tokens: 8, window: "1m" },
   // Un retour par visiteur suffit : six par heure absorbent un foyer ou un réseau partagé.
@@ -174,7 +180,7 @@ function degradedResponse(
 
 // ─── Route → tier mapping ────────────────────────────────────────
 
-export function getRateLimitTier(pathname: string): RateLimitTier | null {
+export function getRateLimitTier(pathname: string, search = ""): RateLimitTier | null {
   // Excluded routes — handled by their own rate limiting or internal
   if (pathname.startsWith("/api/chat")) return null;
   if (pathname.startsWith("/api/cron")) return null;
@@ -192,6 +198,7 @@ export function getRateLimitTier(pathname: string): RateLimitTier | null {
     return "subscribe";
   }
   if (pathname.startsWith("/api/feedback")) return "feedback";
+  if (isOpenDataFile(pathname, search)) return "opendata";
   if (pathname.startsWith("/api/export")) return "export";
   if (SEARCH_PAGE_PATHS.has(pathname)) return "search";
   if (pathname.startsWith("/api/elections/presidentielle-2027/recherche")) {
@@ -286,7 +293,7 @@ async function applyApiRateLimit(
     return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
   }
 
-  const tier = getRateLimitTier(pathname);
+  const tier = getRateLimitTier(pathname, request.nextUrl.search);
   if (!tier) return null;
 
   const limiter = getLimiter(tier);
