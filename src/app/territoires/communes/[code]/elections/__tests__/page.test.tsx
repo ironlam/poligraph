@@ -20,7 +20,11 @@ function render() {
     { ...municipales[0]!, slug: "presidentielle-test", type: "PRESIDENTIELLE" as const },
   ];
   const data: CommuneElections = {
-    commune: { inseeCode: d.identity.inseeCode, name: d.identity.name },
+    commune: {
+      inseeCode: d.identity.inseeCode,
+      name: d.identity.name,
+      departmentCode: d.identity.department.code,
+    },
     scrutins,
     indexSignals: { population: d.population.value, maireEtabli: true },
   };

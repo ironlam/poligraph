@@ -15,6 +15,7 @@ import {
 } from "@/lib/territoires/paths";
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
 import { openGraph } from "@/lib/seo/open-graph";
+import { communeSousPageTitle } from "@/lib/territoires/commune-display";
 
 // Rendered per request and kept in Vercel's CDN cache, not in the ISR cache: one page per
 // territory, read rarely and mostly by robots. See src/lib/cache/cdn-cache-headers.ts.
@@ -38,7 +39,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // No result: the page does not exist, it is never an empty indexable shell.
   if (!data) return missingEntityMetadata("Élections introuvables");
 
-  const title = `Élections à ${data.commune.name}`;
+  const title = communeSousPageTitle(
+    { name: data.commune.name, department: { code: data.commune.departmentCode } },
+    "elections"
+  );
   const description = `Résultats des scrutins de ${data.commune.name} (municipales, présidentielle), sourcés, sans étiquette politique.`;
   const verdict = territoireCommuneRobotsMetadata(data.indexSignals);
   return {

@@ -1,9 +1,8 @@
 "use server";
 
-import { headers } from "next/headers";
 import { z } from "zod";
+import { actionRequestMeta } from "@/lib/admin/request-meta";
 import { adminAction } from "@/lib/admin/action";
-import type { RequestMeta } from "@/lib/security/audit";
 import { prepareFicheImport } from "@/lib/fiche-import/prepare";
 import {
   FICHE_IMPORT_LIMITS,
@@ -33,15 +32,6 @@ function refused(errors: string[], notices: string[] = []): FicheImportActionRes
   return { kind: "report", report };
 }
 
-async function requestMeta(): Promise<RequestMeta> {
-  const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  return {
-    ip: forwarded?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown",
-    userAgent: h.get("user-agent") || "unknown",
-  };
-}
-
 /**
  * One action, two modes. "check" reads and reports, "import" checks again and writes. The text is
  * parsed on the server both times: what the screen showed is never trusted as the input.
@@ -64,7 +54,7 @@ export const ficheImportAction = adminAction(
       parsed.data,
       prepared.notices,
       acknowledgedHomonymIds,
-      await requestMeta()
+      await actionRequestMeta()
     );
     if (result.kind === "refused") return { kind: "report", report: result.report };
     return { kind: "imported", report: result.report, created: result.created };

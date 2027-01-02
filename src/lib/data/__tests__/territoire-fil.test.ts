@@ -40,6 +40,8 @@ describe("getFilTerritoire", () => {
       territoryType: "COM",
       territoryCode: "29019",
       status: "PUBLISHED",
+      // Council documents stay out of the three lines (they go to the RSS feed).
+      type: { not: "DOCUMENT_CONSEIL_MUNICIPAL" },
     });
     expect(args.orderBy[0]).toEqual({ occurredOn: "desc" });
     expect(fil).toEqual([

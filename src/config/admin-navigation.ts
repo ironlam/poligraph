@@ -172,6 +172,14 @@ const entries: readonly AdminNavigationEntry[] = [
     icon: Landmark,
   },
   {
+    id: "council-reports",
+    href: "/admin/territoires/conseils",
+    label: "Conseils municipaux",
+    description: "Documents de séance signalés par des visiteurs : publication, rejet.",
+    group: "content",
+    icon: Landmark,
+  },
+  {
     id: "town-halls",
     href: "/admin/territoires/mairies",
     label: "Mairies",

@@ -7,6 +7,7 @@ import { getComptesTerritoire } from "@/lib/data/territoire-comptes";
 import { getRapportsCrcTerritoire } from "@/lib/data/territoire-fil";
 import { missingEntityMetadata } from "@/lib/seo/not-found-metadata";
 import { openGraph } from "@/lib/seo/open-graph";
+import { communeSousPageTitle } from "@/lib/territoires/commune-display";
 import { territoireBudgetRobotsMetadata } from "@/lib/seo/territoire-robots";
 import { TERRITOIRES_OG_IMAGE } from "@/lib/territoires/og-image";
 import {
@@ -37,14 +38,20 @@ const loadBudget = cache(async (segment: string) => {
   const interco = dossier.intercommunalite;
   const intercommunalites =
     interco?.state === "DISPONIBLE" ? interco.intercommunalites.map((i) => i.name) : [];
-  return { name: dossier.identity.name, code, comptes, intercommunalites };
+  return {
+    name: dossier.identity.name,
+    identity: dossier.identity,
+    code,
+    comptes,
+    intercommunalites,
+  };
 });
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { code } = await params;
   const data = await loadBudget(code);
   if (!data) return missingEntityMetadata("Comptes introuvables");
-  const title = `${data.name} : comptes de la commune`;
+  const title = communeSousPageTitle(data.identity, "budget");
   const description = `Dépenses, dette et épargne de la commune de ${data.name}, exercice par exercice jusqu'en ${data.comptes.dernierExercice}, d'après les comptes publiés par l'OFGL.`;
   return {
     title,

@@ -69,7 +69,14 @@ async function loadFil(type: RepereTerritoryKind, code: string): Promise<FilEven
   let rows;
   try {
     rows = await db.territoireEvenement.findMany({
-      where: { territoryType: type, territoryCode: code, status: "PUBLISHED" },
+      where: {
+        territoryType: type,
+        territoryCode: code,
+        status: "PUBLISHED",
+        // The documents of one session come by four: they would fill the three lines. They have
+        // their own page (the conseil page), and stay in the RSS feed.
+        type: { not: "DOCUMENT_CONSEIL_MUNICIPAL" },
+      },
       orderBy: [{ occurredOn: "desc" }, { createdAt: "desc" }],
       take: FIL_READ + FIL_A_VENIR,
       select: SELECT_FIL,

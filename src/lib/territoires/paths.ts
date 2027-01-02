@@ -92,6 +92,16 @@ export function territoireCommuneDecisionsPath(inseeCode: string, name?: string 
   return `${territoireCommunePath(inseeCode, name)}/decisions`;
 }
 
+/** Page « conseil municipal » of a commune (trial on the communes of 10 000 inhabitants and more). */
+export function territoireCommuneConseilPath(inseeCode: string, name?: string | null): string {
+  return `${territoireCommunePath(inseeCode, name)}/conseil`;
+}
+
+/** Form to report an official document of a session of the council of a commune. */
+export function signalerConseilPath(inseeCode: string): string {
+  return `/signaler/conseil-municipal?commune=${encodeURIComponent(inseeCode)}`;
+}
+
 /** Dedicated page listing every scrutin the commune has results for (#1052). */
 export function territoireCommuneElectionsPath(inseeCode: string, name?: string | null): string {
   return `${territoireCommunePath(inseeCode, name)}/elections`;

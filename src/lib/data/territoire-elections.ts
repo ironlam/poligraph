@@ -16,7 +16,7 @@ import {
  * pages, which are unbounded by design (one commune, every list). Nothing here reads a party.
  */
 export interface CommuneElections {
-  commune: { inseeCode: string; name: string };
+  commune: { inseeCode: string; name: string; departmentCode: string };
   /** Most recent first. Never empty: a commune without result has no such page. */
   scrutins: CommuneScrutin[];
   /** Same signals as the commune page, for the robots verdict. */
@@ -122,7 +122,11 @@ async function readCommuneElections(code: string): Promise<CommuneElections | nu
   );
   if (scrutins.length === 0) return null;
   return {
-    commune: { inseeCode: dossier.identity.inseeCode, name: dossier.identity.name },
+    commune: {
+      inseeCode: dossier.identity.inseeCode,
+      name: dossier.identity.name,
+      departmentCode: dossier.identity.department.code,
+    },
     scrutins,
     indexSignals: {
       population: dossier.population.value,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CONSEIL_PAGE_MIN_POPULATION } from "@/config/conseil-municipal";
 import { COMPTES_ABSENCES } from "@/config/territoire-comptes";
 import type { RepereTerritoryKind } from "@/config/territoire-reperes";
 import { COMMUNE_MIN_POPULATION } from "./commune-robots";
@@ -107,4 +108,26 @@ export function territoireCommuneRobotsMetadata(
   signals: TerritoireCommuneIndexSignals
 ): Pick<Metadata, "robots"> {
   return isIndexableTerritoireCommune(signals) ? {} : { robots: NOINDEX_FOLLOW };
+}
+
+/**
+ * Page « conseil municipal » of a commune (trial of 2027-01-01). It exists from 10 000
+ * inhabitants, but without a published document it repeats the council list of the commune page:
+ * thin, so noindex,follow. It becomes indexable with its first reviewed document, and only when
+ * the commune page itself is. The sitemap mirrors this predicate in SQL.
+ */
+export function isIndexableConseilMunicipal(
+  signals: TerritoireCommuneIndexSignals & { documentsPublies: number }
+): boolean {
+  return (
+    isIndexableTerritoireCommune(signals) &&
+    (signals.population ?? 0) >= CONSEIL_PAGE_MIN_POPULATION &&
+    signals.documentsPublies > 0
+  );
+}
+
+export function conseilMunicipalRobotsMetadata(
+  signals: TerritoireCommuneIndexSignals & { documentsPublies: number }
+): Pick<Metadata, "robots"> {
+  return isIndexableConseilMunicipal(signals) ? {} : { robots: NOINDEX_FOLLOW };
 }

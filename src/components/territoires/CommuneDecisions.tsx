@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { BRAND_NAVY, BRAND_PAGE, BRAND_RED } from "@/config/brand";
+import { CommuneSousPageBandeau } from "@/components/territoires/CommuneSousPageBandeau";
 import {
   DECISION_OUTCOME_LABELS,
   TERRITORIAL_SOURCE_KIND_LABELS,
 } from "@/config/decisions-territoriales";
 import type { CommuneDecisions, PublicDecision } from "@/lib/data/territoire-decisions";
 import type { MayorPeriod } from "@/lib/territoires/decision-periods";
-import { TERRITOIRES_PATH, territoireCommunePath } from "@/lib/territoires/paths";
 import { formatDate } from "@/lib/utils";
 
 /**
@@ -51,41 +50,11 @@ function adoptionLabel(d: PublicDecision): string {
 
 export function CommuneDecisionsBandeau({ inseeCode, name }: { inseeCode: string; name: string }) {
   return (
-    <header className="text-white" style={{ backgroundColor: BRAND_NAVY }}>
-      <div className="flex h-1" aria-hidden="true">
-        <div className="flex-1" style={{ backgroundColor: BRAND_NAVY }} />
-        <div className="flex-1" style={{ backgroundColor: BRAND_PAGE }} />
-        <div className="flex-1" style={{ backgroundColor: BRAND_RED }} />
-      </div>
-      <div className="container mx-auto max-w-6xl px-4 py-4 md:py-6">
-        <nav aria-label="Fil d'Ariane" className="text-sm text-white/85">
-          <ol className="flex flex-wrap items-center gap-x-2">
-            <li>
-              <Link
-                href={TERRITOIRES_PATH}
-                prefetch={false}
-                className="inline-flex min-h-11 items-center underline underline-offset-2 md:min-h-0"
-              >
-                Territoires
-              </Link>
-            </li>
-            <li aria-hidden="true">›</li>
-            <li>
-              <Link
-                href={territoireCommunePath(inseeCode, name)}
-                prefetch={false}
-                className="inline-flex min-h-11 items-center underline underline-offset-2 md:min-h-0"
-              >
-                {name}
-              </Link>
-            </li>
-          </ol>
-        </nav>
-        <h1 className="mt-2 break-words font-display text-2xl font-extrabold tracking-tight md:text-4xl">
-          {name} : décisions du conseil
-        </h1>
-      </div>
-    </header>
+    <CommuneSousPageBandeau
+      inseeCode={inseeCode}
+      name={name}
+      titre={`${name} : décisions du conseil`}
+    />
   );
 }
 

@@ -1,10 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { actionRequestMeta } from "@/lib/admin/request-meta";
 import { adminAction } from "@/lib/admin/action";
-import type { RequestMeta } from "@/lib/security/audit";
 import {
   delegationSpecialeSchema,
   electionAnnuleeSchema,
@@ -27,21 +26,12 @@ const INVALID = {
   }),
 };
 
-async function requestMeta(): Promise<RequestMeta> {
-  const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  return {
-    ip: forwarded?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown",
-    userAgent: h.get("user-agent") || "unknown",
-  };
-}
-
 const PAGE = "/admin/territoires/mairies";
 
 export const remplacerMaireAction = adminAction(
   remplacerMaireSchema,
   async (input): Promise<MairieActionResult> => {
-    const result = await remplacerMaire(input, await requestMeta());
+    const result = await remplacerMaire(input, await actionRequestMeta());
     revalidatePath(PAGE);
     switch (result.kind) {
       case "replaced":
@@ -75,7 +65,7 @@ export const remplacerMaireAction = adminAction(
 export const electionAnnuleeAction = adminAction(
   electionAnnuleeSchema,
   async (input): Promise<MairieActionResult> => {
-    const result = await enregistrerElectionAnnulee(input, await requestMeta());
+    const result = await enregistrerElectionAnnulee(input, await actionRequestMeta());
     revalidatePath(PAGE);
     if (result.kind === "commune-not-found") {
       return { ok: false, message: `Aucune commune ne porte le code ${input.communeId}.` };
@@ -92,7 +82,7 @@ export const electionAnnuleeAction = adminAction(
 export const delegationSpecialeAction = adminAction(
   delegationSpecialeSchema,
   async (input): Promise<MairieActionResult> => {
-    const result = await enregistrerDelegationSpeciale(input, await requestMeta());
+    const result = await enregistrerDelegationSpeciale(input, await actionRequestMeta());
     revalidatePath(PAGE);
     switch (result.kind) {
       case "commune-not-found":
@@ -119,7 +109,7 @@ export const delegationSpecialeAction = adminAction(
 export const retirerEvenementMairieAction = adminAction(
   z.object({ id: z.string().min(1).max(64) }).strict(),
   async ({ id }): Promise<MairieActionResult> => {
-    const result = await retirerEvenementMairie(id, await requestMeta());
+    const result = await retirerEvenementMairie(id, await actionRequestMeta());
     revalidatePath(PAGE);
     if (result.kind === "not-found") {
       return { ok: false, message: "Introuvable ou déjà retiré." };

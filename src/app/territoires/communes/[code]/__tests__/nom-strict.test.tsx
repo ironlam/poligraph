@@ -31,6 +31,9 @@ vi.mock("@/lib/data/territoire-fil", () => ({
   getFilTerritoire: async () => [],
   getRapportsCrcTerritoire: async () => [],
 }));
+vi.mock("@/lib/data/territoire-voisines", () => ({
+  getCommunesVoisines: async () => [],
+}));
 vi.mock("@/lib/data/territoire-coordonnees", () => ({
   getCoordonneesTerritoire: async () => null,
 }));

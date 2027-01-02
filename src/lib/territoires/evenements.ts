@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CONSEIL_DOCUMENTS, type ConseilDocument } from "@/config/conseil-municipal";
 import { getJuridictionFinanciere } from "@/config/juridictions-financieres";
 
 /**
@@ -107,6 +108,17 @@ const rendezVousCandidat = z.strictObject({
   presseUrl: z.url().max(500).optional(),
 });
 
+/**
+ * An official document of a session of the municipal council, reported by a citizen and
+ * published by a person after review (pages « conseil municipal »). The event carries the kind
+ * of document only: the date of the event is the date of the session, its source is the document
+ * itself. Nothing of what was said or decided, nobody named.
+ */
+const documentConseilMunicipal = z.strictObject({
+  type: z.literal("DOCUMENT_CONSEIL_MUNICIPAL"),
+  document: z.enum(CONSEIL_DOCUMENTS),
+});
+
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /**
@@ -151,6 +163,7 @@ export const territoireEvenementSchema = z.discriminatedUnion("type", [
   rapportCrc,
   electionAnnulee,
   delegationSpeciale,
+  documentConseilMunicipal,
 ]);
 
 export type TerritoireEvenementPayload = z.infer<typeof territoireEvenementSchema>;
@@ -209,6 +222,14 @@ export const RENDEZ_VOUS_LABEL = {
   },
 };
 
+/** Nouns with their article, so that the sentence needs no agreement. */
+const DOCUMENT_CONSEIL_PHRASE: Record<ConseilDocument, string> = {
+  ORDRE_DU_JOUR: "ordre du jour de la séance",
+  LISTE_DELIBERATIONS: "liste des délibérations de la séance",
+  PROCES_VERBAL: "procès-verbal de la séance",
+  VIDEO: "vidéo de la séance",
+};
+
 const CONSEIL_LABEL = { DEPARTEMENTAL: "conseil départemental", REGIONAL: "conseil régional" };
 
 /**
@@ -254,6 +275,8 @@ export function phraseEvenement(evenement: TerritoireEvenementPayload): string {
       return `Le ${CONSEIL_LABEL[evenement.conseil]} a adopté son budget primitif ${evenement.exercice}.`;
     case "ELECTION_ANNULEE":
       return `${evenement.electionLabel} : élection annulée (${evenement.juridiction}).`;
+    case "DOCUMENT_CONSEIL_MUNICIPAL":
+      return `Conseil municipal : ${DOCUMENT_CONSEIL_PHRASE[evenement.document]}.`;
     case "DELEGATION_SPECIALE":
       return "Une délégation spéciale nommée par le préfet administre la commune.";
     case "ELECTION_SENATEURS":
