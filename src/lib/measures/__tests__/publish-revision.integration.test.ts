@@ -433,7 +433,57 @@ describeIfDisposableDb("publishMeasureRevision et sous-thèmes reportés", () =>
         publishedBy: "admin",
         keepSubtopicIds: [...subtopicIds, "b", "c", "d"],
       })
+    ).rejects.toThrow(/rechargez la fiche/);
+  });
+
+  it("refuse un quatrième sous-thème approuvé", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A", "B", "C"]);
+    const extra = await db.measureSubtopic.create({
+      data: {
+        slug: uniqueSlug("sous-theme"),
+        label: "D",
+        description: "Définition.",
+        theme: "LOGEMENT_URBANISME",
+      },
+    });
+    await db.measureRevisionSubtopic.create({
+      data: {
+        revisionId,
+        subtopicId: extra.id,
+        status: "APPROVED",
+        method: "MANUAL",
+        classifierVersion: "test",
+        taxonomyVersion: "test",
+        reviewedAt: new Date(),
+        reviewedBy: "relecteur",
+      },
+    });
+
+    await expect(
+      publishMeasureRevision({
+        measureId,
+        revisionId,
+        publishedBy: "admin",
+        keepSubtopicIds: subtopicIds,
+      })
     ).rejects.toThrow(/plus de 3 sous-thèmes/);
+  });
+
+  it("signale une page périmée plutôt qu'une limite quand un report a été approuvé entre-temps", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A", "B", "C"]);
+    await db.measureRevisionSubtopic.updateMany({
+      where: { revisionId, subtopicId: subtopicIds[0] },
+      data: { status: "APPROVED", reviewedAt: new Date(), reviewedBy: "autre" },
+    });
+
+    await expect(
+      publishMeasureRevision({
+        measureId,
+        revisionId,
+        publishedBy: "admin",
+        keepSubtopicIds: subtopicIds,
+      })
+    ).rejects.toThrow(/rechargez la fiche/);
   });
 
   it("conserve exactement trois sous-thèmes hérités", async () => {

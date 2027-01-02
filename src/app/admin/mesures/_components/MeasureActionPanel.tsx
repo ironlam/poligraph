@@ -56,13 +56,15 @@ export function MeasureActionPanel({
   const [open, setOpen] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ message: string; stale: boolean } | null>(null);
   // Unticked rather than ticked ids: a refresh that brings new subtopics shows them ticked, and
-  // what is sent is always what is on screen.
+  // what is sent is always what is on screen. Keyed by revision: a choice made on one correction
+  // must not carry over to the next one after a refresh.
   const [dropped, setDropped] = useState<string[]>([]);
+  const droppedKey = (revisionId: string, subtopicId: string) => `${revisionId}:${subtopicId}`;
 
   const keptSubtopicIds = (revisionId: string): string[] =>
     (carriedSubtopics[revisionId] ?? [])
       .map((subtopic) => subtopic.id)
-      .filter((id) => !dropped.includes(id));
+      .filter((id) => !dropped.includes(droppedKey(revisionId, id)));
 
   function run(action: () => Promise<ActionResult>): void {
     setFailure(null);
@@ -148,12 +150,13 @@ export function MeasureActionPanel({
                 <label key={subtopic.id} className="inline-flex min-h-11 items-center gap-2">
                   <input
                     type="checkbox"
-                    checked={!dropped.includes(subtopic.id)}
+                    checked={!dropped.includes(droppedKey(action.revisionId, subtopic.id))}
                     disabled={pending}
                     onChange={(event) => {
                       const { checked } = event.target;
-                      setDropped((ids) =>
-                        checked ? ids.filter((id) => id !== subtopic.id) : [...ids, subtopic.id]
+                      const key = droppedKey(action.revisionId, subtopic.id);
+                      setDropped((keys) =>
+                        checked ? keys.filter((item) => item !== key) : [...keys, key]
                       );
                     }}
                   />

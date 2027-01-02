@@ -629,6 +629,22 @@ async function approveCarriedSubtopics(
     throw new MeasureValidationError("Le relecteur des sous-thèmes doit être identifié");
   }
 
+  const eligible = {
+    revisionId: input.revisionId,
+    subtopicId: { in: subtopicIds },
+    status: "SUGGESTED" as const,
+    method: CARRIED_FORWARD_METHOD,
+  };
+  // Staleness first: a subtopic another reviewer approved meanwhile would otherwise be counted twice
+  // and reported as a limit error, which offers no reload.
+  const stale = () =>
+    new MeasureStaleSelectionError(
+      "Un sous-thème à conserver n'est plus en attente de validation : rechargez la fiche"
+    );
+  if ((await tx.measureRevisionSubtopic.count({ where: eligible })) !== subtopicIds.length) {
+    throw stale();
+  }
+
   const approvedCount = await tx.measureRevisionSubtopic.count({
     where: { revisionId: input.revisionId, status: "APPROVED" },
   });
@@ -639,19 +655,11 @@ async function approveCarriedSubtopics(
   }
 
   const updated = await tx.measureRevisionSubtopic.updateMany({
-    where: {
-      revisionId: input.revisionId,
-      subtopicId: { in: subtopicIds },
-      status: "SUGGESTED",
-      method: CARRIED_FORWARD_METHOD,
-    },
+    where: eligible,
     data: { status: "APPROVED", reviewedAt: new Date(), reviewedBy: input.approvedBy },
   });
-  if (updated.count !== subtopicIds.length) {
-    throw new MeasureStaleSelectionError(
-      "Un sous-thème à conserver n'est plus en attente de validation : rechargez la fiche"
-    );
-  }
+  // The measure row is locked, so this only guards against a writer that bypasses the lock.
+  if (updated.count !== subtopicIds.length) throw stale();
 
   await tx.auditLog.createMany({
     data: subtopicIds.map((subtopicId) => ({
