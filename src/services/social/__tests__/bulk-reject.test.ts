@@ -41,10 +41,13 @@ describe("rejectSocialPostsBulk", () => {
     expect(h.auditCreateMany.mock.calls[0]![0].data).toHaveLength(2);
   });
 
-  it("rolls back when a post left review between the read and the write", async () => {
+  it("rolls back and says so when a post left review between the read and the write", async () => {
     h.findMany.mockResolvedValue(ids(2));
     h.updateMany.mockResolvedValue({ count: 1 });
-    await expect(rejectSocialPostsBulk(["p0", "p1"], meta)).rejects.toThrow();
+    expect(await rejectSocialPostsBulk(["p0", "p1"], meta)).toEqual({
+      ok: false,
+      reason: "CHANGED",
+    });
     expect(h.auditCreateMany).not.toHaveBeenCalled();
   });
 });
@@ -56,11 +59,12 @@ describe("rejectStaleSocialPosts", () => {
     const now = new Date("2027-01-02T12:00:00Z");
     h.findMany.mockResolvedValue(ids(3));
     h.updateMany.mockResolvedValue({ count: 3 });
-    const result = await rejectStaleSocialPosts(meta, now);
+    const cutoff = staleSocialPostCutoff(now);
+    const result = await rejectStaleSocialPosts(cutoff, meta, now);
 
     expect(result).toEqual({ ok: true, rejected: 3, skipped: 0 });
     expect(h.findMany.mock.calls[0]![0].where).toEqual({
-      createdAt: { lt: staleSocialPostCutoff(now) },
+      createdAt: { lt: cutoff },
       status: "PENDING_REVIEW",
     });
     expect(staleSocialPostCutoff(now).toISOString()).toBe(
@@ -71,14 +75,26 @@ describe("rejectStaleSocialPosts", () => {
   it("accepts exactly the cap and refuses one past it, whole", async () => {
     h.findMany.mockResolvedValueOnce(ids(STALE_SOCIAL_POST_CAP));
     h.updateMany.mockResolvedValueOnce({ count: STALE_SOCIAL_POST_CAP });
-    expect(await rejectStaleSocialPosts(meta)).toMatchObject({ ok: true });
+    const cutoff = staleSocialPostCutoff();
+    expect(await rejectStaleSocialPosts(cutoff, meta)).toMatchObject({ ok: true });
 
     h.findMany.mockResolvedValueOnce(ids(STALE_SOCIAL_POST_CAP + 1));
-    expect(await rejectStaleSocialPosts(meta)).toEqual({
+    expect(await rejectStaleSocialPosts(cutoff, meta)).toEqual({
       ok: false,
       reason: "TOO_MANY",
       count: STALE_SOCIAL_POST_CAP + 1,
     });
     expect(h.updateMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("rejectStaleSocialPosts cutoff", () => {
+  it("refuses a cutoff more recent than the rule allows", async () => {
+    const now = new Date("2027-01-02T12:00:00Z");
+    const tooRecent = new Date(staleSocialPostCutoff(now).getTime() + 1);
+    expect(await rejectStaleSocialPosts(tooRecent, meta, now)).toEqual({
+      ok: false,
+      reason: "CUTOFF_TOO_RECENT",
+    });
   });
 });

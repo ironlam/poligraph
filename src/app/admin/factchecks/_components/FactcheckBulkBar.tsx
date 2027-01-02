@@ -9,7 +9,10 @@ export interface FactcheckBulkRow {
   pendingVerdict: boolean;
 }
 
-/** The batch actions of the fact-check list: publish what is ready, reject what is off-topic. */
+/**
+ * The batch actions of the fact-check list. Both act on drafts only: the server refuses anything
+ * else, so a published or rejected row ticked by "tout cocher" is simply not counted.
+ */
 export function FactcheckBulkBar({ rows }: { rows: FactcheckBulkRow[] }) {
   const byId = new Map(rows.map((row) => [row.id, row]));
   return (
@@ -19,10 +22,14 @@ export function FactcheckBulkBar({ rows }: { rows: FactcheckBulkRow[] }) {
         confirmTitle={(count) =>
           count > 1 ? `Publier ces ${count} fact-checks ?` : "Publier ce fact-check ?"
         }
-        confirmDescription="Seuls ceux des rédactions retenues par Poligraph apparaîtront sur le site et sur les fiches des personnes mentionnées. Les lignes sans verdict de la rédaction ne sont pas comptées."
+        confirmDescription={(count) =>
+          count > 1
+            ? "Seuls ceux des rédactions retenues par Poligraph apparaîtront sur le site et sur les fiches des personnes mentionnées. Seuls les brouillons qui ont le verdict de leur rédaction sont comptés."
+            : "Il n'apparaîtra sur le site et sur les fiches des personnes mentionnées que si sa rédaction est retenue par Poligraph."
+        }
         eligible={(id) => {
           const row = byId.get(id);
-          return Boolean(row && !row.pendingVerdict && row.publicationStatus !== "PUBLISHED");
+          return Boolean(row && row.publicationStatus === "DRAFT" && !row.pendingVerdict);
         }}
         action={(ids) => setFactcheckStatusBulk({ ids, status: "PUBLISHED" })}
       />
@@ -32,8 +39,12 @@ export function FactcheckBulkBar({ rows }: { rows: FactcheckBulkRow[] }) {
         confirmTitle={(count) =>
           count > 1 ? `Rejeter ces ${count} fact-checks ?` : "Rejeter ce fact-check ?"
         }
-        confirmDescription="Ils restent en base avec le statut Rejeté et ne seront plus proposés. La synchronisation ne les republie pas. Chaque ligne peut être rétablie avec son sélecteur de statut."
-        eligible={(id) => byId.get(id)?.publicationStatus !== "REJECTED"}
+        confirmDescription={(count) =>
+          count > 1
+            ? "Seuls les brouillons sont comptés. Ils restent en base avec le statut Rejeté, la synchronisation ne les republie pas, et chacun peut être rétabli avec son sélecteur de statut."
+            : "Il reste en base avec le statut Rejeté, la synchronisation ne le republie pas, et il peut être rétabli avec son sélecteur de statut."
+        }
+        eligible={(id) => byId.get(id)?.publicationStatus === "DRAFT"}
         action={(ids) => setFactcheckStatusBulk({ ids, status: "REJECTED" })}
       />
     </BulkActionBar>

@@ -18,16 +18,19 @@ export const STALE_SOCIAL_POST_CAP = 5_000;
 
 export type SocialBulkResult =
   | { ok: true; rejected: number; skipped: number }
-  | { ok: false; reason: "TOO_MANY"; count: number };
+  | { ok: false; reason: "TOO_MANY"; count: number }
+  | { ok: false; reason: "CHANGED" }
+  | { ok: false; reason: "CUTOFF_TOO_RECENT" };
+
+/** Thrown inside the transaction to roll it back, turned into a returned refusal outside. */
+class ConcurrentChange extends Error {}
 
 export function staleSocialPostCutoff(now: Date = new Date()): Date {
   return new Date(now.getTime() - STALE_SOCIAL_POST_DAYS * 24 * 60 * 60 * 1000);
 }
 
-export function countStaleSocialPosts(now: Date = new Date()): Promise<number> {
-  return db.socialPost.count({
-    where: { status: "PENDING_REVIEW", createdAt: { lt: staleSocialPostCutoff(now) } },
-  });
+export function countStaleSocialPosts(cutoff: Date): Promise<number> {
+  return db.socialPost.count({ where: { status: "PENDING_REVIEW", createdAt: { lt: cutoff } } });
 }
 
 /**
@@ -42,12 +45,20 @@ export async function rejectSocialPostsBulk(
   return rejectPending({ id: { in: ids } }, ids.length, meta, { bulk: true });
 }
 
-/** Rejects every post waiting since before the cutoff, in one transaction. */
+/**
+ * Rejects every post created before `cutoff` and still waiting, in one transaction. The screen
+ * sends back the cutoff its count was computed with, so the batch acts on the set it announced
+ * and not on posts that crossed the threshold since. A cutoff more recent than the rule allows is
+ * refused.
+ */
 export async function rejectStaleSocialPosts(
+  cutoff: Date,
   meta: RequestMeta,
   now: Date = new Date()
 ): Promise<SocialBulkResult> {
-  const cutoff = staleSocialPostCutoff(now);
+  if (cutoff.getTime() > staleSocialPostCutoff(now).getTime()) {
+    return { ok: false, reason: "CUTOFF_TOO_RECENT" };
+  }
   return rejectPending({ createdAt: { lt: cutoff } }, null, meta, {
     bulk: true,
     reason: `en attente depuis plus de ${STALE_SOCIAL_POST_DAYS} jours`,
@@ -60,39 +71,44 @@ async function rejectPending(
   meta: RequestMeta,
   note: Record<string, unknown>
 ): Promise<SocialBulkResult> {
-  return db.$transaction(async (tx): Promise<SocialBulkResult> => {
-    const pending = await tx.socialPost.findMany({
-      where: { ...scope, status: "PENDING_REVIEW" },
-      select: { id: true },
-      orderBy: { createdAt: "asc" },
-      take: STALE_SOCIAL_POST_CAP + 1,
-    });
-    if (pending.length > STALE_SOCIAL_POST_CAP) {
-      return { ok: false, reason: "TOO_MANY", count: pending.length };
-    }
-    const pendingIds = pending.map((post) => post.id);
-    const skipped = requested === null ? 0 : requested - pendingIds.length;
-    if (pendingIds.length === 0) return { ok: true, rejected: 0, skipped };
+  try {
+    return await db.$transaction(async (tx): Promise<SocialBulkResult> => {
+      const pending = await tx.socialPost.findMany({
+        where: { ...scope, status: "PENDING_REVIEW" },
+        select: { id: true },
+        orderBy: { createdAt: "asc" },
+        take: STALE_SOCIAL_POST_CAP + 1,
+      });
+      if (pending.length > STALE_SOCIAL_POST_CAP) {
+        return { ok: false, reason: "TOO_MANY", count: pending.length };
+      }
+      const pendingIds = pending.map((post) => post.id);
+      const skipped = requested === null ? 0 : requested - pendingIds.length;
+      if (pendingIds.length === 0) return { ok: true, rejected: 0, skipped };
 
-    const { count } = await tx.socialPost.updateMany({
-      where: { id: { in: pendingIds }, status: "PENDING_REVIEW" },
-      data: { status: "REJECTED" },
+      const { count } = await tx.socialPost.updateMany({
+        where: { id: { in: pendingIds }, status: "PENDING_REVIEW" },
+        data: { status: "REJECTED" },
+      });
+      if (count !== pendingIds.length) {
+        // A post left review between the read and the write: roll back rather than audit rows
+        // that did not move.
+        throw new ConcurrentChange();
+      }
+      await tx.auditLog.createMany({
+        data: pendingIds.map((id) => ({
+          action: "UPDATE",
+          entityType: "SocialPost",
+          entityId: id,
+          changes: { status: { from: "PENDING_REVIEW", to: "REJECTED" }, ...note },
+          ipAddress: meta.ip,
+          userAgent: meta.userAgent,
+        })),
+      });
+      return { ok: true, rejected: count, skipped };
     });
-    if (count !== pendingIds.length) {
-      // A post left review between the read and the write: roll back rather than audit rows
-      // that did not move.
-      throw new Error("Des posts ont changé pendant l'opération, rechargez la page");
-    }
-    await tx.auditLog.createMany({
-      data: pendingIds.map((id) => ({
-        action: "UPDATE",
-        entityType: "SocialPost",
-        entityId: id,
-        changes: { status: { from: "PENDING_REVIEW", to: "REJECTED" }, ...note },
-        ipAddress: meta.ip,
-        userAgent: meta.userAgent,
-      })),
-    });
-    return { ok: true, rejected: count, skipped };
-  });
+  } catch (error) {
+    if (error instanceof ConcurrentChange) return { ok: false, reason: "CHANGED" };
+    throw error;
+  }
 }

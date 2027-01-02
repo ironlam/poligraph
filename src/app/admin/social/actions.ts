@@ -14,10 +14,12 @@ import {
 
 function describe(result: SocialBulkResult): BulkActionResult {
   if (!result.ok) {
-    return {
-      ok: false,
-      message: `${result.count} posts dépassent le plafond de ${STALE_SOCIAL_POST_CAP} : rien n'a été rejeté.`,
-    };
+    const messages = {
+      TOO_MANY: `Plus de ${STALE_SOCIAL_POST_CAP} posts visés : rien n'a été rejeté.`,
+      CHANGED: "Des posts ont changé pendant l'opération : rien n'a été rejeté, rechargez la page.",
+      CUTOFF_TOO_RECENT: "Date limite invalide : rechargez la page.",
+    } as const;
+    return { ok: false, message: messages[result.reason] };
   }
   const skipped =
     result.skipped > 0
@@ -43,9 +45,9 @@ export const rejectSocialPostsBulkAction = adminAction(
 );
 
 export const rejectStaleSocialPostsAction = adminAction(
-  z.strictObject({}),
-  async (): Promise<BulkActionResult> => {
-    const result = await rejectStaleSocialPosts(await actionRequestMeta());
+  z.strictObject({ cutoff: z.iso.datetime({ message: "Date limite invalide" }) }),
+  async ({ cutoff }): Promise<BulkActionResult> => {
+    const result = await rejectStaleSocialPosts(new Date(cutoff), await actionRequestMeta());
     revalidatePath("/admin/social");
     return describe(result);
   },

@@ -15,7 +15,7 @@ import { z } from "zod";
 export const BULK_MAX = 100;
 
 export const bulkIdsSchema = z
-  .array(z.string().trim().min(1).max(64))
+  .array(z.string().trim().min(1, "Identifiant vide").max(64, "Identifiant invalide"))
   .min(1, "Sélection vide")
   .max(BULK_MAX, `Au plus ${BULK_MAX} éléments par lot`)
   .refine((ids) => new Set(ids).size === ids.length, "Sélection en double");

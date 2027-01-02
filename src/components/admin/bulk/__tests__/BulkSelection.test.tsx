@@ -5,7 +5,9 @@ const h = vi.hoisted(() => ({ refresh: vi.fn(), success: vi.fn(), error: vi.fn()
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: h.refresh }) }));
 vi.mock("sonner", () => ({ toast: { success: h.success, error: h.error } }));
 
+import { BULK_MAX } from "@/lib/admin/bulk";
 import {
+  BULK_FAILURE_MESSAGE,
   BulkActionBar,
   BulkActionButton,
   BulkSelectionProvider,
@@ -32,7 +34,7 @@ function List({
         <BulkActionButton
           label={(count) => `Publier ${count}`}
           confirmTitle={(count) => `Publier ces ${count} ?`}
-          confirmDescription="Confirmation"
+          confirmDescription={() => "Confirmation"}
           action={action}
           eligible={eligible}
         />
@@ -88,7 +90,7 @@ describe("BulkSelection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Publier 1" }));
     fireEvent.click(await screen.findByRole("button", { name: "Publier 1" }));
 
-    await waitFor(() => expect(h.error).toHaveBeenCalledWith("Non autorisé"));
+    await waitFor(() => expect(h.error).toHaveBeenCalledWith(BULK_FAILURE_MESSAGE));
   });
 
   it("drops from the selection a row that left the view", () => {
@@ -96,5 +98,22 @@ describe("BulkSelection", () => {
     fireEvent.click(screen.getByLabelText("Tout cocher"));
     rerender(<List ids={["a"]} action={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Publier 1" })).toBeInTheDocument();
+  });
+
+  it("enables the action at exactly BULK_MAX rows", () => {
+    const ids = Array.from({ length: BULK_MAX + 1 }, (_, i) => `r${i}`);
+    const action = vi.fn();
+    render(<List ids={ids} action={action} eligible={(id) => id !== "r0"} />);
+    fireEvent.click(screen.getByLabelText("Tout cocher"));
+    expect(screen.getByRole("button", { name: `Publier ${BULK_MAX}` })).toBeEnabled();
+  });
+
+  it("disables the action past BULK_MAX", () => {
+    const ids = Array.from({ length: BULK_MAX + 1 }, (_, i) => `r${i}`);
+    const action = vi.fn();
+    render(<List ids={ids} action={action} />);
+    fireEvent.click(screen.getByLabelText("Tout cocher"));
+    expect(screen.getByRole("button", { name: `Publier ${BULK_MAX + 1}` })).toBeDisabled();
+    expect(action).not.toHaveBeenCalled();
   });
 });

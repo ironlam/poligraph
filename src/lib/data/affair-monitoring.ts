@@ -4,6 +4,7 @@ import type {
   MonitoringCheckOutcome,
   MonitoringDateOrigin,
   MonitoringDueReason,
+  MonitoringFlag,
   Prisma,
 } from "@/generated/prisma";
 import { db } from "@/lib/db";
@@ -32,6 +33,7 @@ export type MonitoringQueueRow = {
   dueNote: string | null;
   dateOrigin: MonitoringDateOrigin;
   reason: NeedsHumanReason | null;
+  flaggedReason: MonitoringFlag | null;
   pendingProposalId: string | null;
 };
 
@@ -123,6 +125,7 @@ export async function getMonitoringQueue(now: Date = new Date()): Promise<{
       },
       today
     ),
+    flaggedReason: r.flaggedReason,
     pendingProposalId: pendingByAffair.get(r.affairId) ?? null,
   });
 

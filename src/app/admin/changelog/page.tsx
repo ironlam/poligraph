@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CHANGELOG_TYPE_LABELS } from "@/config/labels";
 import { formatChangelogDay } from "@/lib/changelog/format";
+import { isChangelogPublishable } from "@/lib/changelog/publish-guard";
 import {
   BulkActionBar,
   BulkActionButton,
@@ -79,7 +80,7 @@ export default function ChangelogAdminPage() {
   const editing = entries.find((entry) => entry.id === editingId) ?? null;
   const shown = entries.filter((entry) => view === "ALL" || entry.status === view);
   const draftCount = entries.filter((entry) => entry.status === "DRAFT").length;
-  const statusById = new Map(entries.map((entry) => [entry.id, entry.status]));
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
 
   function startEdit(entry: Entry) {
     setEditingId(entry.id);
@@ -217,7 +218,7 @@ export default function ChangelogAdminPage() {
 
       <div className="flex flex-wrap items-start gap-6">
         <section aria-label="Liste des entrées" className="min-w-0 flex-[999_1_520px]">
-          <BulkSelectionProvider selectableIds={shown.map((entry) => entry.id)}>
+          <BulkSelectionProvider key={view} selectableIds={shown.map((entry) => entry.id)}>
             <Card>
               <CardContent className="p-0">
                 {loading ? (
@@ -313,8 +314,17 @@ export default function ChangelogAdminPage() {
                 confirmTitle={(count) =>
                   count > 1 ? `Publier ces ${count} entrées ?` : "Publier cette entrée ?"
                 }
-                confirmDescription="Elles apparaîtront sur /changelog et dans le flux RSS, à la date indiquée sur chacune. Une entrée sans source bloque tout le lot."
-                eligible={(id) => statusById.get(id) === "DRAFT"}
+                confirmDescription={(count) =>
+                  count > 1
+                    ? "Elles apparaissent aussitôt sur /changelog et dans le flux RSS, chacune classée à sa date. Seuls les brouillons qui ont un lien vers leur source sont comptés."
+                    : "Elle apparaît aussitôt sur /changelog et dans le flux RSS, classée à sa date."
+                }
+                eligible={(id) => {
+                  const entry = byId.get(id);
+                  return Boolean(
+                    entry && entry.status === "DRAFT" && isChangelogPublishable(entry)
+                  );
+                }}
                 action={(ids) => setChangelogStatusBulkAction({ ids, status: "PUBLISHED" })}
                 onDone={load}
               />
@@ -326,8 +336,12 @@ export default function ChangelogAdminPage() {
                     ? `Repasser ces ${count} entrées en brouillon ?`
                     : "Repasser cette entrée en brouillon ?"
                 }
-                confirmDescription="Elles disparaîtront de /changelog et du flux RSS jusqu'à leur prochaine publication."
-                eligible={(id) => statusById.get(id) === "PUBLISHED"}
+                confirmDescription={(count) =>
+                  count > 1
+                    ? "Elles disparaissent de /changelog et du flux RSS jusqu'à leur prochaine publication."
+                    : "Elle disparaît de /changelog et du flux RSS jusqu'à sa prochaine publication."
+                }
+                eligible={(id) => byId.get(id)?.status === "PUBLISHED"}
                 action={(ids) => setChangelogStatusBulkAction({ ids, status: "DRAFT" })}
                 onDone={load}
               />

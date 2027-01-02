@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { safeJsonParse } from "@/lib/api/safe-json";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
+  BULK_FAILURE_MESSAGE,
   BulkActionBar,
   BulkActionButton,
   BulkSelectionProvider,
@@ -109,10 +110,19 @@ function formatDate(dateStr: string): string {
 interface SocialReviewClientProps {
   /** Posts waiting for review since more than `staleDays` days, counted by the server page. */
   staleCount: number;
+  /** ISO cutoff the count was computed with, sent back so the batch acts on the same set. */
+  staleCutoff: string;
   staleDays: number;
 }
 
-export function SocialReviewClient({ staleCount, staleDays }: SocialReviewClientProps) {
+/** Page size of GET /api/admin/social. */
+const LIST_LIMIT = 50;
+
+export function SocialReviewClient({
+  staleCount,
+  staleCutoff,
+  staleDays,
+}: SocialReviewClientProps) {
   const router = useRouter();
   const [staleConfirmOpen, setStaleConfirmOpen] = useState(false);
   const [staleRunning, setStaleRunning] = useState(false);
@@ -249,19 +259,20 @@ export function SocialReviewClient({ staleCount, staleDays }: SocialReviewClient
     setStaleConfirmOpen(false);
     setStaleRunning(true);
     try {
-      const result = await rejectStaleSocialPostsAction({});
+      const result = await rejectStaleSocialPostsAction({ cutoff: staleCutoff });
       if (result.ok) toast.success(result.message);
       else toast.error(result.message);
       await fetchPosts(activeTab);
       router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Rejet groupé impossible");
+    } catch {
+      toast.error(BULK_FAILURE_MESSAGE);
     } finally {
       setStaleRunning(false);
     }
   }
 
   const pendingTab = activeTab === "PENDING_REVIEW";
+  const staleLabel = `${staleCount} post${staleCount > 1 ? "s" : ""}`;
 
   return (
     <div className="space-y-6">
@@ -280,11 +291,11 @@ export function SocialReviewClient({ staleCount, staleDays }: SocialReviewClient
           <CardContent className="flex flex-wrap items-center gap-3 p-4">
             <p className="mr-auto text-sm">
               <span className="font-medium">
-                {staleCount} post{staleCount > 1 ? "s" : ""} en attente depuis plus de {staleDays}{" "}
-                jours.
+                {staleLabel} en attente depuis plus de {staleDays} jours.
               </span>{" "}
               <span className="text-muted-foreground">
-                Ils parlent d{"'"}une actualité passée : les rejeter vide la file sans rien publier.
+                Les rejeter vide la file sans rien publier. Les posts plus récents ne sont pas
+                touchés.
               </span>
             </p>
             <Button
@@ -296,7 +307,7 @@ export function SocialReviewClient({ staleCount, staleDays }: SocialReviewClient
               onClick={() => setStaleConfirmOpen(true)}
             >
               {staleRunning ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
-              Rejeter les {staleCount}
+              {staleCount > 1 ? `Rejeter les ${staleCount}` : "Rejeter ce post"}
             </Button>
           </CardContent>
         </Card>
@@ -305,9 +316,13 @@ export function SocialReviewClient({ staleCount, staleDays }: SocialReviewClient
         open={staleConfirmOpen}
         onOpenChange={setStaleConfirmOpen}
         onConfirm={handleRejectStale}
-        title={`Rejeter les ${staleCount} posts en attente depuis plus de ${staleDays} jours ?`}
-        description="Ils passent dans l'onglet Rejetés, sans être publiés. Les posts plus récents ne sont pas touchés."
-        confirmLabel={`Rejeter les ${staleCount}`}
+        title={`Rejeter ${staleCount > 1 ? "ces" : "ce"} ${staleLabel} en attente depuis plus de ${staleDays} jours ?`}
+        description={
+          staleCount > 1
+            ? "Ils passent dans l'onglet Rejetés, sans être publiés. Les posts plus récents ne sont pas touchés."
+            : "Il passe dans l'onglet Rejetés, sans être publié. Les posts plus récents ne sont pas touchés."
+        }
+        confirmLabel={staleCount > 1 ? `Rejeter les ${staleCount}` : "Rejeter ce post"}
         variant="destructive"
       />
 
@@ -328,220 +343,232 @@ export function SocialReviewClient({ staleCount, staleDays }: SocialReviewClient
         ))}
       </div>
 
-      {/* Content */}
-      {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-        </div>
-      ) : posts.length === 0 ? (
-        <Card>
-          <CardContent className="p-12 text-center">
-            <p className="text-sm text-muted-foreground">Aucun post</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <BulkSelectionProvider selectableIds={pendingTab ? posts.map((post) => post.id) : []}>
-          {pendingTab && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <SelectAllCheckbox label={`Tout cocher (${posts.length})`} />
-              <span>Les {posts.length} plus récents sont affichés.</span>
-            </div>
-          )}
-          <div className="grid gap-4">
-            {posts.map((post) => {
-              const edited = isEdited(post);
-              const isLoading = actionLoading === post.id;
+      {/* Content. The selection survives a reload of the list after a single-post action. */}
+      <BulkSelectionProvider
+        selectableIds={pendingTab && !loading ? posts.map((post) => post.id) : []}
+      >
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : posts.length === 0 ? (
+          <Card>
+            <CardContent className="p-12 text-center">
+              <p className="text-sm text-muted-foreground">Aucun post</p>
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            {pendingTab && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <SelectAllCheckbox label={`Tout cocher (${posts.length})`} />
+                {posts.length === LIST_LIMIT && (
+                  <span>Les {LIST_LIMIT} plus récents sont affichés.</span>
+                )}
+              </div>
+            )}
+            <div className="grid gap-4">
+              {posts.map((post) => {
+                const edited = isEdited(post);
+                const isLoading = actionLoading === post.id;
 
-              return (
-                <Card key={post.id}>
-                  <CardContent className="p-4 space-y-3">
-                    {/* Top row: category badge + date */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1">
-                        {pendingTab && (
-                          <RowCheckbox
-                            id={post.id}
-                            label={`Cocher le post du ${formatDate(post.createdAt)}`}
-                          />
-                        )}
-                        <Badge
-                          variant="outline"
-                          className={
-                            CATEGORY_COLORS[post.category] ||
-                            "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300"
-                          }
-                        >
-                          {post.category}
-                        </Badge>
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDate(post.createdAt)}
-                      </span>
-                    </div>
-
-                    {/* One block per network: an approval covers exactly the texts shown here. */}
-                    {TEXT_FIELDS.map(({ field, label, max }) => {
-                      const text = currentText(post, field);
-                      if (activeTab !== "PENDING_REVIEW" && text.length === 0) return null;
-                      const inputId = `social-${post.id}-${field}`;
-                      return (
-                        <div key={field} className="space-y-1">
-                          <label
-                            htmlFor={inputId}
-                            className="text-xs font-medium text-muted-foreground"
+                return (
+                  <Card key={post.id}>
+                    <CardContent className="p-4 space-y-3">
+                      {/* Top row: category badge + date */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1">
+                          {pendingTab && (
+                            <RowCheckbox
+                              id={post.id}
+                              label={`Cocher le post du ${formatDate(post.createdAt)}`}
+                            />
+                          )}
+                          <Badge
+                            variant="outline"
+                            className={
+                              CATEGORY_COLORS[post.category] ||
+                              "bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300"
+                            }
                           >
-                            {label}
-                            {activeTab === "PENDING_REVIEW" && text.length === 0
-                              ? " (pas publié sur ce réseau)"
-                              : ""}
-                          </label>
-                          {activeTab === "PENDING_REVIEW" ? (
-                            <>
-                              <textarea
-                                id={inputId}
-                                value={text}
-                                onChange={(e) =>
-                                  handleContentChange(post.id, field, e.target.value)
-                                }
-                                className="w-full min-h-[100px] px-3 py-2 text-sm border border-border rounded-lg bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring/50"
-                                disabled={isLoading}
-                              />
-                              <div className="flex items-center justify-end">
-                                <span
-                                  className={`text-xs font-medium tabular-nums ${charCountColor(text.length, max)}`}
-                                >
-                                  {text.length}/{max}
-                                </span>
-                              </div>
-                            </>
-                          ) : (
-                            <p
-                              id={inputId}
-                              className={`text-sm whitespace-pre-wrap ${
-                                activeTab === "REJECTED" ? "line-through text-muted-foreground" : ""
-                              }`}
+                            {post.category}
+                          </Badge>
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {formatDate(post.createdAt)}
+                        </span>
+                      </div>
+
+                      {/* One block per network: an approval covers exactly the texts shown here. */}
+                      {TEXT_FIELDS.map(({ field, label, max }) => {
+                        const text = currentText(post, field);
+                        if (activeTab !== "PENDING_REVIEW" && text.length === 0) return null;
+                        const inputId = `social-${post.id}-${field}`;
+                        return (
+                          <div key={field} className="space-y-1">
+                            <label
+                              htmlFor={inputId}
+                              className="text-xs font-medium text-muted-foreground"
                             >
-                              {text}
-                            </p>
+                              {label}
+                              {activeTab === "PENDING_REVIEW" && text.length === 0
+                                ? " (pas publié sur ce réseau)"
+                                : ""}
+                            </label>
+                            {activeTab === "PENDING_REVIEW" ? (
+                              <>
+                                <textarea
+                                  id={inputId}
+                                  value={text}
+                                  onChange={(e) =>
+                                    handleContentChange(post.id, field, e.target.value)
+                                  }
+                                  className="w-full min-h-[100px] px-3 py-2 text-sm border border-border rounded-lg bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring/50"
+                                  disabled={isLoading}
+                                />
+                                <div className="flex items-center justify-end">
+                                  <span
+                                    className={`text-xs font-medium tabular-nums ${charCountColor(text.length, max)}`}
+                                  >
+                                    {text.length}/{max}
+                                  </span>
+                                </div>
+                              </>
+                            ) : (
+                              <p
+                                id={inputId}
+                                className={`text-sm whitespace-pre-wrap ${
+                                  activeTab === "REJECTED"
+                                    ? "line-through text-muted-foreground"
+                                    : ""
+                                }`}
+                              >
+                                {text}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      {/* Link */}
+                      {post.link && (
+                        <div className="text-xs text-muted-foreground truncate">
+                          <span className="font-medium">Lien : </span>
+                          <a
+                            href={post.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline"
+                          >
+                            {post.link}
+                          </a>
+                        </div>
+                      )}
+
+                      {/* Error messages: legacy pipeline, then the last diagnostic of each network */}
+                      {[
+                        { label: "Erreur", raw: post.error },
+                        { label: "Bluesky", raw: post.blueskyError },
+                        { label: "X", raw: post.twitterError },
+                      ].map(({ label, raw }) =>
+                        raw ? (
+                          <div
+                            key={label}
+                            className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-400 rounded-md px-3 py-2"
+                          >
+                            <span className="font-medium">{label} : </span>
+                            {describeNetworkError(raw)}
+                          </div>
+                        ) : null
+                      )}
+
+                      {/* Platform URLs for posted */}
+                      {activeTab === "POSTED" && (post.blueskyUrl || post.twitterUrl) && (
+                        <div className="flex flex-wrap gap-3 text-xs">
+                          {post.blueskyUrl && (
+                            <a
+                              href={post.blueskyUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              Voir sur Bluesky
+                            </a>
+                          )}
+                          {post.twitterUrl && (
+                            <a
+                              href={post.twitterUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              Voir sur X/Twitter
+                            </a>
                           )}
                         </div>
-                      );
-                    })}
+                      )}
 
-                    {/* Link */}
-                    {post.link && (
-                      <div className="text-xs text-muted-foreground truncate">
-                        <span className="font-medium">Lien : </span>
-                        <a
-                          href={post.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-primary hover:underline"
-                        >
-                          {post.link}
-                        </a>
-                      </div>
-                    )}
-
-                    {/* Error messages: legacy pipeline, then the last diagnostic of each network */}
-                    {[
-                      { label: "Erreur", raw: post.error },
-                      { label: "Bluesky", raw: post.blueskyError },
-                      { label: "X", raw: post.twitterError },
-                    ].map(({ label, raw }) =>
-                      raw ? (
-                        <div
-                          key={label}
-                          className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-400 rounded-md px-3 py-2"
-                        >
-                          <span className="font-medium">{label} : </span>
-                          {describeNetworkError(raw)}
-                        </div>
-                      ) : null
-                    )}
-
-                    {/* Platform URLs for posted */}
-                    {activeTab === "POSTED" && (post.blueskyUrl || post.twitterUrl) && (
-                      <div className="flex flex-wrap gap-3 text-xs">
-                        {post.blueskyUrl && (
-                          <a
-                            href={post.blueskyUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline"
-                          >
-                            Voir sur Bluesky
-                          </a>
-                        )}
-                        {post.twitterUrl && (
-                          <a
-                            href={post.twitterUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline"
-                          >
-                            Voir sur X/Twitter
-                          </a>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Actions (PENDING_REVIEW only) */}
-                    {activeTab === "PENDING_REVIEW" && (
-                      <div className="flex items-center gap-2 pt-1">
-                        <Button
-                          size="sm"
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                          onClick={() => handleApprove(post.id)}
-                          disabled={isLoading}
-                        >
-                          {isLoading && actionLoading === post.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
-                          ) : null}
-                          Approuver
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => handleReject(post.id)}
-                          disabled={isLoading}
-                        >
-                          Rejeter
-                        </Button>
-                        {edited && (
+                      {/* Actions (PENDING_REVIEW only) */}
+                      {activeTab === "PENDING_REVIEW" && (
+                        <div className="flex items-center gap-2 pt-1">
                           <Button
                             size="sm"
-                            variant="outline"
-                            onClick={() => handleSave(post)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                            onClick={() => handleApprove(post.id)}
                             disabled={isLoading}
                           >
-                            {isLoading ? (
+                            {isLoading && actionLoading === post.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
                             ) : null}
-                            Sauvegarder
+                            Approuver
                           </Button>
-                        )}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-          <BulkActionBar>
-            <BulkActionButton
-              variant="destructive"
-              label={(count) => `Rejeter ${count}`}
-              confirmTitle={(count) =>
-                count > 1 ? `Rejeter ces ${count} posts ?` : "Rejeter ce post ?"
-              }
-              confirmDescription="Ils passent dans l'onglet Rejetés, sans être publiés. Une modification de texte non sauvegardée est perdue."
-              action={(ids) => rejectSocialPostsBulkAction({ ids })}
-              onDone={() => fetchPosts(activeTab)}
-            />
-          </BulkActionBar>
-        </BulkSelectionProvider>
-      )}
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleReject(post.id)}
+                            disabled={isLoading}
+                          >
+                            Rejeter
+                          </Button>
+                          {edited && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleSave(post)}
+                              disabled={isLoading}
+                            >
+                              {isLoading ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
+                              ) : null}
+                              Sauvegarder
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+            <BulkActionBar>
+              <BulkActionButton
+                variant="destructive"
+                label={(count) => `Rejeter ${count}`}
+                confirmTitle={(count) =>
+                  count > 1 ? `Rejeter ces ${count} posts ?` : "Rejeter ce post ?"
+                }
+                confirmDescription={(count) =>
+                  count > 1
+                    ? "Ils passent dans l'onglet Rejetés, sans être publiés. Une modification de texte non sauvegardée est perdue."
+                    : "Il passe dans l'onglet Rejetés, sans être publié. Une modification de texte non sauvegardée est perdue."
+                }
+                action={(ids) => rejectSocialPostsBulkAction({ ids })}
+                onDone={() => fetchPosts(activeTab)}
+              />
+            </BulkActionBar>
+          </>
+        )}
+      </BulkSelectionProvider>
     </div>
   );
 }

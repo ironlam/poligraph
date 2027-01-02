@@ -14,6 +14,7 @@ export type FactCheckBulkStatus = "PUBLISHED" | "REJECTED";
 export type FactCheckBulkResult =
   | { ok: true; changed: number; unchanged: number }
   | { ok: false; reason: "MISSING"; count: number }
+  | { ok: false; reason: "NOT_DRAFT"; titles: string[] }
   | { ok: false; reason: "PENDING_VERDICT"; titles: string[] };
 
 interface LockedFactCheck {
@@ -24,14 +25,19 @@ interface LockedFactCheck {
 }
 
 /**
- * Publishes or rejects several fact-checks at once, all or nothing.
+ * Publishes or rejects several drafts at once, all or nothing.
+ *
+ * A batch moves drafts only. Taking a published fact-check off the site, or bringing back one an
+ * editor rejected, archived or excluded, stays a per-row choice in the status select: a "select
+ * all" on an unfiltered page must not undo earlier editorial decisions.
  *
  * A fact-check read from a feed without the newsroom's verdict refuses the whole batch when the
  * target is PUBLISHED (the same predicate as the single-row action): Poligraph never publishes a
  * fact-check without the verdict its newsroom gave.
  *
- * Only rows whose status changes are written and audited. The public fact-check pages are purged
- * and the touched profiles recomputed once for the batch, and not at all when nothing moved.
+ * Only rows whose status changes are written and audited. A draft moved to REJECTED was never
+ * public, so only a publication purges the public pages and recomputes the profiles, once for the
+ * batch.
  */
 export async function setFactCheckStatusBulk(
   ids: string[],
@@ -52,6 +58,10 @@ export async function setFactCheckStatusBulk(
       }
 
       const toChange = rows.filter((row) => row.publicationStatus !== status);
+      const notDraft = toChange.filter((row) => row.publicationStatus !== "DRAFT");
+      if (notDraft.length > 0) {
+        return { ok: false, reason: "NOT_DRAFT", titles: notDraft.map((row) => row.title) };
+      }
       const blocked = toChange.filter((row) => !canPublishFactCheck(row, status));
       if (blocked.length > 0) {
         return { ok: false, reason: "PENDING_VERDICT", titles: blocked.map((row) => row.title) };
@@ -84,7 +94,7 @@ export async function setFactCheckStatusBulk(
 
   if (!result.ok) return result;
   const { changedIds, ...outcome } = result;
-  if (changedIds && changedIds.length > 0) {
+  if (status === "PUBLISHED" && changedIds && changedIds.length > 0) {
     invalidateEntity("factcheck");
     await refreshProfilesForModeration({ factCheckIds: changedIds }, "admin:fact-check-statut-lot");
   }

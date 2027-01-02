@@ -64,6 +64,12 @@ export const setFactcheckStatusBulk = adminAction(
           message: `${pluralize(result.count, "fact-check a été supprimé", "fact-checks ont été supprimés")} entre-temps : rechargez la page.`,
         };
       }
+      if (result.reason === "NOT_DRAFT") {
+        return {
+          ok: false,
+          message: `Rien n'a changé. Seuls les brouillons se traitent par lot, changez les autres un par un : ${result.titles.join(" ; ")}`,
+        };
+      }
       return {
         ok: false,
         message: `Rien n'a été publié. Verdict de la rédaction à saisir d'abord : ${result.titles.join(" ; ")}`,

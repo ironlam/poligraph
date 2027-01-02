@@ -34,6 +34,9 @@ interface SelectionState {
   toggle: (id: string, checked: boolean) => void;
   setAll: (checked: boolean) => void;
   clear: () => void;
+  /** True while one batch of the bar runs: the other actions wait for it. */
+  running: boolean;
+  setRunning: (running: boolean) => void;
 }
 
 const SelectionContext = createContext<SelectionState | null>(null);
@@ -47,22 +50,27 @@ export function BulkSelectionProvider({
   children: ReactNode;
 }) {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
+  const [running, setRunning] = useState(false);
 
-  // A row that leaves the view (filter, page, reload after a batch) leaves the selection too:
-  // a batch never acts on a row the admin can no longer see.
+  // A batch only ever acts on ticked rows that are still in the view (filter, page, reload after
+  // a batch). A tick on a row that left the view is dropped at the next change of the selection.
   const selectedIds = useMemo(
     () => selectableIds.filter((id) => ticked.has(id)),
     [selectableIds, ticked]
   );
 
-  const toggle = useCallback((id: string, checked: boolean) => {
-    setTicked((current) => {
-      const next = new Set(current);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }, []);
+  const toggle = useCallback(
+    (id: string, checked: boolean) => {
+      setTicked((current) => {
+        const visible = new Set(selectableIds);
+        const next = new Set([...current].filter((tickedId) => visible.has(tickedId)));
+        if (checked) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    },
+    [selectableIds]
+  );
 
   const setAll = useCallback(
     (checked: boolean) => setTicked(checked ? new Set(selectableIds) : new Set()),
@@ -78,8 +86,10 @@ export function BulkSelectionProvider({
       toggle,
       setAll,
       clear,
+      running,
+      setRunning,
     }),
-    [selectedIds, selectableIds, ticked, toggle, setAll, clear]
+    [selectedIds, selectableIds, ticked, toggle, setAll, clear, running]
   );
 
   return <SelectionContext.Provider value={value}>{children}</SelectionContext.Provider>;
@@ -164,7 +174,7 @@ export function BulkActionBar({ children }: { children: ReactNode }) {
 interface BulkActionButtonProps {
   label: (count: number) => string;
   confirmTitle: (count: number) => string;
-  confirmDescription: string;
+  confirmDescription: (count: number) => string;
   action: (ids: string[]) => Promise<BulkActionResult>;
   variant?: "default" | "destructive" | "outline";
   /** Called after a batch that succeeded, in addition to the server refresh. */
@@ -172,6 +182,9 @@ interface BulkActionButtonProps {
   /** Restricts the batch to the ticked rows this action applies to. Defaults to all of them. */
   eligible?: (id: string) => boolean;
 }
+
+export const BULK_FAILURE_MESSAGE =
+  "L'action groupée n'a pas abouti (session expirée ou réseau). Rechargez la page et réessayez.";
 
 /**
  * One batch action of the bar: asks for confirmation, runs the server action, reports its answer,
@@ -187,7 +200,7 @@ export function BulkActionButton({
   onDone,
   eligible,
 }: BulkActionButtonProps) {
-  const { selectedIds, clear } = useBulkSelection();
+  const { selectedIds, clear, running, setRunning } = useBulkSelection();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -196,6 +209,7 @@ export function BulkActionButton({
 
   function run() {
     setOpen(false);
+    setRunning(true);
     startTransition(async () => {
       try {
         const result = await action(ids);
@@ -207,8 +221,12 @@ export function BulkActionButton({
         clear();
         await onDone?.();
         router.refresh();
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Action groupée impossible");
+      } catch {
+        // In production the message of an error thrown by a server action does not reach the
+        // client: say what to do instead of showing a generic English text.
+        toast.error(BULK_FAILURE_MESSAGE);
+      } finally {
+        setRunning(false);
       }
     });
   }
@@ -226,7 +244,7 @@ export function BulkActionButton({
         type="button"
         variant={variant}
         className="min-h-11"
-        disabled={pending || overLimit}
+        disabled={pending || running || overLimit}
         aria-busy={pending}
         onClick={() => setOpen(true)}
       >
@@ -237,7 +255,7 @@ export function BulkActionButton({
         onOpenChange={setOpen}
         onConfirm={run}
         title={confirmTitle(count)}
-        description={confirmDescription}
+        description={confirmDescription(count)}
         confirmLabel={label(count)}
         variant={variant === "destructive" ? "destructive" : "default"}
       />

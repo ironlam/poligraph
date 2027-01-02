@@ -6,16 +6,22 @@ import {
   TERMINAL_STATUSES,
 } from "@/lib/affairs/monitoring/cadence";
 import { isInScope } from "@/lib/affairs/monitoring/needs-human";
+import { canBatchNoChange } from "@/lib/affairs/monitoring/batch";
 
 export type MonitoringActionResult =
   | { ok: true; deduped: boolean }
-  | { ok: false; reason: "not_found" | "no_monitoring" | "date_not_future" | "key_conflict" };
+  | {
+      ok: false;
+      reason: "not_found" | "no_monitoring" | "date_not_future" | "key_conflict" | "not_batchable";
+    };
 
 const AFFAIR_SELECT = {
   status: true,
   publicationStatus: true,
   involvement: true,
-  monitoring: { select: { id: true, active: true, dueReason: true } },
+  monitoring: {
+    select: { id: true, active: true, dueReason: true, nextReviewAt: true, flaggedReason: true },
+  },
 } as const;
 
 /**
@@ -78,6 +84,11 @@ export async function markReviewedNoChange(input: {
   requestKey: string;
   actorId: string;
   now?: Date;
+  /**
+   * Set by the batch action: re-checks `canBatchNoChange` under the lock, so a flag raised or a
+   * date set since the page was read is never cleared by a batch.
+   */
+  batch?: { hasPendingProposal: boolean };
 }): Promise<MonitoringActionResult> {
   const now = input.now ?? new Date();
   const checkKey = `human:${input.requestKey}`;
@@ -88,6 +99,16 @@ export async function markReviewedNoChange(input: {
     // After the duplicate check: replaying a review that closed the follow-up stays deduped.
     await assertNewCheck(tx, checkKey, input.affairId);
     if (!affair.monitoring.active) return { ok: false, reason: "no_monitoring" };
+    if (
+      input.batch &&
+      !canBatchNoChange({
+        ...affair.monitoring,
+        hasPendingProposal: input.batch.hasPendingProposal,
+        today: parisDay(now),
+      })
+    ) {
+      return { ok: false, reason: "not_batchable" };
+    }
 
     // A terminal affair past its appeal window leaves the follow-up for good.
     const deactivate =
