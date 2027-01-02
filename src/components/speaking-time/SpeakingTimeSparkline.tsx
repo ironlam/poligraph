@@ -19,7 +19,7 @@ export function SpeakingTimeSparkline({
     <svg
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       preserveAspectRatio="none"
-      className="h-12 w-full text-primary"
+      className="h-10 w-full text-primary"
       aria-hidden="true"
       focusable="false"
     >
