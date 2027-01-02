@@ -24,19 +24,22 @@ Procédures opérationnelles pour Poligraph. Ce document couvre l'observabilité
 
 ### 1.2 Workflows cron (GitHub Actions)
 
-Les 9 workflows cron suivants ouvrent automatiquement une issue GitHub en cas d'échec :
+Les 12 workflows cron suivants ouvrent automatiquement une issue GitHub en cas d'échec ou d'anomalie relevée :
 
-| Workflow                    | Cron                     | Label issue                     |
-| --------------------------- | ------------------------ | ------------------------------- |
-| `sync-daily.yml`            | 3 × par jour             | `sync-daily-failure`            |
-| `sync-scrutins-an.yml`      | Dimanche 04:00 UTC       | `sync-scrutins-an-failure`      |
-| `sync-content.yml`          | Dimanche 05:00 UTC       | `sync-content-failure`          |
-| `sync-politicians.yml`      | Dimanche 03:00 UTC       | `sync-politicians-failure`      |
-| `sync-wikidata-affairs.yml` | Dimanche 02:00 UTC       | `sync-wikidata-affairs-failure` |
-| `sync-hatvp.yml`            | Dimanche 05:00 UTC       | `sync-hatvp-failure`            |
-| `judge-policy-titles.yml`   | Lundi 06:00 UTC          | `judge-policy-titles-failure`   |
-| `test-pipeline-e2e.yml`     | Tous les jours 06:00 UTC | `pipeline-e2e-failure`          |
-| `test-quality.yml`          | Tous les jours 06:00 UTC | `quality-tests`                 |
+| Workflow                      | Cron                     | Label issue                     |
+| ----------------------------- | ------------------------ | ------------------------------- |
+| `sync-daily.yml`              | 3 × par jour             | `sync-daily-failure`            |
+| `sync-scrutins-an.yml`        | Dimanche 04:00 UTC       | `sync-scrutins-an-failure`      |
+| `sync-content.yml`            | Dimanche 05:00 UTC       | `sync-content-failure`          |
+| `sync-politicians.yml`        | Dimanche 03:00 UTC       | `sync-politicians-failure`      |
+| `sync-wikidata-affairs.yml`   | Dimanche 02:00 UTC       | `sync-wikidata-affairs-failure` |
+| `sync-hatvp.yml`              | Dimanche 05:00 UTC       | `sync-hatvp-failure`            |
+| `judge-policy-titles.yml`     | Lundi 06:00 UTC          | `judge-policy-titles-failure`   |
+| `test-pipeline-e2e.yml`       | Tous les jours 06:00 UTC | `pipeline-e2e-failure`          |
+| `test-quality.yml`            | Tous les jours 06:00 UTC | `quality-tests`                 |
+| `monitor-amendment-links.yml` | Tous les jours 08:00 UTC | `amendment-link-stall`          |
+| `source-url-watchdog.yml`     | Lundi 07:00 UTC          | `source-url-drift`              |
+| `veille-territoires.yml`      | Lundi 06:17 UTC          | `veille-territoires`            |
 
 Une seule issue ouverte à la fois par label : si la précédente n'est pas fermée, un deuxième échec ne crée pas de doublon. **Fermer l'issue fait partie de la résolution** — sinon le prochain incident reste silencieux.
 

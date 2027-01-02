@@ -174,7 +174,7 @@ Voir `docs/DATASOURCES.md` pour la liste complète.
 | [HATVP](https://www.hatvp.fr/open-data/)                           | Déclarations de patrimoine                    | Hebdomadaire    |
 | [Wikidata](https://www.wikidata.org)                               | Enrichissement, affaires, décès               | Hebdomadaire    |
 | [Judilibre](https://www.courdecassation.fr/acces-rapide-judilibre) | Décisions de justice, par référence           | À la demande    |
-| Flux RSS presse                                                    | Mentions médiatiques                          | 3 fois par jour |
+| Flux RSS presse                                                    | Mentions médiatiques                          | 6 fois par jour |
 | [Google Fact Check API](https://toolbox.google.com/factcheck/apis) | Fact-checks                                   | 3 fois par jour |
 | [Arcom](https://www.data.gouv.fr/organizations/arcom/)             | Temps de parole à la radio et à la télévision | À la demande    |
 
