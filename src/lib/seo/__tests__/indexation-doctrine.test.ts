@@ -1271,6 +1271,7 @@ describe("doctrine — indexable routes the 2026-11-12 audit found missing from 
     "url: `${SITE_URL}/parlement/groupes`,",
     "url: `${SITE_URL}${ROUTES.governmentProjectsMethodology}`,",
     "url: `${SITE_URL}/procedures-baillons`,",
+    "url: `${SITE_URL}${SPEAKING_TIME_METHOD_PATH}`,",
     "url: `${SITE_URL}/elections/municipales-2026/resultats`,",
     "url: `${SITE_URL}/elections/senatoriales-2026/college-electoral`,",
   ])("lists %s", (entry) => {

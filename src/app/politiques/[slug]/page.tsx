@@ -6,6 +6,7 @@ import { PersonJsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { ProfileReturnLink } from "@/components/governments/ProfileReturnLink";
 import { ParrainagesFiche } from "@/components/parrainages/ParrainagesFiche";
+import { SpeakingTimeSection } from "@/components/speaking-time/SpeakingTimeSection";
 import { getPoliticianProfile } from "@/lib/data/politician-profile";
 import { getOptionalPoliticianPresidentialCandidacy } from "@/lib/data/politician-candidacy";
 import { loadParliamentaryPath } from "@/lib/data/politician-parliamentary-path";
@@ -142,6 +143,8 @@ export default async function PoliticianPage({ params }: PageProps) {
           governmentsEnabled={governmentsEnabled}
           parliamentaryPath={parliamentaryPath}
         />
+
+        <SpeakingTimeSection politicianId={politician.id} />
 
         <ParrainagesFiche parrainages={profile.parrainages} recus={profile.parrainagesRecus} />
 

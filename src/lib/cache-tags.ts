@@ -64,8 +64,12 @@ export const FROZEN_TAGS = ["elections-municipales-2026", "parrainages"] as cons
 // "newsletter" is the feed of the Substack newsletter (src/lib/data/newsletter.ts), read on the
 // home page. Purged by an operator after publishing an article; otherwise the daily revalidate of
 // its profile brings the new article.
+// "speaking-time" is the Arcom speaking time (src/lib/data/speaking-time.ts): the profile block and
+// the presidential page. Purged by name by `sync:temps-parole` after a run that wrote something,
+// once a month out of campaign; no other sync changes what it reads.
 export const NARROW_TAGS = [
   "declarations",
+  "speaking-time",
   "newsletter",
   "votes-key",
   "homepage",
@@ -103,6 +107,7 @@ export function scrutinAnalysisTag(scrutinId: string): string {
  */
 export const OPERATOR_STANDALONE_TAGS = [
   "declarations",
+  "speaking-time",
   "newsletter",
 ] as const satisfies ReadonlyArray<(typeof NARROW_TAGS)[number]>;
 

@@ -70,7 +70,7 @@ describe("parseCaseImport", () => {
     }
   });
 
-  it("rejette un cas avec aucune qualification (ni 3/5 ni criterion 5)", () => {
+  it("rejette un cas sans qualification externe", () => {
     const result = parseCaseImport({
       affairTitle: "Cas non qualifié",
       politicianSlug: "x",
@@ -86,6 +86,19 @@ describe("parseCaseImport", () => {
     }
   });
 
+  it("rejette trois critères éditoriaux sans qualification externe", () => {
+    const result = parseCaseImport({
+      affairTitle: "Sans tiers",
+      politicianSlug: "x",
+      asymmetry: { met: true },
+      publicInterest: { met: true },
+      disproportion: { met: true },
+      outcomeUnfavorable: { met: false },
+      externalQualification: { met: false },
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("préserve les notes par critère", () => {
     const result = parseCaseImport({
       affairTitle: "Avec notes",
@@ -94,7 +107,7 @@ describe("parseCaseImport", () => {
       publicInterest: { met: true, note: "note 2" },
       disproportion: { met: true, note: "note 3" },
       outcomeUnfavorable: { met: false, note: "en cours" },
-      externalQualification: { met: false },
+      externalQualification: { met: true, source: "https://rsf.org/case", qualifierName: "RSF" },
     });
     expect(result.success).toBe(true);
     if (result.success) {

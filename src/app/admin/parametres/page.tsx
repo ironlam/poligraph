@@ -28,6 +28,7 @@ const TAG_LABELS: Record<OperatorTag, string> = {
   elections: "Élections",
   declarations: "Déclarations HATVP",
   newsletter: "Articles de la newsletter (accueil)",
+  "speaking-time": "Temps de parole Arcom",
 };
 
 const ALL_CACHE_TAGS = Object.keys(TAG_LABELS) as OperatorTag[];

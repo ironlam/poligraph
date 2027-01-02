@@ -4,6 +4,8 @@ import {
   type SlappCriteriaPayload,
   type QualificationRule,
   SLAPP_DIRECTIVE_EU,
+  SLAPP_DECREE_FR,
+  isSlappPublishableStatus,
 } from "./slapp";
 
 describe("slapp config", () => {
@@ -63,6 +65,44 @@ describe("slapp config", () => {
       const a: QualificationRule = "3of5";
       const b: QualificationRule = "criterion5_only";
       expect([a, b]).toContain("3of5");
+    });
+  });
+
+  describe("SLAPP_DECREE_FR", () => {
+    it("référence le décret 2026-337 sur Légifrance, en vigueur le 7 mai 2026", () => {
+      expect(SLAPP_DECREE_FR.identifier).toBe("2026-337");
+      expect(SLAPP_DECREE_FR.url).toMatch(/^https:\/\/www\.legifrance\.gouv\.fr\//);
+      expect(SLAPP_DECREE_FR.inForceFrom).toBe("2026-05-07");
+    });
+  });
+
+  describe("isSlappPublishableStatus", () => {
+    it("publie les procédures closes", () => {
+      for (const status of [
+        "CONDAMNATION_DEFINITIVE",
+        "RELAXE",
+        "ACQUITTEMENT",
+        "NON_LIEU",
+        "PRESCRIPTION",
+        "CLASSEMENT_SANS_SUITE",
+      ] as const) {
+        expect(isSlappPublishableStatus(status), status).toBe(true);
+      }
+    });
+
+    it("exclut les procédures en cours et les jugements susceptibles de recours", () => {
+      for (const status of [
+        "PLAINTE_DEPOSEE",
+        "ENQUETE_PRELIMINAIRE",
+        "INSTRUCTION",
+        "INSTRUCTION_CLOTUREE_SANS_MISE_EN_EXAMEN",
+        "PROCES_EN_COURS",
+        "CONDAMNATION_PREMIERE_INSTANCE",
+        "APPEL_EN_COURS",
+        "POURVOI_EN_CASSATION",
+      ] as const) {
+        expect(isSlappPublishableStatus(status), status).toBe(false);
+      }
     });
   });
 });
