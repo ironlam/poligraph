@@ -1,10 +1,12 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import {
+  SPEAKING_TIME_PARTY_MIN_SHARE,
+  SPEAKING_TIME_PARTY_MONTHS,
   SPEAKING_TIME_PROFILE_MONTHS,
   SPEAKING_TIME_PROFILE_TOP_SERVICES,
 } from "@/config/speaking-time";
-import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
+import { PUBLIC_PARTY_WHERE, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import { db } from "@/lib/db";
 import {
   buildCampaignPhases,
@@ -13,7 +15,9 @@ import {
   pickCampaignReleases,
   type MonthlyRelease,
 } from "@/lib/speaking-time/aggregate";
+import { buildPartySpeakingTime, lastCalendarMonths } from "@/lib/speaking-time/party-shares";
 import type {
+  PartySpeakingTime,
   PresidentialSpeakingTime,
   ProfileSpeakingTime,
   SpeakingTimeSource,
@@ -22,9 +26,11 @@ import { isMissingTableError } from "./commune-population";
 import { getPublicPresidentialCandidates } from "./presidential-candidates-public";
 
 /**
- * Readers of the Arcom speaking time. Tagged "speaking-time" only: `sync:temps-parole` purges it
- * after a run that wrote something. Both tolerate the tables not being created yet (the code can
- * ship before the migration): they then return null, and the pages show nothing.
+ * Readers of the Arcom speaking time. Tagged "speaking-time" (the party view adds "parties" and
+ * "politicians"):
+ * `sync:temps-parole` purges it after a run that wrote something. All tolerate the tables not
+ * being created yet (the code can ship before the migration): they then return null, and the pages
+ * show nothing.
  */
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
@@ -50,7 +56,14 @@ async function loadMonthlyReleases() {
   const releases = await db.speakingTimeRelease.findMany({
     where: { kind: "MONTHLY" },
     orderBy: [{ periodStart: "asc" }, { publishedAt: "asc" }],
-    select: { id: true, title: true, url: true, publishedAt: true, periodStart: true },
+    select: {
+      id: true,
+      title: true,
+      url: true,
+      publishedAt: true,
+      periodStart: true,
+      datasetSlug: true,
+    },
   });
   const byMonth = new Map<string, (typeof releases)[number]>();
   for (const release of releases) byMonth.set(monthOf(iso(release.periodStart)), release);
@@ -221,4 +234,82 @@ export async function getPresidentialSpeakingTime(
       },
     };
   });
+}
+
+const DATA_GOUV_DATASET_URL = "https://www.data.gouv.fr/datasets/";
+
+/**
+ * Party view: the latest monthly files added up by affiliation. Campaign files are left out (they
+ * count candidates and supporters, not affiliations).
+ */
+export async function getPartySpeakingTime(): Promise<PartySpeakingTime | null> {
+  "use cache";
+  // "politicians" too: a party is public through its public members (PUBLIC_PARTY_WHERE), and
+  // a publication or a change of party purges that tag, not "parties".
+  cacheTag("speaking-time", "parties", "politicians");
+  cacheLife("synced");
+
+  return orNull(async () => {
+    const all = await loadMonthlyReleases();
+    const window = new Set(
+      lastCalendarMonths(
+        all.map(({ month }) => month),
+        SPEAKING_TIME_PARTY_MONTHS
+      )
+    );
+    const months = all.filter(({ month }) => window.has(month));
+    if (months.length === 0) return null;
+    // One group per affiliation: 85 over the twelve 2025 files.
+    const groups = await db.speakingTime.groupBy({
+      by: ["affiliation"],
+      where: { releaseId: { in: months.map(({ release }) => release.id) } },
+      _sum: { seconds: true },
+    });
+    // Public parties only, so no link points to a page that does not exist: 52 on 2027-01-02.
+    const parties = await db.party.findMany({
+      where: PUBLIC_PARTY_WHERE,
+      select: { slug: true, name: true },
+    });
+    const sources = new Map<string, PartySpeakingTime["sources"][number]>();
+    for (const { release } of months) {
+      const publishedAt = iso(release.publishedAt);
+      const known = sources.get(release.datasetSlug);
+      if (known && known.publishedAt >= publishedAt) continue;
+      sources.set(release.datasetSlug, {
+        title: release.title,
+        url: `${DATA_GOUV_DATASET_URL}${release.datasetSlug}/`,
+        publishedAt,
+      });
+    }
+    return buildPartySpeakingTime({
+      totals: groups.map((group) => ({
+        affiliation: group.affiliation,
+        seconds: group._sum.seconds ?? 0,
+      })),
+      parties: parties.flatMap((party) =>
+        party.slug ? [{ slug: party.slug, name: party.name }] : []
+      ),
+      months: months.map(({ month }) => month),
+      sources: [...sources.values()],
+      minShare: SPEAKING_TIME_PARTY_MIN_SHARE,
+    });
+  });
+}
+
+/**
+ * The party page line: every affiliation of the party view that links to this party, added up
+ * (two labels can lead to one party, after a rename within the window), with their labels.
+ */
+export async function getPartySpeakingShare(slug: string) {
+  const view = await getPartySpeakingTime();
+  if (!view) return null;
+  const rows = [...view.listed, ...view.others].filter((row) => row.partySlug === slug);
+  if (rows.length === 0) return null;
+  const seconds = rows.reduce((sum, row) => sum + row.seconds, 0);
+  return {
+    share: seconds / view.countedSeconds,
+    labels: rows.flatMap((row) => (row.label === null ? [] : [row.label])),
+    firstMonth: view.firstMonth,
+    lastMonth: view.lastMonth,
+  };
 }

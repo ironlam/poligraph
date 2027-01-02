@@ -41,10 +41,14 @@ import { loadPresidentialDeclaredAmounts } from "@/lib/data/presidential-declare
 import { PRESIDENTIAL_DECLARED_AMOUNTS_PATH } from "@/lib/presidentielle/declared-amounts";
 import { loadPresidentialHatvpDeclarations } from "@/lib/data/presidential-hatvp-declarations";
 import { PRESIDENTIAL_HATVP_DECLARATIONS_PATH } from "@/lib/presidentielle/hatvp-declarations";
-import { getPresidentialSpeakingTime } from "@/lib/data/speaking-time";
+import { getPartySpeakingTime, getPresidentialSpeakingTime } from "@/lib/data/speaking-time";
 import { hasPresidentialSpeakingTime } from "@/lib/speaking-time/aggregate";
 import { getSlappStats } from "@/lib/data/slapp";
-import { PRESIDENTIAL_SPEAKING_TIME_PATH, SPEAKING_TIME_METHOD_PATH } from "@/config/speaking-time";
+import {
+  PARTY_SPEAKING_TIME_PATH,
+  PRESIDENTIAL_SPEAKING_TIME_PATH,
+  SPEAKING_TIME_METHOD_PATH,
+} from "@/config/speaking-time";
 import { indexableLegislatureNumbers } from "@/lib/seo/legislature-robots";
 import { isIndexableAffairCase } from "@/lib/seo/affair-case-robots";
 import {
@@ -310,12 +314,15 @@ async function buildStaticAndPoliticiansSitemap(): Promise<MetadataRoute.Sitemap
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    ...STATS_TABS.filter((section) => section !== "judiciaire").map((section) => ({
-      url: `${SITE_URL}${STATS_SECTIONS[section].path}`,
-      lastModified: new Date(),
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
-    })),
+    // « parole » is listed below, from the first monthly file, like its page's robots rule.
+    ...STATS_TABS.filter((section) => section !== "judiciaire" && section !== "parole").map(
+      (section) => ({
+        url: `${SITE_URL}${STATS_SECTIONS[section].path}`,
+        lastModified: new Date(),
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })
+    ),
     {
       url: `${SITE_URL}/elections`,
       lastModified: new Date(),
@@ -987,6 +994,28 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
         ]
       : [];
 
+  // Same verdict as the page: the statistics section on (else the page is a 404) and a monthly
+  // file imported (else it is noindex).
+  const [partySpeakingTime, statsEnabled] = await Promise.all([
+    getPartySpeakingTime(),
+    isFeatureEnabled("STATISTIQUES_SECTION"),
+  ]);
+  const latestPartySource = partySpeakingTime?.sources
+    .map((source) => source.publishedAt)
+    .sort()
+    .at(-1);
+  const partySpeakingTimePage: MetadataRoute.Sitemap =
+    statsEnabled && partySpeakingTime && latestPartySource
+      ? [
+          {
+            url: `${SITE_URL}${PARTY_SPEAKING_TIME_PATH}`,
+            lastModified: new Date(latestPartySource),
+            changeFrequency: "monthly" as const,
+            priority: 0.7,
+          },
+        ]
+      : [];
+
   // Listed only once a case is published, like the page's own robots rule: an empty page has
   // nothing to send a reader to.
   const slappStats = await getSlappStats();
@@ -1060,6 +1089,7 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
     ...presidentialDeclaredAmountsPage,
     ...presidentialHatvpDeclarationsPage,
     ...presidentialSpeakingTimePage,
+    ...partySpeakingTimePage,
     ...slappPage,
     ...candidateFichePages,
     ...presidentialMeasurePages,
