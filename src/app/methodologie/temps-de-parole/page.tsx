@@ -3,13 +3,19 @@ import Link from "next/link";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import {
   ARCOM_LICENSE_LABEL,
+  PARTY_SPEAKING_TIME_PATH,
   PRESIDENTIAL_SPEAKING_TIME_PATH,
   PRESIDENTIAL_SPEAKING_TIME_RULE,
   SPEAKING_TIME_METHOD_PATH,
+  SPEAKING_TIME_PARTY_MIN_SHARE,
+  SPEAKING_TIME_PARTY_MONTHS,
   SPEAKING_TIME_PROFILE_MONTHS,
 } from "@/config/speaking-time";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 
 const ARCOM_DATA_GOUV_URL = "https://www.data.gouv.fr/organizations/arcom/";
+const ARCOM_PLURALISM_URL =
+  "https://www.arcom.fr/pluralisme-politique-hors-periode-electorale-et-notion-de-personnalite-politique";
 
 export const metadata: Metadata = {
   title: "Temps de parole des personnalités politiques : source et méthode",
@@ -20,8 +26,10 @@ export const metadata: Metadata = {
 
 const sectionText = "mt-3 space-y-3 leading-relaxed text-muted-foreground-strong";
 
-export default function SpeakingTimeMethodologyPage() {
+export default async function SpeakingTimeMethodologyPage() {
   const { recommendation, periods } = PRESIDENTIAL_SPEAKING_TIME_RULE;
+  // The party view lives in the statistics section: linked only while that section is on.
+  const partyViewLinked = await isFeatureEnabled("STATISTIQUES_SECTION");
   return (
     <main className="container mx-auto max-w-3xl px-4 pb-12 pt-4">
       <Breadcrumb
@@ -96,6 +104,58 @@ export default function SpeakingTimeMethodologyPage() {
           </div>
         </section>
 
+        <section aria-labelledby="partis-title">
+          <h2 id="partis-title" className="font-display text-2xl font-bold">
+            La répartition par parti
+          </h2>
+          <div className={sectionText}>
+            <p>
+              La{" "}
+              {partyViewLinked ? (
+                <Link href={PARTY_SPEAKING_TIME_PATH} prefetch={false} className="link-inline">
+                  vue par parti
+                </Link>
+              ) : (
+                "vue par parti"
+              )}{" "}
+              additionne les {SPEAKING_TIME_PARTY_MONTHS} derniers fichiers mensuels publiés, toutes
+              antennes et tous types d{"'"}émission confondus, par appartenance politique telle que
+              l{"'"}Arcom l{"'"}écrit pour chaque personnalité. Une part est le temps d{"'"}une
+              appartenance divisé par le total compté. Les appartenances sous{" "}
+              {(SPEAKING_TIME_PARTY_MIN_SHARE * 100).toLocaleString("fr-FR")} % sont regroupées, et
+              détaillées sous la liste.
+            </p>
+            <p>
+              L{"'"}exécutif regroupe les ministres, le Premier ministre et les propos du président
+              de la République qui relèvent du débat politique national. Ses propos hors de ce
+              débat, liés à ses fonctions régaliennes, sont relevés à part : comme l{"'"}Arcom,
+              Poligraph ne les compte dans aucune part et affiche seulement leur durée.
+            </p>
+            <p>
+              Ces parts ne sont pas le décompte de l{"'"}Arcom. Selon{" "}
+              <a
+                href={ARCOM_PLURALISM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-inline"
+              >
+                ses règles hors période électorale
+              </a>{" "}
+              (délibérations n° 2017-62 du 22 novembre 2017 et n° 2024-15 du 17 juillet 2024), elle
+              apprécie chaque antenne séparément, par trimestre : le temps de l{"'"}exécutif doit y
+              correspondre au tiers du total, et les partis doivent recevoir un temps équitable au
+              regard de leur représentativité. Un total toutes antennes confondues ne dit pas si une
+              antenne respecte ces règles.
+            </p>
+            <p>
+              Le lien vers la page d{"'"}un parti est posé quand le nom de l{"'"}appartenance est
+              celui d{"'"}un seul parti suivi par Poligraph, accents et majuscules mis à part, ou
+              quand une personne de Poligraph a vérifié la correspondance. Sinon, l{"'"}appartenance
+              reste sans lien.
+            </p>
+          </div>
+        </section>
+
         <section aria-labelledby="regle-title">
           <h2 id="regle-title" className="font-display text-2xl font-bold">
             La règle pour la présidentielle 2027
@@ -160,7 +220,14 @@ export default function SpeakingTimeMethodologyPage() {
               la presse écrite.
             </li>
             <li>
-              Il n{"'"}y a ni note ni classement : les noms sont rangés par ordre alphabétique.
+              Il n{"'"}y a ni note ni classement des personnes : les noms sont rangés par ordre
+              alphabétique. Seule la vue par parti range les appartenances par durée, pour lire la
+              répartition.
+            </li>
+            <li>
+              Depuis le 1er octobre 2026, l{"'"}Arcom ne compte plus les propos diffusés entre
+              minuit et 5 h 59 : les relevés postérieurs ne se comparent pas directement aux
+              précédents.
             </li>
           </ul>
         </section>

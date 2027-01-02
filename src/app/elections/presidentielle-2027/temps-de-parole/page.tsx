@@ -7,10 +7,12 @@ import { SpeakingTimeBar } from "@/components/speaking-time/SpeakingTimeBar";
 import { SITE_URL } from "@/config/site";
 import {
   ARCOM_LICENSE_LABEL,
+  PARTY_SPEAKING_TIME_PATH,
   PRESIDENTIAL_SPEAKING_TIME_PATH,
   SPEAKING_TIME_METHOD_PATH,
 } from "@/config/speaking-time";
 import { getPresidentialSpeakingTime } from "@/lib/data/speaking-time";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import { PRESIDENTIELLE_2027_SLUG } from "@/lib/presidentielle/themes";
 import {
   compareBySurname,
@@ -138,7 +140,10 @@ function MonthlyList({
 }
 
 export default async function PresidentialSpeakingTimePage() {
-  const data = await getPresidentialSpeakingTime(PRESIDENTIELLE_2027_SLUG);
+  const [data, partyViewLinked] = await Promise.all([
+    getPresidentialSpeakingTime(PRESIDENTIELLE_2027_SLUG),
+    isFeatureEnabled("STATISTIQUES_SECTION"),
+  ]);
   const phases = data?.phases ?? [];
   const monthly = data?.monthly ?? null;
   const [current, ...earlier] = phases;
@@ -233,6 +238,16 @@ export default async function PresidentialSpeakingTimePage() {
           liste des candidats
         </Link>
         .
+        {partyViewLinked && (
+          <>
+            {" "}
+            Hors campagne, la répartition par parti est sur la page{" "}
+            <Link href={PARTY_SPEAKING_TIME_PATH} prefetch={false} className="link-inline">
+              temps de parole des partis
+            </Link>
+            .
+          </>
+        )}
       </p>
     </div>
   );

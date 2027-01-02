@@ -29,6 +29,8 @@ interface PartySidebarProps {
   currentMemberCount: number;
   historicalMemberCount: number;
   affairCount: number;
+  /** Share of the Arcom speaking time, pre-formatted, when an affiliation links to this party. */
+  speakingTime?: { share: string; period: string; href: string } | null;
 }
 
 /**
@@ -42,6 +44,7 @@ export function PartySidebar({
   currentMemberCount,
   historicalMemberCount,
   affairCount,
+  speakingTime = null,
 }: PartySidebarProps) {
   const hasLineage = party.predecessor !== null || party.successors.length > 0;
 
@@ -90,6 +93,21 @@ export function PartySidebar({
                   Voir la source
                 </a>
               )}
+            </div>
+          )}
+          {speakingTime && (
+            <div>
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">Temps de parole</span>
+                <span className="font-semibold tabular-nums">{speakingTime.share}</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Part du temps relevé par l{"'"}Arcom à la télévision et à la radio,{" "}
+                {speakingTime.period}.{" "}
+                <Link href={speakingTime.href} prefetch={false} className="link-inline">
+                  Tous les partis
+                </Link>
+              </p>
             </div>
           )}
           {party.headquarters && (

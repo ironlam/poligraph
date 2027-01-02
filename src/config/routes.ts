@@ -1,4 +1,5 @@
 import type { Chamber } from "@/generated/prisma";
+import { PARTY_SPEAKING_TIME_PATH } from "@/config/speaking-time";
 
 export const ROUTES = {
   parlement: "/parlement",
@@ -49,6 +50,11 @@ export const STATS_SECTIONS = {
     path: "/statistiques/territoires",
     label: "Territoires",
     shortLabel: "Territoires",
+  },
+  parole: {
+    path: PARTY_SPEAKING_TIME_PATH,
+    label: "Temps de parole",
+    shortLabel: "Parole",
   },
 } as const;
 

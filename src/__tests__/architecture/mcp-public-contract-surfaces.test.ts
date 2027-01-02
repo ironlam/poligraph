@@ -211,6 +211,9 @@ const PARTY_SURFACES = [
   "src/app/statistiques/legislatif/page.tsx",
   "src/app/statistiques/page.tsx",
   "src/app/statistiques/participation/page.tsx",
+  // Arcom party view: the slug and name of public parties (PUBLIC_PARTY_WHERE), to link an
+  // affiliation to its party page.
+  "src/app/statistiques/temps-de-parole/page.tsx",
   // Territoires commune page: same reason as the Territoires API above, it reads
   // `getCommuneDossier` only and renders no party data.
   "src/app/territoires/communes/[code]/page.tsx",

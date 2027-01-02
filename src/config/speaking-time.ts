@@ -59,6 +59,52 @@ export const SPEAKING_TIME_PROGRAM_TYPE_LABELS: Record<string, string> = {
  */
 export const SPEAKING_TIME_PERSON_OVERRIDES: Readonly<Record<string, string | null>> = {};
 
+/**
+ * Affiliations of the executive in the monthly files, as the Arcom writes them (measured on the
+ * twelve 2025 files). The party view adds them up as « Exécutif », as the Arcom's own party file
+ * does under « Total Pouvoir exécutif ».
+ */
+export const SPEAKING_TIME_EXECUTIVE_AFFILIATIONS: readonly string[] = [
+  "Président de la République en débat politique",
+  "Premier Ministre",
+  "Ministre",
+];
+
+/**
+ * Remarks of the President outside the national political debate (his regalian duties). The
+ * Arcom leaves them out of its executive total (délibération n° 2017-62, Conseil d'État,
+ * 8 avril 2009, n° 311136): the party view shows their duration apart and counts them in no share.
+ */
+export const SPEAKING_TIME_PRESIDENT_OUTSIDE_DEBATE_AFFILIATION =
+  "Président de la République hors débat politique";
+
+/**
+ * An affiliation that reads like the executive but is in neither list above. The importer refuses
+ * a monthly file that carries one, so a renamed label never lands in the party shares unnoticed.
+ */
+export const SPEAKING_TIME_EXECUTIVE_PATTERN =
+  /minist|pr[ée]sident de la r[ée]publique|gouvernement/i;
+
+/**
+ * Party view: an affiliation is listed on its own from this share of the total, the rest folded
+ * under « Autres ». Measured on 2025: 11 affiliations at 1 % or more, 74 below.
+ */
+export const SPEAKING_TIME_PARTY_MIN_SHARE = 0.01;
+
+/** Months added up in the party view: the latest monthly files, one per month. */
+export const SPEAKING_TIME_PARTY_MONTHS = 12;
+
+/**
+ * Reviewed links from an Arcom affiliation to a party page, by normalised affiliation (see
+ * `speakingTimePersonKey`), for the labels the name match misses. Any other affiliation is linked
+ * only when its normalised name equals the name of exactly one public party.
+ * Checked on 2027-01-02 against /partis: « Les Ecologistes » is the party whose page is titled
+ * « Les Écologistes – Europe Écologie Les Verts ».
+ */
+export const SPEAKING_TIME_PARTY_LINK_OVERRIDES: Readonly<Record<string, string>> = {
+  "les ecologistes": "les-ecologistes-europe-ecologie-les-verts",
+};
+
 /** Months shown in the profile curve. */
 export const SPEAKING_TIME_PROFILE_MONTHS = 12;
 
@@ -110,6 +156,9 @@ export const PRESIDENTIAL_SPEAKING_TIME_RULE = {
 } as const;
 
 export const SPEAKING_TIME_METHOD_PATH = "/methodologie/temps-de-parole";
+
+/** Party view, a tab of the statistics section. */
+export const PARTY_SPEAKING_TIME_PATH = "/statistiques/temps-de-parole";
 
 /** Hub page of the presidential election, filled from the first Arcom file. */
 export const PRESIDENTIAL_SPEAKING_TIME_PATH = "/elections/presidentielle-2027/temps-de-parole";

@@ -30,6 +30,9 @@ import { SITE_URL } from "@/config/site";
 import { FollowButton } from "@/components/politicians/FollowButton";
 import { PartyAffairsCard } from "./_components/PartyAffairsCard";
 import { PartySidebar } from "./_components/PartySidebar";
+import { PARTY_SPEAKING_TIME_PATH } from "@/config/speaking-time";
+import { getPartySpeakingShare } from "@/lib/data/speaking-time";
+import { formatMonthRange, formatShare } from "@/lib/speaking-time/party-shares";
 import { PartyShareSheet } from "@/components/share/PartyShareSheet";
 import { openGraph, SEGMENT_IMAGE_FILE } from "@/lib/seo/open-graph";
 
@@ -124,6 +127,8 @@ export default async function PartyPage({ params }: PageProps) {
     programmeEnabled,
     partyPlatform,
     presidential,
+    statsEnabled,
+    speakingShare,
   ] = await Promise.all([
     getPartyLeadership(party.id, party.name),
     getPartyRoles(party.id),
@@ -132,7 +137,18 @@ export default async function PartyPage({ params }: PageProps) {
     isFeatureEnabled("PROGRAMMES_ENABLED"),
     getPartyPlatform(slug),
     getPartyPresidentialProgramme(party.id, slug),
+    isFeatureEnabled("STATISTIQUES_SECTION"),
+    getPartySpeakingShare(slug),
   ]);
+  // Shown only while the statistics section that holds the party view is on.
+  const speakingTime =
+    statsEnabled && speakingShare
+      ? {
+          share: formatShare(speakingShare.share.share),
+          period: formatMonthRange(speakingShare.firstMonth, speakingShare.lastMonth),
+          href: PARTY_SPEAKING_TIME_PATH,
+        }
+      : null;
   const currentLeaders = leadershipMandates.filter((m) => m.isCurrent);
   const pastLeaders = leadershipMandates.filter((m) => !m.isCurrent);
 
@@ -596,6 +612,7 @@ export default async function PartyPage({ params }: PageProps) {
             currentMemberCount={party.politicians.length}
             historicalMemberCount={historicalMembers.length}
             affairCount={party.affairsAtTime.length}
+            speakingTime={speakingTime}
           />
         </div>
       </div>

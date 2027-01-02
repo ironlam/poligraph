@@ -1,10 +1,12 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import {
+  SPEAKING_TIME_PARTY_MIN_SHARE,
+  SPEAKING_TIME_PARTY_MONTHS,
   SPEAKING_TIME_PROFILE_MONTHS,
   SPEAKING_TIME_PROFILE_TOP_SERVICES,
 } from "@/config/speaking-time";
-import { PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
+import { PUBLIC_PARTY_WHERE, PUBLIC_POLITICIAN_WHERE } from "@/lib/api/public-contract";
 import { db } from "@/lib/db";
 import {
   buildCampaignPhases,
@@ -13,7 +15,9 @@ import {
   pickCampaignReleases,
   type MonthlyRelease,
 } from "@/lib/speaking-time/aggregate";
+import { buildPartySpeakingTime } from "@/lib/speaking-time/party-shares";
 import type {
+  PartySpeakingTime,
   PresidentialSpeakingTime,
   ProfileSpeakingTime,
   SpeakingTimeSource,
@@ -50,7 +54,14 @@ async function loadMonthlyReleases() {
   const releases = await db.speakingTimeRelease.findMany({
     where: { kind: "MONTHLY" },
     orderBy: [{ periodStart: "asc" }, { publishedAt: "asc" }],
-    select: { id: true, title: true, url: true, publishedAt: true, periodStart: true },
+    select: {
+      id: true,
+      title: true,
+      url: true,
+      publishedAt: true,
+      periodStart: true,
+      datasetSlug: true,
+    },
   });
   const byMonth = new Map<string, (typeof releases)[number]>();
   for (const release of releases) byMonth.set(monthOf(iso(release.periodStart)), release);
@@ -221,4 +232,65 @@ export async function getPresidentialSpeakingTime(
       },
     };
   });
+}
+
+const DATA_GOUV_DATASET_URL = "https://www.data.gouv.fr/datasets/";
+
+/**
+ * Party view: the latest monthly files added up by affiliation. Campaign files are left out (they
+ * count candidates and supporters, not affiliations). Tagged "speaking-time" for the import and
+ * "parties" for the links to party pages.
+ */
+export async function getPartySpeakingTime(): Promise<PartySpeakingTime | null> {
+  "use cache";
+  cacheTag("speaking-time", "parties");
+  cacheLife("synced");
+
+  return orNull(async () => {
+    const months = (await loadMonthlyReleases()).slice(-SPEAKING_TIME_PARTY_MONTHS);
+    if (months.length === 0) return null;
+    // One group per affiliation: 85 over the twelve 2025 files.
+    const groups = await db.speakingTime.groupBy({
+      by: ["affiliation"],
+      where: { releaseId: { in: months.map(({ release }) => release.id) } },
+      _sum: { seconds: true },
+    });
+    // Public parties only, so no link points to a page that does not exist: 52 on 2027-01-02.
+    const parties = await db.party.findMany({
+      where: PUBLIC_PARTY_WHERE,
+      select: { slug: true, name: true },
+    });
+    const sources = new Map<string, PartySpeakingTime["sources"][number]>();
+    for (const { release } of months) {
+      const publishedAt = iso(release.publishedAt);
+      const known = sources.get(release.datasetSlug);
+      if (known && known.publishedAt >= publishedAt) continue;
+      sources.set(release.datasetSlug, {
+        title: release.title,
+        url: `${DATA_GOUV_DATASET_URL}${release.datasetSlug}/`,
+        publishedAt,
+      });
+    }
+    return buildPartySpeakingTime({
+      totals: groups.map((group) => ({
+        affiliation: group.affiliation,
+        seconds: group._sum.seconds ?? 0,
+      })),
+      parties: parties.flatMap((party) =>
+        party.slug ? [{ slug: party.slug, name: party.name }] : []
+      ),
+      months: months.map(({ month }) => month),
+      sources: [...sources.values()],
+      minShare: SPEAKING_TIME_PARTY_MIN_SHARE,
+    });
+  });
+}
+
+/** The party page line: the party's affiliation in the party view, if one links to it. */
+export async function getPartySpeakingShare(slug: string) {
+  const view = await getPartySpeakingTime();
+  if (!view) return null;
+  const share = [...view.listed, ...view.others].find((row) => row.partySlug === slug);
+  if (!share) return null;
+  return { share, firstMonth: view.firstMonth, lastMonth: view.lastMonth };
 }

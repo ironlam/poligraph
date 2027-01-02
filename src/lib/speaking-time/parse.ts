@@ -1,4 +1,9 @@
 import { parse } from "csv-parse/sync";
+import {
+  SPEAKING_TIME_EXECUTIVE_AFFILIATIONS,
+  SPEAKING_TIME_EXECUTIVE_PATTERN,
+  SPEAKING_TIME_PRESIDENT_OUTSIDE_DEBATE_AFFILIATION,
+} from "@/config/speaking-time";
 
 /**
  * Parsers of the Arcom speaking-time files published on data.gouv.fr. Pure: text in, rows out.
@@ -36,6 +41,11 @@ export type CampaignRow = {
 export type Period = { start: string; end: string };
 
 const PROGRAM_TYPES = new Set(["JTF", "MAG", "PROG"]);
+
+const KNOWN_EXECUTIVE_AFFILIATIONS = new Set([
+  ...SPEAKING_TIME_EXECUTIVE_AFFILIATIONS,
+  SPEAKING_TIME_PRESIDENT_OUTSIDE_DEBATE_AFFILIATION,
+]);
 
 /** Normalised name: lower case, no accents, letters and single spaces only. */
 export function speakingTimePersonKey(label: string): string {
@@ -124,6 +134,15 @@ export function parseMonthlyMatrix(text: string): MonthlyRow[] {
       throw new SpeakingTimeShapeError(`Ligne incomplète pour ${label}`);
     }
     const affiliation = person[1] && person[1] !== "-" ? person[1] : null;
+    // A renamed executive label would be added up as a party in the party view: refused before
+    // any write, until src/config/speaking-time.ts says where it belongs.
+    if (
+      affiliation !== null &&
+      SPEAKING_TIME_EXECUTIVE_PATTERN.test(affiliation) &&
+      !KNOWN_EXECUTIVE_AFFILIATIONS.has(affiliation)
+    ) {
+      throw new SpeakingTimeShapeError(`Appartenance de l'exécutif inconnue : ${affiliation}`);
+    }
     columns.forEach((column, index) => {
       const seconds = parseDuration(person[index + 2] ?? "");
       if (seconds === null) {

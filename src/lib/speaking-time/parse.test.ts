@@ -129,6 +129,28 @@ describe("parseMonthlyMatrix", () => {
     );
   });
 
+  it("lit les appartenances connues de l'exécutif", () => {
+    const executive = MONTHLY.replace(
+      "LE PEN Marine;Rassemblement national;-;-;-;-",
+      "MACRON Emmanuel;Président de la République hors débat politique;00:01:00;-;-;-\n" +
+        "MACRON Emmanuel;Président de la République en débat politique;00:02:00;-;-;-\n" +
+        "LECORNU Sébastien;Premier Ministre;00:03:00;-;-;-\nDUPONT Jean;Ministre;00:04:00;-;-;-"
+    );
+    const affiliations = parseMonthlyMatrix(executive).map((row) => row.affiliation);
+    expect(affiliations).toContain("Président de la République hors débat politique");
+    expect(affiliations).toContain("Ministre");
+  });
+
+  it("refuse une appartenance de l'exécutif renommée au lieu de la compter comme un parti", () => {
+    const renamed = MONTHLY.replace(
+      "LE PEN Marine;Rassemblement national;-;-;-;-",
+      "DUPONT Jean;Ministre délégué;00:04:00;-;-;-"
+    );
+    expect(() => parseMonthlyMatrix(renamed)).toThrow(/exécutif inconnue/);
+    const government = MONTHLY.replace("Rassemblement national", "Gouvernement");
+    expect(() => parseMonthlyMatrix(government)).toThrow(/exécutif inconnue/);
+  });
+
   it("refuse un type d'émission inconnu", () => {
     const broken = MONTHLY.replace(";MAG;", ";DOC;");
     expect(() => parseMonthlyMatrix(broken)).toThrow(SpeakingTimeShapeError);

@@ -60,3 +60,35 @@ export type PresidentialSpeakingTime = {
   /** Latest monthly file, restricted to the running candidates, while no campaign file exists. */
   monthly: { month: string; source: SpeakingTimeSource; candidates: MonthlyCandidateTime[] } | null;
 };
+
+/** One affiliation of the party view, as the Arcom writes it. */
+export type PartySpeakingShare = {
+  /** Affiliation as published, or null when a row carries none. */
+  label: string | null;
+  seconds: number;
+  /** Part of the counted total, between 0 and 1. */
+  share: number;
+  /** Public party page matching the affiliation, null when none or ambiguous. */
+  partySlug: string | null;
+};
+
+/**
+ * Party view: the latest monthly files added up by affiliation. The executive is apart, the
+ * President's remarks outside the political debate are counted in no share.
+ */
+export type PartySpeakingTime = {
+  /** First and last month added up ("2025-01", "2025-12") and the number of monthly files. */
+  firstMonth: string;
+  lastMonth: string;
+  monthCount: number;
+  /** Seconds the shares are computed on: executive and affiliations, remarks outside excluded. */
+  countedSeconds: number;
+  executive: { seconds: number; share: number };
+  presidentOutsideDebateSeconds: number;
+  /** Affiliations at SPEAKING_TIME_PARTY_MIN_SHARE or more, longest first. */
+  listed: PartySpeakingShare[];
+  /** The others, longest first, folded under « Autres ». */
+  others: PartySpeakingShare[];
+  /** The data.gouv.fr datasets the files come from, latest publication date of each. */
+  sources: Array<{ title: string; url: string; publishedAt: string }>;
+};
