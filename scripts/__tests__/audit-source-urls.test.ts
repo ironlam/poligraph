@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isFailure, isFollowedRedirect, probeSource, type ProbeResult } from "../audit-source-urls";
+import {
+  isFailure,
+  isFollowedRedirect,
+  isMaintenancePage,
+  probeSource,
+  type ProbeResult,
+} from "../audit-source-urls";
 
 const source = {
   url: "https://example.com/source.csv",
@@ -213,5 +219,45 @@ describe("probeSource", () => {
 
     expect(result.contentType).toBe("text/html");
     expect(isFailure(result)).toBe(false);
+  });
+
+  it("ignores maintenance words beyond the probed bytes when the host ignores Range", async () => {
+    const page = "<html><body>" + "x".repeat(5000) + "Le site est en maintenance</body></html>";
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(respond(200, { "content-type": "text/html" }))
+        .mockResolvedValueOnce(respond(200, { "content-type": "text/html" }, page))
+    );
+
+    const result = await probeSource(
+      { url: "https://senat.example/scr2024.html", service: "sync:scrutins-senat", kind: "html" },
+      0
+    );
+
+    expect(result.bytes).toBe(4096);
+    expect(result.maintenance).toBe(false);
+  });
+});
+
+describe("isMaintenancePage", () => {
+  const feed = { url: "https://news.example/rss", service: "sync:press", kind: "rss" as const };
+  const page = { url: "https://site.example/", service: "sync:x", kind: "html" as const };
+
+  it("does not take a mislabelled feed with a maintenance headline for a maintenance page", () => {
+    const xml =
+      '\uFEFF<?xml version="1.0"?>\n<!-- flux --><rss><channel><item><title>Réseau en maintenance</title></item></channel></rss>';
+    expect(isMaintenancePage(feed, "text/html", xml)).toBe(false);
+  });
+
+  it("still reports a maintenance page served in place of a feed", () => {
+    expect(
+      isMaintenancePage(feed, "text/html", "<html><title>Site en maintenance</title></html>")
+    ).toBe(true);
+  });
+
+  it("ignores a response that is not announced as HTML", () => {
+    expect(isMaintenancePage(page, "application/xml", "en maintenance")).toBe(false);
   });
 });

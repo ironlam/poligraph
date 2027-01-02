@@ -8,6 +8,7 @@
 
 import { RSS_FEEDS } from "../src/lib/api/rss";
 import { USER_AGENT } from "@/config/site";
+import { ASSEMBLY_ORGANE_REFS_SOURCE_URL } from "@/config/parliamentaryGroups";
 import { AN_ACTIVE_DEPUTIES_SOURCE_URL } from "@/lib/parlement/an-active-deputies";
 import { AN_DEPORTS_URL } from "@/lib/interests/deports";
 import { AMENDMENTS_ZIP_URL } from "@/services/sync/amendments-an/download";
@@ -137,7 +138,7 @@ const STATIC_SOURCES: SourceUrl[] = [
     kind: "zip",
   },
   {
-    url: `${AN_OPEN_DATA}/amo/tous_acteurs_mandats_organes_xi_legislature/AMO30_tous_acteurs_tous_mandats_tous_organes_historique.json.zip`,
+    url: ASSEMBLY_ORGANE_REFS_SOURCE_URL,
     service: "sync:an-organes (AMO30)",
     kind: "zip",
   },
@@ -289,13 +290,29 @@ async function readProbeBytes(response: Response): Promise<{ bytes: number; text
     while (bytes < MAX_PROBE_BYTES) {
       const chunk = await reader.read();
       if (chunk.done) break;
-      bytes += chunk.value.byteLength;
-      text += decoder.decode(chunk.value, { stream: true });
+      // A host that ignores Range may send everything in one chunk: keep only the probed bytes.
+      const value = chunk.value.subarray(0, MAX_PROBE_BYTES - bytes);
+      bytes += value.byteLength;
+      text += decoder.decode(value, { stream: true });
     }
   } finally {
     await reader.cancel().catch(() => undefined);
   }
   return { bytes, text };
+}
+
+/** XML feed root after an optional BOM, prolog, comments or stylesheet instructions. */
+const FEED_ROOT_PATTERN =
+  /^\uFEFF?\s*(?:<\?[^>]*\?>\s*|<!--[\s\S]*?-->\s*)*<(?:rss|feed|rdf:RDF)\b/i;
+
+/**
+ * A page served as HTML that carries maintenance words. A feed mislabelled as HTML is recognised by
+ * its XML root first: an item titled "en maintenance" must not pass for a maintenance page.
+ */
+export function isMaintenancePage(source: SourceUrl, type: string | null, text: string): boolean {
+  if (type !== "text/html") return false;
+  if (source.kind === "rss" && FEED_ROOT_PATTERN.test(text)) return false;
+  return MAINTENANCE_PATTERN.test(text);
 }
 
 function mediaType(response: Response): string | null {
@@ -360,7 +377,7 @@ async function probeOnce(source: SourceUrl, url: string): Promise<Probe> {
       response: get,
       method: "GET",
       bytes: Math.max(read.bytes, contentLength(get) ?? 0),
-      maintenance: mediaType(get) === "text/html" && MAINTENANCE_PATTERN.test(read.text),
+      maintenance: isMaintenancePage(source, mediaType(get), read.text),
     };
   });
 }

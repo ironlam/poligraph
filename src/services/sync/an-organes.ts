@@ -9,6 +9,7 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
+import { ASSEMBLY_ORGANE_REFS_SOURCE_URL } from "@/config/parliamentaryGroups";
 import { db } from "@/lib/db";
 import { extractZip } from "@/lib/parsing/unzip";
 import {
@@ -20,8 +21,7 @@ import {
 } from "@/lib/parlement/an-organes";
 
 /** The 17th legislature archive holds the organs of the 12th to the 17th. */
-export const AN_ORGANES_SOURCE_URL =
-  "https://data.assemblee-nationale.fr/static/openData/repository/17/amo/tous_acteurs_mandats_organes_xi_legislature/AMO30_tous_acteurs_tous_mandats_tous_organes_historique.json.zip";
+export const AN_ORGANES_SOURCE_URL = ASSEMBLY_ORGANE_REFS_SOURCE_URL;
 
 export const AN_ORGANES_LEGISLATURES = [15, 16, 17] as const;
 
