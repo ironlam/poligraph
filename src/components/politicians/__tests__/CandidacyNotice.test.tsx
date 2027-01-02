@@ -316,4 +316,33 @@ describe("CandidacyNotice", () => {
     expect(screen.getByText(/Candidature retirée le/)).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
+
+  describe("lien d'une candidature retirée", () => {
+    const fiche = "/elections/presidentielle-2027/candidats/camille-riviere";
+
+    it("n'annonce pas de programme quand aucune mesure n'est publiée", () => {
+      renderNotice({ ...base, status: "RETIRE" }, null, BEFORE, fiche);
+      expect(
+        screen.getByRole("link", { name: /Sa candidature, statut et source/ })
+      ).toHaveAttribute("href", fiche);
+      expect(screen.queryByText(/Son programme/)).not.toBeInTheDocument();
+    });
+
+    it("mène au programme archivé de la personne, pas à la liste des candidatures", () => {
+      renderNotice({ ...publishable, status: "RETIRE" }, null, BEFORE, fiche);
+      expect(screen.getByRole("link", { name: /Son programme, archivé/ })).toHaveAttribute(
+        "href",
+        fiche
+      );
+    });
+
+    it("abandonne le possessif sans fiche adressable", () => {
+      renderNotice({ ...publishable, status: "RETIRE" });
+      expect(screen.getByRole("link", { name: /Suivre le dossier/ })).toHaveAttribute(
+        "href",
+        "/elections/presidentielle-2027"
+      );
+      expect(screen.queryByText(/Son programme/)).not.toBeInTheDocument();
+    });
+  });
 });

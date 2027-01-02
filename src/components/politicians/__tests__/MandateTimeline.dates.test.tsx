@@ -43,9 +43,30 @@ describe("MandateTimeline : dates partielles et fin inconnue", () => {
   it("dit « fin non connue » et ne calcule aucune durée pour un mandat terminé sans date", () => {
     const out = text([mandate({ endDate: null })]);
     expect(out).toContain("2001 - fin non connue");
-    // The summary badge counts the career, not this mandate: nothing past its start.
-    expect(out).toContain("Moins d’un an de vie politique");
+    // Unknown is not short: the badge disappears rather than claim less than a year.
+    expect(out).not.toContain("de vie politique");
+    expect(out).toContain("1 mandat");
     expect(out).not.toMatch(/\d+ ans/);
+  });
+
+  it("compte la carrière jusqu'à aujourd'hui quand un autre mandat est en cours", () => {
+    const out = text([
+      mandate({ endDate: null }),
+      mandate({ id: "m2", isCurrent: true, endDate: null, startDate: new Date("2020-07-01") }),
+    ]);
+    expect(out).toMatch(/\d+ ans de vie politique/);
+  });
+
+  it("garde « moins d'un an » pour une carrière courte aux dates connues", () => {
+    const out = text([
+      mandate({
+        startDate: new Date("2014-01-10T00:00:00Z"),
+        startDatePrecision: "DAY",
+        endDate: new Date("2014-06-30T00:00:00Z"),
+        endDatePrecision: "DAY",
+      }),
+    ]);
+    expect(out).toContain("Moins d’un an de vie politique");
   });
 
   it("garde la durée au mois près quand les deux dates sont connues au jour", () => {

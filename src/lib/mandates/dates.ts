@@ -132,3 +132,24 @@ export function mandateDuration(
   if (years < 1) return null;
   return `${years} an${years > 1 ? "s" : ""}`;
 }
+
+const YEAR_MS = 1000 * 60 * 60 * 24 * 365;
+
+/**
+ * Years between the first mandate and the last one's end, or null when that end is not known.
+ *
+ * Someone holding a mandate is in politics today, so an older mandate without a recorded end does
+ * not matter. Otherwise it does: counting it as a point gave "under a year" to a councillor elected
+ * in 2001 whose term simply has no end date in our sources.
+ */
+export function politicalCareerYears(
+  mandates: MandatePeriod[],
+  now: Date = new Date()
+): number | null {
+  if (mandates.length === 0) return null;
+  const holdsMandate = mandates.some((mandate) => mandate.isCurrent);
+  if (!holdsMandate && mandates.some(hasUnknownEnd)) return null;
+  const earliest = Math.min(...mandates.map((mandate) => new Date(mandate.startDate).getTime()));
+  const latest = Math.max(...mandates.map((mandate) => mandateAxisEnd(mandate, now).getTime()));
+  return (latest - earliest) / YEAR_MS;
+}

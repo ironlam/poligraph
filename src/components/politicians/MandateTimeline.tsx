@@ -8,8 +8,8 @@ import type { SerializedMandate, MandateType } from "@/types";
 import type { ProfileMandateGovernment } from "@/lib/data/politician-profile-reads";
 import {
   hasUnknownEnd,
-  mandateAxisEnd,
   mandateDuration,
+  politicalCareerYears,
   type MandatePeriod,
 } from "@/lib/mandates/dates";
 import { mandateGovernmentLink } from "@/components/governments/profile-link";
@@ -207,19 +207,7 @@ export function MandateTimeline({
   const currentMandates = mandates.filter((m) => m.isCurrent);
   const pastMandates = mandates.filter((m) => !m.isCurrent);
 
-  // Calculate career span: first mandate start → last mandate end (or now)
-  const totalYears =
-    mandates.length > 0
-      ? (() => {
-          const starts = mandates.map((m) => new Date(m.startDate).getTime());
-          // A closed mandate whose end is unknown adds nothing past its start.
-          const now = new Date();
-          const ends = mandates.map((m) => mandateAxisEnd(m, now).getTime());
-          const earliest = Math.min(...starts);
-          const latest = Math.max(...ends);
-          return (latest - earliest) / (1000 * 60 * 60 * 24 * 365);
-        })()
-      : 0;
+  const careerYears = politicalCareerYears(mandates);
 
   // Group past mandates by category, then by type within each category
   const pastByCategory = pastMandates.reduce(
@@ -247,12 +235,16 @@ export function MandateTimeline({
     <div className="space-y-6">
       {/* Summary badge */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Badge variant="outline" className="bg-primary/5">
-          {totalYears < 1
-            ? "Moins d\u2019un an de vie politique"
-            : `${Math.round(totalYears)} ans de vie politique`}
-        </Badge>
-        <span>·</span>
+        {careerYears !== null && (
+          <>
+            <Badge variant="outline" className="bg-primary/5">
+              {careerYears < 1
+                ? "Moins d\u2019un an de vie politique"
+                : `${Math.round(careerYears)} ans de vie politique`}
+            </Badge>
+            <span>·</span>
+          </>
+        )}
         <span>
           {mandates.length} mandat{mandates.length > 1 ? "s" : ""}
         </span>

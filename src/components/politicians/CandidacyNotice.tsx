@@ -5,6 +5,7 @@ import {
   candidacyPossibleLabel,
   candidacyRoleLabel,
 } from "@/config/labels";
+import { hasPublishedProgramme } from "@/config/publication-gates";
 import type { PoliticianCandidacy } from "@/lib/data/politician-candidacy";
 import { deriveCandidacyNoticeState } from "@/lib/politicians/candidacy-notice-state";
 import { isPrimaryDefeat } from "@/lib/presidentielle/candidacy-outcome";
@@ -106,6 +107,19 @@ export function CandidacyNotice({ candidacy, civility, now, ficheHref }: Candida
               : `Ses ${candidacy.publishedMeasureCount} mesures documentées restent liées à cette campagne.`
             : null;
 
+  // The fiche carries the status and its source even without a programme. Without a fiche the link
+  // lands on the whole field, so the wording drops the possessive.
+  const candidacyFooter = {
+    href: ficheHref ?? hubHref,
+    label: ficheHref
+      ? "Sa candidature, statut et source"
+      : `Suivre le dossier ${candidacy.electionShortTitle}`,
+    detail: null,
+  };
+  const hasProgramme = hasPublishedProgramme({
+    verifiedMeasuresWithPrimarySource: candidacy.primarySourceMeasureCount,
+  });
+
   const footer =
     state.kind === "DECLARED_WITH_MEASURES"
       ? {
@@ -118,18 +132,11 @@ export function CandidacyNotice({ candidacy, civility, now, ficheHref }: Candida
           }`,
         }
       : state.kind === "DECLARED_EMPTY"
-        ? {
-            // The fiche exists without a published programme since 2026-10-01, so the reader is sent
-            // to it rather than to the whole field. It carries the status, its source and the
-            // summary of the record, which is more than the hub says about this person.
-            href: ficheHref ?? hubHref,
-            label: ficheHref
-              ? "Sa candidature, statut et source"
-              : `Suivre le dossier ${candidacy.electionShortTitle}`,
-            detail: null,
-          }
+        ? candidacyFooter
         : state.kind === "WITHDRAWN"
-          ? { href: hubHref, label: "Son programme, archivé", detail: null }
+          ? ficheHref && hasProgramme
+            ? { href: ficheHref, label: "Son programme, archivé", detail: null }
+            : candidacyFooter
           : state.kind === "PAST"
             ? { href: hubHref, label: "Résultats et programme de 2027", detail: null }
             : { href: hubHref, label: "Voir toutes les candidatures", detail: null };
