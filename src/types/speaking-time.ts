@@ -83,12 +83,15 @@ export type PartySpeakingTime = {
   monthCount: number;
   /** Seconds the shares are computed on: executive and affiliations, remarks outside excluded. */
   countedSeconds: number;
-  executive: { seconds: number; share: number };
+  /** Labels: the Arcom affiliations counted as the executive, as published. */
+  executive: { seconds: number; share: number; labels: string[] };
   presidentOutsideDebateSeconds: number;
   /** Affiliations at SPEAKING_TIME_PARTY_MIN_SHARE or more, longest first. */
   listed: PartySpeakingShare[];
   /** The others, longest first, folded under « Autres ». */
   others: PartySpeakingShare[];
+  /** Whether the months straddle the Arcom's change on night broadcasts (SPEAKING_TIME_NIGHT_RULE). */
+  spansNightRule: boolean;
   /** The data.gouv.fr datasets the files come from, latest publication date of each. */
   sources: Array<{ title: string; url: string; publishedAt: string }>;
 };

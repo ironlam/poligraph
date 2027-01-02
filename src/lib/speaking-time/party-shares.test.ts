@@ -4,6 +4,8 @@ import {
   formatLongDuration,
   formatMonthRange,
   formatShare,
+  isExecutiveAffiliation,
+  lastCalendarMonths,
   resolvePartySlug,
 } from "./party-shares";
 
@@ -38,7 +40,12 @@ describe("buildPartySpeakingTime", () => {
       { affiliation: "Renaissance", seconds: 300 },
     ])!;
     expect(view.countedSeconds).toBe(1000);
-    expect(view.executive).toEqual({ seconds: 300, share: 0.3 });
+    expect(view.executive).toEqual({
+      seconds: 300,
+      share: 0.3,
+      labels: ["Président de la République en débat politique", "Premier Ministre", "Ministre"],
+    });
+    expect(view.spansNightRule).toBe(false);
     expect(view.presidentOutsideDebateSeconds).toBe(999);
     expect(view.listed.map((share) => [share.label, share.share])).toEqual([
       ["Rassemblement national", 0.4],
@@ -78,6 +85,60 @@ describe("buildPartySpeakingTime", () => {
     expect(
       build([{ affiliation: "Président de la République hors débat politique", seconds: 5 }])
     ).toBeNull();
+  });
+});
+
+describe("classement de l'exécutif", () => {
+  it("compte avec l'exécutif une formulation nouvelle, jamais comme un parti", () => {
+    const view = build([
+      { affiliation: "Première Ministre", seconds: 100 },
+      { affiliation: "Secrétaire d'État", seconds: 100 },
+      { affiliation: "Renaissance", seconds: 800 },
+    ])!;
+    expect(view.executive.seconds).toBe(200);
+    expect(view.executive.labels).toEqual(["Première Ministre", "Secrétaire d'État"]);
+    expect(view.listed.map((row) => row.label)).toEqual(["Renaissance"]);
+  });
+
+  it("ne range jamais les propos hors débat politique dans l'exécutif", () => {
+    expect(isExecutiveAffiliation("Président de la République hors débat politique")).toBe(false);
+    expect(isExecutiveAffiliation("Union des droites pour la République")).toBe(false);
+    expect(isExecutiveAffiliation(null)).toBe(false);
+  });
+});
+
+describe("seuil et période", () => {
+  it("garde dans la liste une part affichée « 1,0 % »", () => {
+    const view = build(
+      [
+        { affiliation: "Renaissance", seconds: 99004 },
+        { affiliation: "Divers", seconds: 996 },
+      ],
+      0.01
+    )!;
+    expect(view.listed.map((row) => row.label)).toContain("Divers");
+  });
+
+  it("signale une période qui couvre le changement de l'Arcom sur la nuit", () => {
+    const view = buildPartySpeakingTime({
+      totals: [{ affiliation: "Renaissance", seconds: 10 }],
+      parties: [],
+      months: ["2026-09", "2026-10"],
+      sources: [],
+      minShare: 0.01,
+    })!;
+    expect(view.spansNightRule).toBe(true);
+  });
+
+  it("prend les douze derniers mois civils, pas les douze derniers fichiers", () => {
+    const twelve = Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, "0")}`);
+    expect(lastCalendarMonths(twelve, 12)).toEqual(twelve);
+    expect(lastCalendarMonths(["2024-12", ...twelve], 12)).toEqual(twelve);
+    // A missing month shortens the list instead of reaching into the previous year.
+    const gap = ["2024-11", "2024-12", ...twelve.filter((m) => m !== "2025-06")];
+    expect(lastCalendarMonths(gap, 12)).toHaveLength(11);
+    expect(lastCalendarMonths(["2026-01", "2025-02"], 12)).toEqual(["2025-02", "2026-01"]);
+    expect(lastCalendarMonths([], 12)).toEqual([]);
   });
 });
 

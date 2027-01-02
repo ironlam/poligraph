@@ -79,11 +79,13 @@ export const SPEAKING_TIME_PRESIDENT_OUTSIDE_DEBATE_AFFILIATION =
   "Président de la République hors débat politique";
 
 /**
- * An affiliation that reads like the executive but is in neither list above. The importer refuses
- * a monthly file that carries one, so a renamed label never lands in the party shares unnoticed.
+ * An affiliation that reads like a member of the executive but is in neither list above (« Première
+ * ministre », « Secrétaire d'État »): the party view counts it with the executive, never as a
+ * party, and lists it under the executive line. Not a refusal at import: one new wording must not
+ * stop the campaign files of the same run.
  */
 export const SPEAKING_TIME_EXECUTIVE_PATTERN =
-  /minist|pr[ée]sident de la r[ée]publique|gouvernement/i;
+  /minist|pr[ée]sident de la r[ée]publique|gouvernement|secr[ée]taire d'[ée]tat|haut-commissaire|chef de l'[ée]tat|ex[ée]cutif/i;
 
 /**
  * Party view: an affiliation is listed on its own from this share of the total, the rest folded
@@ -91,7 +93,10 @@ export const SPEAKING_TIME_EXECUTIVE_PATTERN =
  */
 export const SPEAKING_TIME_PARTY_MIN_SHARE = 0.01;
 
-/** Months added up in the party view: the latest monthly files, one per month. */
+/**
+ * Months added up in the party view: the monthly files of the last twelve calendar months up to the
+ * latest one, so a missing month shortens the count instead of widening the period.
+ */
 export const SPEAKING_TIME_PARTY_MONTHS = 12;
 
 /**
@@ -104,6 +109,18 @@ export const SPEAKING_TIME_PARTY_MONTHS = 12;
 export const SPEAKING_TIME_PARTY_LINK_OVERRIDES: Readonly<Record<string, string>> = {
   "les ecologistes": "les-ecologistes-europe-ecologie-les-verts",
 };
+
+/**
+ * From this month on, the Arcom no longer counts remarks broadcast between midnight and 5:59
+ * (announced in July 2026; no text on arcom.fr or data.gouv.fr found on 2027-01-02, hence a legal
+ * press source). A view that adds up months on both sides says so.
+ */
+export const SPEAKING_TIME_NIGHT_RULE = {
+  fromMonth: "2026-10",
+  sourceLabel: "Le Club des juristes",
+  sourceUrl:
+    "https://www.leclubdesjuristes.com/en-bref/temps-de-parole-politique-entree-en-vigueur-dune-nouvelle-regle-pour-les-chaines-de-television-et-radios-17572/",
+} as const;
 
 /** Months shown in the profile curve. */
 export const SPEAKING_TIME_PROFILE_MONTHS = 12;

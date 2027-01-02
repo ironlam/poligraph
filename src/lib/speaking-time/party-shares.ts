@@ -1,5 +1,7 @@
 import {
   SPEAKING_TIME_EXECUTIVE_AFFILIATIONS,
+  SPEAKING_TIME_EXECUTIVE_PATTERN,
+  SPEAKING_TIME_NIGHT_RULE,
   SPEAKING_TIME_PARTY_LINK_OVERRIDES,
   SPEAKING_TIME_PRESIDENT_OUTSIDE_DEBATE_AFFILIATION,
 } from "@/config/speaking-time";
@@ -15,6 +17,35 @@ import { speakingTimePersonKey } from "./parse";
  */
 
 const EXECUTIVE = new Set(SPEAKING_TIME_EXECUTIVE_AFFILIATIONS);
+
+/** Whether an affiliation belongs to the executive: listed, or worded like a member of it. */
+export function isExecutiveAffiliation(affiliation: string | null): boolean {
+  if (affiliation === null) return false;
+  if (affiliation === SPEAKING_TIME_PRESIDENT_OUTSIDE_DEBATE_AFFILIATION) return false;
+  return EXECUTIVE.has(affiliation) || SPEAKING_TIME_EXECUTIVE_PATTERN.test(affiliation);
+}
+
+function shiftMonth(month: string, delta: number): string {
+  const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + delta;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+/**
+ * The months of the last `count` calendar months up to the latest one ("YYYY-MM", any order in,
+ * ascending out). A gap shortens the list, it never reaches further back.
+ */
+export function lastCalendarMonths(months: readonly string[], count: number): string[] {
+  const sorted = [...new Set(months)].sort();
+  const last = sorted.at(-1);
+  if (last === undefined) return [];
+  const first = shiftMonth(last, -(count - 1));
+  return sorted.filter((month) => month >= first);
+}
+
+/** A share at or above the threshold once shown with one decimal, so « 1,0 % » is never folded. */
+function reachesThreshold(share: number, minShare: number): boolean {
+  return Math.round(share * 1000) >= Math.round(minShare * 1000);
+}
 
 export type AffiliationTotal = { affiliation: string | null; seconds: number };
 export type PublicParty = { slug: string; name: string };
@@ -51,13 +82,15 @@ export function buildPartySpeakingTime(input: {
 
   let executiveSeconds = 0;
   let outsideSeconds = 0;
+  const executiveLabels = new Set<string>();
   const byAffiliation = new Map<string | null, number>();
   for (const { affiliation, seconds } of input.totals) {
     if (seconds <= 0) continue;
     if (affiliation === SPEAKING_TIME_PRESIDENT_OUTSIDE_DEBATE_AFFILIATION) {
       outsideSeconds += seconds;
-    } else if (affiliation !== null && EXECUTIVE.has(affiliation)) {
+    } else if (isExecutiveAffiliation(affiliation)) {
       executiveSeconds += seconds;
+      executiveLabels.add(affiliation!);
     } else {
       byAffiliation.set(affiliation, (byAffiliation.get(affiliation) ?? 0) + seconds);
     }
@@ -81,10 +114,21 @@ export function buildPartySpeakingTime(input: {
     lastMonth,
     monthCount: months.length,
     countedSeconds,
-    executive: { seconds: executiveSeconds, share: executiveSeconds / countedSeconds },
+    executive: {
+      seconds: executiveSeconds,
+      share: executiveSeconds / countedSeconds,
+      // Listed ones first, in their order, then any other wording met in the files.
+      labels: [
+        ...SPEAKING_TIME_EXECUTIVE_AFFILIATIONS.filter((label) => executiveLabels.has(label)),
+        ...[...executiveLabels].filter((label) => !EXECUTIVE.has(label)).sort(),
+      ],
+    },
     presidentOutsideDebateSeconds: outsideSeconds,
-    listed: shares.filter((share) => share.share >= input.minShare),
-    others: shares.filter((share) => share.share < input.minShare),
+    listed: shares.filter((share) => reachesThreshold(share.share, input.minShare)),
+    others: shares.filter((share) => !reachesThreshold(share.share, input.minShare)),
+    spansNightRule:
+      firstMonth < SPEAKING_TIME_NIGHT_RULE.fromMonth &&
+      SPEAKING_TIME_NIGHT_RULE.fromMonth <= lastMonth,
     sources: input.sources,
   };
 }

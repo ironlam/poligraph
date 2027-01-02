@@ -144,7 +144,8 @@ export default async function PartyPage({ params }: PageProps) {
   const speakingTime =
     statsEnabled && speakingShare
       ? {
-          share: formatShare(speakingShare.share.share),
+          share: formatShare(speakingShare.share),
+          labels: speakingShare.labels,
           period: formatMonthRange(speakingShare.firstMonth, speakingShare.lastMonth),
           href: PARTY_SPEAKING_TIME_PATH,
         }

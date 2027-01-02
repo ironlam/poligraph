@@ -30,7 +30,7 @@ interface PartySidebarProps {
   historicalMemberCount: number;
   affairCount: number;
   /** Share of the Arcom speaking time, pre-formatted, when an affiliation links to this party. */
-  speakingTime?: { share: string; period: string; href: string } | null;
+  speakingTime?: { share: string; labels: string[]; period: string; href: string } | null;
 }
 
 /**
@@ -103,9 +103,12 @@ export function PartySidebar({
               </div>
               <p className="text-xs text-muted-foreground mt-1">
                 Part du temps relevé par l{"'"}Arcom à la télévision et à la radio,{" "}
-                {speakingTime.period}.{" "}
+                {speakingTime.period}, sous{" "}
+                {speakingTime.labels.length > 1 ? "les appartenances" : "l'appartenance"}{" "}
+                {speakingTime.labels.map((label) => `«\u00a0${label}\u00a0»`).join(" et ")}. Les
+                membres du Gouvernement sont comptés avec l{"'"}exécutif.{" "}
                 <Link href={speakingTime.href} prefetch={false} className="link-inline">
-                  Tous les partis
+                  Répartition de tous les partis et source
                 </Link>
               </p>
             </div>

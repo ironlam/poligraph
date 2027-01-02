@@ -7,6 +7,7 @@ import {
   PRESIDENTIAL_SPEAKING_TIME_PATH,
   PRESIDENTIAL_SPEAKING_TIME_RULE,
   SPEAKING_TIME_METHOD_PATH,
+  SPEAKING_TIME_NIGHT_RULE,
   SPEAKING_TIME_PARTY_MIN_SHARE,
   SPEAKING_TIME_PARTY_MONTHS,
   SPEAKING_TIME_PROFILE_MONTHS,
@@ -118,12 +119,12 @@ export default async function SpeakingTimeMethodologyPage() {
               ) : (
                 "vue par parti"
               )}{" "}
-              additionne les {SPEAKING_TIME_PARTY_MONTHS} derniers fichiers mensuels publiés, toutes
-              antennes et tous types d{"'"}émission confondus, par appartenance politique telle que
-              l{"'"}Arcom l{"'"}écrit pour chaque personnalité. Une part est le temps d{"'"}une
-              appartenance divisé par le total compté. Les appartenances sous{" "}
-              {(SPEAKING_TIME_PARTY_MIN_SHARE * 100).toLocaleString("fr-FR")} % sont regroupées, et
-              détaillées sous la liste.
+              additionne les fichiers mensuels des {SPEAKING_TIME_PARTY_MONTHS} derniers mois
+              publiés, toutes antennes et tous types d{"'"}émission confondus, par appartenance
+              politique telle que l{"'"}Arcom l{"'"}écrit pour chaque personnalité. Une part est le
+              temps d{"'"}une appartenance divisé par le total compté. Les appartenances sous{" "}
+              {`${(SPEAKING_TIME_PARTY_MIN_SHARE * 100).toLocaleString("fr-FR")}\u00a0%`} sont
+              regroupées, et détaillées sous la liste.
             </p>
             <p>
               L{"'"}exécutif regroupe les ministres, le Premier ministre et les propos du président
@@ -226,8 +227,18 @@ export default async function SpeakingTimeMethodologyPage() {
             </li>
             <li>
               Depuis le 1er octobre 2026, l{"'"}Arcom ne compte plus les propos diffusés entre
-              minuit et 5 h 59 : les relevés postérieurs ne se comparent pas directement aux
-              précédents.
+              minuit et 5 h 59 (
+              <a
+                href={SPEAKING_TIME_NIGHT_RULE.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-inline"
+              >
+                {SPEAKING_TIME_NIGHT_RULE.sourceLabel}
+                <span className="sr-only"> (ouvre un nouvel onglet)</span>
+              </a>
+              ) : les relevés postérieurs ne se comparent pas directement aux précédents. La vue par
+              parti le signale quand sa période couvre ce changement.
             </li>
           </ul>
         </section>

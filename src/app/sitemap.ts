@@ -994,14 +994,18 @@ async function buildAffairsPartiesElectionsDepartmentsSitemap(): Promise<Metadat
         ]
       : [];
 
-  // Same condition as the page's own robots metadata: listed once a monthly file is imported.
-  const partySpeakingTime = await getPartySpeakingTime();
+  // Same verdict as the page: the statistics section on (else the page is a 404) and a monthly
+  // file imported (else it is noindex).
+  const [partySpeakingTime, statsEnabled] = await Promise.all([
+    getPartySpeakingTime(),
+    isFeatureEnabled("STATISTIQUES_SECTION"),
+  ]);
   const latestPartySource = partySpeakingTime?.sources
     .map((source) => source.publishedAt)
     .sort()
     .at(-1);
   const partySpeakingTimePage: MetadataRoute.Sitemap =
-    partySpeakingTime && latestPartySource
+    statsEnabled && partySpeakingTime && latestPartySource
       ? [
           {
             url: `${SITE_URL}${PARTY_SPEAKING_TIME_PATH}`,

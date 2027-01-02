@@ -26,7 +26,8 @@ function view(): PartySpeakingTime {
     lastMonth: "2025-12",
     monthCount: 12,
     countedSeconds: 1000,
-    executive: { seconds: 280, share: 0.28 },
+    executive: { seconds: 280, share: 0.28, labels: ["Ministre", "Premier Ministre"] },
+    spansNightRule: false,
     presidentOutsideDebateSeconds: 45 * 3600,
     listed: [
       {
@@ -70,6 +71,12 @@ describe("/statistiques/temps-de-parole", () => {
     );
     // The folded affiliations stay in the served HTML.
     expect(screen.getByRole("rowheader", { name: "Autre" })).toBeTruthy();
+  });
+
+  it("signale une période à cheval sur le changement de la nuit", async () => {
+    mocks.getPartySpeakingTime.mockResolvedValue({ ...view(), spansNightRule: true });
+    render(await PartySpeakingTimePage());
+    expect(screen.getByText(/entre minuit et 5 h 59/)).toBeTruthy();
   });
 
   it("indexe la page dès qu'un fichier est importé, pas avant", async () => {

@@ -15,7 +15,7 @@ import {
   pickCampaignReleases,
   type MonthlyRelease,
 } from "@/lib/speaking-time/aggregate";
-import { buildPartySpeakingTime } from "@/lib/speaking-time/party-shares";
+import { buildPartySpeakingTime, lastCalendarMonths } from "@/lib/speaking-time/party-shares";
 import type {
   PartySpeakingTime,
   PresidentialSpeakingTime,
@@ -26,9 +26,10 @@ import { isMissingTableError } from "./commune-population";
 import { getPublicPresidentialCandidates } from "./presidential-candidates-public";
 
 /**
- * Readers of the Arcom speaking time. Tagged "speaking-time" only: `sync:temps-parole` purges it
- * after a run that wrote something. Both tolerate the tables not being created yet (the code can
- * ship before the migration): they then return null, and the pages show nothing.
+ * Readers of the Arcom speaking time. Tagged "speaking-time" (the party view adds "parties"):
+ * `sync:temps-parole` purges it after a run that wrote something. All tolerate the tables not
+ * being created yet (the code can ship before the migration): they then return null, and the pages
+ * show nothing.
  */
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
@@ -247,7 +248,14 @@ export async function getPartySpeakingTime(): Promise<PartySpeakingTime | null> 
   cacheLife("synced");
 
   return orNull(async () => {
-    const months = (await loadMonthlyReleases()).slice(-SPEAKING_TIME_PARTY_MONTHS);
+    const all = await loadMonthlyReleases();
+    const window = new Set(
+      lastCalendarMonths(
+        all.map(({ month }) => month),
+        SPEAKING_TIME_PARTY_MONTHS
+      )
+    );
+    const months = all.filter(({ month }) => window.has(month));
     if (months.length === 0) return null;
     // One group per affiliation: 85 over the twelve 2025 files.
     const groups = await db.speakingTime.groupBy({
@@ -286,11 +294,20 @@ export async function getPartySpeakingTime(): Promise<PartySpeakingTime | null> 
   });
 }
 
-/** The party page line: the party's affiliation in the party view, if one links to it. */
+/**
+ * The party page line: every affiliation of the party view that links to this party, added up
+ * (two labels can lead to one party, after a rename within the window), with their labels.
+ */
 export async function getPartySpeakingShare(slug: string) {
   const view = await getPartySpeakingTime();
   if (!view) return null;
-  const share = [...view.listed, ...view.others].find((row) => row.partySlug === slug);
-  if (!share) return null;
-  return { share, firstMonth: view.firstMonth, lastMonth: view.lastMonth };
+  const rows = [...view.listed, ...view.others].filter((row) => row.partySlug === slug);
+  if (rows.length === 0) return null;
+  const seconds = rows.reduce((sum, row) => sum + row.seconds, 0);
+  return {
+    share: seconds / view.countedSeconds,
+    labels: rows.flatMap((row) => (row.label === null ? [] : [row.label])),
+    firstMonth: view.firstMonth,
+    lastMonth: view.lastMonth,
+  };
 }

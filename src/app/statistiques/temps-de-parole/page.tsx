@@ -10,6 +10,7 @@ import {
   PARTY_SPEAKING_TIME_PATH,
   PRESIDENTIAL_SPEAKING_TIME_PATH,
   SPEAKING_TIME_METHOD_PATH,
+  SPEAKING_TIME_NIGHT_RULE,
   SPEAKING_TIME_PARTY_MIN_SHARE,
 } from "@/config/speaking-time";
 import { getPartySpeakingTime } from "@/lib/data/speaking-time";
@@ -33,9 +34,9 @@ const MIN_SHARE_LABEL = `${(SPEAKING_TIME_PARTY_MIN_SHARE * 100).toLocaleString(
 
 function describe(view: PartySpeakingTime | null): string {
   if (!view) {
-    return "Part de chaque parti et de l'exécutif dans le temps de parole relevé par l'Arcom à la télévision et à la radio, dès la publication des relevés.";
+    return "Part de chaque appartenance politique et de l'exécutif dans le temps de parole relevé par l'Arcom à la télévision et à la radio, dès la publication des relevés.";
   }
-  return `Part de chaque parti et de l'exécutif dans le temps de parole relevé par l'Arcom à la télévision et à la radio, ${formatMonthRange(view.firstMonth, view.lastMonth)} (${view.monthCount} mois publiés). Parts brutes, toutes antennes confondues, avec la source.`;
+  return `Part de chaque appartenance politique et de l'exécutif dans le temps de parole relevé par l'Arcom à la télévision et à la radio, ${formatMonthRange(view.firstMonth, view.lastMonth)} (${view.monthCount} mois publiés). Parts brutes, toutes antennes confondues, avec la source.`;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -47,6 +48,11 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: view ? undefined : { index: false, follow: true },
     alternates: { canonical: PARTY_SPEAKING_TIME_PATH },
   };
+}
+
+/** « 1 appartenance », « 74 appartenances ». */
+function appartenances(count: number): string {
+  return `${count} appartenance${count > 1 ? "s" : ""}`;
 }
 
 function affiliationName(row: PartySpeakingShare): string {
@@ -156,11 +162,13 @@ function PartyView({ view }: { view: PartySpeakingTime }) {
     .map((source) => source.publishedAt)
     .sort()
     .at(-1);
-  const firstSource = view.sources[0];
+  const sourceForLd = [...view.sources]
+    .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt))
+    .at(-1);
 
   return (
     <div className="mt-5 max-w-3xl space-y-5">
-      {firstSource && (
+      {sourceForLd && (
         <DatasetJsonLd
           name={PAGE_TITLE}
           description={describe(view)}
@@ -170,30 +178,32 @@ function PartyView({ view }: { view: PartySpeakingTime }) {
             name: "Temps de parole des partis et personnalités politiques (Arcom)",
             description:
               "Relevés mensuels du temps de parole des personnalités politiques à la télévision et à la radio, publiés par l'Arcom.",
-            url: firstSource.url,
+            url: sourceForLd.url,
             creator: { name: "Arcom", url: "https://www.arcom.fr" },
             license: "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
           }}
         />
       )}
 
-      {/* A sentence a reader, a search engine or an assistant can quote with its period. */}
+      {/* A sentence a reader, a search engine or an assistant can quote with its period. No
+          comparative word: the executive is not always above every affiliation. */}
       <p className="leading-relaxed">
         {period.charAt(0).toUpperCase() + period.slice(1)} ({view.monthCount} mois publiés), l{"'"}
-        exécutif totalise {formatShare(view.executive.share)} du temps de parole politique relevé
-        par l{"'"}Arcom
+        exécutif représente {formatShare(view.executive.share)} du temps de parole politique relevé
+        par l{"'"}Arcom.
         {lead.length > 0 && (
           <>
-            , devant{" "}
+            {" "}
+            Appartenances les plus présentes :{" "}
             {lead.map((row, index) => (
               <span key={row.label ?? UNPUBLISHED_AFFILIATION}>
-                {index > 0 && (index === lead.length - 1 ? " et " : ", ")}
+                {index > 0 && ", "}
                 {affiliationName(row)} ({formatShare(row.share)})
               </span>
             ))}
+            .
           </>
         )}
-        .
       </p>
 
       <aside
@@ -222,8 +232,7 @@ function PartyView({ view }: { view: PartySpeakingTime }) {
               <th scope="row" className="py-2 pr-3 text-left font-medium">
                 Exécutif
                 <span className="block text-xs font-normal text-muted-foreground-strong">
-                  Président de la République (propos en débat politique), Premier ministre,
-                  ministres
+                  {view.executive.labels.join(", ")}
                 </span>
                 <Bar seconds={view.executive.seconds} max={max} muted />
               </th>
@@ -240,7 +249,7 @@ function PartyView({ view }: { view: PartySpeakingTime }) {
             {view.others.length > 0 && (
               <tr className="align-top">
                 <th scope="row" className="py-2 pr-3 text-left font-medium">
-                  Autres ({view.others.length} appartenances sous {MIN_SHARE_LABEL})
+                  Autres ({appartenances(view.others.length)} sous {MIN_SHARE_LABEL})
                   <Bar seconds={othersSeconds} max={max} />
                 </th>
                 <td className="py-2 pl-2 text-right font-semibold tabular-nums">
@@ -259,7 +268,9 @@ function PartyView({ view }: { view: PartySpeakingTime }) {
           // the threshold in 2025), whatever the number of months.
           <details className="group rounded-lg border bg-card">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-bold text-primary [&::-webkit-details-marker]:hidden">
-              Détail des {view.others.length} autres appartenances
+              {view.others.length > 1
+                ? `Détail des ${view.others.length} autres appartenances`
+                : "Détail de l'autre appartenance"}
               <ChevronDown
                 aria-hidden="true"
                 className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
@@ -277,6 +288,23 @@ function PartyView({ view }: { view: PartySpeakingTime }) {
               </table>
             </div>
           </details>
+        )}
+
+        {view.spansNightRule && (
+          <p className="text-sm leading-relaxed text-muted-foreground-strong">
+            Depuis le 1er octobre 2026, l{"'"}Arcom ne compte plus les propos diffusés entre minuit
+            et 5 h 59 (
+            <a
+              href={SPEAKING_TIME_NIGHT_RULE.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-inline"
+            >
+              {SPEAKING_TIME_NIGHT_RULE.sourceLabel}
+              <span className="sr-only"> (ouvre un nouvel onglet)</span>
+            </a>
+            ). Cette période additionne des mois relevés avant et après ce changement.
+          </p>
         )}
 
         {view.presidentOutsideDebateSeconds > 0 && (
