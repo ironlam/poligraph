@@ -1,5 +1,7 @@
 # Runbook
 
+> Sections 1.2 à 1.5 vérifiées le 02/01/2027 (main `11feb7a`).
+
 Procédures opérationnelles pour Poligraph. Ce document couvre l'observabilité minimale (Sentry + notifications GitHub sur échec de workflow cron). Pour l'architecture et les sources de données, voir `ARCHITECTURE.md` et `DATASOURCES.md`.
 
 ---
@@ -22,15 +24,22 @@ Procédures opérationnelles pour Poligraph. Ce document couvre l'observabilité
 
 ### 1.2 Workflows cron (GitHub Actions)
 
-Les 5 workflows cron suivants ouvrent automatiquement une issue GitHub en cas d'échec :
+Les 12 workflows cron suivants ouvrent automatiquement une issue GitHub en cas d'échec ou d'anomalie relevée :
 
-| Workflow                    | Cron               | Label issue                     |
-| --------------------------- | ------------------ | ------------------------------- |
-| `sync-daily.yml`            | 3 × par jour       | `sync-daily-failure`            |
-| `sync-scrutins-an.yml`      | Dimanche 04:00 UTC | `sync-scrutins-an-failure`      |
-| `sync-content.yml`          | Dimanche 05:00 UTC | `sync-content-failure`          |
-| `sync-politicians.yml`      | Dimanche 03:00 UTC | `sync-politicians-failure`      |
-| `sync-wikidata-affairs.yml` | Dimanche 02:00 UTC | `sync-wikidata-affairs-failure` |
+| Workflow                      | Cron                     | Label issue                     |
+| ----------------------------- | ------------------------ | ------------------------------- |
+| `sync-daily.yml`              | 3 × par jour             | `sync-daily-failure`            |
+| `sync-scrutins-an.yml`        | Dimanche 04:00 UTC       | `sync-scrutins-an-failure`      |
+| `sync-content.yml`            | Dimanche 05:00 UTC       | `sync-content-failure`          |
+| `sync-politicians.yml`        | Dimanche 03:00 UTC       | `sync-politicians-failure`      |
+| `sync-wikidata-affairs.yml`   | Dimanche 02:00 UTC       | `sync-wikidata-affairs-failure` |
+| `sync-hatvp.yml`              | Dimanche 05:00 UTC       | `sync-hatvp-failure`            |
+| `judge-policy-titles.yml`     | Lundi 06:00 UTC          | `judge-policy-titles-failure`   |
+| `test-pipeline-e2e.yml`       | Tous les jours 06:00 UTC | `pipeline-e2e-failure`          |
+| `test-quality.yml`            | Tous les jours 06:00 UTC | `quality-tests`                 |
+| `monitor-amendment-links.yml` | Tous les jours 08:00 UTC | `amendment-link-stall`          |
+| `source-url-watchdog.yml`     | Lundi 07:00 UTC          | `source-url-drift`              |
+| `veille-territoires.yml`      | Lundi 06:17 UTC          | `veille-territoires`            |
 
 Une seule issue ouverte à la fois par label : si la précédente n'est pas fermée, un deuxième échec ne crée pas de doublon. **Fermer l'issue fait partie de la résolution** — sinon le prochain incident reste silencieux.
 
@@ -38,26 +47,13 @@ Pour recevoir un email à chaque nouvelle issue, activer les notifications GitHu
 
 ### 1.3 Limitation de débit et mode dégradé
 
-- **Produit** : Upstash Redis (`@upstash/ratelimit`), piloté par `middleware.ts`. Cinq tiers : `general` 60/min, `search` 30/min, `export` 5/min, `admin` 30/min, `subscribe` 8/min. Décision pure et testée dans `src/lib/ratelimit/degraded-mode.ts`.
+- **Produit** : Upstash Redis (`@upstash/ratelimit`), appliqué par `src/proxy.ts`. Les paliers et leur comportement sans Upstash sont définis et testés dans le code (`src/lib/ratelimit/`).
 - **Activation** : la limitation ne fonctionne que si `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN` sont définis côté Vercel.
-- **Mode dégradé (Upstash absent)** : le middleware ne retombe plus en silence. Comportement explicite :
-  - **hors production** (dev, preview, `VERCEL_ENV` ≠ `production`) : les requêtes passent, un log léger throttlé est émis. Pas d'alerte Sentry, pas de blocage.
-  - **en production** (`VERCEL_ENV=production`) :
-    - détection explicite et **alerte throttlée** (au plus une fois toutes les 5 minutes par instance) : `console.error` visible dans les logs Vercel, plus `Sentry.captureMessage(..., "warning")` ;
-    - le tier **`export` échoue fermé** (HTTP 503, `Retry-After: 60`) : c'est le seul endpoint lourd et vecteur de scraping sans dépendance opérateur, donc le bloquer pendant une panne est sûr et borné ;
-    - les autres tiers (`general`, `search`, `admin`, `subscribe`) **passent** : on évite de verrouiller l'admin et de casser le site public pendant une panne Upstash ;
-    - aucun en-tête public ne révèle l'état dégradé (ne pas signaler aux clients que la limitation est désactivée).
-- **Réaction à l'alerte** : restaurer `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (Vercel → Settings → Environment Variables), puis redéployer ou attendre le prochain cold start. Vérifier l'état d'Upstash (https://status.upstash.com). Tant que la configuration manque, les exports restent en 503 ; le reste du site fonctionne sans limitation.
+- **Upstash absent en production** : une alerte est émise dans les logs Vercel et dans Sentry (niveau `warning`). Hors production, les requêtes passent avec un simple log.
+- **Réaction à l'alerte** : restaurer `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` (Vercel → Settings → Environment Variables), puis redéployer ou attendre le prochain cold start. Vérifier l'état d'Upstash (https://status.upstash.com). Restaurer la configuration est prioritaire : certaines fonctions restent indisponibles tant qu'elle manque.
 
-Le login admin applique en plus une limite distribuée stricte. Chaque vérification primaire réserve
-atomiquement une place dans un budget de 5 tentatives pendant 15 minutes. La cinquième réservation
-reste admise et arme un blocage de 30 minutes avant qu'une sixième puisse passer. Un login réussi
-prouve la connaissance du credential et remet à zéro le budget ainsi que le blocage. Une requête
-interrompue ou une erreur après réservation conserve sa place jusqu'au TTL: aucun mécanisme sans
-credential prouvé ne peut rouvrir le budget.
-En production, le login répond 503 avant toute émission de session si Upstash est absent ou
-indisponible. Cette dépendance concerne le login seulement. La validation d'une session existante
-reste locale et ne contacte pas Upstash.
+Le login admin dépend aussi d'Upstash en production : sans lui, la connexion est refusée. Une
+session déjà ouverte reste valide.
 
 ### 1.4 Sessions administrateur
 
@@ -66,8 +62,7 @@ d'authentification. `npm run admin:totp` génère le secret `ADMIN_TOTP_SECRET` 
 dans l'application. La production refuse de se construire sans ce secret. Pour remplacer un
 téléphone perdu, générer un nouveau secret, le déployer, puis augmenter `ADMIN_SESSION_EPOCH`.
 
-Les sessions administrateur sont stateless, signées avec une clé distincte de `ADMIN_PASSWORD` et
-expirent exactement 12 heures après le login. Elles ne sont jamais renouvelées silencieusement.
+Les sessions administrateur sont signées avec une clé distincte de `ADMIN_PASSWORD`.
 La production requiert `ADMIN_SESSION_SECRET`, `ADMIN_SESSION_KEY_ID` et
 `ADMIN_SESSION_EPOCH`. Générer chaque secret avec `openssl rand -base64 48` et ne jamais le
 réutiliser comme mot de passe.
@@ -80,17 +75,40 @@ précédentes après l'expiration de la fenêtre historique. Changer `ADMIN_PASS
 sessions existantes.
 
 L'invalidation globale consiste à augmenter `ADMIN_SESSION_EPOCH` puis à redéployer. Cet epoch est
-monotone: un rollback applicatif doit conserver la valeur la plus haute déjà déployée. Le réduire
-pourrait réactiver des copies de sessions invalidées sur une nouvelle instance. Une clé retirée ne
-doit pas être restaurée lors d'un rollback. Le logout supprime seulement le cookie du navigateur,
-il ne révoque pas une copie externe du jeton. Utiliser une augmentation d'epoch pour un incident qui
-exige une révocation globale.
+monotone: un rollback applicatif doit conserver la valeur la plus haute déjà déployée. Une clé
+retirée ne doit pas être restaurée lors d'un rollback. Pour tout incident qui exige de déconnecter
+toutes les sessions, augmenter l'epoch.
 
 Ordre de cutover: configurer d'abord les trois variables de session et les identifiants Upstash,
-puis déployer le code. Les anciens cookies ne sont pas compatibles et une reconnexion est attendue.
-Une configuration incomplète ferme l'émission et la validation des sessions, tandis qu'un Upstash
-indisponible ferme le login. Pour rollback, conserver l'epoch maximal et les clés autorisées par le
+puis déployer le code. Une configuration incomplète empêche toute connexion. Pour rollback, conserver l'epoch maximal et les clés autorisées par le
 déploiement le plus récent, puis restaurer uniquement le code.
+
+### 1.5 Migrations en production
+
+Constaté le 02/01/2027 dans `.github/workflows/` et `package.json` :
+
+- Le build Vercel (script `build` de `package.json`) n'applique **aucune** migration. Aucun workflow
+  n'exécute `prisma migrate deploy` sur la production. Seul le staging en a un
+  (`.github/workflows/staging-migrate.yml`).
+- Le mainteneur applique le SQL de chaque nouveau dossier `prisma/migrations/<horodatage>_<nom>/`
+  par l'éditeur SQL de Supabase. Cet éditeur n'écrit pas dans la table `_prisma_migrations` :
+  la migration est ensuite inscrite depuis un poste local avec
+  `npx prisma migrate resolve --applied <horodatage>_<nom>`.
+- Une table absente de `_prisma_migrations` n'est donc pas forcément absente de la base : vérifier
+  la structure (tables, colonnes) avant de conclure.
+
+Ordre à suivre, à écrire dans chaque PR qui ajoute une migration :
+
+1. **Ajout** (table, colonne nullable, valeur d'enum) lu au build ou par une page : appliquer la
+   migration **avant** la fusion. Le build prérend des pages qui lisent la base de production : une
+   colonne ou une valeur absente fait échouer le déploiement.
+2. **Suppression** (colonne, table, valeur) : déployer d'abord le code qui ne la lit plus, puis
+   appliquer la migration.
+3. **Déplacement de données** sur une nouvelle valeur d'enum : dans une PR suivante, une fois la
+   précédente déployée (voir `AGENTS.md` §4 « Production enum changes »).
+
+Les fichiers de `prisma/migrations/manual/` ne sont pas suivis par Prisma : chacun s'applique à la
+main, dans l'ordre indiqué par sa PR.
 
 ---
 
@@ -139,7 +157,7 @@ Chaque issue créée par un workflow cron suit le même format (label dédié, l
 
 - Trois runs consécutifs en échec sur la même étape → la source externe a probablement changé de format ou d'URL. Vérifier sur le site source, puis ouvrir un ticket de fond (pas juste relancer).
 - Échec systémique sur plusieurs workflows en même temps → vérifier l'état de Supabase (https://status.supabase.com) et de Vercel (https://www.vercel-status.com).
-- Erreur Prisma `P2022` (colonne absente) → drift de schéma entre le code déployé et la base. Voir `AGENTS.md` §8 "Expand-Contract Migrations".
+- Erreur Prisma `P2022` (colonne absente) → drift de schéma entre le code déployé et la base. Voir « Migrations en production » (section 1.5 ci-dessus) et `AGENTS.md` §4 « Production enum changes ».
 
 ### 3.2 Issue "Amendment linking stalled" (watchdog `monitor-amendment-links.yml`)
 

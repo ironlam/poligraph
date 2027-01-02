@@ -107,19 +107,19 @@ Le coeur technique de Poligraph : réconcilier les élus à travers 9+ bases de 
 
 ## Stack technique
 
-| Technologie      | Usage                                           |
-| ---------------- | ----------------------------------------------- |
-| **Next.js 16**   | Framework React (App Router, Server Components) |
-| **TypeScript**   | Typage statique (strict)                        |
-| **Prisma 7**     | ORM avec 44 modèles                             |
-| **PostgreSQL**   | Base de données (Supabase) + pgvector           |
-| **Tailwind CSS** | Styles                                          |
-| **shadcn/ui**    | Composants UI                                   |
-| **Inngest**      | Orchestration de jobs asynchrones               |
-| **Claude Haiku** | Génération IA (résumés, impacts, bios, analyse) |
-| **Voyage AI**    | Embeddings vectoriels (chatbot RAG)             |
-| **Mailjet**      | Newsletter hebdomadaire                         |
-| **Vercel**       | Hébergement et CDN                              |
+| Technologie         | Usage                                           |
+| ------------------- | ----------------------------------------------- |
+| **Next.js 16**      | Framework React (App Router, Server Components) |
+| **TypeScript**      | Typage statique (strict)                        |
+| **Prisma 7**        | ORM (150 modèles au 02/01/2027)                 |
+| **PostgreSQL**      | Base de données (Supabase) + pgvector           |
+| **Tailwind CSS**    | Styles                                          |
+| **shadcn/ui**       | Composants UI                                   |
+| **Inngest**         | Orchestration de jobs asynchrones               |
+| **Claude, Mistral** | Génération IA (résumés, impacts, bios, analyse) |
+| **Voyage AI**       | Embeddings vectoriels (chatbot RAG)             |
+| **Mailjet**         | Newsletter hebdomadaire                         |
+| **Vercel**          | Hébergement et CDN                              |
 
 ## Installation
 
@@ -144,40 +144,45 @@ npm run db:push
 npm run dev
 ```
 
+`db:push` sert à une base locale ou jetable. La production n'est jamais migrée par le build : voir [RUNBOOK.md, « Migrations en production »](./docs/RUNBOOK.md#15-migrations-en-production).
+
 ### Variables d'environnement requises
 
-| Variable                   | Description                       | Obligatoire            |
-| -------------------------- | --------------------------------- | ---------------------- |
-| `DATABASE_URL`             | URL PostgreSQL (Supabase)         | Oui                    |
-| `ANTHROPIC_API_KEY`        | Clé API Anthropic (génération IA) | Pour les scripts IA    |
-| `GOOGLE_FACTCHECK_API_KEY` | Clé API Google Fact Check         | Pour `sync:factchecks` |
-| `VOYAGE_API_KEY`           | Clé Voyage AI (embeddings)        | Pour le chatbot        |
-| `MAILJET_API_KEY`          | Clé Mailjet                       | Pour la newsletter     |
-| `ADMIN_PASSWORD`           | Mot de passe admin                | Pour l'admin           |
-| `ADMIN_SESSION_SECRET`     | Clé de session indépendante       | Pour l'admin           |
-| `ADMIN_SESSION_KEY_ID`     | Identifiant de clé de session     | Pour l'admin           |
-| `ADMIN_SESSION_EPOCH`      | Epoch global monotone             | Pour l'admin           |
+| Variable                   | Description                       | Obligatoire                |
+| -------------------------- | --------------------------------- | -------------------------- |
+| `DATABASE_URL`             | URL PostgreSQL (Supabase)         | Oui                        |
+| `ANTHROPIC_API_KEY`        | Clé API Anthropic (génération IA) | Pour les scripts IA        |
+| `MISTRAL_API_KEY`          | Clé API Mistral (génération IA)   | Pour les scripts IA        |
+| `GOOGLE_FACTCHECK_API_KEY` | Clé API Google Fact Check         | Pour `sync:factchecks`     |
+| `VOYAGE_API_KEY`           | Clé Voyage AI (embeddings)        | Pour le chatbot            |
+| `MAILJET_API_KEY`          | Clé Mailjet                       | Pour la newsletter         |
+| `ADMIN_PASSWORD`           | Mot de passe admin                | Pour l'admin               |
+| `ADMIN_SESSION_SECRET`     | Clé de session indépendante       | Pour l'admin               |
+| `ADMIN_SESSION_KEY_ID`     | Identifiant de clé de session     | Pour l'admin               |
+| `ADMIN_SESSION_EPOCH`      | Epoch global monotone             | Pour l'admin               |
+| `ADMIN_TOTP_SECRET`        | Secret du second facteur admin    | Pour l'admin en production |
 
 Voir `docs/DATASOURCES.md` pour la liste complète.
 
 ## Sources de données
 
-| Source                                                             | Données                              | Fréquence    |
-| ------------------------------------------------------------------ | ------------------------------------ | ------------ |
-| [Assemblée nationale](https://data.assemblee-nationale.fr)         | Députés, votes, dossiers législatifs | Quotidienne  |
-| [Sénat](https://www.senat.fr/open-data.html)                       | Sénateurs, votes                     | Quotidienne  |
-| [data.gouv.fr](https://www.data.gouv.fr)                           | Gouvernement, élections, RNE         | Quotidienne  |
-| [HATVP](https://www.hatvp.fr/open-data/)                           | Déclarations de patrimoine           | Hebdomadaire |
-| [Wikidata](https://www.wikidata.org)                               | Enrichissement, affaires, décès      | Hebdomadaire |
-| [Judilibre](https://www.courdecassation.fr/acces-rapide-judilibre) | Décisions de justice, par référence  | À la demande |
-| Flux RSS presse                                                    | Mentions médiatiques                 | Horaire      |
-| [Google Fact Check API](https://toolbox.google.com/factcheck/apis) | Fact-checks                          | Quotidienne  |
+| Source                                                             | Données                                       | Fréquence       |
+| ------------------------------------------------------------------ | --------------------------------------------- | --------------- |
+| [Assemblée nationale](https://data.assemblee-nationale.fr)         | Députés, votes, dossiers législatifs          | Quotidienne     |
+| [Sénat](https://www.senat.fr/open-data.html)                       | Sénateurs, votes                              | Quotidienne     |
+| [data.gouv.fr](https://www.data.gouv.fr)                           | Gouvernement, élections, RNE                  | À la demande    |
+| [HATVP](https://www.hatvp.fr/open-data/)                           | Déclarations de patrimoine                    | Hebdomadaire    |
+| [Wikidata](https://www.wikidata.org)                               | Enrichissement, affaires, décès               | Hebdomadaire    |
+| [Judilibre](https://www.courdecassation.fr/acces-rapide-judilibre) | Décisions de justice, par référence           | À la demande    |
+| Flux RSS presse                                                    | Mentions médiatiques                          | 6 fois par jour |
+| [Google Fact Check API](https://toolbox.google.com/factcheck/apis) | Fact-checks                                   | 3 fois par jour |
+| [Arcom](https://www.data.gouv.fr/organizations/arcom/)             | Temps de parole à la radio et à la télévision | À la demande    |
 
 ### Synchronisation
 
 ```bash
 # Politiques
-npm run sync:assemblee         # Députés (CSV data.gouv.fr)
+npm run sync:assemblee         # Députés (open data de l'Assemblée, AMO10)
 npm run sync:senat             # Sénateurs (API senat.fr)
 npm run sync:gouvernement      # Ministres (corrections + data.gouv.fr)
 
@@ -191,7 +196,7 @@ npm run sync:hatvp             # Déclarations HATVP
 
 # Enrichissement
 npm run sync:wikidata-ids      # Réconciliation Wikidata
-npm run import:wikidata        # Affaires judiciaires (SPARQL)
+npm run discover:affairs       # Affaires judiciaires (Wikidata + Wikipedia)
 npm run sync:press             # Articles de presse (RSS)
 npm run sync:factchecks        # Fact-checks
 
@@ -199,13 +204,13 @@ npm run sync:factchecks        # Fact-checks
 npm run sync:compute-stats     # Stats de participation et classements
 ```
 
-Un **sync quotidien** tourne automatiquement via GitHub Actions + Inngest. Les données sont mises à jour toutes les heures pour les votes et la presse, quotidiennement pour le reste.
+Une **synchronisation quotidienne** (`sync:daily`) tourne trois fois par jour via GitHub Actions (`sync-daily.yml`) : votes récents, législation active, presse, fact-checks et scores. Les listes d'élus, la HATVP et les affaires Wikidata sont synchronisées chaque semaine. Certaines sources sont lancées à la demande. Le détail par source est dans [DATASOURCES.md](./docs/DATASOURCES.md).
 
 ## Structure du projet
 
 ```
 src/
-├── app/                     # 73 pages (Next.js App Router)
+├── app/                     # 211 pages, dont 68 d'administration (Next.js App Router)
 │   ├── politiques/          # Fiches politiques
 │   ├── votes/               # Scrutins et votes
 │   ├── affaires/            # Affaires judiciaires
@@ -220,31 +225,34 @@ src/
 │   ├── mon-depute/          # Recherche par code postal
 │   ├── admin/               # Interface d'administration
 │   └── api/                 # Endpoints REST
-├── components/              # 25 répertoires de composants React
+├── components/              # 46 répertoires de composants React
 ├── services/
-│   └── sync/                # 39 services de synchronisation
-├── inngest/                 # 13 fonctions Inngest (sync, IA, newsletter, social)
+│   └── sync/                # 127 fichiers de synchronisation
+├── inngest/                 # 49 fonctions Inngest (sync, IA, newsletter, social)
 ├── lib/                     # Utilitaires (DB, API clients, cache, email, social)
-│   └── data/                # 12 modules de données (couche cachée)
+│   └── data/                # 130 modules de données (couche cachée)
 ├── config/                  # Labels, constantes, Wikidata Q-IDs
 └── types/                   # Types TypeScript partagés
 
-scripts/                     # 107 scripts CLI
+scripts/                     # 257 fichiers (scripts CLI et utilitaires)
 data/                        # Corrections manuelles (gouvernement, etc.)
 docs/                        # Documentation technique
 ```
 
+Chiffres mesurés le 02/01/2027 par `scripts/docs-facts.sh` (règles de comptage dans le script).
+
 ## Documentation
 
-| Document                                    | Description                                |
-| ------------------------------------------- | ------------------------------------------ |
-| [AGENTS.md](./AGENTS.md)                    | Guide pour les assistants IA contributeurs |
-| [ARCHITECTURE.md](./docs/ARCHITECTURE.md)   | Architecture technique                     |
-| [DATASOURCES.md](./docs/DATASOURCES.md)     | Sources de données et pipeline             |
-| [DATA-MATCHING.md](./docs/DATA-MATCHING.md) | Croisement de données et matching          |
-| [LEGAL.md](./docs/LEGAL.md)                 | Cadre juridique                            |
-| [CONTRIBUTING.md](./CONTRIBUTING.md)        | Guide de contribution                      |
-| [SECURITY.md](./SECURITY.md)                | Politique de sécurité                      |
+| Document                                    | Description                                         |
+| ------------------------------------------- | --------------------------------------------------- |
+| [AGENTS.md](./AGENTS.md)                    | Guide pour les assistants IA contributeurs          |
+| [ARCHITECTURE.md](./docs/ARCHITECTURE.md)   | Architecture technique                              |
+| [DATASOURCES.md](./docs/DATASOURCES.md)     | Sources de données et pipeline                      |
+| [DATA-MATCHING.md](./docs/DATA-MATCHING.md) | Croisement de données et matching                   |
+| [RUNBOOK.md](./docs/RUNBOOK.md)             | Exploitation, incidents et migrations en production |
+| [LEGAL.md](./docs/LEGAL.md)                 | Cadre juridique                                     |
+| [CONTRIBUTING.md](./CONTRIBUTING.md)        | Guide de contribution                               |
+| [SECURITY.md](./SECURITY.md)                | Politique de sécurité                               |
 
 ## Écosystème
 

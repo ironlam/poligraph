@@ -51,7 +51,7 @@ const DATA_SOURCES = [
     shortName: "HATVP",
     description: "Déclarations de patrimoine et d'intérêts des élus",
     url: "https://www.hatvp.fr/open-data/",
-    frequency: "Mensuelle",
+    frequency: "Hebdomadaire",
     fields: ["Déclarations patrimoine", "Déclarations intérêts", "Photos officielles"],
     color: "#00A86B",
   },
@@ -78,7 +78,7 @@ const DATA_SOURCES = [
     shortName: "PE",
     description: "Données sur les 81 eurodéputés français",
     url: "https://data.europarl.europa.eu",
-    frequency: "Mensuelle",
+    frequency: "Ponctuelle",
     fields: ["Identité", "Groupe politique", "Commission", "Photo"],
     color: "#003399",
   },
@@ -101,6 +101,16 @@ const DATA_SOURCES = [
     frequency: "Quotidienne",
     fields: ["Déclarations vérifiées", "Verdicts", "Sources de fact-checking"],
     color: "#4285F4",
+  },
+  {
+    name: "Arcom",
+    shortName: "Arcom",
+    description:
+      "Temps de parole des personnalités politiques à la radio et à la télévision, d'après les jeux de données publiés par l'Arcom sur data.gouv.fr",
+    url: "https://www.data.gouv.fr/organizations/arcom/",
+    frequency: "Ponctuelle",
+    fields: ["Temps de parole", "Antenne", "Type d'émission", "Période"],
+    color: "#6B3FA0",
   },
   {
     name: "OpenSanctions",
@@ -544,7 +554,8 @@ export default function SourcesPage() {
                 Notre base de données est enrichie en croisant{" "}
                 <strong>{DATA_SOURCES.length} sources</strong> différentes (Assemblée nationale,
                 Sénat, Gouvernement, Parlement européen, HATVP, Wikidata, NosDéputés, presse,
-                fact-checks, OpenSanctions). Chaque source apporte des informations complémentaires.
+                fact-checks, OpenSanctions, Arcom). Chaque source apporte des informations
+                complémentaires.
               </p>
               <p className="text-sm text-muted-foreground">
                 Ce projet est <strong>open source</strong> et contributif. Si vous constatez une
