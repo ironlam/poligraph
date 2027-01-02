@@ -6,16 +6,31 @@ import {
   TERMINAL_STATUSES,
 } from "@/lib/affairs/monitoring/cadence";
 import { isInScope } from "@/lib/affairs/monitoring/needs-human";
+import { canBatchNoChange } from "@/lib/affairs/monitoring/batch";
+import type { RequestMeta } from "@/lib/security/audit";
 
 export type MonitoringActionResult =
   | { ok: true; deduped: boolean }
-  | { ok: false; reason: "not_found" | "no_monitoring" | "date_not_future" | "key_conflict" };
+  | {
+      ok: false;
+      reason: "not_found" | "no_monitoring" | "date_not_future" | "key_conflict" | "not_batchable";
+    };
 
 const AFFAIR_SELECT = {
   status: true,
   publicationStatus: true,
   involvement: true,
-  monitoring: { select: { id: true, active: true, dueReason: true } },
+  monitoring: {
+    select: {
+      id: true,
+      active: true,
+      dueReason: true,
+      dateOrigin: true,
+      nextReviewAt: true,
+      flaggedReason: true,
+      statusAtSchedule: true,
+    },
+  },
 } as const;
 
 /**
@@ -78,6 +93,15 @@ export async function markReviewedNoChange(input: {
   requestKey: string;
   actorId: string;
   now?: Date;
+  /**
+   * Set by the batch action: re-checks under the lock that the follow-up is still a routine review
+   * in the queue (`canBatchNoChange`, affair in scope, no status change the reconcile pass has not
+   * seen yet), so a batch never clears a flag, a date or a drift that appeared since the page was
+   * read.
+   */
+  batch?: boolean;
+  /** Writes an audit row in the same transaction as the review (admin request metadata). */
+  audit?: RequestMeta;
 }): Promise<MonitoringActionResult> {
   const now = input.now ?? new Date();
   const checkKey = `human:${input.requestKey}`;
@@ -88,6 +112,23 @@ export async function markReviewedNoChange(input: {
     // After the duplicate check: replaying a review that closed the follow-up stays deduped.
     await assertNewCheck(tx, checkKey, input.affairId);
     if (!affair.monitoring.active) return { ok: false, reason: "no_monitoring" };
+    if (input.batch) {
+      // A proposal insert only takes a key-share lock on the affair, which the no-key-update lock
+      // above lets through. FOR UPDATE waits for an insert in flight, so the count below sees it.
+      await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${input.affairId} FOR UPDATE`;
+      const pendingProposals = await tx.affairUpdateProposal.count({
+        where: { affairId: input.affairId, status: "PENDING" },
+      });
+      const batchable =
+        isInScope(affair) &&
+        affair.monitoring.statusAtSchedule === affair.status &&
+        canBatchNoChange({
+          ...affair.monitoring,
+          hasPendingProposal: pendingProposals > 0,
+          today: parisDay(now),
+        });
+      if (!batchable) return { ok: false, reason: "not_batchable" };
+    }
 
     // A terminal affair past its appeal window leaves the follow-up for good.
     const deactivate =
@@ -118,6 +159,24 @@ export async function markReviewedNoChange(input: {
         version: { increment: 1 },
       },
     });
+    if (input.audit) {
+      await tx.auditLog.create({
+        data: {
+          action: "UPDATE",
+          entityType: "AffairMonitoring",
+          entityId: affair.monitoring.id,
+          changes: {
+            affairId: input.affairId,
+            outcome: "NO_CHANGE",
+            nextReviewAt: next?.nextReviewAt.toISOString() ?? null,
+            active: next !== null,
+            batch: input.batch === true,
+          },
+          ipAddress: input.audit.ip,
+          userAgent: input.audit.userAgent,
+        },
+      });
+    }
     return { ok: true, deduped: false };
   });
 }

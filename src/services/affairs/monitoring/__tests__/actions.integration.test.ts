@@ -345,4 +345,57 @@ describeIfDisposableDb("actions humaines du suivi des affaires", () => {
     expect(m.dateOrigin).toBe("HUMAN");
     expect(m.nextReviewAt).toEqual(target);
   });
+
+  it("en lot, refuse sous le verrou un suivi signalé depuis l'affichage, sans l'effacer", async () => {
+    const affair = await createAffair("ENQUETE_PRELIMINAIRE");
+    await createMonitoring(affair.id, "ENQUETE_PRELIMINAIRE", { flaggedReason: "SIGNAL" });
+
+    const res = await markReviewedNoChange({
+      affairId: affair.id,
+      requestKey: crypto.randomUUID(),
+      actorId: "admin",
+      batch: true,
+    });
+
+    expect(res).toEqual({ ok: false, reason: "not_batchable" });
+    const m = await db.affairMonitoring.findUniqueOrThrow({ where: { affairId: affair.id } });
+    expect(m.flaggedReason).toBe("SIGNAL");
+    expect(await db.affairMonitoringCheck.count({ where: { monitoringId: m.id } })).toBe(0);
+  });
+
+  it("en lot, enregistre une revue de cadence échue comme la revue unitaire, avec son audit", async () => {
+    const affair = await createAffair("ENQUETE_PRELIMINAIRE");
+    await createMonitoring(affair.id, "ENQUETE_PRELIMINAIRE");
+
+    const res = await markReviewedNoChange({
+      affairId: affair.id,
+      requestKey: crypto.randomUUID(),
+      actorId: "admin",
+      batch: true,
+      audit: { ip: "203.0.113.1", userAgent: "test" },
+    });
+
+    expect(res).toEqual({ ok: true, deduped: false });
+    const m = await db.affairMonitoring.findUniqueOrThrow({ where: { affairId: affair.id } });
+    expect(m.nextReviewAt.getTime()).toBeGreaterThan(parisDay(new Date()).getTime());
+    const audit = await db.auditLog.findMany({
+      where: { entityType: "AffairMonitoring", entityId: m.id },
+    });
+    expect(audit).toHaveLength(1);
+    await db.auditLog.deleteMany({ where: { entityType: "AffairMonitoring", entityId: m.id } });
+  });
+
+  it("en lot, refuse une affaire dépubliée que la passe de réconciliation n'a pas encore vue", async () => {
+    const affair = await createAffair("ENQUETE_PRELIMINAIRE", "DRAFT");
+    await createMonitoring(affair.id, "ENQUETE_PRELIMINAIRE");
+
+    const res = await markReviewedNoChange({
+      affairId: affair.id,
+      requestKey: crypto.randomUUID(),
+      actorId: "admin",
+      batch: true,
+    });
+
+    expect(res).toEqual({ ok: false, reason: "not_batchable" });
+  });
 });

@@ -13,20 +13,37 @@ import {
 } from "@/lib/data/affair-monitoring";
 import { isAuthenticated } from "@/lib/auth";
 import { formatDateShort } from "@/lib/utils";
+import { canBatchNoChange } from "@/lib/affairs/monitoring/batch";
+import {
+  BulkSelectionProvider,
+  RowCheckbox,
+  SelectAllCheckbox,
+} from "@/components/admin/bulk/BulkSelection";
+import { NoChangeBatchBar } from "./NoChangeBatchBar";
 
 export const dynamic = "force-dynamic";
+// The batch « Rien de neuf » runs one short transaction per affair, up to BULK_MAX of them.
+export const maxDuration = 60;
 
 function QueueRow({
   row,
   minDate,
   actions,
+  batchable = false,
 }: {
   row: MonitoringQueueRow;
   minDate: string;
   actions: boolean;
+  /** The row can join a batch « Rien de neuf »: it gets a checkbox. */
+  batchable?: boolean;
 }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
+      {actions && (
+        <div className="w-11 shrink-0">
+          {batchable && <RowCheckbox id={row.affairId} label={`Cocher ${row.title}`} />}
+        </div>
+      )}
       <div className="flex min-w-0 flex-[2_1_16rem] flex-wrap items-center gap-x-3 gap-y-1">
         {row.reason && <Badge variant="destructive">{NEEDS_HUMAN_LABELS[row.reason]}</Badge>}
         <div className="min-w-0">
@@ -67,7 +84,23 @@ export default async function AdminMonitoringQueuePage() {
   if (!(await isAuthenticated())) redirect("/admin/login");
 
   const { toHandle, upcoming, toHandleTotal, upcomingTotal } = await getMonitoringQueue();
-  const tomorrow = dayKey(new Date(parisDay(new Date()).getTime() + 24 * 60 * 60 * 1000));
+  const today = parisDay(new Date());
+  const tomorrow = dayKey(new Date(today.getTime() + 24 * 60 * 60 * 1000));
+  const batchableIds = new Set(
+    toHandle
+      .filter((row) =>
+        canBatchNoChange({
+          active: true,
+          nextReviewAt: row.nextReviewAt,
+          dueReason: row.dueReason,
+          dateOrigin: row.dateOrigin,
+          flaggedReason: row.flaggedReason,
+          hasPendingProposal: row.pendingProposalId !== null,
+          today,
+        })
+      )
+      .map((row) => row.affairId)
+  );
 
   return (
     <div className="space-y-8">
@@ -88,11 +121,30 @@ export default async function AdminMonitoringQueuePage() {
         {toHandle.length === 0 ? (
           <p className="text-sm text-muted-foreground">Rien à traiter aujourd{"'"}hui.</p>
         ) : (
-          <ul className="divide-y rounded-md border">
-            {toHandle.map((row) => (
-              <QueueRow key={row.affairId} row={row} minDate={tomorrow} actions />
-            ))}
-          </ul>
+          <BulkSelectionProvider selectableIds={[...batchableIds]}>
+            {batchableIds.size > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+                <SelectAllCheckbox label={`Tout cocher (${batchableIds.size})`} />
+                <span>
+                  Revues de routine arrivées à échéance. Les affaires signalées, à date annoncée, à
+                  date fixée à la main ou avec une proposition en attente restent à traiter une par
+                  une.
+                </span>
+              </div>
+            )}
+            <ul className="divide-y rounded-md border">
+              {toHandle.map((row) => (
+                <QueueRow
+                  key={row.affairId}
+                  row={row}
+                  minDate={tomorrow}
+                  actions
+                  batchable={batchableIds.has(row.affairId)}
+                />
+              ))}
+            </ul>
+            <NoChangeBatchBar />
+          </BulkSelectionProvider>
         )}
       </section>
 
