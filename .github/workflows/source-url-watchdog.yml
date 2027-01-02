@@ -48,7 +48,7 @@ jobs:
               "",
               `Workflow: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
               "",
-              "Le watchdog a détecté une URL non-2xx, une redirection ou une réponse anormalement petite.",
+              "Le watchdog a détecté une URL non-2xx, une redirection, une réponse anormalement petite, une page HTML servie à la place d'un fichier ou une page de maintenance.",
               "Les lignes FAIL indiquent l'URL et le service concerné.",
               "",
               "```text",

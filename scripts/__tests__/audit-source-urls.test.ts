@@ -16,6 +16,8 @@ function result(overrides: Partial<ProbeResult>): ProbeResult {
     redirected: false,
     location: null,
     followedTo: null,
+    contentType: "text/csv",
+    maintenance: false,
     error: null,
     skipped: false,
     ...overrides,
@@ -29,6 +31,30 @@ describe("isFailure", () => {
 
   it("detects redirects even when the provider answers with a 3xx", () => {
     expect(isFailure(result({ status: 302, redirected: true }))).toBe(true);
+  });
+
+  it("fails a file served as an HTML page, even above the size floor", () => {
+    expect(isFailure(result({ kind: "zip", contentType: "text/html", bytes: 562 }))).toBe(true);
+  });
+
+  it("accepts a feed sent with a loose HTML media type", () => {
+    expect(isFailure(result({ kind: "rss", contentType: "text/html", bytes: 4096 }))).toBe(false);
+  });
+
+  it("still fails a feed that answers with a maintenance page", () => {
+    expect(
+      isFailure(result({ kind: "rss", contentType: "text/html", bytes: 4096, maintenance: true }))
+    ).toBe(true);
+  });
+
+  it("accepts an HTML answer from a source whose normal answer is a page", () => {
+    expect(isFailure(result({ kind: "html", contentType: "text/html", bytes: 4096 }))).toBe(false);
+  });
+
+  it("fails a page that carries the words of a maintenance page", () => {
+    expect(
+      isFailure(result({ kind: "html", contentType: "text/html", bytes: 4096, maintenance: true }))
+    ).toBe(true);
   });
 
   it("does not fail a skipped secret-backed API locally", () => {
@@ -126,5 +152,66 @@ describe("probeSource", () => {
     const result = await probeSource(source, 0);
 
     expect(isFailure(result)).toBe(true);
+  });
+
+  const maintenancePage =
+    "<!DOCTYPE html><html><head><title>Site en cours de maintenance</title></head>" +
+    "<body><p>Le site est actuellement en maintenance.</p>" +
+    " ".repeat(400) +
+    "</body></html>";
+
+  it("reads the body of a file announced as HTML and reports the maintenance page", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(respond(200, { "content-type": "text/html", "content-length": "562" }))
+      .mockResolvedValueOnce(
+        respond(206, { "content-type": "text/html; charset=UTF-8" }, maintenancePage)
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await probeSource(
+      { url: "https://data.example/Scrutins.json.zip", service: "sync:scrutins-an", kind: "zip" },
+      0
+    );
+
+    expect(fetchMock.mock.calls[1]![1].method).toBe("GET");
+    expect(result.maintenance).toBe(true);
+    expect(isFailure(result)).toBe(true);
+  });
+
+  it("keeps a healthy zip on a single HEAD request", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        respond(200, { "content-type": "application/zip", "content-length": "90000000" })
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await probeSource(
+      { url: "https://data.example/Scrutins.json.zip", service: "sync:scrutins-an", kind: "zip" },
+      0
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(isFailure(result)).toBe(false);
+  });
+
+  it("accepts an ordinary page whose normal answer is HTML", async () => {
+    const page = "<html><body>" + "<p>Scrutin public</p>".repeat(100) + "</body></html>";
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(respond(200, { "content-type": "text/html; charset=utf-8" }))
+        .mockResolvedValueOnce(respond(200, { "content-type": "text/html; charset=utf-8" }, page))
+    );
+
+    const result = await probeSource(
+      { url: "https://senat.example/scr2024.html", service: "sync:scrutins-senat", kind: "html" },
+      0
+    );
+
+    expect(result.contentType).toBe("text/html");
+    expect(isFailure(result)).toBe(false);
   });
 });

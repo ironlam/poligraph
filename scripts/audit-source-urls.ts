@@ -9,14 +9,20 @@
 import { RSS_FEEDS } from "../src/lib/api/rss";
 import { USER_AGENT } from "@/config/site";
 import { AN_ACTIVE_DEPUTIES_SOURCE_URL } from "@/lib/parlement/an-active-deputies";
+import { AN_DEPORTS_URL } from "@/lib/interests/deports";
+import { AMENDMENTS_ZIP_URL } from "@/services/sync/amendments-an/download";
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_PROBE_BYTES = 4096;
 const MIN_RESPONSE_BYTES = 512;
+/** Words of a maintenance page, read in the first bytes of a page served as HTML. */
+const MAINTENANCE_PATTERN =
+  /en maintenance|en cours de maintenance|maintenance en cours|op[ée]ration de maintenance|under maintenance/i;
 
 export interface SourceUrl {
   url: string;
   service: string;
-  kind: "csv" | "api" | "rss";
+  /** `html` is the only kind whose normal answer is a web page; any other kind answering HTML is a fault. */
+  kind: "csv" | "api" | "rss" | "zip" | "html";
   requiresApiKey?: boolean;
 }
 
@@ -28,6 +34,10 @@ export interface ProbeResult extends SourceUrl {
   location: string | null;
   /** Last URL reached through followed data.gouv.fr redirects, null when none was followed. */
   followedTo: string | null;
+  /** Media type of the last response, without parameters, null when the host sent none. */
+  contentType: string | null;
+  /** The bytes read carry the words of a maintenance page. */
+  maintenance: boolean;
   error: string | null;
   skipped: boolean;
 }
@@ -112,11 +122,49 @@ const DATA_GOUV_SOURCES: SourceUrl[] = [
   },
 ];
 
+/**
+ * During a maintenance the Assemblée answers 200 with a small HTML page in place of every file,
+ * larger than MIN_RESPONSE_BYTES: only the media type and the page words give it away. The syncs
+ * that keep their URL private (behind a module that opens the database) read legislature 17 too:
+ * a new legislature changes them and this base together.
+ */
+const AN_OPEN_DATA = "https://data.assemblee-nationale.fr/static/openData/repository/17";
+
 const STATIC_SOURCES: SourceUrl[] = [
   {
     url: AN_ACTIVE_DEPUTIES_SOURCE_URL,
     service: "sync:assemblee (députés en exercice, AMO10)",
-    kind: "csv",
+    kind: "zip",
+  },
+  {
+    url: `${AN_OPEN_DATA}/amo/tous_acteurs_mandats_organes_xi_legislature/AMO30_tous_acteurs_tous_mandats_tous_organes_historique.json.zip`,
+    service: "sync:an-organes (AMO30)",
+    kind: "zip",
+  },
+  {
+    url: `${AN_OPEN_DATA}/loi/scrutins/Scrutins.json.zip`,
+    service: "sync:scrutins-an",
+    kind: "zip",
+  },
+  {
+    url: AMENDMENTS_ZIP_URL,
+    service: "sync:daily (amendements AN)",
+    kind: "zip",
+  },
+  {
+    url: `${AN_OPEN_DATA}/loi/dossiers_legislatifs/Dossiers_Legislatifs.json.zip`,
+    service: "sync:legislation (dossiers AN)",
+    kind: "zip",
+  },
+  {
+    url: `${AN_OPEN_DATA}/vp/syceronbrut/syseron.xml.zip`,
+    service: "sync:debate-transcripts (comptes rendus AN)",
+    kind: "zip",
+  },
+  {
+    url: AN_DEPORTS_URL,
+    service: "sync:deports (registre AN)",
+    kind: "html",
   },
   {
     url: "https://www.senat.fr/api-senat/senateurs.json",
@@ -126,12 +174,12 @@ const STATIC_SOURCES: SourceUrl[] = [
   {
     url: "https://www.senat.fr/scrutin-public/scr2024.html",
     service: "sync:scrutins-senat (liste de session)",
-    kind: "api",
+    kind: "html",
   },
   {
     url: "https://www.senat.fr/scrutin-public/2024/scr2024-1.html",
     service: "sync:scrutins-senat (scrutin HTML)",
-    kind: "api",
+    kind: "html",
   },
   {
     url: "https://www.senat.fr/scrutin-public/2024/scr2024-1.json",
@@ -230,20 +278,29 @@ function sendRequest(
   });
 }
 
-async function readProbeBytes(response: Response): Promise<number> {
-  if (!response.body) return 0;
+async function readProbeBytes(response: Response): Promise<{ bytes: number; text: string }> {
+  if (!response.body) return { bytes: 0, text: "" };
   const reader = response.body.getReader();
+  // Decoded as UTF-8 without a final flush: only the ASCII words of a maintenance page are searched.
+  const decoder = new TextDecoder();
   let bytes = 0;
+  let text = "";
   try {
     while (bytes < MAX_PROBE_BYTES) {
       const chunk = await reader.read();
       if (chunk.done) break;
       bytes += chunk.value.byteLength;
+      text += decoder.decode(chunk.value, { stream: true });
     }
   } finally {
     await reader.cancel().catch(() => undefined);
   }
-  return bytes;
+  return { bytes, text };
+}
+
+function mediaType(response: Response): string | null {
+  const header = response.headers.get("content-type");
+  return header ? header.split(";")[0]!.trim().toLowerCase() : null;
 }
 
 export function isFollowedRedirect(status: number, location: string | null, from: string): boolean {
@@ -268,12 +325,14 @@ interface Probe {
   response: Response;
   method: "HEAD" | "GET";
   bytes: number | null;
+  maintenance: boolean;
 }
 
 /**
  * HEAD first, GET when HEAD says too little: no length, or a length too small to trust (some
  * hosts answer HEAD with `content-length: 0` and serve the full feed on GET). An API keyed by
  * query string goes straight to GET: Google answers 404 to a HEAD on a GET-only method.
+ * A response announced as HTML is always read, to tell a maintenance page from the expected page.
  */
 async function probeOnce(source: SourceUrl, url: string): Promise<Probe> {
   const accept = acceptHeader(source);
@@ -287,15 +346,22 @@ async function probeOnce(source: SourceUrl, url: string): Promise<Probe> {
     const isSuccess = head.status >= 200 && head.status < 300;
     const headIsEnough = headBytes !== null && headBytes >= MIN_RESPONSE_BYTES;
     const headUnsupported = head.status === 405 || head.status === 501;
-    if (!headUnsupported && (!isSuccess || headIsEnough)) {
-      return { url, response: head, method: "HEAD", bytes: headBytes };
+    const headIsHtml = mediaType(head) === "text/html";
+    if (!headUnsupported && (!isSuccess || (headIsEnough && !headIsHtml))) {
+      return { url, response: head, method: "HEAD", bytes: headBytes, maintenance: false };
     }
   }
 
   return withDeadline(async (signal) => {
     const get = await sendRequest(url, { method: "GET", accept, range: true, signal });
     const read = await readProbeBytes(get);
-    return { url, response: get, method: "GET", bytes: Math.max(read, contentLength(get) ?? 0) };
+    return {
+      url,
+      response: get,
+      method: "GET",
+      bytes: Math.max(read.bytes, contentLength(get) ?? 0),
+      maintenance: mediaType(get) === "text/html" && MAINTENANCE_PATTERN.test(read.text),
+    };
   });
 }
 
@@ -319,7 +385,7 @@ function isTransient(status: number | null): boolean {
 
 async function probeAttempt(source: SourceUrl): Promise<ProbeResult> {
   try {
-    const { response, method, bytes, hops } = await probeFollowingDataGouv(source);
+    const { response, method, bytes, hops, maintenance } = await probeFollowingDataGouv(source);
     return {
       ...source,
       status: response.status,
@@ -328,6 +394,8 @@ async function probeAttempt(source: SourceUrl): Promise<ProbeResult> {
       redirected: response.status >= 300 && response.status < 400,
       location: response.headers.get("location"),
       followedTo: hops.at(-1) ?? null,
+      contentType: mediaType(response),
+      maintenance,
       error: null,
       skipped: false,
     };
@@ -340,6 +408,8 @@ async function probeAttempt(source: SourceUrl): Promise<ProbeResult> {
       redirected: false,
       location: null,
       followedTo: null,
+      contentType: null,
+      maintenance: false,
       error: error instanceof Error ? error.message : String(error),
       skipped: false,
     };
@@ -359,6 +429,8 @@ export async function probeSource(
       redirected: false,
       location: null,
       followedTo: null,
+      contentType: null,
+      maintenance: false,
       error: "GOOGLE_FACTCHECK_API_KEY absent",
       skipped: true,
     };
@@ -370,6 +442,16 @@ export async function probeSource(
   return probeAttempt(source);
 }
 
+/**
+ * A file or an API answered with a web page: a maintenance or error page served as 200. Feeds are
+ * left out: some send a loose media type for a valid feed, and the press sync reads them anyway.
+ */
+export function servesHtmlInsteadOfData(result: ProbeResult): boolean {
+  const isSuccess = result.status !== null && result.status >= 200 && result.status < 300;
+  const expectsData = result.kind === "zip" || result.kind === "csv" || result.kind === "api";
+  return isSuccess && expectsData && result.contentType === "text/html";
+}
+
 export function isFailure(result: ProbeResult): boolean {
   if (result.skipped) return false;
   return (
@@ -377,8 +459,16 @@ export function isFailure(result: ProbeResult): boolean {
     result.status < 200 ||
     result.status >= 300 ||
     result.redirected ||
-    (result.bytes !== null && result.bytes < MIN_RESPONSE_BYTES)
+    (result.bytes !== null && result.bytes < MIN_RESPONSE_BYTES) ||
+    servesHtmlInsteadOfData(result) ||
+    result.maintenance
   );
+}
+
+function pageFault(result: ProbeResult): string {
+  if (result.maintenance) return " page de maintenance";
+  if (servesHtmlInsteadOfData(result)) return " page HTML au lieu du fichier";
+  return "";
 }
 
 function formatResult(result: ProbeResult): string {
@@ -388,8 +478,9 @@ function formatResult(result: ProbeResult): string {
   const redirect = result.redirected ? ` redirection vers ${result.location ?? "?"}` : "";
   const followed = result.followedTo ? ` via ${result.followedTo}` : "";
   const error = result.error ? ` ${result.error}` : "";
+  const page = pageFault(result);
   const verdict = isFailure(result) ? "FAIL" : "OK";
-  return `${verdict} ${status} ${size}${redirect} ${result.service}: ${result.url}${followed}${error}`;
+  return `${verdict} ${status} ${size}${redirect}${page} ${result.service}: ${result.url}${followed}${error}`;
 }
 
 async function main(): Promise<void> {
