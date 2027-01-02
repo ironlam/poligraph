@@ -58,16 +58,19 @@ export async function markReviewedNoChangeBatch(
   }
 
   const skipped = [...changedIds, ...failedIds];
-  const titles = skipped.length
-    ? new Map(
-        (
-          await db.affair.findMany({
-            where: { id: { in: skipped } },
-            select: { id: true, title: true },
-          })
-        ).map((affair) => [affair.id, affair.title])
-      )
-    : new Map<string, string>();
+  // Best effort: the reviews are committed, a failed lookup only costs the titles.
+  const titles = new Map<string, string>();
+  if (skipped.length > 0) {
+    try {
+      const affairs = await db.affair.findMany({
+        where: { id: { in: skipped } },
+        select: { id: true, title: true },
+      });
+      for (const affair of affairs) titles.set(affair.id, affair.title);
+    } catch {
+      // Fall back to the ids.
+    }
+  }
   const title = (id: string) => titles.get(id) ?? id;
   return { done, changed: changedIds.map(title), failed: failedIds.map(title) };
 }

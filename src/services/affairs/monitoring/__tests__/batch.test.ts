@@ -54,4 +54,11 @@ describe("markReviewedNoChangeBatch", () => {
     await markReviewedNoChangeBatch(["a"], "admin", meta);
     expect(h.affairFindMany).not.toHaveBeenCalled();
   });
+
+  it("falls back to the ids when the title lookup fails", async () => {
+    h.markReviewedNoChange.mockResolvedValue({ ok: false, reason: "not_batchable" });
+    h.affairFindMany.mockRejectedValue(new Error("pool"));
+    const result = await markReviewedNoChangeBatch(["a"], "admin", meta);
+    expect(result).toEqual({ done: 0, changed: ["a"], failed: [] });
+  });
 });

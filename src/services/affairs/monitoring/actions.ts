@@ -113,6 +113,9 @@ export async function markReviewedNoChange(input: {
     await assertNewCheck(tx, checkKey, input.affairId);
     if (!affair.monitoring.active) return { ok: false, reason: "no_monitoring" };
     if (input.batch) {
+      // A proposal insert only takes a key-share lock on the affair, which the no-key-update lock
+      // above lets through. FOR UPDATE waits for an insert in flight, so the count below sees it.
+      await tx.$queryRaw`SELECT id FROM "Affair" WHERE id = ${input.affairId} FOR UPDATE`;
       const pendingProposals = await tx.affairUpdateProposal.count({
         where: { affairId: input.affairId, status: "PENDING" },
       });

@@ -13,10 +13,18 @@ export const POST = withAdminAuth(async (_request, context) => {
     return NextResponse.json({ error: `Statut invalide : ${post.status}` }, { status: 400 });
   }
 
-  const updated = await db.socialPost.update({
-    where: { id },
+  // Conditional write: a post rejected in the meantime (batch rejection) stays rejected.
+  const { count } = await db.socialPost.updateMany({
+    where: { id, status: "PENDING_REVIEW" },
     data: { status: "APPROVED" },
   });
+  if (count === 0) {
+    return NextResponse.json(
+      { error: "Ce post n'est plus en attente, rechargez la page" },
+      { status: 409 }
+    );
+  }
+  const updated = await db.socialPost.findUnique({ where: { id } });
 
   return NextResponse.json({ post: updated });
 });
