@@ -29,6 +29,18 @@ export class MeasureValidationError extends Error {
  * valid, the world moved. The interface has to say "reload and look again", not "your data is
  * wrong".
  */
+/**
+ * A choice made on the page no longer matches the stored rows (a subtopic another reviewer handled
+ * meanwhile). Reviews of subtopics do not touch `Measure.updatedAt`, so the version check misses it.
+ * Same answer for the reviewer as a concurrency error: reload and look again.
+ */
+export class MeasureStaleSelectionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "MeasureStaleSelectionError";
+  }
+}
+
 export class MeasureConcurrencyError extends Error {
   constructor(
     readonly measureId: string,

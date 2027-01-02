@@ -435,4 +435,34 @@ describeIfDisposableDb("publishMeasureRevision et sous-thèmes reportés", () =>
       })
     ).rejects.toThrow(/plus de 3 sous-thèmes/);
   });
+
+  it("conserve exactement trois sous-thèmes hérités", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A", "B", "C"]);
+
+    await publishMeasureRevision({
+      measureId,
+      revisionId,
+      publishedBy: "admin",
+      keepSubtopicIds: subtopicIds,
+    });
+
+    expect(Object.values(await statuses(revisionId))).toEqual(["APPROVED", "APPROVED", "APPROVED"]);
+  });
+
+  it("n'approuve rien à la remise en ligne d'une mesure dépubliée", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A"]);
+    await publishMeasureRevision({ measureId, revisionId, publishedBy: "admin" });
+    const { depublishMeasure } = await import("../transitions");
+    await depublishMeasure({ measureId, reason: "Vérification en cours.", depublishedBy: "admin" });
+
+    await expect(
+      publishMeasureRevision({
+        measureId,
+        revisionId,
+        publishedBy: "admin",
+        keepSubtopicIds: subtopicIds,
+      })
+    ).rejects.toThrow(/pas à une remise en ligne/);
+    expect(await statuses(revisionId)).toEqual({ [subtopicIds[0]!]: "SUGGESTED" });
+  });
 });

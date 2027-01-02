@@ -148,8 +148,12 @@ export default async function AdminMeasureDetailPage({ params, searchParams }: P
   const revisionDetails = Object.fromEntries(
     measure.revisions.map((revision) => [revision.id, revision.details])
   );
+  // A correction only: the revision a depublished measure goes back online with is not a new text
+  // (see approveCarriedSubtopics).
   const carriedSubtopics = Object.fromEntries(
-    measure.revisions.map((revision) => [revision.id, listCarriedSubtopics(revision.subtopics)])
+    measure.revisions
+      .filter((revision) => revision.id !== measure.publishedRevisionId)
+      .map((revision) => [revision.id, listCarriedSubtopics(revision.subtopics)])
   );
   const publishedRevision = measure.revisions.find(
     (revision) => revision.id === measure.publishedRevisionId

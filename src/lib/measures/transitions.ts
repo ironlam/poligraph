@@ -24,7 +24,11 @@ import {
   validateRevisionEvidence,
   type MeasureImportEngine,
 } from "./evidence-snapshot";
-import { MeasureConcurrencyError, MeasureValidationError } from "./errors";
+import {
+  MeasureConcurrencyError,
+  MeasureStaleSelectionError,
+  MeasureValidationError,
+} from "./errors";
 import { lockMeasure, lockMeasureCandidacy } from "./lock";
 import { syncSearchDocument } from "./search-sync";
 import { PUBLIC_PRESIDENTIAL_FICHE_WHERE } from "@/lib/presidentielle/publication";
@@ -607,6 +611,10 @@ async function carryForwardEnrichment(
 /**
  * Approves, on behalf of the publisher, carried-forward subtopics still waiting for review.
  *
+ * Only on a correction: republishing the revision a depublished measure already had is not a new
+ * text, and a subtopic left unticked when it was first published is stored exactly like one nobody
+ * examined, so offering them again would approve what a reviewer had set aside.
+ *
  * Only carried-forward rows qualify: a subtopic the classifier proposed was never approved by
  * anyone, so it goes through its own review. A row that is no longer pending means the page shown
  * to the publisher is stale, and the whole publication is refused rather than half applied.
@@ -640,7 +648,7 @@ async function approveCarriedSubtopics(
     data: { status: "APPROVED", reviewedAt: new Date(), reviewedBy: input.approvedBy },
   });
   if (updated.count !== subtopicIds.length) {
-    throw new MeasureValidationError(
+    throw new MeasureStaleSelectionError(
       "Un sous-thème à conserver n'est plus en attente de validation : rechargez la fiche"
     );
   }
@@ -1013,6 +1021,11 @@ export async function publishMeasureRevision(input: {
       },
     });
 
+    if (measure.publishedRevisionId === input.revisionId && input.keepSubtopicIds?.length) {
+      throw new MeasureValidationError(
+        "Les sous-thèmes se conservent à la publication d'une correction, pas à une remise en ligne"
+      );
+    }
     await approveCarriedSubtopics(tx, {
       revisionId: input.revisionId,
       subtopicIds: input.keepSubtopicIds ?? [],

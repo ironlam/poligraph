@@ -1,7 +1,11 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { MeasureConcurrencyError, MeasureValidationError } from "@/lib/measures/errors";
+import {
+  MeasureConcurrencyError,
+  MeasureStaleSelectionError,
+  MeasureValidationError,
+} from "@/lib/measures/errors";
 
 /**
  * What the editorial actions of the moderation admin share.
@@ -72,6 +76,9 @@ export function toFailure(error: unknown): ActionResult {
         "La mesure a changé depuis l'affichage de cette page. Recharger, puis vérifier ce qui " +
         "a déjà été fait avant d'agir.",
     };
+  }
+  if (error instanceof MeasureStaleSelectionError) {
+    return { ok: false, stale: true, message: error.message };
   }
   if (error instanceof MeasureValidationError) {
     return { ok: false, message: error.message };
