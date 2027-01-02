@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Building2, FileText, MinusCircle } from "lucide-react";
+import { Building2, ChevronDown, FileText, MinusCircle } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ReportLink } from "@/components/feedback/ReportLink";
 import { formatDateFrUTC } from "@/lib/utils";
@@ -12,16 +12,13 @@ import type { ProfileInterests } from "@/types/interests";
  * withdrew from (déports), and the organisations they cite in their own amendments.
  *
  * Facts only, each with its source and date, no score and no link drawn between an interest and a
- * vote. Bounded: a few lines per part, the rest behind a link (the patrimoine tab, the register),
- * so the block stays near one phone screen. Shown only when one of the three parts has content.
+ * vote. Compact: each part is one line with its count and its first entry; the detail unfolds
+ * in a native `<details>`, so it stays in the served HTML for readers and crawlers. About 350 px
+ * at 390 px wide with the three parts filled. Shown only when one of the parts has content.
  * A spouse's activity and the collaborators of a declaration are never shown here.
  */
 
-/**
- * Lines of the declaration shown, all kinds together (participations first); the full declaration
- * sits on the patrimoine tab. Kept low so the block stays near one phone screen (measured at
- * 390 px on 2027-01-02).
- */
+/** Lines of the declaration listed once unfolded; the full declaration sits on the patrimoine tab. */
 export const MAX_DECLARED_ITEMS = 3;
 
 const CHAMBER_REGISTER = {
@@ -58,13 +55,44 @@ function declaredLines(details: DeclarationDetails): Line[] {
 
 const LINK = "link-inline inline-flex min-h-11 items-center";
 
-function SubTitle({ icon: Icon, children }: { icon: typeof FileText; children: string }) {
+/**
+ * One part of the block: a single line with what matters (count, first entry), the detail folded
+ * below it. The title is a heading inside the summary, so the outline of the page keeps it.
+ */
+function Part({
+  icon: Icon,
+  title,
+  essential,
+  children,
+}: {
+  icon: typeof FileText;
+  title: string;
+  essential: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <h3 className="flex items-center gap-2 text-sm font-bold">
-      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      {children}
-    </h3>
+    <details className="group py-1">
+      <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2.5 py-1.5 [&::-webkit-details-marker]:hidden">
+        <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <h3 className="text-sm font-bold leading-snug">{title}</h3>
+          <span className="line-clamp-1 text-xs break-words text-muted-foreground">
+            {essential}
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div className="pb-1 pl-6.5">{children}</div>
+    </details>
   );
+}
+
+function plural(n: number, one: string, many: string): string {
+  if (n > 1) return `${n} ${many}`;
+  return `${n} ${one}`;
 }
 
 function Item({ label, detail }: { label: ReactNode; detail?: ReactNode }) {
@@ -128,19 +156,26 @@ export function InterestsBlock({ slug, interests, declaration }: InterestsBlockP
   ].filter((s): s is string => Boolean(s));
   const registers = [...new Set(deports.map((d) => d.chamber))];
 
+  const latestDeport = deports[0];
+  const firstDeclared = declared[0];
+  const citedTotal = cited.length + citedMore;
+
   return (
-    <Card id="interets-declares" className="scroll-mt-24">
+    <Card id="interets-declares" className="scroll-mt-24 gap-2 py-5">
       <CardHeader>
         <h2 className="title-card">Intérêts déclarés</h2>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {declared.length > 0 && declaration && (
-          <section>
-            <SubTitle icon={FileText}>
-              {declaration.year
-                ? `Déclaré à la HATVP (déclaration ${declaration.year})`
-                : "Déclaré à la HATVP"}
-            </SubTitle>
+      <CardContent className="space-y-0 divide-y">
+        {firstDeclared && declaration && (
+          <Part
+            icon={FileText}
+            title={declaration.year ? `Déclaration HATVP ${declaration.year}` : "Déclaration HATVP"}
+            essential={
+              allDeclared.length > 1
+                ? `${allDeclared.length} intérêts déclarés, dont ${firstDeclared.label}`
+                : `1 intérêt déclaré : ${firstDeclared.label}`
+            }
+          >
             <ul className="divide-y">
               {declared.map((line, i) => (
                 <Item key={`${line.label}-${i}`} label={line.label} detail={line.detail} />
@@ -164,12 +199,15 @@ export function InterestsBlock({ slug, interests, declaration }: InterestsBlockP
                 </a>
               )}
             </p>
-          </section>
+          </Part>
         )}
 
-        {deports.length > 0 && (
-          <section>
-            <SubTitle icon={MinusCircle}>Déports déclarés</SubTitle>
+        {latestDeport && (
+          <Part
+            icon={MinusCircle}
+            title={plural(deports.length, "déport déclaré", "déports déclarés")}
+            essential={`Le ${formatDateFrUTC(latestDeport.declaredOn)} : ${latestDeport.target}`}
+          >
             <ul className="divide-y">
               {deports.map((d) => (
                 <Item
@@ -195,12 +233,15 @@ export function InterestsBlock({ slug, interests, declaration }: InterestsBlockP
                 </a>
               ))}
             </p>
-          </section>
+          </Part>
         )}
 
         {cited.length > 0 && (
-          <section>
-            <SubTitle icon={Building2}>Organisations citées dans ses amendements</SubTitle>
+          <Part
+            icon={Building2}
+            title={plural(citedTotal, "organisation citée", "organisations citées")}
+            essential={`Dans ses amendements : ${cited.map((o) => o.name).join(", ")}`}
+          >
             <ul className="divide-y">
               {cited.map((o) => (
                 <Item
@@ -210,7 +251,7 @@ export function InterestsBlock({ slug, interests, declaration }: InterestsBlockP
                       {o.name}
                       <span className="font-normal text-muted-foreground">
                         {" "}
-                        · {o.amendmentsCount} amendement{o.amendmentsCount > 1 ? "s" : ""}
+                        · {plural(o.amendmentsCount, "amendement", "amendements")}
                       </span>
                     </>
                   }
@@ -218,17 +259,18 @@ export function InterestsBlock({ slug, interests, declaration }: InterestsBlockP
                 />
               ))}
             </ul>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {citedMore > 0 &&
-                `Et ${citedMore} autre${citedMore > 1 ? "s" : ""} organisation${citedMore > 1 ? "s" : ""}. `}
-              Cité par l&apos;auteur lui-même : une pratique de transparence, qui ne dit rien
-              d&apos;une influence sur le vote.
-            </p>
-          </section>
+            {citedMore > 0 && (
+              <p className="py-1 text-xs text-muted-foreground">
+                Et {plural(citedMore, "autre organisation", "autres organisations")}.
+              </p>
+            )}
+          </Part>
         )}
 
-        <p className="border-t pt-3 text-xs text-muted-foreground">
-          Sources : {sources.join(", ")}. Données parfois incomplètes.{" "}
+        <p className="pt-3 text-xs text-muted-foreground">
+          {cited.length > 0 &&
+            "Citer une organisation dans un amendement est une pratique de transparence, pas la preuve d'une influence. "}
+          Sources : {sources.join(", ")}.{" "}
           <Link
             href="/methodologie#interets-declares"
             prefetch={false}
