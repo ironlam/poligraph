@@ -146,6 +146,7 @@ describe("CandidacyNotice", () => {
       withdrewReason: "Défaite à la primaire",
       withdrewAt: new Date("2026-10-11T00:00:00.000Z"),
       publishedMeasureCount: 2,
+      primarySourceMeasureCount: 2,
     });
     expect(screen.getByText(/Non retenue à la primaire le/)).toBeInTheDocument();
     expect(screen.queryByText(/Candidature retirée/)).not.toBeInTheDocument();
@@ -159,6 +160,7 @@ describe("CandidacyNotice", () => {
       withdrewReason: "Battu à la primaire",
       withdrewAt: null,
       publishedMeasureCount: 2,
+      primarySourceMeasureCount: 2,
     });
     expect(screen.getByText("Non retenue à la primaire")).toBeInTheDocument();
     expect(screen.getByText(/Date du résultat de la primaire non renseignée/)).toBeInTheDocument();
@@ -301,6 +303,7 @@ describe("CandidacyNotice", () => {
       status: "RETIRE",
       withdrewAt: new Date("2027-03-03T00:00:00.000Z"),
       publishedMeasureCount: 1,
+      primarySourceMeasureCount: 1,
     });
 
     expect(screen.getByText(/La mesure documentée reste consultable/)).toBeInTheDocument();
@@ -334,6 +337,17 @@ describe("CandidacyNotice", () => {
         "href",
         fiche
       );
+    });
+
+    it("ne dit pas les mesures consultables quand aucune n'a de source de première main", () => {
+      renderNotice(
+        { ...base, status: "RETIRE", publishedMeasureCount: 3, primarySourceMeasureCount: 0 },
+        null,
+        BEFORE,
+        fiche
+      );
+      expect(screen.queryByText(/consultable/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Son programme/)).not.toBeInTheDocument();
     });
 
     it("abandonne le possessif sans fiche adressable", () => {

@@ -240,7 +240,7 @@ export function MandateTimeline({
             <Badge variant="outline" className="bg-primary/5">
               {careerYears < 1
                 ? "Moins d\u2019un an de vie politique"
-                : `${Math.round(careerYears)} ans de vie politique`}
+                : `${Math.round(careerYears)} an${Math.round(careerYears) > 1 ? "s" : ""} de vie politique`}
             </Badge>
             <span>·</span>
           </>

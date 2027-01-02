@@ -151,5 +151,15 @@ export function politicalCareerYears(
   if (!holdsMandate && mandates.some(hasUnknownEnd)) return null;
   const earliest = Math.min(...mandates.map((mandate) => new Date(mandate.startDate).getTime()));
   const latest = Math.max(...mandates.map((mandate) => mandateAxisEnd(mandate, now).getTime()));
-  return (latest - earliest) / YEAR_MS;
+  const years = (latest - earliest) / YEAR_MS;
+  // A bound known to the month or the year sits on the period's first day, so the span can be a year
+  // longer than measured. Same rule as mandateDuration: nothing under a year unless every date is
+  // known to the day.
+  const imprecise = mandates.some(
+    (mandate) =>
+      (mandate.startDatePrecision ?? "DAY") !== "DAY" ||
+      (mandate.endDate !== null && (mandate.endDatePrecision ?? "DAY") !== "DAY")
+  );
+  if (years < 1 && imprecise) return null;
+  return years;
 }

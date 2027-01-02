@@ -69,6 +69,32 @@ describe("MandateTimeline : dates partielles et fin inconnue", () => {
     expect(out).toContain("Moins d’un an de vie politique");
   });
 
+  it("ne dit pas « moins d'un an » quand une date n'est connue qu'à l'année", () => {
+    // Started June 2013, ended "2014": stored on 1 January, the span may really be 1.6 years.
+    const out = text([
+      mandate({
+        startDate: new Date("2013-06-01T00:00:00Z"),
+        startDatePrecision: "DAY",
+        endDate: new Date("2014-01-01T00:00:00Z"),
+        endDatePrecision: "YEAR",
+      }),
+    ]);
+    expect(out).not.toContain("de vie politique");
+  });
+
+  it("accorde « 1 an » au singulier", () => {
+    const out = text([
+      mandate({
+        startDate: new Date("2013-01-01T00:00:00Z"),
+        startDatePrecision: "YEAR",
+        endDate: new Date("2014-01-01T00:00:00Z"),
+        endDatePrecision: "YEAR",
+      }),
+    ]);
+    expect(out).toContain("1 an de vie politique");
+    expect(out).not.toContain("1 ans");
+  });
+
   it("garde la durée au mois près quand les deux dates sont connues au jour", () => {
     // Guards the two assertions above: the precise path must still exist.
     const out = text([

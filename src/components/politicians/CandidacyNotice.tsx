@@ -30,8 +30,9 @@ interface CandidacyNoticeProps {
   civility: string | null;
   now: Date;
   /**
-   * Target of the state-A footer link. Null when the fiche is below its publication gate, in which
-   * case the footer falls back to the hub rather than to a page that redirects.
+   * Target of the footer link for a declared or withdrawn candidacy. Null when the fiche is below its
+   * publication gate, in which case the footer falls back to the hub rather than to a page that
+   * redirects.
    *
    * The distinction matters for the wording as much as for the destination: "Son programme" leads to
    * her programme when the fiche exists, and to a six-candidate page when it does not.
@@ -87,12 +88,18 @@ export function CandidacyNotice({ candidacy, civility, now, ficheHref }: Candida
       ? `La mesure documentée reste consultable${suffix}`
       : `Les ${candidacy.publishedMeasureCount} mesures documentées restent consultables${suffix}`;
 
+  // Same gate as the candidate page: without a primary-sourced measure it shows no programme and its
+  // measures page answers 404, so nothing can be called "consultable".
+  const hasProgramme = hasPublishedProgramme({
+    verifiedMeasuresWithPrimarySource: candidacy.primarySourceMeasureCount,
+  });
+
   const explanation =
     state.kind === "DECLARED_EMPTY"
       ? "Aucune mesure publiée à ce jour. Nous publions une mesure quand elle est sourcée et relue, pas à l'annonce."
       : state.kind === "POSSIBLE"
         ? "Rien n'a été déclaré. La mention vient de la presse, elle est datée, et elle disparaît si elle n'est pas confirmée."
-        : state.kind === "WITHDRAWN" && candidacy.publishedMeasureCount > 0
+        : state.kind === "WITHDRAWN" && hasProgramme
           ? // The date lives in the title, so the sentence can only point at it when it exists.
             // Without it, naming the gap beats implying a dating we do not hold.
             candidacy.withdrewAt
@@ -116,9 +123,6 @@ export function CandidacyNotice({ candidacy, civility, now, ficheHref }: Candida
       : `Suivre le dossier ${candidacy.electionShortTitle}`,
     detail: null,
   };
-  const hasProgramme = hasPublishedProgramme({
-    verifiedMeasuresWithPrimarySource: candidacy.primarySourceMeasureCount,
-  });
 
   const footer =
     state.kind === "DECLARED_WITH_MEASURES"
