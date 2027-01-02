@@ -30,7 +30,9 @@ export const HatvpPublicationSchema = z.object({
   nomUsage: z.string().optional().nullable(),
   categorieOrganisation: z.object({ label: z.string() }).optional().nullable(),
   datePremierePublication: z.string().optional().nullable(),
-  exercices: z.array(ExerciseSchema).default([]),
+  // Required: a renamed or missing key makes the entry unreadable (counted as invalid) rather than
+  // an organisation with no activity.
+  exercices: z.array(ExerciseSchema),
 });
 
 export type HatvpPublication = z.infer<typeof HatvpPublicationSchema>;
@@ -107,18 +109,29 @@ export function toRegistryOrganization(raw: unknown): RegistryOrganization | nul
 export const MAX_GONE_SHARE = 0.05;
 /** A file with fewer organisations than this is not the directory (3,983 on 2027-01-01). */
 export const MIN_REGISTRY_ORGANIZATIONS = 1000;
+/**
+ * A file with fewer declared activities than this has lost them (113,631 on 2027-01-01): a renamed
+ * `activites` key would otherwise read as organisations that declared nothing, and date every
+ * stored activity as gone.
+ */
+export const MIN_REGISTRY_ACTIVITIES = 20_000;
 
-export function assertRegistryShape(
-  seen: number,
-  invalid: number,
-  known: number,
-  gone: number
-): void {
+export function assertRegistryShape(shape: {
+  seen: number;
+  invalid: number;
+  activities: number;
+  known: number;
+  gone: number;
+}): void {
+  const { seen, invalid, activities, known, gone } = shape;
   if (seen < MIN_REGISTRY_ORGANIZATIONS) {
     throw new Error(`Répertoire HATVP : ${seen} organisations lues, fichier incomplet ou changé`);
   }
   if (invalid > seen * MAX_GONE_SHARE) {
     throw new Error(`Répertoire HATVP : ${invalid} entrées illisibles sur ${seen}, forme changée`);
+  }
+  if (activities < MIN_REGISTRY_ACTIVITIES) {
+    throw new Error(`Répertoire HATVP : ${activities} actions lues, forme changée`);
   }
   if (known > 0 && gone > known * MAX_GONE_SHARE) {
     throw new Error(

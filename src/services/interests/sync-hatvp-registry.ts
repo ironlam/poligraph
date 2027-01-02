@@ -5,6 +5,8 @@ import {
   toRegistryOrganization,
   type RegistryOrganization,
 } from "@/lib/interests/hatvp-registry";
+import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
+import { politiciansCitingOrganizations } from "./detect-cited-organizations";
 import {
   budgetDossierYear,
   CURRENT_LEGISLATURE_START,
@@ -37,6 +39,8 @@ export interface SyncHatvpRegistryResult {
   activitiesGone: number;
   /** Dossiers whose list of organisations changed: the dossier pages to refresh. */
   changedDossierIds: string[];
+  /** Profiles refreshed because an organisation they cite was renamed. */
+  profilesToRefresh: number;
 }
 
 export async function loadDossierLinkIndex(): Promise<DossierLinkIndex> {
@@ -84,6 +88,7 @@ export async function syncHatvpRegistry(
   const organizations = new Map<string, RegistryOrganization>();
   let read = 0;
   let invalid = 0;
+  let activitiesRead = 0;
   for await (const raw of entries) {
     read++;
     const org = toRegistryOrganization(raw);
@@ -91,9 +96,12 @@ export async function syncHatvpRegistry(
       invalid++;
       continue;
     }
+    activitiesRead += org.activities.length;
     // Only the links are kept in memory, never the whole text of unlinked activities.
     org.activities = org.activities.filter(
-      (a) => linkActivityToDossier(a.object, a.exerciseEnd, index) !== null
+      (a) =>
+        linkActivityToDossier(a.object, { start: a.exerciseStart, end: a.exerciseEnd }, index) !==
+        null
     );
     organizations.set(`${org.nationalIdType}:${org.nationalId}`, org);
   }
@@ -114,7 +122,13 @@ export async function syncHatvpRegistry(
   const goneOrganizations = stored.filter(
     (o) => o.hatvpGoneAt === null && !organizations.has(`${o.nationalIdType}:${o.nationalId}`)
   );
-  assertRegistryShape(read, invalid, stored.length, goneOrganizations.length);
+  assertRegistryShape({
+    seen: read,
+    invalid,
+    activities: activitiesRead,
+    known: stored.length,
+    gone: goneOrganizations.length,
+  });
 
   const result: SyncHatvpRegistryResult = {
     organizationsRead: read,
@@ -127,7 +141,10 @@ export async function syncHatvpRegistry(
     activitiesUpdated: 0,
     activitiesGone: 0,
     changedDossierIds: [],
+    profilesToRefresh: 0,
   };
+  // Organisations whose displayed name changed: their dossiers and citing profiles are refreshed.
+  const renamed: string[] = [];
   const changedDossiers = new Set<string>();
 
   // Organisations an existing row may also carry (named in an amendment, accepted by a reviewer
@@ -163,6 +180,7 @@ export async function syncHatvpRegistry(
         prev.hatvpGoneAt !== null;
       if (!differs) continue;
       result.organizationsUpdated++;
+      if (prev.name !== org.name) renamed.push(prev.id);
       if (!dryRun) await db.organization.update({ where: { id: prev.id }, data });
       continue;
     }
@@ -226,7 +244,11 @@ export async function syncHatvpRegistry(
   for (const [key, org] of organizations) {
     const organizationId = idByKey.get(key);
     for (const a of org.activities) {
-      const link = linkActivityToDossier(a.object, a.exerciseEnd, index);
+      const link = linkActivityToDossier(
+        a.object,
+        { start: a.exerciseStart, end: a.exerciseEnd },
+        index
+      );
       if (!link || seenFiches.has(a.ficheId)) continue;
       seenFiches.add(a.ficheId);
       result.activitiesLinked++;
@@ -282,6 +304,20 @@ export async function syncHatvpRegistry(
       where: { id: { in: goneActivities.map((a) => a.id) } },
       data: { goneAt: now },
     });
+  }
+
+  if (renamed.length > 0) {
+    const shown = await db.interestActivity.findMany({
+      where: { organizationId: { in: renamed }, goneAt: null },
+      select: { dossierId: true },
+      distinct: ["dossierId"],
+    });
+    for (const a of shown) if (a.dossierId) changedDossiers.add(a.dossierId);
+    const politicianIds = await politiciansCitingOrganizations(renamed);
+    result.profilesToRefresh = politicianIds.length;
+    if (!dryRun && politicianIds.length > 0) {
+      await requestProfileRefresh({ politicianIds }, "sync:hatvp-repertoire");
+    }
   }
 
   result.changedDossierIds = [...changedDossiers];

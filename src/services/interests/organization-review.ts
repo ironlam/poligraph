@@ -52,14 +52,18 @@ export async function acceptOrganizationAlias(
   });
   if (!alias) return { ok: false, message: "Nom introuvable." };
 
-  let organizationId: string;
+  let existingId: string | null = null;
+  let newOrganization: { name: string; siren: string | null } | null = null;
   if ("organizationPublicId" in input) {
     const exists = await db.organization.findUnique({
       where: { publicId: input.organizationPublicId },
       select: { id: true },
     });
     if (!exists) return { ok: false, message: "Organisation introuvable." };
-    organizationId = exists.id;
+    existingId = exists.id;
+    if (alias.status === "ACCEPTED" && alias.organizations.some((o) => o.id === existingId)) {
+      return { ok: true, profilesToRefresh: 0 };
+    }
   } else {
     const { name, siren } = input.newOrganization;
     if (siren && !SIREN.test(siren)) return { ok: false, message: "Le SIREN compte 9 chiffres." };
@@ -68,30 +72,36 @@ export async function acceptOrganizationAlias(
         where: { nationalIdType_nationalId: { nationalIdType: "SIREN", nationalId: siren } },
         select: { id: true },
       });
-      if (bySiren)
+      if (bySiren) {
         return { ok: false, message: "Une organisation porte déjà ce SIREN : choisissez-la." };
+      }
     }
-    const created = await db.organization.create({
-      data: {
-        name,
-        ...(siren && { nationalIdType: "SIREN", nationalId: siren }),
-      },
-      select: { id: true },
-    });
-    organizationId = created.id;
+    newOrganization = { name, siren };
   }
 
-  const alreadyLinked = alias.organizations.some((o) => o.id === organizationId);
-  if (alias.status === "ACCEPTED" && alreadyLinked) return { ok: true, profilesToRefresh: 0 };
-
+  // One transaction: a created organisation never exists without the decision and its audit row.
   await db.$transaction(async (tx) => {
+    let organizationId = existingId;
+    if (newOrganization) {
+      const created = await tx.organization.create({
+        data: {
+          name: newOrganization.name,
+          ...(newOrganization.siren && {
+            nationalIdType: "SIREN",
+            nationalId: newOrganization.siren,
+          }),
+        },
+        select: { id: true },
+      });
+      organizationId = created.id;
+    }
     await tx.organizationAlias.update({
       where: { id: alias.id },
       data: {
         status: "ACCEPTED",
         reviewedAt: new Date(),
         reviewedBy: context.userId,
-        organizations: { connect: { id: organizationId } },
+        organizations: { connect: { id: organizationId! } },
       },
     });
     await tx.auditLog.create({
@@ -102,7 +112,11 @@ export async function acceptOrganizationAlias(
         entityId: alias.id,
         changes: {
           before: { status: alias.status, organizationIds: alias.organizations.map((o) => o.id) },
-          after: { status: "ACCEPTED", organizationId },
+          after: {
+            status: "ACCEPTED",
+            organizationId,
+            ...(newOrganization && { createdOrganization: newOrganization }),
+          },
         },
       },
     });

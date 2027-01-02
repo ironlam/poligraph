@@ -31,6 +31,8 @@ export interface DetectCitedOrganizationsResult {
   aliasesCreated: number;
   citationsCreated: number;
   citationsRemoved: number;
+  /** Citations kept whose quoted sentence changed (shown in the review screen only). */
+  excerptsUpdated: number;
   profilesToRefresh: number;
 }
 
@@ -45,6 +47,24 @@ export async function politiciansForActeurRefs(refs: Iterable<string>): Promise<
     select: { politicianId: true },
   });
   return [...new Set(rows.flatMap((r) => (r.politicianId ? [r.politicianId] : [])))];
+}
+
+/** Ceiling of authors refreshed after a change to organisations; past it, a reconcile runs anyway. */
+const MAX_REFRESHED_AUTHORS = 5000;
+
+/** Politicians whose profile shows one of these organisations (through an accepted name). */
+export async function politiciansCitingOrganizations(organizationIds: string[]): Promise<string[]> {
+  if (organizationIds.length === 0) return [];
+  const rows = await db.$queryRaw<{ ref: string }[]>(Prisma.sql`
+    SELECT DISTINCT a."authorActeurRef" AS ref
+    FROM "_OrganizationToOrganizationAlias" oa
+    JOIN "OrganizationAlias" al ON al."id" = oa."B" AND al."status" = 'ACCEPTED'
+    JOIN "AmendmentOrganizationCitation" c ON c."aliasId" = al."id"
+    JOIN "Amendment" a ON a."id" = c."amendmentId"
+    WHERE oa."A" IN (${Prisma.join(organizationIds)}) AND a."authorActeurRef" IS NOT NULL
+    LIMIT ${MAX_REFRESHED_AUTHORS}
+  `);
+  return politiciansForActeurRefs(rows.map((r) => r.ref));
 }
 
 export async function detectCitedOrganizations({
@@ -66,6 +86,7 @@ export async function detectCitedOrganizations({
     aliasesCreated: 0,
     citationsCreated: 0,
     citationsRemoved: 0,
+    excerptsUpdated: 0,
     profilesToRefresh: 0,
   };
   const seenAmendments = new Set<string>();
@@ -127,6 +148,19 @@ export async function detectCitedOrganizations({
       const stale = before.filter((c) => !wanted.has(c.aliasId));
       const beforeAliasIds = new Set(before.map((c) => c.aliasId));
       const fresh = [...wanted].filter(([aliasId]) => !beforeAliasIds.has(aliasId));
+      // Same organisation, rewritten sentence: the quote is updated, no profile changes.
+      const rewritten = before.filter(
+        (c) => wanted.has(c.aliasId) && wanted.get(c.aliasId) !== c.excerpt
+      );
+      result.excerptsUpdated += rewritten.length;
+      if (!dryRun) {
+        for (const c of rewritten) {
+          await db.amendmentOrganizationCitation.update({
+            where: { id: c.id },
+            data: { excerpt: wanted.get(c.aliasId)! },
+          });
+        }
+      }
       if (stale.length === 0 && fresh.length === 0) continue;
 
       result.citationsRemoved += stale.length;

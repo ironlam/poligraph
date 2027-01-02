@@ -76,6 +76,42 @@ function Item({ label, detail }: { label: ReactNode; detail?: ReactNode }) {
   );
 }
 
+/** The amendments behind a citation, linked to the AN, then the dossiers they belong to. */
+function CitationSources({ org }: { org: ProfileInterests["citedOrganizations"][number] }) {
+  const amendments = org.amendments ?? [];
+  if (amendments.length === 0 && org.dossiers.length === 0) return null;
+  return (
+    <>
+      {amendments.map((a, i) => (
+        <span key={a.url}>
+          {i === 0 ? "Amendement " : ", "}
+          <a
+            href={a.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2"
+            aria-label={`Amendement n° ${a.number} sur le site de l'Assemblée (site externe)`}
+          >
+            n° {a.number}
+          </a>
+        </span>
+      ))}
+      {org.dossiers.map((d, i) => (
+        <span key={d.slug}>
+          {i === 0 ? (amendments.length > 0 ? " · " : "") : ", "}
+          <Link
+            href={`/parlement/dossiers/${d.slug}`}
+            prefetch={false}
+            className="underline underline-offset-2"
+          >
+            {d.title}
+          </Link>
+        </span>
+      ))}
+    </>
+  );
+}
+
 export function InterestsBlock({ slug, interests, declaration }: InterestsBlockProps) {
   const allDeclared = declaration ? declaredLines(declaration.details) : [];
   const declared = allDeclared.slice(0, MAX_DECLARED_ITEMS);
@@ -133,7 +169,7 @@ export function InterestsBlock({ slug, interests, declaration }: InterestsBlockP
 
         {deports.length > 0 && (
           <section>
-            <SubTitle icon={MinusCircle}>S&apos;est retiré d&apos;un vote</SubTitle>
+            <SubTitle icon={MinusCircle}>Déports déclarés</SubTitle>
             <ul className="divide-y">
               {deports.map((d) => (
                 <Item
@@ -178,22 +214,7 @@ export function InterestsBlock({ slug, interests, declaration }: InterestsBlockP
                       </span>
                     </>
                   }
-                  detail={
-                    o.dossiers.length > 0
-                      ? o.dossiers.map((d, i) => (
-                          <span key={d.slug}>
-                            {i > 0 && ", "}
-                            <Link
-                              href={`/parlement/dossiers/${d.slug}`}
-                              prefetch={false}
-                              className="underline underline-offset-2"
-                            >
-                              {d.title}
-                            </Link>
-                          </span>
-                        ))
-                      : undefined
-                  }
+                  detail={<CitationSources org={o} />}
                 />
               ))}
             </ul>

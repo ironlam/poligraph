@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CITATION_PREFILTER_SQL_PATTERN,
   extractCitedOrganizations,
   normalizeOrganizationName,
 } from "@/lib/interests/organization-names";
@@ -64,6 +65,22 @@ describe("extractCitedOrganizations", () => {
   it("gives one candidate per organisation", () => {
     const html =
       "<p>Cet amendement a été travaillé avec la FNSEA. Cet amendement de repli est proposé par la FNSEA.</p>";
+    expect(extractCitedOrganizations(html)).toHaveLength(1);
+  });
+});
+
+describe("CITATION_PREFILTER_SQL_PATTERN", () => {
+  // The SQL runs it with ~* (POSIX, case-insensitive); this subset behaves the same in JS.
+  const prefilter = new RegExp(CITATION_PREFILTER_SQL_PATTERN, "i");
+  it.each([
+    "<p>Cet amendement a été travaillé avec la FNSEA.</p>",
+    "<p>Cet amendement a &#x00E9;t&#x00E9; travaill&#x00E9; avec la FNSEA.</p>",
+    "<p>Cet amendement a &#233;t&#233; travaill&#233; avec la FNSEA.</p>",
+    "<p>Cet amendement a &eacute;t&eacute; r&eacute;dig&eacute; avec ESS France.</p>",
+    "<p>Cet&nbsp;amendement&nbsp;est&nbsp;propos&#233;&nbsp;par ESS France.</p>",
+    "<p>Le présent amendement a été élaboré avec Régions de France.</p>",
+  ])("keeps every encoding the extractor reads: %s", (html) => {
+    expect(prefilter.test(html)).toBe(true);
     expect(extractCitedOrganizations(html)).toHaveLength(1);
   });
 });

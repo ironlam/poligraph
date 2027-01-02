@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
 import { isMissingTableError } from "@/lib/data/commune-population";
+import { anAmendmentUrl } from "@/lib/votes/amendment-text";
 import type { ProfileCitedOrganization, ProfileDeport, ProfileInterests } from "@/types/interests";
 
 /**
@@ -15,6 +16,8 @@ import type { ProfileCitedOrganization, ProfileDeport, ProfileInterests } from "
 export const MAX_PROFILE_DEPORTS = 30;
 export const MAX_PROFILE_CITED_ORGANIZATIONS = 10;
 export const MAX_DOSSIERS_PER_CITED_ORGANIZATION = 3;
+/** Source amendments linked per organisation, so each claim can be checked on the AN site. */
+export const MAX_AMENDMENTS_PER_CITED_ORGANIZATION = 3;
 
 async function readDeports(politicianId: string): Promise<ProfileDeport[]> {
   const rows = await db.parliamentaryDeport.findMany({
@@ -36,6 +39,12 @@ async function readDeports(politicianId: string): Promise<ProfileDeport[]> {
 
 type CitedRow = { id: string; name: string; amendments: number; total: number };
 type DossierRow = { organizationId: string; slug: string; title: string };
+type AmendmentRow = {
+  organizationId: string;
+  externalId: string;
+  number: string;
+  legislature: number;
+};
 
 async function readCitedOrganizations(
   politicianId: string
@@ -43,7 +52,7 @@ async function readCitedOrganizations(
   // Only the author of the amendment (the AN "auteur", first signatory), matched by AN identifier,
   // and only through a dictionary entry a reviewer accepted.
   const authored = Prisma.sql`
-    SELECT a."id", a."dossierId", c."aliasId"
+    SELECT a."id", a."dossierId", c."aliasId", a."externalId", a."number", a."legislature"
     FROM "AmendmentOrganizationCitation" c
     JOIN "Amendment" a ON a."id" = c."amendmentId"
     JOIN "OrganizationAlias" al ON al."id" = c."aliasId" AND al."status" = 'ACCEPTED'
@@ -82,6 +91,27 @@ async function readCitedOrganizations(
     WHERE rn <= ${MAX_DOSSIERS_PER_CITED_ORGANIZATION}
     ORDER BY "organizationId", rn
   `);
+  const amendments = await db.$queryRaw<AmendmentRow[]>(Prisma.sql`
+    WITH authored AS (${authored}),
+    ranked AS (
+      SELECT oa."A" AS "organizationId", au."externalId", au."number", au."legislature",
+             row_number() OVER (PARTITION BY oa."A" ORDER BY au."externalId" DESC) AS rn
+      FROM authored au
+      JOIN "_OrganizationToOrganizationAlias" oa ON oa."B" = au."aliasId"
+      WHERE oa."A" IN (${Prisma.join(ids)})
+    )
+    SELECT "organizationId", "externalId", "number", "legislature" FROM ranked
+    WHERE rn <= ${MAX_AMENDMENTS_PER_CITED_ORGANIZATION}
+    ORDER BY "organizationId", rn
+  `);
+  const sourcesByOrganization = new Map<string, { number: string; url: string }[]>();
+  for (const a of amendments) {
+    const url = anAmendmentUrl(a.legislature, a.externalId);
+    if (!url) continue;
+    const list = sourcesByOrganization.get(a.organizationId) ?? [];
+    list.push({ number: a.number, url });
+    sourcesByOrganization.set(a.organizationId, list);
+  }
   const byOrganization = new Map<string, { slug: string; title: string }[]>();
   for (const d of dossiers) {
     const list = byOrganization.get(d.organizationId) ?? [];
@@ -93,6 +123,7 @@ async function readCitedOrganizations(
       name: r.name,
       amendmentsCount: r.amendments,
       dossiers: byOrganization.get(r.id) ?? [],
+      amendments: sourcesByOrganization.get(r.id) ?? [],
     })),
     more: Math.max(0, (rows[0]?.total ?? 0) - rows.length),
   };

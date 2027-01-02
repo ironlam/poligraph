@@ -12,7 +12,8 @@ const index: DossierLinkIndex = {
   byTextNumber: new Map([["PION-1100", "pion1100"]]),
   legislatureStart: new Date("2024-07-18T00:00:00Z"),
 };
-const end2025 = new Date("2025-12-31T00:00:00Z");
+const end2025 = { start: new Date("2025-01-01T00:00:00Z"), end: new Date("2025-12-31T00:00:00Z") };
+const year2024 = { start: new Date("2024-01-01T00:00:00Z"), end: new Date("2024-12-31T00:00:00Z") };
 
 describe("budgetDossierYear", () => {
   it("recognises the exact yearly titles only", () => {
@@ -57,9 +58,16 @@ describe("linkActivityToDossier", () => {
       rule: "TEXT_NUMBER",
     });
     expect(linkActivityToDossier("Proposition de loi n° 1100 au Sénat", end2025, index)).toBeNull();
+    expect(linkActivityToDossier("Proposition de loi n° 1100", year2024, index)).toBeNull();
+  });
+
+  it("honours a legislature named by the fiche", () => {
     expect(
-      linkActivityToDossier("Proposition de loi n° 1100", new Date("2023-12-31T00:00:00Z"), index)
+      linkActivityToDossier("Proposition de loi n° 1100 (XVIe législature)", end2025, index)
     ).toBeNull();
+    expect(
+      linkActivityToDossier("Proposition de loi n° 1100 (17e législature)", year2024, index)
+    ).toEqual({ dossierId: "pion1100", rule: "TEXT_NUMBER" });
   });
 
   it("links nothing on a guess", () => {

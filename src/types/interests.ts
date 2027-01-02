@@ -20,6 +20,8 @@ export interface ProfileCitedOrganization {
   amendmentsCount: number;
   /** Dossiers of those amendments, most recent first, bounded. */
   dossiers: { slug: string; title: string }[];
+  /** A few of the amendments themselves, linked to their official page (exposé sommaire). */
+  amendments: { number: string; url: string }[];
 }
 
 export interface ProfileInterests {

@@ -142,8 +142,11 @@ export function extractCitedOrganizations(exposeHtml: string | null): CitedOrgan
 }
 
 /**
- * SQL prefilter for the detector: a case-insensitive POSIX pattern on the raw exposé, broader
- * than `CITATION` (it runs before the HTML entities are decoded), so no real citation is left out.
+ * SQL prefilter for the detector: a case-insensitive POSIX pattern on the raw exposé. It must stay
+ * a superset of `CITATION`, which runs after the HTML entities are decoded: an accented letter may
+ * arrive as itself, as a named entity (&eacute;) or as a numeric one (&#233;, &#x00E9;), and a
+ * space as &nbsp;. So it only asks for "amendement" followed, within the same sentence, by one of
+ * the verbs, each written from its unaccented letters. Tested against those encodings.
  */
-export const CITATION_PREFILTER_SQL_PATTERN =
-  "amendement[^.]{0,30}(a été|est|a &#x00e9;t&#x00e9;|a &eacute;t&eacute;)[^.]{0,5}(travaill|propos|sugg|co-constru|coconstru|construit|r.dig|.labor|pr.par|inspir|transmis)";
+const ANY_LETTER = "(.|&[#a-z0-9]{1,8};)";
+export const CITATION_PREFILTER_SQL_PATTERN = `amendement[^.]{0,120}(travaill|propos|sugg|constru|r${ANY_LETTER}dig|${ANY_LETTER}labor|pr${ANY_LETTER}par|inspir|transmis)`;

@@ -53,18 +53,39 @@ describe("toRegistryOrganization", () => {
     expect(JSON.stringify(org)).not.toContain("dirigeants");
   });
 
+  it("refuses an entry whose activities key is gone", () => {
+    expect(
+      toRegistryOrganization({
+        identifiantNational: "1",
+        typeIdentifiantNational: "SIREN",
+        denomination: "X",
+      })
+    ).toBeNull();
+  });
+
   it("refuses an entry without identifier", () => {
     expect(toRegistryOrganization({ denomination: "X" })).toBeNull();
   });
 });
 
+const shape = (over: Partial<Parameters<typeof assertRegistryShape>[0]>) =>
+  assertRegistryShape({
+    seen: 3983,
+    invalid: 2,
+    activities: 113_631,
+    known: 3980,
+    gone: 20,
+    ...over,
+  });
+
 describe("assertRegistryShape", () => {
   it("accepts a normal run", () => {
-    expect(() => assertRegistryShape(3983, 2, 3980, 20)).not.toThrow();
+    expect(() => shape({})).not.toThrow();
   });
   it("stops on a truncated file, a reshaped file or a mass disappearance", () => {
-    expect(() => assertRegistryShape(500, 0, 3980, 0)).toThrow(/incomplet/);
-    expect(() => assertRegistryShape(3983, 400, 3980, 0)).toThrow(/forme/);
-    expect(() => assertRegistryShape(3983, 0, 3980, 300)).toThrow(/disparues/);
+    expect(() => shape({ seen: 500 })).toThrow(/incomplet/);
+    expect(() => shape({ invalid: 400 })).toThrow(/illisibles/);
+    expect(() => shape({ activities: 0 })).toThrow(/actions lues/);
+    expect(() => shape({ gone: 300 })).toThrow(/disparues/);
   });
 });

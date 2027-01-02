@@ -7,9 +7,12 @@
  * - BUDGET_YEAR: "projet de loi de finances pour 2026", "PLF 2026", "PLFSS pour 2026"… The yearly
  *   budget texts have one title per year, so the year designates a single dossier. Amending budget
  *   laws ("rectificative", "fin de gestion") are left out: several exist in a year.
- * - TEXT_NUMBER: "proposition de loi n° 1100", "projet de loi n°1906", for a fiche whose exercise
- *   ends after the current legislature began, matched against the number of the dossier's initial AN text.
- *   A fiche that mentions the Sénat is left out: Senate texts have their own numbering.
+ * - TEXT_NUMBER: "proposition de loi n° 1100", "projet de loi n°1906", matched against the number
+ *   of the dossier's initial AN text, only when the legislature is certain: the fiche names the
+ *   current one ("XVIIe législature", "17e législature"), or names none and its whole exercise
+ *   falls inside the current legislature. A fiche naming another legislature, or whose exercise
+ *   spans the 2024 dissolution without naming one, is left out: numbers restart with each
+ *   legislature. A fiche that mentions the Sénat is left out too (Senate numbering).
  *
  * Anything else stays unlinked and is not stored: a dossier page shows no organisation on a guess.
  * Measured on the directory of 2027-01-01: about 7,000 fiches name a budget text, 18 a text number.
@@ -46,6 +49,26 @@ const AMENDING_BUDGET =
 const TEXT_NUMBER =
   /\b(proposition|projet)s?\s+de\s+loi\s+(?:organique\s+)?n\s*[°ºo]\s*(\d{2,4})\b/iu;
 const SENATE = /s[ée]nat/iu;
+/** "XVIe législature", "16e législature", "16ème législature". */
+const LEGISLATURE = /\b([XVI]+|\d{1,2})\s*(?:e|è|ème|eme)\s+l[ée]gislature\b/iu;
+
+const ROMAN: Record<string, number> = { I: 1, V: 5, X: 10 };
+function romanToNumber(value: string): number {
+  let total = 0;
+  for (let i = 0; i < value.length; i++) {
+    const current = ROMAN[value[i]!.toUpperCase()] ?? 0;
+    const next = ROMAN[value[i + 1]?.toUpperCase() ?? ""] ?? 0;
+    total += current < next ? -current : current;
+  }
+  return total;
+}
+
+/** Legislature named by the text, or null when none is named. */
+export function namedLegislature(text: string): number | null {
+  const match = LEGISLATURE.exec(text);
+  if (!match) return null;
+  return /^\d+$/.test(match[1]!) ? Number(match[1]) : romanToNumber(match[1]!);
+}
 
 /** Title of a yearly budget dossier, as the AN data names it, to build the index. */
 export function budgetDossierYear(
@@ -70,7 +93,7 @@ export function textNumberKey(documentExternalId: string | null): string | null 
 
 export function linkActivityToDossier(
   object: string,
-  exerciseEnd: Date | null,
+  exercise: { start: Date | null; end: Date | null },
   index: DossierLinkIndex
 ): DossierLink | null {
   const social = SOCIAL_SECURITY.exec(object);
@@ -88,7 +111,11 @@ export function linkActivityToDossier(
   const text = TEXT_NUMBER.exec(object);
   if (text) {
     if (SENATE.test(object)) return null;
-    if (!exerciseEnd || exerciseEnd < index.legislatureStart) return null;
+    const legislature = namedLegislature(object);
+    if (legislature !== null && legislature !== CURRENT_LEGISLATURE) return null;
+    if (legislature === null && (!exercise.start || exercise.start < index.legislatureStart)) {
+      return null;
+    }
     const kind = text[1]!.toLowerCase() === "proposition" ? "PION" : "PRJL";
     const dossierId = index.byTextNumber.get(`${kind}-${Number(text[2])}`);
     return dossierId ? { dossierId, rule: "TEXT_NUMBER" } : null;
