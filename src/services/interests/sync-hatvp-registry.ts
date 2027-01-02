@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { streamHatvpRegistryEntries } from "@/lib/api/interests-sources";
 import {
   assertRegistryShape,
+  organizationDisplayName,
   toRegistryOrganization,
   type RegistryOrganization,
 } from "@/lib/interests/hatvp-registry";
@@ -39,7 +40,7 @@ export interface SyncHatvpRegistryResult {
   activitiesGone: number;
   /** Dossiers whose list of organisations changed: the dossier pages to refresh. */
   changedDossierIds: string[];
-  /** Profiles refreshed because an organisation they cite was renamed. */
+  /** Profiles refreshed because an organisation they cite was renamed (or its shown label changed). */
   profilesToRefresh: number;
 }
 
@@ -180,7 +181,14 @@ export async function syncHatvpRegistry(
         prev.hatvpGoneAt !== null;
       if (!differs) continue;
       result.organizationsUpdated++;
-      if (prev.name !== org.name) renamed.push(prev.id);
+      // A withheld name ("[ND]") is shown by its category: a new category is a new label.
+      const shownBefore = organizationDisplayName(prev.name, prev.hatvpCategory);
+      if (
+        prev.name !== org.name ||
+        shownBefore !== organizationDisplayName(org.name, org.category)
+      ) {
+        renamed.push(prev.id);
+      }
       if (!dryRun) await db.organization.update({ where: { id: prev.id }, data });
       continue;
     }
