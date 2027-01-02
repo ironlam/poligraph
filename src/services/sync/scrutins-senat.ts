@@ -254,7 +254,7 @@ export function parseScrutinMetadata(
 
     // Determine result
     const hasAdoption = /Le\s+Sénat\s+a\s+adopté|a\s+été\s+adopté/i.test(textContent);
-    const hasRejection = /n['']a\s+pas\s+adopté|a\s+été\s+rejeté|rejet/i.test(textContent);
+    const hasRejection = /n['’]a\s+pas\s+adopté|a\s+été\s+rejeté/i.test(textContent);
     const result: VotingResult = hasAdoption && !hasRejection ? "ADOPTED" : "REJECTED";
 
     return {
