@@ -23,6 +23,13 @@ import {
 } from "@/lib/factchecks/source-freshness";
 import { updateFactcheckStatus } from "./actions";
 import { parsePageParam } from "@/lib/data/query-params";
+import {
+  BulkSelectionProvider,
+  RowCheckbox,
+  SelectAllCheckbox,
+} from "@/components/admin/bulk/BulkSelection";
+import { BULK_MAX } from "@/lib/admin/bulk";
+import { FactcheckBulkBar } from "./_components/FactcheckBulkBar";
 
 interface PageProps {
   searchParams: Promise<{
@@ -32,10 +39,13 @@ interface PageProps {
     status?: string;
     review?: string;
     page?: string;
+    taille?: string;
   }>;
 }
 
 const ITEMS_PER_PAGE = 20;
+/** The long page matches the batch ceiling, so "tout cocher" fills exactly one batch. */
+const LONG_PAGE = BULK_MAX;
 
 async function getFactChecks(params: {
   search?: string;
@@ -44,6 +54,7 @@ async function getFactChecks(params: {
   status?: PublicationStatus;
   toReview: boolean;
   page: number;
+  perPage: number;
 }) {
   const where: Prisma.FactCheckWhereInput = {};
 
@@ -71,8 +82,8 @@ async function getFactChecks(params: {
     db.factCheck.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      skip: (params.page - 1) * ITEMS_PER_PAGE,
-      take: ITEMS_PER_PAGE,
+      skip: (params.page - 1) * params.perPage,
+      take: params.perPage,
       select: {
         id: true,
         title: true,
@@ -98,7 +109,7 @@ async function getFactChecks(params: {
     db.factCheck.count({ where }),
   ]);
 
-  return { factChecks, total, totalPages: Math.ceil(total / ITEMS_PER_PAGE) };
+  return { factChecks, total, totalPages: Math.ceil(total / params.perPage) };
 }
 
 async function getStats() {
@@ -183,6 +194,7 @@ const RATING_OPTIONS: FactCheckRating[] = [
 export default async function AdminFactchecksPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const page = parsePageParam(params.page);
+  const perPage = params.taille === String(LONG_PAGE) ? LONG_PAGE : ITEMS_PER_PAGE;
   const rating = RATING_OPTIONS.includes(params.rating as FactCheckRating)
     ? (params.rating as FactCheckRating)
     : undefined;
@@ -200,6 +212,7 @@ export default async function AdminFactchecksPage({ searchParams }: PageProps) {
       status,
       toReview: params.review === "1",
       page,
+      perPage,
     }),
     getStats(),
     getSources(),
@@ -448,141 +461,179 @@ export default async function AdminFactchecksPage({ searchParams }: PageProps) {
       </div>
 
       {/* Table */}
-      <Card>
-        <CardContent className="p-0">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <span className="text-sm text-muted-foreground">
-              {total} fact-check{total !== 1 ? "s" : ""} trouvé{total !== 1 ? "s" : ""}
-            </span>
-            {totalPages > 1 && (
-              <span className="text-xs text-muted-foreground">
-                Page {page}/{totalPages}
-              </span>
-            )}
-          </div>
+      <BulkSelectionProvider selectableIds={factChecks.map((fc) => fc.id)}>
+        <Card>
+          <CardContent className="p-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1 border-b border-border">
+              <div className="flex flex-wrap items-center gap-2">
+                <SelectAllCheckbox label={`Tout cocher (${factChecks.length})`} />
+                <span className="text-sm text-muted-foreground">
+                  {total} fact-check{total !== 1 ? "s" : ""} trouvé{total !== 1 ? "s" : ""}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                {total > ITEMS_PER_PAGE && (
+                  <Link
+                    href={{
+                      pathname: "/admin/factchecks",
+                      query: {
+                        ...params,
+                        taille: perPage === LONG_PAGE ? undefined : String(LONG_PAGE),
+                        page: undefined,
+                      },
+                    }}
+                    prefetch={false}
+                    className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
+                  >
+                    {perPage === LONG_PAGE
+                      ? `Revenir à ${ITEMS_PER_PAGE} par page`
+                      : `Afficher ${LONG_PAGE} par page`}
+                  </Link>
+                )}
+                {totalPages > 1 && (
+                  <span className="text-xs text-muted-foreground">
+                    Page {page}/{totalPages}
+                  </span>
+                )}
+              </div>
+            </div>
 
-          {factChecks.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left">
-                    <th className="px-4 py-3 font-medium text-muted-foreground">Titre</th>
-                    <th className="px-4 py-3 font-medium text-muted-foreground">Source</th>
-                    <th className="px-4 py-3 font-medium text-muted-foreground">Verdict</th>
-                    <th className="px-4 py-3 font-medium text-muted-foreground">Statut</th>
-                    <th className="px-4 py-3 font-medium text-muted-foreground">Mentions</th>
-                    <th className="px-4 py-3 font-medium text-muted-foreground">Date</th>
-                    <th className="px-4 py-3 font-medium text-muted-foreground">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {factChecks.map((fc) => (
-                    <tr key={fc.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="px-4 py-3 max-w-md">
-                        <a
-                          href={fc.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-medium hover:underline line-clamp-2 text-primary"
-                        >
-                          {fc.title}
-                        </a>
-                        <Link
-                          href={`/admin/factchecks/${fc.id}/hatvp`}
-                          prefetch={false}
-                          className="inline-flex min-h-11 items-center text-xs text-primary hover:underline"
-                        >
-                          Références HATVP
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="outline">{fc.source}</Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        {isPendingVerdict(fc) ? (
-                          <Link
-                            href="/admin/factchecks/verdicts"
-                            prefetch={false}
-                            className="inline-flex min-h-11 items-center text-xs font-medium text-primary underline underline-offset-2"
-                          >
-                            Verdict à saisir
-                          </Link>
-                        ) : (
-                          <VerdictSelect factcheckId={fc.id} currentRating={fc.verdictRating} />
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <PublicationStatusSelect
-                          entityId={fc.id}
-                          entityType="factcheck"
-                          currentStatus={fc.publicationStatus}
-                          onChange={updateFactcheckStatus}
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        {fc.mentions.length > 0 ? (
-                          <div className="flex flex-wrap gap-1">
-                            {fc.mentions.map((m) => (
-                              <span
-                                key={m.id}
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full ${
-                                  needsMentionReview(m)
-                                    ? "bg-orange-50 border border-orange-200"
-                                    : "bg-muted"
-                                }`}
-                              >
-                                <Link
-                                  href={`/politiques/${m.politician.slug}`}
-                                  className="hover:underline"
-                                  prefetch={false}
-                                >
-                                  {m.politician.fullName}
-                                </Link>
-                                {needsMentionReview(m) && (
-                                  <MentionReviewButton
-                                    mentionId={m.id}
-                                    matchedName={m.matchedName}
-                                    politicianName={m.politician.fullName}
-                                  />
-                                )}
-                                <ClaimantToggle mentionId={m.id} isClaimant={m.isClaimant} />
-                                <AdminDeleteButton
-                                  endpoint={`/api/admin/factchecks/mentions/${m.id}`}
-                                  label="Délier"
-                                  confirmMessage={`Délier ${m.politician.fullName} de ce fact-check ?`}
-                                  size="icon"
-                                />
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                        <AddMentionButton factcheckId={fc.id} />
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                        {formatDateShort(fc.publishedAt)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <AdminDeleteButton
-                          endpoint={`/api/admin/factchecks/${fc.id}`}
-                          confirmMessage={`Supprimer le fact-check "${fc.title.slice(0, 60)}..." et toutes ses mentions ?`}
-                        />
-                      </td>
+            {factChecks.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left">
+                      <th className="w-11 px-1 py-3">
+                        <span className="sr-only">Sélection</span>
+                      </th>
+                      <th className="px-4 py-3 font-medium text-muted-foreground">Titre</th>
+                      <th className="px-4 py-3 font-medium text-muted-foreground">Source</th>
+                      <th className="px-4 py-3 font-medium text-muted-foreground">Verdict</th>
+                      <th className="px-4 py-3 font-medium text-muted-foreground">Statut</th>
+                      <th className="px-4 py-3 font-medium text-muted-foreground">Mentions</th>
+                      <th className="px-4 py-3 font-medium text-muted-foreground">Date</th>
+                      <th className="px-4 py-3 font-medium text-muted-foreground">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="p-8 text-center text-sm text-muted-foreground">
-              {hasFilters
-                ? "Aucun fact-check trouvé avec ces critères"
-                : "Aucun fact-check enregistré"}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {factChecks.map((fc) => (
+                      <tr key={fc.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="px-1 py-1 align-top">
+                          <RowCheckbox id={fc.id} label={`Cocher le fact-check ${fc.title}`} />
+                        </td>
+                        <td className="px-4 py-3 max-w-md">
+                          <a
+                            href={fc.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium hover:underline line-clamp-2 text-primary"
+                          >
+                            {fc.title}
+                          </a>
+                          <Link
+                            href={`/admin/factchecks/${fc.id}/hatvp`}
+                            prefetch={false}
+                            className="inline-flex min-h-11 items-center text-xs text-primary hover:underline"
+                          >
+                            Références HATVP
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="outline">{fc.source}</Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          {isPendingVerdict(fc) ? (
+                            <Link
+                              href="/admin/factchecks/verdicts"
+                              prefetch={false}
+                              className="inline-flex min-h-11 items-center text-xs font-medium text-primary underline underline-offset-2"
+                            >
+                              Verdict à saisir
+                            </Link>
+                          ) : (
+                            <VerdictSelect factcheckId={fc.id} currentRating={fc.verdictRating} />
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <PublicationStatusSelect
+                            entityId={fc.id}
+                            entityType="factcheck"
+                            currentStatus={fc.publicationStatus}
+                            onChange={updateFactcheckStatus}
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          {fc.mentions.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {fc.mentions.map((m) => (
+                                <span
+                                  key={m.id}
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full ${
+                                    needsMentionReview(m)
+                                      ? "bg-orange-50 border border-orange-200"
+                                      : "bg-muted"
+                                  }`}
+                                >
+                                  <Link
+                                    href={`/politiques/${m.politician.slug}`}
+                                    className="hover:underline"
+                                    prefetch={false}
+                                  >
+                                    {m.politician.fullName}
+                                  </Link>
+                                  {needsMentionReview(m) && (
+                                    <MentionReviewButton
+                                      mentionId={m.id}
+                                      matchedName={m.matchedName}
+                                      politicianName={m.politician.fullName}
+                                    />
+                                  )}
+                                  <ClaimantToggle mentionId={m.id} isClaimant={m.isClaimant} />
+                                  <AdminDeleteButton
+                                    endpoint={`/api/admin/factchecks/mentions/${m.id}`}
+                                    label="Délier"
+                                    confirmMessage={`Délier ${m.politician.fullName} de ce fact-check ?`}
+                                    size="icon"
+                                  />
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
+                          <AddMentionButton factcheckId={fc.id} />
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                          {formatDateShort(fc.publishedAt)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <AdminDeleteButton
+                            endpoint={`/api/admin/factchecks/${fc.id}`}
+                            confirmMessage={`Supprimer le fact-check "${fc.title.slice(0, 60)}..." et toutes ses mentions ?`}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="p-8 text-center text-sm text-muted-foreground">
+                {hasFilters
+                  ? "Aucun fact-check trouvé avec ces critères"
+                  : "Aucun fact-check enregistré"}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <FactcheckBulkBar
+          rows={factChecks.map((fc) => ({
+            id: fc.id,
+            publicationStatus: fc.publicationStatus,
+            pendingVerdict: isPendingVerdict(fc),
+          }))}
+        />
+      </BulkSelectionProvider>
 
       {/* Pagination */}
       {totalPages > 1 && (

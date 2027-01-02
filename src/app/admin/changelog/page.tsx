@@ -11,6 +11,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CHANGELOG_TYPE_LABELS } from "@/config/labels";
 import { formatChangelogDay } from "@/lib/changelog/format";
+import {
+  BulkActionBar,
+  BulkActionButton,
+  BulkSelectionProvider,
+  RowCheckbox,
+  SelectAllCheckbox,
+} from "@/components/admin/bulk/BulkSelection";
+import { setChangelogStatusBulkAction } from "./actions";
 
 type EntryType = keyof typeof CHANGELOG_TYPE_LABELS;
 
@@ -71,6 +79,7 @@ export default function ChangelogAdminPage() {
   const editing = entries.find((entry) => entry.id === editingId) ?? null;
   const shown = entries.filter((entry) => view === "ALL" || entry.status === view);
   const draftCount = entries.filter((entry) => entry.status === "DRAFT").length;
+  const statusById = new Map(entries.map((entry) => [entry.id, entry.status]));
 
   function startEdit(entry: Entry) {
     setEditingId(entry.id);
@@ -208,68 +217,122 @@ export default function ChangelogAdminPage() {
 
       <div className="flex flex-wrap items-start gap-6">
         <section aria-label="Liste des entrées" className="min-w-0 flex-[999_1_520px]">
-          <Card>
-            <CardContent className="p-0">
-              {loading ? (
-                <p className="p-4 text-sm text-muted-foreground">Chargement…</p>
-              ) : shown.length === 0 ? (
-                <p className="p-4 text-sm text-muted-foreground">
-                  Aucune entrée dans cette vue pour le moment.
-                </p>
-              ) : (
-                <ul className="divide-y">
-                  {shown.map((entry) => (
-                    <li
-                      key={entry.id}
-                      className={`flex flex-wrap items-start gap-3 p-4 ${
-                        entry.id === editingId ? "bg-accent" : ""
-                      }`}
-                    >
-                      <time
-                        dateTime={entry.date}
-                        className="basis-32 shrink-0 text-sm tabular-nums text-muted-foreground-strong"
-                      >
-                        {formatChangelogDay(entry.date)}
-                      </time>
-                      <div className="min-w-0 flex-1 basis-56 space-y-1">
-                        <p className="font-bold">{entry.title}</p>
-                        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground-strong">
-                          <span className="rounded-full border px-2.5 py-0.5 font-bold">
-                            {CHANGELOG_TYPE_LABELS[entry.type]}
-                          </span>
-                          <span className="rounded-full border px-2.5 py-0.5 font-bold">
-                            {entry.status === "PUBLISHED" ? "Publiée" : "Brouillon"}
-                          </span>
-                        </p>
-                      </div>
-                      <div className="flex items-center">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-11 w-11"
-                          onClick={() => startEdit(entry)}
-                          aria-label={`Modifier l'entrée ${entry.title}`}
-                          title="Modifier"
+          <BulkSelectionProvider selectableIds={shown.map((entry) => entry.id)}>
+            <Card>
+              <CardContent className="p-0">
+                {loading ? (
+                  <p className="p-4 text-sm text-muted-foreground">Chargement…</p>
+                ) : shown.length === 0 ? (
+                  <p className="p-4 text-sm text-muted-foreground">
+                    Aucune entrée dans cette vue pour le moment.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-x-3 border-b px-2 py-1 text-xs text-muted-foreground-strong">
+                      <SelectAllCheckbox label={`Tout cocher (${shown.length})`} />
+                      <span>
+                        Cochez des entrées pour les publier ou les repasser en brouillon d{"'"}un
+                        coup.
+                      </span>
+                    </div>
+                    <ul className="divide-y">
+                      {shown.map((entry) => (
+                        <li
+                          key={entry.id}
+                          className={`flex flex-wrap items-start gap-3 py-3 pl-2 pr-4 ${
+                            entry.id === editingId ? "bg-accent" : ""
+                          }`}
                         >
-                          <Pencil className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-11 w-11"
-                          onClick={() => setDeleteTarget(entry)}
-                          aria-label={`Supprimer l'entrée ${entry.title}`}
-                          title="Supprimer"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+                          <RowCheckbox id={entry.id} label={`Cocher l'entrée ${entry.title}`} />
+                          <time
+                            dateTime={entry.date}
+                            className="basis-32 shrink-0 text-sm tabular-nums text-muted-foreground-strong"
+                          >
+                            {formatChangelogDay(entry.date)}
+                          </time>
+                          <div className="min-w-0 flex-1 basis-56 space-y-1">
+                            <p className="font-bold">{entry.title}</p>
+                            {/* The text is read here, so a batch can be reviewed without opening each entry. */}
+                            <p className="line-clamp-3 text-sm">{entry.body}</p>
+                            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground-strong">
+                              <span className="rounded-full border px-2.5 py-0.5 font-bold">
+                                {CHANGELOG_TYPE_LABELS[entry.type]}
+                              </span>
+                              <span className="rounded-full border px-2.5 py-0.5 font-bold">
+                                {entry.status === "PUBLISHED" ? "Publiée" : "Brouillon"}
+                              </span>
+                              {entry.sourceUrl ? (
+                                <a
+                                  href={entry.sourceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex min-h-11 items-center underline underline-offset-2"
+                                  aria-label={`Source de l'entrée ${entry.title} (nouvel onglet)`}
+                                >
+                                  Source
+                                </a>
+                              ) : (
+                                <span className="rounded-full border border-destructive px-2.5 py-0.5 font-bold text-destructive">
+                                  Sans source : publication impossible
+                                </span>
+                              )}
+                            </p>
+                          </div>
+                          <div className="flex items-center">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-11 w-11"
+                              onClick={() => startEdit(entry)}
+                              aria-label={`Modifier l'entrée ${entry.title}`}
+                              title="Modifier"
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-11 w-11"
+                              onClick={() => setDeleteTarget(entry)}
+                              aria-label={`Supprimer l'entrée ${entry.title}`}
+                              title="Supprimer"
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+            <BulkActionBar>
+              <BulkActionButton
+                label={(count) => `Publier ${count}`}
+                confirmTitle={(count) =>
+                  count > 1 ? `Publier ces ${count} entrées ?` : "Publier cette entrée ?"
+                }
+                confirmDescription="Elles apparaîtront sur /changelog et dans le flux RSS, à la date indiquée sur chacune. Une entrée sans source bloque tout le lot."
+                eligible={(id) => statusById.get(id) === "DRAFT"}
+                action={(ids) => setChangelogStatusBulkAction({ ids, status: "PUBLISHED" })}
+                onDone={load}
+              />
+              <BulkActionButton
+                variant="outline"
+                label={(count) => `Repasser ${count} en brouillon`}
+                confirmTitle={(count) =>
+                  count > 1
+                    ? `Repasser ces ${count} entrées en brouillon ?`
+                    : "Repasser cette entrée en brouillon ?"
+                }
+                confirmDescription="Elles disparaîtront de /changelog et du flux RSS jusqu'à leur prochaine publication."
+                eligible={(id) => statusById.get(id) === "PUBLISHED"}
+                action={(ids) => setChangelogStatusBulkAction({ ids, status: "DRAFT" })}
+                onDone={load}
+              />
+            </BulkActionBar>
+          </BulkSelectionProvider>
         </section>
 
         <form

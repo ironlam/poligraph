@@ -8,6 +8,10 @@ import { PublicationStatus } from "@/generated/prisma";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canPublishFactCheck } from "@/lib/factchecks/pending-verdict";
+import { bulkIdsSchema, bulkInvalid, pluralize, type BulkActionResult } from "@/lib/admin/bulk";
+import { adminAction } from "@/lib/admin/action";
+import { actionRequestMeta } from "@/lib/admin/request-meta";
+import { setFactCheckStatusBulk } from "@/services/factchecks/bulk-status";
 
 const updateFactcheckStatusArgs = z.tuple([z.string(), z.enum(PublicationStatus)]);
 
@@ -42,4 +46,40 @@ export const updateFactcheckStatus = adminActionArgs(
     await refreshProfilesForModeration({ factCheckId: id }, "admin:fact-check-statut");
     revalidatePath("/admin/factchecks");
   }
+);
+
+const bulkStatusSchema = z.strictObject({
+  ids: bulkIdsSchema,
+  status: z.enum(["PUBLISHED", "REJECTED"]),
+});
+
+export const setFactcheckStatusBulk = adminAction(
+  bulkStatusSchema,
+  async ({ ids, status }): Promise<BulkActionResult> => {
+    const result = await setFactCheckStatusBulk(ids, status, await actionRequestMeta());
+    if (!result.ok) {
+      if (result.reason === "MISSING") {
+        return {
+          ok: false,
+          message: `${pluralize(result.count, "fact-check a été supprimé", "fact-checks ont été supprimés")} entre-temps : rechargez la page.`,
+        };
+      }
+      return {
+        ok: false,
+        message: `Rien n'a été publié. Verdict de la rédaction à saisir d'abord : ${result.titles.join(" ; ")}`,
+      };
+    }
+    revalidatePath("/admin/factchecks");
+    if (result.changed === 0) {
+      return { ok: true, message: "Aucun changement : ces fact-checks avaient déjà ce statut." };
+    }
+    return {
+      ok: true,
+      message:
+        status === "PUBLISHED"
+          ? pluralize(result.changed, "fact-check publié", "fact-checks publiés")
+          : pluralize(result.changed, "fact-check rejeté", "fact-checks rejetés"),
+    };
+  },
+  { onInvalid: bulkInvalid }
 );
