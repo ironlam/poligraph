@@ -64,8 +64,8 @@ export const FROZEN_TAGS = ["elections-municipales-2026", "parrainages"] as cons
 // "newsletter" is the feed of the Substack newsletter (src/lib/data/newsletter.ts), read on the
 // home page. Purged by an operator after publishing an article; otherwise the daily revalidate of
 // its profile brings the new article.
-// "speaking-time" is the Arcom speaking time (src/lib/data/speaking-time.ts): the profile block and
-// the presidential page. Purged by name by `sync:temps-parole` after a run that wrote something,
+// "speaking-time" is the Arcom speaking time (src/lib/data/speaking-time.ts): the profile block, the
+// presidential page, the party view (/statistiques/temps-de-parole) and its line on party pages. Purged by name by `sync:temps-parole` after a run that wrote something,
 // once a month out of campaign; no other sync changes what it reads.
 export const NARROW_TAGS = [
   "declarations",
