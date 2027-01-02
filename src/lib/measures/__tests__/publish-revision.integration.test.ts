@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, expect, expectTypeOf, it } from "vitest";
 import { assertDisposableTestDb, describeIfDisposableDb } from "@/test/db-guard";
 import type { publishMeasureRevision as PublishFn } from "../transitions";
-import { draftInput, seedMeasureWithDraft, withIndexingRejected } from "./helpers";
+import {
+  draftInput,
+  publishSeededMeasure,
+  seedMeasureWithDraft,
+  uniqueSlug,
+  withIndexingRejected,
+} from "./helpers";
 
 // Deferred: `../transitions` imports `@/lib/db` as a value, which throws at module load
 // without DATABASE_URL. The type-only import above is erased, so it costs nothing.
@@ -24,6 +30,7 @@ let reviewMeasureRevision: typeof import("../transitions").reviewMeasureRevision
 // the authenticated actor to the audit log. Neither declares a review: the transition still
 // reads reviewedAt from the stored revision. The exact shape is kept rather than loosened,
 // so that any future field has to be added here deliberately.
+// `keepSubtopicIds` confirms named subtopics, never the revision itself.
 it("keeps the publication input free of any review field", () => {
   expectTypeOf<Parameters<typeof PublishFn>[0]>().toEqualTypeOf<{
     measureId: string;
@@ -31,6 +38,7 @@ it("keeps the publication input free of any review field", () => {
     publishedBy?: string;
     expectedUpdatedAt?: Date;
     batchKind?: "FIRST_PUBLICATION" | "CONTEXT_CORRECTION" | "TEXT_CORRECTION";
+    keepSubtopicIds?: string[];
   }>();
 });
 
@@ -306,5 +314,205 @@ describeIfDisposableDb("publishMeasureRevision guards", () => {
     // createMeasure's own atomicity test.
     expect(doc.visibility).toBe("ADMIN_ONLY");
     expect(doc.sourceRevisionId).toBe(unreviewed);
+  });
+});
+
+describeIfDisposableDb("publishMeasureRevision et sous-thèmes reportés", () => {
+  beforeAll(async () => {
+    assertDisposableTestDb();
+    ({ db } = await import("@/lib/db"));
+    ({ draftMeasureRevision, publishMeasureRevision, reviewMeasureRevision } =
+      await import("../transitions"));
+  });
+
+  /** A published measure with approved subtopics, and a reviewed correction of its text. */
+  async function seedReviewedCorrection(labels: string[]) {
+    const { measureId, revisionId: publishedId } = await publishSeededMeasure();
+    const subtopicIds: string[] = [];
+    for (const label of labels) {
+      const subtopic = await db.measureSubtopic.create({
+        data: {
+          slug: uniqueSlug("sous-theme"),
+          label,
+          description: "Définition.",
+          theme: "LOGEMENT_URBANISME",
+        },
+      });
+      subtopicIds.push(subtopic.id);
+      await db.measureRevisionSubtopic.create({
+        data: {
+          revisionId: publishedId,
+          subtopicId: subtopic.id,
+          status: "APPROVED",
+          method: "llm",
+          classifierVersion: "test",
+          taxonomyVersion: "test",
+          reviewedAt: new Date("2027-01-02T00:00:00Z"),
+          reviewedBy: "relecteur",
+        },
+      });
+    }
+    const { revisionId } = await draftMeasureRevision(
+      draftInput(measureId, "Encadrer strictement les loyers dans les zones tendues.")
+    );
+    await reviewMeasureRevision({ measureId, revisionId, reviewedBy: "relecteur" });
+    return { measureId, revisionId, subtopicIds };
+  }
+
+  const statuses = async (revisionId: string) =>
+    Object.fromEntries(
+      (await db.measureRevisionSubtopic.findMany({ where: { revisionId } })).map((row) => [
+        row.subtopicId,
+        row.status,
+      ])
+    );
+
+  it("approuve les seuls sous-thèmes que le relecteur conserve, et le journalise", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A", "B"]);
+    const [kept, dropped] = subtopicIds as [string, string];
+
+    await publishMeasureRevision({
+      measureId,
+      revisionId,
+      publishedBy: "admin",
+      keepSubtopicIds: [kept],
+    });
+
+    expect(await statuses(revisionId)).toEqual({ [kept]: "APPROVED", [dropped]: "SUGGESTED" });
+    const logs = await db.auditLog.findMany({
+      where: { action: "REVIEW_SUBTOPIC", entityId: revisionId },
+    });
+    expect(logs).toEqual([
+      expect.objectContaining({
+        userId: "admin",
+        changes: { subtopicId: kept, status: "APPROVED", keptAtPublication: true },
+      }),
+    ]);
+  });
+
+  it("n'approuve rien sans confirmation", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A"]);
+
+    await publishMeasureRevision({ measureId, revisionId, publishedBy: "admin" });
+
+    expect(await statuses(revisionId)).toEqual({ [subtopicIds[0]!]: "SUGGESTED" });
+  });
+
+  it("refuse toute la publication si un sous-thème n'est pas un report en attente", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A", "B"]);
+    // A classifier proposal: nobody ever approved it, so publishing cannot do it in passing.
+    await db.measureRevisionSubtopic.updateMany({
+      where: { revisionId, subtopicId: subtopicIds[1] },
+      data: { method: "llm" },
+    });
+
+    await expect(
+      publishMeasureRevision({
+        measureId,
+        revisionId,
+        publishedBy: "admin",
+        keepSubtopicIds: subtopicIds,
+      })
+    ).rejects.toThrow(/rechargez la fiche/);
+
+    const measure = await db.measure.findUniqueOrThrow({ where: { id: measureId } });
+    expect(measure.publishedRevisionId).not.toBe(revisionId);
+    expect(Object.values(await statuses(revisionId))).toEqual(["SUGGESTED", "SUGGESTED"]);
+  });
+
+  it("exige un relecteur identifié et respecte la limite de sous-thèmes", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A"]);
+
+    await expect(
+      publishMeasureRevision({ measureId, revisionId, keepSubtopicIds: subtopicIds })
+    ).rejects.toThrow(/doit être identifié/);
+    await expect(
+      publishMeasureRevision({
+        measureId,
+        revisionId,
+        publishedBy: "admin",
+        keepSubtopicIds: [...subtopicIds, "b", "c", "d"],
+      })
+    ).rejects.toThrow(/rechargez la fiche/);
+  });
+
+  it("refuse un quatrième sous-thème approuvé", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A", "B", "C"]);
+    const extra = await db.measureSubtopic.create({
+      data: {
+        slug: uniqueSlug("sous-theme"),
+        label: "D",
+        description: "Définition.",
+        theme: "LOGEMENT_URBANISME",
+      },
+    });
+    await db.measureRevisionSubtopic.create({
+      data: {
+        revisionId,
+        subtopicId: extra.id,
+        status: "APPROVED",
+        method: "MANUAL",
+        classifierVersion: "test",
+        taxonomyVersion: "test",
+        reviewedAt: new Date(),
+        reviewedBy: "relecteur",
+      },
+    });
+
+    await expect(
+      publishMeasureRevision({
+        measureId,
+        revisionId,
+        publishedBy: "admin",
+        keepSubtopicIds: subtopicIds,
+      })
+    ).rejects.toThrow(/plus de 3 sous-thèmes/);
+  });
+
+  it("signale une page périmée plutôt qu'une limite quand un report a été approuvé entre-temps", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A", "B", "C"]);
+    await db.measureRevisionSubtopic.updateMany({
+      where: { revisionId, subtopicId: subtopicIds[0] },
+      data: { status: "APPROVED", reviewedAt: new Date(), reviewedBy: "autre" },
+    });
+
+    await expect(
+      publishMeasureRevision({
+        measureId,
+        revisionId,
+        publishedBy: "admin",
+        keepSubtopicIds: subtopicIds,
+      })
+    ).rejects.toThrow(/rechargez la fiche/);
+  });
+
+  it("conserve exactement trois sous-thèmes hérités", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A", "B", "C"]);
+
+    await publishMeasureRevision({
+      measureId,
+      revisionId,
+      publishedBy: "admin",
+      keepSubtopicIds: subtopicIds,
+    });
+
+    expect(Object.values(await statuses(revisionId))).toEqual(["APPROVED", "APPROVED", "APPROVED"]);
+  });
+
+  it("n'approuve rien à la remise en ligne d'une mesure dépubliée", async () => {
+    const { measureId, revisionId, subtopicIds } = await seedReviewedCorrection(["A"]);
+    await publishMeasureRevision({ measureId, revisionId, publishedBy: "admin" });
+    const { depublishMeasure } = await import("../transitions");
+    await depublishMeasure({ measureId, reason: "Vérification en cours.", depublishedBy: "admin" });
+
+    await expect(
+      publishMeasureRevision({
+        measureId,
+        revisionId,
+        publishedBy: "admin",
+        keepSubtopicIds: subtopicIds,
+      })
+    ).rejects.toThrow(/pas à une remise en ligne/);
+    expect(await statuses(revisionId)).toEqual({ [subtopicIds[0]!]: "SUGGESTED" });
   });
 });

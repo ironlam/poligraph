@@ -10,7 +10,7 @@ import type {
   SourceTier,
   ThemeCategory,
 } from "@/generated/prisma";
-import { MAX_SUBTOPICS_PER_REVISION } from "@/config/measure-subtopics";
+import { CARRIED_FORWARD_METHOD, MAX_SUBTOPICS_PER_REVISION } from "@/config/measure-subtopics";
 import { citesEuroAmount } from "@/lib/presidentielle/declared-amounts";
 import { db, type DbTransactionClient } from "@/lib/db";
 import {
@@ -24,7 +24,11 @@ import {
   validateRevisionEvidence,
   type MeasureImportEngine,
 } from "./evidence-snapshot";
-import { MeasureConcurrencyError, MeasureValidationError } from "./errors";
+import {
+  MeasureConcurrencyError,
+  MeasureStaleSelectionError,
+  MeasureValidationError,
+} from "./errors";
 import { lockMeasure, lockMeasureCandidacy } from "./lock";
 import { syncSearchDocument } from "./search-sync";
 import { PUBLIC_PRESIDENTIAL_FICHE_WHERE } from "@/lib/presidentielle/publication";
@@ -543,7 +547,7 @@ async function carryForwardEnrichment(
         revisionId: input.targetRevisionId,
         subtopicId: item.subtopicId,
         confidence: item.confidence,
-        method: "carried-forward",
+        method: CARRIED_FORWARD_METHOD,
         classifierVersion: `carried-from:${source.id}`,
         taxonomyVersion: item.taxonomyVersion,
         ...review(item),
@@ -561,7 +565,7 @@ async function carryForwardEnrichment(
         nature: source.budgetEffect.nature,
         amountEuros: source.budgetEffect.amountEuros,
         period: source.budgetEffect.period,
-        method: "carried-forward",
+        method: CARRIED_FORWARD_METHOD,
         classifierVersion: `carried-from:${source.id}`,
         ...review(source.budgetEffect),
       };
@@ -577,7 +581,7 @@ async function carryForwardEnrichment(
         evidenceSpan: item.evidenceSpan,
         reason: item.reason,
         confidence: item.confidence,
-        method: "carried-forward",
+        method: CARRIED_FORWARD_METHOD,
         detectorVersion: `carried-from:${source.id}`,
         ...review(item),
       });
@@ -602,6 +606,70 @@ async function carryForwardEnrichment(
   if (budgetEffect !== null) {
     await tx.measureBudgetEffect.createMany({ data: [budgetEffect], skipDuplicates: true });
   }
+}
+
+/**
+ * Approves, on behalf of the publisher, carried-forward subtopics still waiting for review.
+ *
+ * Only on a correction: republishing the revision a depublished measure already had is not a new
+ * text, and a subtopic left unticked when it was first published is stored exactly like one nobody
+ * examined, so offering them again would approve what a reviewer had set aside.
+ *
+ * Only carried-forward rows qualify: a subtopic the classifier proposed was never approved by
+ * anyone, so it goes through its own review. A row that is no longer pending means the page shown
+ * to the publisher is stale, and the whole publication is refused rather than half applied.
+ */
+async function approveCarriedSubtopics(
+  tx: DbTransactionClient,
+  input: { revisionId: string; subtopicIds: string[]; approvedBy: string | undefined }
+): Promise<void> {
+  const subtopicIds = [...new Set(input.subtopicIds)];
+  if (subtopicIds.length === 0) return;
+  if (!input.approvedBy?.trim()) {
+    throw new MeasureValidationError("Le relecteur des sous-thèmes doit être identifié");
+  }
+
+  const eligible = {
+    revisionId: input.revisionId,
+    subtopicId: { in: subtopicIds },
+    status: "SUGGESTED" as const,
+    method: CARRIED_FORWARD_METHOD,
+  };
+  // Staleness first: a subtopic another reviewer approved meanwhile would otherwise be counted twice
+  // and reported as a limit error, which offers no reload.
+  const stale = () =>
+    new MeasureStaleSelectionError(
+      "Un sous-thème à conserver n'est plus en attente de validation : rechargez la fiche"
+    );
+  if ((await tx.measureRevisionSubtopic.count({ where: eligible })) !== subtopicIds.length) {
+    throw stale();
+  }
+
+  const approvedCount = await tx.measureRevisionSubtopic.count({
+    where: { revisionId: input.revisionId, status: "APPROVED" },
+  });
+  if (approvedCount + subtopicIds.length > MAX_SUBTOPICS_PER_REVISION) {
+    throw new MeasureValidationError(
+      `Une révision ne peut pas porter plus de ${MAX_SUBTOPICS_PER_REVISION} sous-thèmes approuvés`
+    );
+  }
+
+  const updated = await tx.measureRevisionSubtopic.updateMany({
+    where: eligible,
+    data: { status: "APPROVED", reviewedAt: new Date(), reviewedBy: input.approvedBy },
+  });
+  // The measure row is locked, so this only guards against a writer that bypasses the lock.
+  if (updated.count !== subtopicIds.length) throw stale();
+
+  await tx.auditLog.createMany({
+    data: subtopicIds.map((subtopicId) => ({
+      action: "REVIEW_SUBTOPIC",
+      entityType: "MeasureRevision",
+      entityId: input.revisionId,
+      changes: { subtopicId, status: "APPROVED", keptAtPublication: true },
+      userId: input.approvedBy,
+    })),
+  });
 }
 
 /**
@@ -842,6 +910,15 @@ export async function publishMeasureRevision(input: {
    */
   expectedUpdatedAt?: Date;
   batchKind?: MeasureBatchKind;
+  /**
+   * Subtopics approved on the replaced text that the publisher confirms for the new one.
+   *
+   * A changed text sends them back to review (see carryForwardEnrichment), and that review is only
+   * reachable on the published revision: without this, every correction takes the measure out of
+   * its subtopic pages until someone comes back to it. Still a human decision, taken on named
+   * subtopics: nothing is approved when the list is absent.
+   */
+  keepSubtopicIds?: string[];
 }): Promise<void> {
   const { electionId, candidacyId, visibilityReduced } = await db.$transaction(async (tx) => {
     await lockMeasure(tx, input.measureId);
@@ -950,6 +1027,17 @@ export async function publishMeasureRevision(input: {
         // draft is in flight (see hasNewerDraft above).
         ...(hasNewerDraft ? {} : { latestRevisionId: input.revisionId }),
       },
+    });
+
+    if (measure.publishedRevisionId === input.revisionId && input.keepSubtopicIds?.length) {
+      throw new MeasureValidationError(
+        "Les sous-thèmes se conservent à la publication d'une correction, pas à une remise en ligne"
+      );
+    }
+    await approveCarriedSubtopics(tx, {
+      revisionId: input.revisionId,
+      subtopicIds: input.keepSubtopicIds ?? [],
+      approvedBy: input.publishedBy,
     });
 
     if (input.publishedBy) {

@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AvailableAction } from "../../_data/available-actions";
+import { publishRevisionAction } from "../../actions";
 import { MeasureActionPanel } from "../MeasureActionPanel";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -38,6 +39,41 @@ describe("MeasureActionPanel", () => {
 
     panel([{ kind: "publish", revisionId: "rev-1", isFirstPublication: false }]);
     expect(screen.getByRole("button", { name: "Publier cette correction" })).toBeInTheDocument();
+  });
+
+  it("envoie les sous-thèmes laissés cochés, et seulement ceux-là", async () => {
+    // Publier une correction les retirait du site sans que l'écran le dise.
+    render(
+      <MeasureActionPanel
+        {...BASE}
+        actions={[{ kind: "publish", revisionId: "rev-1", isFirstPublication: false }]}
+        carriedSubtopics={{
+          "rev-1": [
+            { id: "st-police", label: "Police et sécurité" },
+            { id: "st-justice", label: "Justice" },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByRole("checkbox", { name: "Police et sécurité" })).toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Justice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Publier cette correction" }));
+
+    await waitFor(() =>
+      expect(publishRevisionAction).toHaveBeenCalledWith({
+        measureId: "m-1",
+        revisionId: "rev-1",
+        expectedUpdatedAt: BASE.expectedUpdatedAt,
+        keepSubtopicIds: ["st-police"],
+      })
+    );
+  });
+
+  it("n'affiche pas le choix quand la correction n'hérite d'aucun sous-thème", () => {
+    panel([{ kind: "publish", revisionId: "rev-1", isFirstPublication: false }]);
+
+    expect(screen.queryByText("Sous-thèmes à conserver")).not.toBeInTheDocument();
   });
 
   it("n'ouvre aucun formulaire tant qu'on n'a rien demandé", () => {

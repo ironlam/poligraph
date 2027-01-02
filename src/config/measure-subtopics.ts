@@ -4,6 +4,9 @@ export const MEASURE_SUBTOPIC_TAXONOMY_VERSION = "2026-12-05-v6";
 
 /** A reviewer approves at most this many subtopics on one revision. */
 export const MAX_SUBTOPICS_PER_REVISION = 3;
+
+/** `method` of an enrichment copied from the revision a correction replaces. */
+export const CARRIED_FORWARD_METHOD = "carried-forward";
 export const MEASURE_SUBTOPIC_PREVIOUS_TAXONOMY_VERSION = "2026-12-01-v5";
 
 export type MeasureSubtopicDefinition = {

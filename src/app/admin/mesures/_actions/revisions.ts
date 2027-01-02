@@ -2,7 +2,10 @@
 
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { MEASURE_SUBTOPIC_TAXONOMY_VERSION } from "@/config/measure-subtopics";
+import {
+  MAX_SUBTOPICS_PER_REVISION,
+  MEASURE_SUBTOPIC_TAXONOMY_VERSION,
+} from "@/config/measure-subtopics";
 import { parseTimecode } from "@/config/video-source";
 import {
   MeasureAttribution,
@@ -84,6 +87,8 @@ const rejectRevisionInputSchema = revisionRefInputSchema.extend({
 const publishRevisionInputSchema = revisionRefInputSchema.extend({
   /** The `Measure.updatedAt` the page carried, in ISO form. */
   expectedUpdatedAt: z.string(),
+  /** Subtopics of the replaced text the publisher left ticked. */
+  keepSubtopicIds: z.array(z.string()).max(MAX_SUBTOPICS_PER_REVISION).optional(),
 });
 
 const depublishMeasureInputSchema = z.object({
@@ -258,6 +263,7 @@ export const publishRevisionAction = adminAction(
         revisionId: input.revisionId,
         expectedUpdatedAt: parseDate(input.expectedUpdatedAt, "La version attendue"),
         publishedBy: ACTOR,
+        keepSubtopicIds: input.keepSubtopicIds,
       });
       revalidate(input.measureId);
       return { ok: true };

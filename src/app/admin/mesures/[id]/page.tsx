@@ -29,6 +29,7 @@ import { RevisionTimeline } from "../_components/RevisionTimeline";
 import { PositionLinksPanel } from "../_components/PositionLinksPanel";
 import { VoteLinkForm } from "../_components/VoteLinkForm";
 import { availableActions, hasAmbiguousPointers } from "../_data/available-actions";
+import { listCarriedSubtopics } from "../_data/carried-subtopics";
 import {
   getMeasureContext,
   listAddableSubtopics,
@@ -146,6 +147,13 @@ export default async function AdminMeasureDetailPage({ params, searchParams }: P
   );
   const revisionDetails = Object.fromEntries(
     measure.revisions.map((revision) => [revision.id, revision.details])
+  );
+  // A correction only: the revision a depublished measure goes back online with is not a new text
+  // (see approveCarriedSubtopics).
+  const carriedSubtopics = Object.fromEntries(
+    measure.revisions
+      .filter((revision) => revision.id !== measure.publishedRevisionId)
+      .map((revision) => [revision.id, listCarriedSubtopics(revision.subtopics)])
   );
   const publishedRevision = measure.revisions.find(
     (revision) => revision.id === measure.publishedRevisionId
@@ -490,6 +498,7 @@ export default async function AdminMeasureDetailPage({ params, searchParams }: P
             actions={actions}
             revisionTexts={revisionTexts}
             revisionDetails={revisionDetails}
+            carriedSubtopics={carriedSubtopics}
             canGenerateContext={canGenerateContext}
             isWithdrawn={state.withdrawal !== null}
             pointersAmbiguous={hasAmbiguousPointers(state)}
