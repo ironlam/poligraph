@@ -434,6 +434,41 @@ Typical AI-code vulnerabilities are not classic SQL injection. They are:
 7. CORS (never allow all origins on an endpoint that also has an unauthenticated mode).
 8. Cross-file business-logic authorization bugs (the most dangerous, least caught class).
 
+### Before opening a pull request
+
+Run an independent review of the full diff before the PR exists: a reviewer that reads the code
+without the author's explanation, then fix what it finds in the same branch. Automated reviewers
+on the PR are a safety net, not the first reader. The review walks through these questions, which
+cover the defects reviews on this repository most often catch:
+
+1. **Cache and downstream.** Which tags does each new reader attach, and which write purges them?
+   A reader shown on every page of a corpus never takes a corpus-wide tag before its empty check.
+   A rename, a withdrawal or a change of attribution reaches every cached view that displays it
+   (profile snapshot, dossier, alias URL), and only those. What does a second run on identical
+   input trigger?
+2. **One predicate per verdict.** Publication, indexation and "public politician" checks come from
+   the existing predicate, never a local copy. The page, the sitemap, internal links and counts
+   give the same verdict on the same row, including rows written under an older rule.
+3. **Bounds and limits.** Test each limit, quota and page boundary at exactly the limit and one
+   past it. Sort before `take`/`LIMIT` when the spec says "most recent". A batch that exceeds a
+   quota is refused whole, never silently truncated, and is checked against the remaining
+   allowance, not the stored count alone.
+4. **Wording matches the data.** Every label, heading and meta description states no more than the
+   stored field establishes (a part of a text is not the whole text, a pending status is not a
+   closed one, a rule that depends on the calendar is not "in force" forever). Every displayed
+   claim carries a source link and a date.
+5. **Scope stays consistent.** Totals in the title, the meta description, the subtitle and the list
+   count the same corpus (same legislature, same chamber, same period).
+6. **External data fails loudly.** A parser rejects a missing or renamed field instead of
+   defaulting it to empty or zero, before any write. Encoded text (HTML entities, `&nbsp;`) is
+   decoded before any filter that matches on it. An ambiguous reference (legislature, homonym)
+   is left unlinked.
+7. **Identity and atomicity.** A deduplication key includes every field a correction may change,
+   and both name orders resolve to the same key. A creation and its audit row commit in one
+   transaction. A client calling a server action handles a rejection, not only `{ ok: false }`.
+
+State in the PR description that this review ran and what it changed.
+
 ---
 
 ## 7. AI-specific guardrails
