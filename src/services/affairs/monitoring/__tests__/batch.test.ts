@@ -10,6 +10,8 @@ vi.mock("../actions", () => ({ markReviewedNoChange: h.markReviewedNoChange }));
 
 import { markReviewedNoChangeBatch } from "../batch";
 
+const meta = { ip: "203.0.113.1", userAgent: "test" };
+
 describe("markReviewedNoChangeBatch", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -26,11 +28,11 @@ describe("markReviewedNoChangeBatch", () => {
       .mockResolvedValueOnce({ ok: false, reason: "not_batchable" })
       .mockResolvedValueOnce({ ok: false, reason: "no_monitoring" });
 
-    const result = await markReviewedNoChangeBatch(["a", "b", "c"], "admin");
+    const result = await markReviewedNoChangeBatch(["a", "b", "c"], "admin", meta);
 
     expect(result).toEqual({ done: 1, changed: ["Affaire B"], failed: ["Affaire C"] });
     for (const call of h.markReviewedNoChange.mock.calls) {
-      expect(call[0]).toMatchObject({ batch: true, actorId: "admin" });
+      expect(call[0]).toMatchObject({ batch: true, actorId: "admin", audit: meta });
     }
     // A fresh key per affair: two affairs never share a check key.
     const keys = h.markReviewedNoChange.mock.calls.map((call) => call[0].requestKey);
@@ -42,14 +44,14 @@ describe("markReviewedNoChangeBatch", () => {
       .mockRejectedValueOnce(new Error("timeout"))
       .mockResolvedValueOnce({ ok: true, deduped: false });
 
-    const result = await markReviewedNoChangeBatch(["b", "a"], "admin");
+    const result = await markReviewedNoChangeBatch(["b", "a"], "admin", meta);
 
     expect(result).toEqual({ done: 1, changed: [], failed: ["Affaire B"] });
   });
 
   it("reads no title when nothing was skipped", async () => {
     h.markReviewedNoChange.mockResolvedValue({ ok: true, deduped: false });
-    await markReviewedNoChangeBatch(["a"], "admin");
+    await markReviewedNoChangeBatch(["a"], "admin", meta);
     expect(h.affairFindMany).not.toHaveBeenCalled();
   });
 });

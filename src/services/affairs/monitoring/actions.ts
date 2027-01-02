@@ -7,6 +7,7 @@ import {
 } from "@/lib/affairs/monitoring/cadence";
 import { isInScope } from "@/lib/affairs/monitoring/needs-human";
 import { canBatchNoChange } from "@/lib/affairs/monitoring/batch";
+import type { RequestMeta } from "@/lib/security/audit";
 
 export type MonitoringActionResult =
   | { ok: true; deduped: boolean }
@@ -99,6 +100,8 @@ export async function markReviewedNoChange(input: {
    * read.
    */
   batch?: boolean;
+  /** Writes an audit row in the same transaction as the review (admin request metadata). */
+  audit?: RequestMeta;
 }): Promise<MonitoringActionResult> {
   const now = input.now ?? new Date();
   const checkKey = `human:${input.requestKey}`;
@@ -153,6 +156,24 @@ export async function markReviewedNoChange(input: {
         version: { increment: 1 },
       },
     });
+    if (input.audit) {
+      await tx.auditLog.create({
+        data: {
+          action: "UPDATE",
+          entityType: "AffairMonitoring",
+          entityId: affair.monitoring.id,
+          changes: {
+            affairId: input.affairId,
+            outcome: "NO_CHANGE",
+            nextReviewAt: next?.nextReviewAt.toISOString() ?? null,
+            active: next !== null,
+            batch: input.batch === true,
+          },
+          ipAddress: input.audit.ip,
+          userAgent: input.audit.userAgent,
+        },
+      });
+    }
     return { ok: true, deduped: false };
   });
 }

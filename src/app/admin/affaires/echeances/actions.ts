@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { adminAction } from "@/lib/admin/action";
 import { bulkIdsSchema, bulkInvalid, pluralize, type BulkActionResult } from "@/lib/admin/bulk";
+import { actionRequestMeta } from "@/lib/admin/request-meta";
 import { markReviewedNoChangeBatch } from "@/services/affairs/monitoring/batch";
 
 // Same actor as the single « Rien de neuf » route: the admin has one shared account.
@@ -21,7 +22,11 @@ function listTitles(titles: string[]): string {
 export const markNoChangeBatchAction = adminAction(
   z.strictObject({ ids: bulkIdsSchema }),
   async ({ ids }): Promise<BulkActionResult> => {
-    const { done, changed, failed } = await markReviewedNoChangeBatch(ids, ACTOR_ID);
+    const { done, changed, failed } = await markReviewedNoChangeBatch(
+      ids,
+      ACTOR_ID,
+      await actionRequestMeta()
+    );
     revalidatePath("/admin/affaires/echeances");
     const parts = [
       done > 0

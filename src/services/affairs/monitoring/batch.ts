@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import type { RequestMeta } from "@/lib/security/audit";
 import { markReviewedNoChange } from "./actions";
 
 export type NoChangeBatchResult = {
@@ -25,6 +26,7 @@ export type NoChangeBatchResult = {
 export async function markReviewedNoChangeBatch(
   affairIds: string[],
   actorId: string,
+  meta: RequestMeta,
   now: Date = new Date()
 ): Promise<NoChangeBatchResult> {
   const changedIds: string[] = [];
@@ -38,6 +40,7 @@ export async function markReviewedNoChangeBatch(
         actorId,
         now,
         batch: true,
+        audit: meta,
       });
       if (outcome.ok) done += 1;
       else if (outcome.reason === "not_batchable") changedIds.push(affairId);

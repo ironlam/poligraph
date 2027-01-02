@@ -363,7 +363,7 @@ describeIfDisposableDb("actions humaines du suivi des affaires", () => {
     expect(await db.affairMonitoringCheck.count({ where: { monitoringId: m.id } })).toBe(0);
   });
 
-  it("en lot, enregistre une revue de cadence échue comme la revue unitaire", async () => {
+  it("en lot, enregistre une revue de cadence échue comme la revue unitaire, avec son audit", async () => {
     const affair = await createAffair("ENQUETE_PRELIMINAIRE");
     await createMonitoring(affair.id, "ENQUETE_PRELIMINAIRE");
 
@@ -372,11 +372,17 @@ describeIfDisposableDb("actions humaines du suivi des affaires", () => {
       requestKey: crypto.randomUUID(),
       actorId: "admin",
       batch: true,
+      audit: { ip: "203.0.113.1", userAgent: "test" },
     });
 
     expect(res).toEqual({ ok: true, deduped: false });
     const m = await db.affairMonitoring.findUniqueOrThrow({ where: { affairId: affair.id } });
     expect(m.nextReviewAt.getTime()).toBeGreaterThan(parisDay(new Date()).getTime());
+    const audit = await db.auditLog.findMany({
+      where: { entityType: "AffairMonitoring", entityId: m.id },
+    });
+    expect(audit).toHaveLength(1);
+    await db.auditLog.deleteMany({ where: { entityType: "AffairMonitoring", entityId: m.id } });
   });
 
   it("en lot, refuse une affaire dépubliée que la passe de réconciliation n'a pas encore vue", async () => {
