@@ -463,8 +463,10 @@ cover the defects reviews on this repository most often catch:
    defaulting it to empty or zero, before any write. Encoded text (HTML entities, `&nbsp;`) is
    decoded before any filter that matches on it. An ambiguous reference (legislature, homonym)
    is left unlinked.
-7. **Identity and atomicity.** A deduplication key includes every field a correction may change,
-   and both name orders resolve to the same key. A creation and its audit row commit in one
+7. **Identity and atomicity.** A deduplication key holds only stable identifying fields (official
+   id, source URL), and both name orders resolve to the same key. A resubmission that corrects
+   another field (a date, a title) still reaches review, including after a rejection: compare it on
+   every field it changes instead of discarding it as already known. A creation and its audit row commit in one
    transaction. A client calling a server action handles a rejection, not only `{ ok: false }`.
 
 State in the PR description that this review ran and what it changed.
