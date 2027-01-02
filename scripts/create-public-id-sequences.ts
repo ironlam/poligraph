@@ -24,6 +24,7 @@ async function main() {
   await db.$executeRaw`CREATE SEQUENCE IF NOT EXISTS poligraph_dossier_seq START 1`;
   await db.$executeRaw`CREATE SEQUENCE IF NOT EXISTS poligraph_group_seq START 1`;
   await db.$executeRaw`CREATE SEQUENCE IF NOT EXISTS poligraph_electoral_list_seq START 1`;
+  await db.$executeRaw`CREATE SEQUENCE IF NOT EXISTS poligraph_organization_seq START 1`;
 
   console.log("All sequences created (or already existed).");
 

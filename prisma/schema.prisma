@@ -112,6 +112,7 @@ model Politician {
   affairs                    Affair[]
   declarations               Declaration[]
   hatvpPendingDeclarations   HatvpPendingDeclaration[]
+  deports                    ParliamentaryDeport[]
   partyHistory               PartyMembership[]
   externalIds                ExternalId[] // IDs from all external sources
   votes                      Vote[] // Parliamentary votes
@@ -1332,6 +1333,138 @@ model Declaration {
   @@index([politicianId])
 }
 
+// ============================================
+// INTÉRÊTS DÉCLARÉS
+// ============================================
+// Facts declared by the person or the organisation itself, each with its source. No score, no
+// cross-reading between a declared interest and a vote: see /methodologie#interets-declares.
+
+/// An organisation known to Poligraph: registered in the HATVP directory of interest
+/// representatives, or named in amendments and accepted by a reviewer. Matched by national
+/// identifier or by hand, never by name alone. No public page in this first version.
+model Organization {
+  id             String  @id @default(cuid())
+  /// poligraphId "OR-000123", allocated by the database so bulk inserts get one too.
+  publicId       String  @unique @default(dbgenerated("('OR-'::text || lpad((nextval('poligraph_organization_seq'::regclass))::text, 6, '0'::text))"))
+  name           String
+  /// "SIREN", "RNA" or "HATVP" (the directory's own number when the organisation has neither).
+  nationalIdType String?
+  nationalId     String?
+
+  /// Category as published by the HATVP directory ("Organisation syndicale et professionnelle").
+  hatvpCategory         String?
+  hatvpFirstPublishedAt DateTime?
+  /// Day a run found the organisation gone from the directory. Kept, dated, never deleted.
+  hatvpGoneAt           DateTime?
+  inHatvpRegistry       Boolean   @default(false)
+
+  aliases    OrganizationAlias[]
+  activities InterestActivity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([nationalIdType, nationalId])
+  @@index([name])
+}
+
+/// One interest-representation activity declared to the HATVP (a "fiche d'activité"), kept only
+/// when a rule of `src/lib/interests/dossier-link.ts` ties it to a legislative dossier.
+model InterestActivity {
+  id             String       @id @default(cuid())
+  /// identifiantFiche of the HATVP directory.
+  ficheId        String       @unique
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  object         String       @db.Text
+  publishedAt    DateTime?
+  exerciseStart  DateTime?    @db.Date
+  exerciseEnd    DateTime?    @db.Date
+
+  dossierId String?
+  dossier   LegislativeDossier? @relation(fields: [dossierId], references: [id], onDelete: SetNull)
+  /// Which rule made the link ("BUDGET_YEAR", "TEXT_NUMBER").
+  linkRule  String
+  /// Day a run found the fiche gone from the directory.
+  goneAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([dossierId])
+  @@index([organizationId])
+}
+
+enum OrganizationAliasStatus {
+  PENDING // found in an amendment, waiting for a reviewer: publishes nothing
+  ACCEPTED // a reviewer tied it to one or more organisations
+  REJECTED // not an organisation, or too vague ("la profession")
+}
+
+/// A way amendments name organisations, as found by the detector. The reviewed dictionary: an
+/// unknown name lands here as PENDING and publishes nothing until a reviewer accepts it.
+model OrganizationAlias {
+  id            String                          @id @default(cuid())
+  /// Lower case, no accent, no leading article: the lookup key.
+  normalized    String                          @unique
+  label         String
+  status        OrganizationAliasStatus         @default(PENDING)
+  organizations Organization[]
+  citations     AmendmentOrganizationCitation[]
+  reviewedAt    DateTime?
+  reviewedBy    String?
+  createdAt     DateTime                        @default(now())
+  updatedAt     DateTime                        @updatedAt
+
+  @@index([status])
+}
+
+/// An amendment whose author writes, in the exposé sommaire, that it was worked on with or
+/// proposed by an organisation. Recomputed on each run: a citation whose text left is removed.
+model AmendmentOrganizationCitation {
+  id          String            @id @default(cuid())
+  amendmentId String
+  amendment   Amendment         @relation(fields: [amendmentId], references: [id], onDelete: Cascade)
+  aliasId     String
+  alias       OrganizationAlias @relation(fields: [aliasId], references: [id], onDelete: Cascade)
+  /// The sentence that carries the citation, as written by the author (bounded).
+  excerpt     String            @db.Text
+  createdAt   DateTime          @default(now())
+
+  @@unique([amendmentId, aliasId])
+  @@index([aliasId])
+}
+
+/// A déport: a parliamentarian who declared they would not take part in some proceedings because
+/// of a conflict of interests, as listed in the public register of their chamber. The reason
+/// given is never stored: it often names a relative and their job.
+model ParliamentaryDeport {
+  id           String      @id @default(cuid())
+  /// sha1 of chamber, declared name, date and target: stable across runs.
+  sourceKey    String      @unique
+  chamber      Chamber
+  politicianId String?
+  politician   Politician? @relation(fields: [politicianId], references: [id], onDelete: SetNull)
+  /// Name as printed by the register, kept to review an unmatched row.
+  declaredName String
+  declaredOn   DateTime    @db.Date
+  /// The text, article or proceedings concerned, as printed by the register.
+  target       String      @db.Text
+  /// AN: "Portée" (absent, or present without speaking or voting).
+  scope        String?
+  /// AN: "Lecture".
+  reading      String?
+  /// AN: "Instance" (séance publique, commission).
+  instance     String?
+  sourceUrl    String
+  /// Day a run found the row gone from the register.
+  goneAt       DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([politicianId])
+}
+
 // A declaration the HATVP lists as filed and not yet published ("Déclaration déposée -
 // publication à venir"): a deposit date and nothing else, no document and no content. The HATVP
 // sync rewrites the whole set on each run; a row leaves when its declaration is published.
@@ -1845,11 +1978,12 @@ model LegislativeDossier {
   originSourceUrl   String?
   originFetchedAt   DateTime?
 
-  amendments   Amendment[]
-  scrutins     Scrutin[]
-  authors      DossierAuthor[]
-  aliases      LegislativeDossierAlias[]
-  measureLinks MeasureDossierLink[]
+  amendments         Amendment[]
+  scrutins           Scrutin[]
+  authors            DossierAuthor[]
+  aliases            LegislativeDossierAlias[]
+  measureLinks       MeasureDossierLink[]
+  interestActivities InterestActivity[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1925,8 +2059,10 @@ model Amendment {
   dossierId  String?
   number     String // numeroLong AN — peut être non-numérique (ex: "CL8", "I-390", "600 (Rect)")
 
-  authorType String? // Groupe, Gouvernement, Individuel
-  authorName String?
+  authorType      String? // Groupe, Gouvernement, Individuel
+  authorName      String?
+  // signataires.auteur.acteurRef (PA…): the one link from an amendment to its author's profile.
+  authorActeurRef String?
 
   article String? // Article modifié (référence seulement, ex: "8", "8 bis")
   content String? @db.Text // Dispositif (HTML AN brut)
@@ -1943,12 +2079,14 @@ model Amendment {
   legislature       Int         @default(17)
   chamber           Chamber     @default(AN)
 
-  dossier      LegislativeDossier? @relation(fields: [dossierId], references: [id], onDelete: SetNull)
-  scrutinLinks ScrutinAmendment[]
+  dossier               LegislativeDossier?             @relation(fields: [dossierId], references: [id], onDelete: SetNull)
+  scrutinLinks          ScrutinAmendment[]
+  organizationCitations AmendmentOrganizationCitation[]
 
   createdAt DateTime @default(now())
 
   @@index([dossierId])
+  @@index([authorActeurRef])
   @@index([status])
   @@index([dossierId, article])
   @@index([parentAmendmentId])

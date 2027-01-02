@@ -394,6 +394,42 @@ export const PIPELINE_REGISTRY: PipelineConfig[] = [
     command: "npm run sync:hatvp",
     enabled: true,
   },
+  {
+    id: "hatvp-repertoire",
+    name: "Répertoire des représentants d'intérêts (HATVP)",
+    category: "enrichment",
+    frequency: "manual",
+    source: "manual",
+    warnAfterHours: 720, // 30 days
+    criticalAfterHours: 2160, // 90 days
+    metadataKeys: ["hatvp-repertoire", "run:sync-hatvp-repertoire"],
+    command: "npm run sync:hatvp-repertoire",
+    enabled: true,
+  },
+  {
+    id: "deports",
+    name: "Registres des déports",
+    category: "enrichment",
+    frequency: "manual",
+    source: "manual",
+    warnAfterHours: 720, // 30 days
+    criticalAfterHours: 2160, // 90 days
+    metadataKeys: ["deports", "run:sync-deports"],
+    command: "npm run sync:deports",
+    enabled: true,
+  },
+  {
+    id: "organisations-citees",
+    name: "Organisations citées dans les amendements",
+    category: "content",
+    frequency: "manual",
+    source: "manual",
+    warnAfterHours: 720, // 30 days
+    criticalAfterHours: 2160, // 90 days
+    metadataKeys: ["organisations-citees", "run:sync-organisations-citees"],
+    command: "npm run sync:organisations-citees",
+    enabled: true,
+  },
 ];
 
 /**

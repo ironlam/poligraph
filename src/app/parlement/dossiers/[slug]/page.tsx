@@ -17,6 +17,7 @@ import {
   DossierAmendments,
 } from "@/components/legislation";
 import type { DossierTimelineEntry } from "@/types/legislation";
+import { DeclaredInterestsSection } from "./_components/DeclaredInterestsSection";
 import { getAmendmentStats, getCuratedAmendments } from "@/lib/data/dossier-amendments";
 
 import { ExternalLink, Calendar, Vote } from "lucide-react";
@@ -286,6 +287,8 @@ export default async function DossierDetailPage({ params }: PageProps) {
             initial={initialAmendments}
           />
         )}
+
+        <DeclaredInterestsSection dossierId={dossier.id} />
 
         {/* External link */}
         {dossier.sourceUrl && (

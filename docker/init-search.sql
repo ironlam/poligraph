@@ -29,3 +29,6 @@ CREATE SEQUENCE IF NOT EXISTS poligraph_mandate_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS poligraph_dossier_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS poligraph_group_seq START 1;
 CREATE SEQUENCE IF NOT EXISTS poligraph_electoral_list_seq START 1;
+-- Organization.publicId defaults to nextval() of this one in the schema itself, so
+-- `prisma db push` refuses the schema (P1014) when it does not exist yet.
+CREATE SEQUENCE IF NOT EXISTS poligraph_organization_seq START 1;

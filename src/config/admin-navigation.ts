@@ -311,6 +311,14 @@ const entries: readonly AdminNavigationEntry[] = [
     icon: Vote,
   },
   {
+    id: "cited-organizations",
+    href: "/admin/organisations",
+    label: "Organisations citées",
+    description: "Noms cités dans les amendements, à rattacher ou rejeter avant publication.",
+    group: "quality",
+    icon: Building2,
+  },
+  {
     id: "press-rejections",
     href: "/admin/press/rejections",
     label: "Rejets presse",

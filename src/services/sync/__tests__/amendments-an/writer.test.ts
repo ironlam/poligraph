@@ -22,6 +22,7 @@ const base = (over: Partial<NormalizedAmendment>): NormalizedAmendment => ({
   identicalDiscussionId: null,
   authorType: null,
   authorName: null,
+  authorActeurRef: null,
   legislature: 17,
   chamber: "AN",
   ...over,
@@ -39,6 +40,23 @@ describeIfLocalDb("amendments-an writer", () => {
   });
 
   describe("writeAmendmentBatch", () => {
+    it("fills the author reference of existing rows in one statement, then writes nothing", async () => {
+      await writeAmendmentBatch([base({ externalId: "TEST_AMW_ref1", number: "R1" })]);
+      const filled = await writeAmendmentBatch([
+        base({ externalId: "TEST_AMW_ref1", number: "R1", authorActeurRef: "PA1008" }),
+      ]);
+      expect(filled.metadataOnly).toBe(1);
+      const row = await db.amendment.findUnique({
+        where: { externalId: "TEST_AMW_ref1" },
+        select: { authorActeurRef: true },
+      });
+      expect(row?.authorActeurRef).toBe("PA1008");
+      const again = await writeAmendmentBatch([
+        base({ externalId: "TEST_AMW_ref1", number: "R1", authorActeurRef: "PA1008" }),
+      ]);
+      expect(again.unchanged).toBe(1);
+    });
+
     it("upserts idempotently by externalId (2nd identical run writes nothing)", async () => {
       const batch = [
         base({ externalId: "TEST_AMW_a", number: "CL8" }),

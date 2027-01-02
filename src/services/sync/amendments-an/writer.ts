@@ -1,7 +1,10 @@
 import crypto from "crypto";
 import { db } from "@/lib/db";
+import { Prisma } from "@/generated/prisma";
 import type { NormalizedAmendment, AmendmentResolveRef } from "./types";
 import { diffAmendmentRow } from "./change-detection";
+import { requestProfileRefresh } from "@/lib/politicians/profile-snapshot/request";
+import { politiciansForActeurRefs } from "@/services/interests/detect-cited-organizations";
 
 export interface BatchResult {
   created: number;
@@ -67,6 +70,7 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
     status: NormalizedAmendment["status"];
     authorType: string | null;
     authorName: string | null;
+    authorActeurRef: string | null;
     legislature: number;
     chamber: NormalizedAmendment["chamber"];
     dossierId: string | null;
@@ -94,6 +98,7 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
       status: a.status,
       authorType: a.authorType,
       authorName: a.authorName,
+      authorActeurRef: a.authorActeurRef,
       legislature: a.legislature,
       chamber: a.chamber,
       dossierId,
@@ -130,6 +135,7 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
       status: true,
       authorType: true,
       authorName: true,
+      authorActeurRef: true,
       legislature: true,
       chamber: true,
       dossierId: true,
@@ -156,6 +162,12 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
   let metadataOnly = 0;
   let unchanged = 0;
   const changedSubstanceAmendmentIds: string[] = [];
+  // Rows whose only change is the author reference: written together below, in one statement.
+  // The full resync that fills the column on existing rows touches every amendment once, and
+  // one update per row would mean ~160,000 round trips.
+  const authorRefOnly: { externalId: string; ref: string }[] = [];
+  // Amendments whose author reference moved: a cited organisation may change profile.
+  const reattributed: { amendmentId: string; before: string | null; after: string }[] = [];
 
   for (const r of updateRows) {
     const prev = existingByExternalId.get(r.externalId);
@@ -176,8 +188,31 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
       continue; // nothing to write
     }
 
+    if (diff.data.authorActeurRef) {
+      reattributed.push({
+        amendmentId: prev.id,
+        before: prev.authorActeurRef,
+        after: diff.data.authorActeurRef,
+      });
+    }
+    const keys = Object.keys(diff.data);
+    if (keys.length === 1 && keys[0] === "authorActeurRef" && diff.data.authorActeurRef) {
+      authorRefOnly.push({ externalId, ref: diff.data.authorActeurRef });
+      continue;
+    }
     await db.amendment.update({ where: { externalId }, data: diff.data });
   }
+
+  if (authorRefOnly.length > 0) {
+    await db.$executeRaw(Prisma.sql`
+      UPDATE "Amendment" AS a SET "authorActeurRef" = v.ref
+      FROM (VALUES ${Prisma.join(
+        authorRefOnly.map((r) => Prisma.sql`(${r.externalId}, ${r.ref})`)
+      )}) AS v(ext, ref)
+      WHERE a."externalId" = v.ext
+    `);
+  }
+  await refreshReattributedAuthors(reattributed);
 
   return {
     created: newRows.length,
@@ -191,6 +226,34 @@ export async function writeAmendmentBatch(batch: NormalizedAmendment[]): Promise
     dossiersResolved,
     dossiersUnresolved,
   };
+}
+
+/**
+ * Organisations cited in an amendment show on its author's profile. When the author reference of
+ * an amendment with a published citation changes (the first fill, or a correction by the AN), the
+ * previous and the new author's profiles are refreshed. Amendments without a published citation,
+ * nearly all of them, trigger nothing.
+ */
+async function refreshReattributedAuthors(
+  changes: { amendmentId: string; before: string | null; after: string }[]
+): Promise<void> {
+  if (changes.length === 0) return;
+  const cited = await db.amendmentOrganizationCitation.findMany({
+    where: {
+      amendmentId: { in: changes.map((c) => c.amendmentId) },
+      alias: { status: "ACCEPTED" },
+    },
+    select: { amendmentId: true },
+  });
+  if (cited.length === 0) return;
+  const citedIds = new Set(cited.map((c) => c.amendmentId));
+  const refs = changes
+    .filter((c) => citedIds.has(c.amendmentId))
+    .flatMap((c) => (c.before ? [c.before, c.after] : [c.after]));
+  const politicianIds = await politiciansForActeurRefs(refs);
+  if (politicianIds.length > 0) {
+    await requestProfileRefresh({ politicianIds }, "sync:amendements-auteur");
+  }
 }
 
 /**

@@ -169,6 +169,7 @@ export default async function PoliticianPage({ params }: PageProps) {
           lastModified={profile.lastModified}
           governmentsEnabled={governmentsEnabled}
           parliamentaryPath={parliamentaryPath}
+          interests={profile.interests}
         />
 
         <SpeakingTimeSection politicianId={politician.id} />

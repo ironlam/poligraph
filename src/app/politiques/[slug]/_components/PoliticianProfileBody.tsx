@@ -12,6 +12,7 @@ import { FactChecksTab } from "@/components/politicians/FactChecksTab";
 import { CareerTimeline } from "@/components/politicians/CareerTimeline";
 import { AffairsSection } from "@/components/politicians/AffairsSection";
 import { VotesSection } from "@/components/politicians/VotesSection";
+import { InterestsBlock } from "@/components/politicians/InterestsBlock";
 import { PoliticianSignals } from "@/components/politicians/PoliticianSignals";
 import { PresumptionNotice } from "@/components/politicians/PresumptionNotice";
 import { PoliticianSummary } from "@/components/politicians/PoliticianSummary";
@@ -28,6 +29,7 @@ import type {
   ProfileVoteStats,
 } from "@/lib/data/politician-profile-reads";
 import type { DeclarationDetails } from "@/types/hatvp";
+import type { ProfileInterests } from "@/types/interests";
 
 const OS_DATASET_LABELS: Record<string, string> = {
   fr_assemblee: "Assemblée nationale",
@@ -66,6 +68,8 @@ export interface PoliticianProfileBodyProps {
   governmentsEnabled?: boolean;
   /** Assemblée nationale legislatures of this person, read by the page. Empty or absent: no section. */
   parliamentaryPath?: ParliamentaryPathRow[];
+  /** Déports and cited organisations, from the profile document. Absent: nothing to show. */
+  interests?: ProfileInterests;
 }
 
 export function PoliticianProfileBody({
@@ -79,6 +83,7 @@ export function PoliticianProfileBody({
   lastModified,
   governmentsEnabled = false,
   parliamentaryPath = [],
+  interests,
 }: PoliticianProfileBodyProps) {
   const { affairs, factCheckMentions, dossierAuthors } = dossier;
   const displayableMandates = partitionMandatesForDisplay(politician.mandates).displayable;
@@ -234,6 +239,20 @@ export function PoliticianProfileBody({
                     </CardContent>
                   </Card>
                 )}
+
+                <InterestsBlock
+                  slug={politician.slug}
+                  interests={interests}
+                  declaration={
+                    latestDIA
+                      ? {
+                          year: latestDIA.year,
+                          hatvpUrl: latestDIA.hatvpUrl,
+                          details: latestDIA.details as unknown as DeclarationDetails,
+                        }
+                      : null
+                  }
+                />
               </div>
             }
             factchecksContent={
