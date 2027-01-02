@@ -93,6 +93,7 @@ export default async function AdminMonitoringQueuePage() {
           active: true,
           nextReviewAt: row.nextReviewAt,
           dueReason: row.dueReason,
+          dateOrigin: row.dateOrigin,
           flaggedReason: row.flaggedReason,
           hasPendingProposal: row.pendingProposalId !== null,
           today,

@@ -5,52 +5,66 @@ import { markReviewedNoChange } from "./actions";
 export type NoChangeBatchResult = {
   /** Follow-ups recorded as « Rien de neuf ». */
   done: number;
-  /** Affairs left for a one-by-one review, with the reason the batch skipped them. */
-  skipped: { affairId: string; title: string; reason: "not_batchable" | "other" }[];
+  /** Affairs whose follow-up changed since the page was read: to review one by one. */
+  changed: string[];
+  /** Affairs that could not be processed (missing, follow-up gone, database error). */
+  failed: string[];
 };
 
 /**
  * « Rien de neuf » on several due follow-ups. Each affair goes through `markReviewedNoChange` in
  * its own transaction, under its own lock, with the batch guard: a follow-up that changed since
- * the page was read (flag raised, date set, proposal filed) is skipped, never overwritten.
+ * the page was read (flag raised, date set, proposal filed, affair unpublished) is skipped, never
+ * overwritten.
  *
  * Not all-or-nothing on purpose: each review is independent and writes nothing public, so one
- * affair that moved does not hold back the others. The skipped ones are named for a manual look.
- * Sequential, one pool connection at a time; the ids are bounded by the action's schema.
+ * affair that moved does not hold back the others, and an error on one does not hide the ones
+ * already recorded. Sequential, one pool connection at a time; the ids are bounded by the
+ * action's schema.
  */
 export async function markReviewedNoChangeBatch(
   affairIds: string[],
   actorId: string,
   now: Date = new Date()
 ): Promise<NoChangeBatchResult> {
-  const [affairs, proposals] = await Promise.all([
-    db.affair.findMany({ where: { id: { in: affairIds } }, select: { id: true, title: true } }),
-    db.affairUpdateProposal.findMany({
-      where: { affairId: { in: affairIds }, status: "PENDING" },
-      select: { affairId: true },
-    }),
-  ]);
-  const titles = new Map(affairs.map((affair) => [affair.id, affair.title]));
-  const withProposal = new Set(proposals.map((proposal) => proposal.affairId));
-
-  const result: NoChangeBatchResult = { done: 0, skipped: [] };
+  const changedIds: string[] = [];
+  const failedIds: string[] = [];
+  let done = 0;
   for (const affairId of affairIds) {
-    const outcome = await markReviewedNoChange({
-      affairId,
-      requestKey: randomUUID(),
-      actorId,
-      now,
-      batch: { hasPendingProposal: withProposal.has(affairId) },
-    });
-    if (outcome.ok) {
-      result.done += 1;
-    } else {
-      result.skipped.push({
+    try {
+      const outcome = await markReviewedNoChange({
         affairId,
-        title: titles.get(affairId) ?? affairId,
-        reason: outcome.reason === "not_batchable" ? "not_batchable" : "other",
+        requestKey: randomUUID(),
+        actorId,
+        now,
+        batch: true,
       });
+      if (outcome.ok) done += 1;
+      else if (outcome.reason === "not_batchable") changedIds.push(affairId);
+      else failedIds.push(affairId);
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: "[monitoring] batch no-change failed",
+          affairId,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
+      failedIds.push(affairId);
     }
   }
-  return result;
+
+  const skipped = [...changedIds, ...failedIds];
+  const titles = skipped.length
+    ? new Map(
+        (
+          await db.affair.findMany({
+            where: { id: { in: skipped } },
+            select: { id: true, title: true },
+          })
+        ).map((affair) => [affair.id, affair.title])
+      )
+    : new Map<string, string>();
+  const title = (id: string) => titles.get(id) ?? id;
+  return { done, changed: changedIds.map(title), failed: failedIds.map(title) };
 }

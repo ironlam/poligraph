@@ -1,4 +1,4 @@
-import type { MonitoringDueReason, MonitoringFlag } from "@/generated/prisma";
+import type { MonitoringDateOrigin, MonitoringDueReason, MonitoringFlag } from "@/generated/prisma";
 
 /**
  * Which follow-ups may take « Rien de neuf » in a batch.
@@ -17,6 +17,7 @@ export function canBatchNoChange(m: {
   active: boolean;
   nextReviewAt: Date;
   dueReason: MonitoringDueReason;
+  dateOrigin: MonitoringDateOrigin;
   flaggedReason: MonitoringFlag | null;
   hasPendingProposal: boolean;
   /** Paris day, 00:00 UTC. */
@@ -27,6 +28,7 @@ export function canBatchNoChange(m: {
     m.flaggedReason === null &&
     m.nextReviewAt <= m.today &&
     BATCHABLE_DUE_REASONS.includes(m.dueReason) &&
+    m.dateOrigin === "CADENCE" &&
     !m.hasPendingProposal
   );
 }

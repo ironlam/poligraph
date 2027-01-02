@@ -354,7 +354,7 @@ describeIfDisposableDb("actions humaines du suivi des affaires", () => {
       affairId: affair.id,
       requestKey: crypto.randomUUID(),
       actorId: "admin",
-      batch: { hasPendingProposal: false },
+      batch: true,
     });
 
     expect(res).toEqual({ ok: false, reason: "not_batchable" });
@@ -371,11 +371,25 @@ describeIfDisposableDb("actions humaines du suivi des affaires", () => {
       affairId: affair.id,
       requestKey: crypto.randomUUID(),
       actorId: "admin",
-      batch: { hasPendingProposal: false },
+      batch: true,
     });
 
     expect(res).toEqual({ ok: true, deduped: false });
     const m = await db.affairMonitoring.findUniqueOrThrow({ where: { affairId: affair.id } });
     expect(m.nextReviewAt.getTime()).toBeGreaterThan(parisDay(new Date()).getTime());
+  });
+
+  it("en lot, refuse une affaire dépubliée que la passe de réconciliation n'a pas encore vue", async () => {
+    const affair = await createAffair("ENQUETE_PRELIMINAIRE", "DRAFT");
+    await createMonitoring(affair.id, "ENQUETE_PRELIMINAIRE");
+
+    const res = await markReviewedNoChange({
+      affairId: affair.id,
+      requestKey: crypto.randomUUID(),
+      actorId: "admin",
+      batch: true,
+    });
+
+    expect(res).toEqual({ ok: false, reason: "not_batchable" });
   });
 });

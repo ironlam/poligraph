@@ -20,7 +20,15 @@ const AFFAIR_SELECT = {
   publicationStatus: true,
   involvement: true,
   monitoring: {
-    select: { id: true, active: true, dueReason: true, nextReviewAt: true, flaggedReason: true },
+    select: {
+      id: true,
+      active: true,
+      dueReason: true,
+      dateOrigin: true,
+      nextReviewAt: true,
+      flaggedReason: true,
+      statusAtSchedule: true,
+    },
   },
 } as const;
 
@@ -85,10 +93,12 @@ export async function markReviewedNoChange(input: {
   actorId: string;
   now?: Date;
   /**
-   * Set by the batch action: re-checks `canBatchNoChange` under the lock, so a flag raised or a
-   * date set since the page was read is never cleared by a batch.
+   * Set by the batch action: re-checks under the lock that the follow-up is still a routine review
+   * in the queue (`canBatchNoChange`, affair in scope, no status change the reconcile pass has not
+   * seen yet), so a batch never clears a flag, a date or a drift that appeared since the page was
+   * read.
    */
-  batch?: { hasPendingProposal: boolean };
+  batch?: boolean;
 }): Promise<MonitoringActionResult> {
   const now = input.now ?? new Date();
   const checkKey = `human:${input.requestKey}`;
@@ -99,15 +109,19 @@ export async function markReviewedNoChange(input: {
     // After the duplicate check: replaying a review that closed the follow-up stays deduped.
     await assertNewCheck(tx, checkKey, input.affairId);
     if (!affair.monitoring.active) return { ok: false, reason: "no_monitoring" };
-    if (
-      input.batch &&
-      !canBatchNoChange({
-        ...affair.monitoring,
-        hasPendingProposal: input.batch.hasPendingProposal,
-        today: parisDay(now),
-      })
-    ) {
-      return { ok: false, reason: "not_batchable" };
+    if (input.batch) {
+      const pendingProposals = await tx.affairUpdateProposal.count({
+        where: { affairId: input.affairId, status: "PENDING" },
+      });
+      const batchable =
+        isInScope(affair) &&
+        affair.monitoring.statusAtSchedule === affair.status &&
+        canBatchNoChange({
+          ...affair.monitoring,
+          hasPendingProposal: pendingProposals > 0,
+          today: parisDay(now),
+        });
+      if (!batchable) return { ok: false, reason: "not_batchable" };
     }
 
     // A terminal affair past its appeal window leaves the follow-up for good.

@@ -6,6 +6,7 @@ const due = {
   active: true,
   nextReviewAt: new Date("2026-12-20T00:00:00Z"),
   dueReason: "CADENCE" as const,
+  dateOrigin: "CADENCE" as const,
   flaggedReason: null,
   hasPendingProposal: false,
   today,
@@ -25,6 +26,7 @@ describe("canBatchNoChange", () => {
     expect(canBatchNoChange({ ...due, dueReason: "AUDIENCE" })).toBe(false);
     expect(canBatchNoChange({ ...due, dueReason: "MANUEL" })).toBe(false);
     expect(canBatchNoChange({ ...due, hasPendingProposal: true })).toBe(false);
+    expect(canBatchNoChange({ ...due, dateOrigin: "HUMAN" })).toBe(false);
   });
 
   it("refuses a review not yet due or an inactive follow-up", () => {
