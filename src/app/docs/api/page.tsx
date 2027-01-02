@@ -109,10 +109,11 @@ export default async function ApiDocsPage() {
             <h2 className="text-2xl font-display font-bold">Quickstart</h2>
           </div>
           <p className="text-muted-foreground mb-4">
-            Les trois exemples ci-dessous récupèrent toutes les affaires judiciaires publiées (leur
-            nombre est dans le champ <code>pagination.total</code> de la réponse). Pour un usage
-            pédagogique ou statistique, commencez par les exports CSV : ils contiennent tout en un
-            seul fichier, correctement paginé, avec le poligraphId comme clé de jointure stable.
+            Les trois exemples ci-dessous récupèrent les affaires judiciaires publiées. Le nombre
+            renvoyé dépend du filtre <code>involvement</code> (par défaut <code>DIRECT</code>) et se
+            lit dans le champ <code>pagination.total</code>. Pour un usage pédagogique ou
+            statistique, commencez par les exports CSV : ils contiennent tout en un seul fichier,
+            correctement paginé, avec le poligraphId comme clé de jointure stable.
           </p>
           <QuickstartTabs />
         </section>

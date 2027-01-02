@@ -152,6 +152,7 @@ npm run dev
 | -------------------------- | --------------------------------- | -------------------------- |
 | `DATABASE_URL`             | URL PostgreSQL (Supabase)         | Oui                        |
 | `ANTHROPIC_API_KEY`        | Clé API Anthropic (génération IA) | Pour les scripts IA        |
+| `MISTRAL_API_KEY`          | Clé API Mistral (génération IA)   | Pour les scripts IA        |
 | `GOOGLE_FACTCHECK_API_KEY` | Clé API Google Fact Check         | Pour `sync:factchecks`     |
 | `VOYAGE_API_KEY`           | Clé Voyage AI (embeddings)        | Pour le chatbot            |
 | `MAILJET_API_KEY`          | Clé Mailjet                       | Pour la newsletter         |
@@ -203,7 +204,7 @@ npm run sync:factchecks        # Fact-checks
 npm run sync:compute-stats     # Stats de participation et classements
 ```
 
-Une **synchronisation quotidienne** (`sync:daily`) tourne trois fois par jour via GitHub Actions (`sync-daily.yml`) : votes récents, législation active, presse, fact-checks et scores. Les listes d'élus, la HATVP et les affaires Wikidata sont synchronisées chaque semaine. Les autres sources sont lancées à la demande. Le détail par source est dans [DATASOURCES.md](./docs/DATASOURCES.md).
+Une **synchronisation quotidienne** (`sync:daily`) tourne trois fois par jour via GitHub Actions (`sync-daily.yml`) : votes récents, législation active, presse, fact-checks et scores. Les listes d'élus, la HATVP et les affaires Wikidata sont synchronisées chaque semaine. Certaines sources sont lancées à la demande. Le détail par source est dans [DATASOURCES.md](./docs/DATASOURCES.md).
 
 ## Structure du projet
 
@@ -238,7 +239,7 @@ data/                        # Corrections manuelles (gouvernement, etc.)
 docs/                        # Documentation technique
 ```
 
-Chiffres mesurés le 02/01/2027 sur `main` par `scripts/docs-facts.sh` (règles de comptage dans le script).
+Chiffres mesurés le 02/01/2027 par `scripts/docs-facts.sh` (règles de comptage dans le script).
 
 ## Documentation
 

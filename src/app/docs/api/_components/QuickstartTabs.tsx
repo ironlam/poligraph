@@ -58,7 +58,7 @@ curl -o factchecks.csv "https://poligraph.fr/api/export/factchecks?limit=10000"
 
 # API JSON paginée
 curl -s "https://poligraph.fr/api/affaires?limit=100&page=1" | jq '.pagination'
-# → { "page": 1, "limit": 100, "total": 260, "totalPages": 3 }
+# → { "page": 1, "limit": 100, "total": …, "totalPages": … }
 
 # Résoudre un poligraphId vers la page canonique (suit le redirect 308)
 curl -sL "https://poligraph.fr/id/AF-000042" -o /dev/null -w "%{url_effective}\\n"

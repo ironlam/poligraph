@@ -1,6 +1,6 @@
 # Runbook
 
-> Dernière vérification : 02/01/2027 (main `11feb7a`).
+> Sections 1.2 à 1.5 vérifiées le 02/01/2027 (main `11feb7a`).
 
 Procédures opérationnelles pour Poligraph. Ce document couvre l'observabilité minimale (Sentry + notifications GitHub sur échec de workflow cron). Pour l'architecture et les sources de données, voir `ARCHITECTURE.md` et `DATASOURCES.md`.
 
@@ -24,17 +24,19 @@ Procédures opérationnelles pour Poligraph. Ce document couvre l'observabilité
 
 ### 1.2 Workflows cron (GitHub Actions)
 
-Les 7 workflows cron suivants ouvrent automatiquement une issue GitHub en cas d'échec :
+Les 9 workflows cron suivants ouvrent automatiquement une issue GitHub en cas d'échec :
 
-| Workflow                    | Cron               | Label issue                     |
-| --------------------------- | ------------------ | ------------------------------- |
-| `sync-daily.yml`            | 3 × par jour       | `sync-daily-failure`            |
-| `sync-scrutins-an.yml`      | Dimanche 04:00 UTC | `sync-scrutins-an-failure`      |
-| `sync-content.yml`          | Dimanche 05:00 UTC | `sync-content-failure`          |
-| `sync-politicians.yml`      | Dimanche 03:00 UTC | `sync-politicians-failure`      |
-| `sync-wikidata-affairs.yml` | Dimanche 02:00 UTC | `sync-wikidata-affairs-failure` |
-| `sync-hatvp.yml`            | Dimanche 05:00 UTC | `sync-hatvp-failure`            |
-| `judge-policy-titles.yml`   | Lundi 06:00 UTC    | `judge-policy-titles-failure`   |
+| Workflow                    | Cron                     | Label issue                     |
+| --------------------------- | ------------------------ | ------------------------------- |
+| `sync-daily.yml`            | 3 × par jour             | `sync-daily-failure`            |
+| `sync-scrutins-an.yml`      | Dimanche 04:00 UTC       | `sync-scrutins-an-failure`      |
+| `sync-content.yml`          | Dimanche 05:00 UTC       | `sync-content-failure`          |
+| `sync-politicians.yml`      | Dimanche 03:00 UTC       | `sync-politicians-failure`      |
+| `sync-wikidata-affairs.yml` | Dimanche 02:00 UTC       | `sync-wikidata-affairs-failure` |
+| `sync-hatvp.yml`            | Dimanche 05:00 UTC       | `sync-hatvp-failure`            |
+| `judge-policy-titles.yml`   | Lundi 06:00 UTC          | `judge-policy-titles-failure`   |
+| `test-pipeline-e2e.yml`     | Tous les jours 06:00 UTC | `pipeline-e2e-failure`          |
+| `test-quality.yml`          | Tous les jours 06:00 UTC | `quality-tests`                 |
 
 Une seule issue ouverte à la fois par label : si la précédente n'est pas fermée, un deuxième échec ne crée pas de doublon. **Fermer l'issue fait partie de la résolution** — sinon le prochain incident reste silencieux.
 
@@ -82,7 +84,7 @@ déploiement le plus récent, puis restaurer uniquement le code.
 
 Constaté le 02/01/2027 dans `.github/workflows/` et `package.json` :
 
-- Le build Vercel (`prisma generate && next build`) n'applique **aucune** migration. Aucun workflow
+- Le build Vercel (script `build` de `package.json`) n'applique **aucune** migration. Aucun workflow
   n'exécute `prisma migrate deploy` sur la production. Seul le staging en a un
   (`.github/workflows/staging-migrate.yml`).
 - Le mainteneur applique le SQL de chaque nouveau dossier `prisma/migrations/<horodatage>_<nom>/`
@@ -152,7 +154,7 @@ Chaque issue créée par un workflow cron suit le même format (label dédié, l
 
 - Trois runs consécutifs en échec sur la même étape → la source externe a probablement changé de format ou d'URL. Vérifier sur le site source, puis ouvrir un ticket de fond (pas juste relancer).
 - Échec systémique sur plusieurs workflows en même temps → vérifier l'état de Supabase (https://status.supabase.com) et de Vercel (https://www.vercel-status.com).
-- Erreur Prisma `P2022` (colonne absente) → drift de schéma entre le code déployé et la base. Voir « Migrations en production » (section 1.5 ci-dessous) et `AGENTS.md` §4 « Production enum changes ».
+- Erreur Prisma `P2022` (colonne absente) → drift de schéma entre le code déployé et la base. Voir « Migrations en production » (section 1.5 ci-dessus) et `AGENTS.md` §4 « Production enum changes ».
 
 ### 3.2 Issue "Amendment linking stalled" (watchdog `monitor-amendment-links.yml`)
 

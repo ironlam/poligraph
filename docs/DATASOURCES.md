@@ -1,6 +1,6 @@
 # Sources de données
 
-> **Dernière mise à jour** : 2026-03-08. **Fréquences et scripts vérifiés** : 02/01/2027, d'après `.github/workflows/` et `src/inngest/`.
+> **Dernière mise à jour** : 2026-03-08. **Section 25 et fréquences des lignes 6, 8 et 12 vérifiées** : 02/01/2027, d'après `.github/workflows/` et `src/inngest/`.
 
 Ce document décrit les sources de données utilisées par Poligraph, leur format, les rate limits à respecter, les prérequis pour chaque script et l'ordre d'exécution recommandé.
 
@@ -38,27 +38,27 @@ Ce document décrit les sources de données utilisées par Poligraph, leur forma
 
 ## 1. Vue d'ensemble
 
-| #   | Source                   | Type d'accès     | Auth      | Données principales          | Script                               | Fréquence    |
-| --- | ------------------------ | ---------------- | --------- | ---------------------------- | ------------------------------------ | ------------ |
-| 2   | Assemblée nationale      | ZIP JSON (AMO10) | Aucune    | Députés, groupes             | `sync:assemblee`                     | Hebdomadaire |
-| 3   | Sénat                    | API JSON         | Aucune    | Sénateurs, groupes           | `sync:senat`                         | Hebdomadaire |
-| 4   | Gouvernement             | CSV (data.gouv)  | Aucune    | Ministres, fonctions         | `sync:gouvernement`                  | Remaniement  |
-| 5   | Président                | Statique         | Aucune    | Président en exercice        | `sync:president`                     | Manuelle     |
-| 6   | Parlement européen       | API JSON-LD      | Aucune    | Eurodéputés français         | `sync:europarl`                      | À la demande |
-| 7   | HATVP                    | CSV opendata     | Aucune    | Déclarations patrimoine      | `sync:hatvp`                         | Hebdomadaire |
-| 8   | Wikidata                 | REST + SPARQL    | Aucune    | IDs, condamnations, décès    | `sync:wikidata-ids`                  | Hebdomadaire |
-| 9   | Votes AN                 | ZIP JSON         | Aucune    | Scrutins, votes individuels  | `sync:scrutins-an`                   | Quotidienne  |
-| 10  | Votes Sénat              | HTML + JSON      | Aucune    | Scrutins, votes individuels  | `sync:scrutins-senat`                | Quotidienne  |
-| 11  | Dossiers législatifs     | ZIP JSON         | Aucune    | Projets/propositions de loi  | `sync:legislation`                   | Quotidienne  |
-| 12  | Presse (RSS)             | RSS/XML          | Aucune    | Articles, mentions           | `sync:press`                         | Quotidienne  |
-| 13  | Google Fact Check        | API REST         | API key   | Fact-checks, verdicts        | `sync:factchecks`                    | Quotidienne  |
-| 14  | RNE                      | CSV (data.gouv)  | Aucune    | Maires                       | `sync:rne:maires`                    | Ponctuelle   |
-| 15  | Judilibre                | API REST (PISTE) | OAuth 2.0 | Décisions justice            | Enrichissement ciblé, depuis l'admin | À la demande |
-| 16  | Candidatures             | CSV (data.gouv)  | Aucune    | Candidats municipales        | `sync:elections:municipales`         | Ponctuelle   |
-| 17  | Photos                   | HTTP HEAD        | Aucune    | Photos politiciens           | `sync:photos`                        | Hebdomadaire |
-| 18  | Analyse presse           | Analyse auto.    | API key   | Détection affaires           | `sync:press-analysis`                | Quotidienne  |
-| 19  | Tracker promesses        | Réutilisation DB | API key   | Promesses politiques         | `promises-extract-sample`            | À la demande |
-| 20  | Compte Rendu Intégral AN | XML public       | Aucune    | Interventions parlementaires | `promises-cri-demo`                  | Q1 2027      |
+| #   | Source                   | Type d'accès     | Auth      | Données principales          | Script                               | Fréquence       |
+| --- | ------------------------ | ---------------- | --------- | ---------------------------- | ------------------------------------ | --------------- |
+| 2   | Assemblée nationale      | ZIP JSON (AMO10) | Aucune    | Députés, groupes             | `sync:assemblee`                     | Hebdomadaire    |
+| 3   | Sénat                    | API JSON         | Aucune    | Sénateurs, groupes           | `sync:senat`                         | Hebdomadaire    |
+| 4   | Gouvernement             | CSV (data.gouv)  | Aucune    | Ministres, fonctions         | `sync:gouvernement`                  | Remaniement     |
+| 5   | Président                | Statique         | Aucune    | Président en exercice        | `sync:president`                     | Manuelle        |
+| 6   | Parlement européen       | API JSON-LD      | Aucune    | Eurodéputés français         | `sync:europarl`                      | À la demande    |
+| 7   | HATVP                    | CSV opendata     | Aucune    | Déclarations patrimoine      | `sync:hatvp`                         | Hebdomadaire    |
+| 8   | Wikidata                 | REST + SPARQL    | Aucune    | IDs, condamnations, décès    | `sync:wikidata-ids`                  | À la demande    |
+| 9   | Votes AN                 | ZIP JSON         | Aucune    | Scrutins, votes individuels  | `sync:scrutins-an`                   | Quotidienne     |
+| 10  | Votes Sénat              | HTML + JSON      | Aucune    | Scrutins, votes individuels  | `sync:scrutins-senat`                | Quotidienne     |
+| 11  | Dossiers législatifs     | ZIP JSON         | Aucune    | Projets/propositions de loi  | `sync:legislation`                   | Quotidienne     |
+| 12  | Presse (RSS)             | RSS/XML          | Aucune    | Articles, mentions           | `sync:press`                         | 3 fois par jour |
+| 13  | Google Fact Check        | API REST         | API key   | Fact-checks, verdicts        | `sync:factchecks`                    | Quotidienne     |
+| 14  | RNE                      | CSV (data.gouv)  | Aucune    | Maires                       | `sync:rne:maires`                    | Ponctuelle      |
+| 15  | Judilibre                | API REST (PISTE) | OAuth 2.0 | Décisions justice            | Enrichissement ciblé, depuis l'admin | À la demande    |
+| 16  | Candidatures             | CSV (data.gouv)  | Aucune    | Candidats municipales        | `sync:elections:municipales`         | Ponctuelle      |
+| 17  | Photos                   | HTTP HEAD        | Aucune    | Photos politiciens           | `sync:photos`                        | Hebdomadaire    |
+| 18  | Analyse presse           | Analyse auto.    | API key   | Détection affaires           | `sync:press-analysis`                | Quotidienne     |
+| 19  | Tracker promesses        | Réutilisation DB | API key   | Promesses politiques         | `promises-extract-sample`            | À la demande    |
+| 20  | Compte Rendu Intégral AN | XML public       | Aucune    | Interventions parlementaires | `promises-cri-demo`                  | Q1 2027         |
 
 ---
 
@@ -1029,8 +1029,8 @@ Merci à ces organisations pour leur engagement en faveur de l'Open Data et de l
 ## 25. Sources ajoutées depuis décembre 2026
 
 Relevé du 02/01/2027. « À la demande » : aucun workflow ni cron Inngest ne lance le script, il
-est exécuté à la main. Chaque script lit d'abord sans écrire quand on lui passe `--dry-run`
-(ou, pour ceux qui écrivent avec `--write`, par défaut).
+est exécuté à la main. Chaque script lit sans écrire avec `--dry-run` (ou par défaut pour ceux qui écrivent avec
+`--write`) ; `veille:territoires` est en lecture seule.
 
 | Source                                         | Données                                                                      | Script                      | Fréquence                                       | PR    |
 | ---------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------- | ----- |

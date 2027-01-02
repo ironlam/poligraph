@@ -108,8 +108,8 @@ const DATA_SOURCES = [
     description:
       "Temps de parole des personnalités politiques à la radio et à la télévision, d'après les jeux de données publiés par l'Arcom sur data.gouv.fr",
     url: "https://www.data.gouv.fr/organizations/arcom/",
-    frequency: "À chaque publication de l'Arcom",
-    fields: ["Temps de parole", "Antenne", "Type d'émission", "Mois"],
+    frequency: "Ponctuelle",
+    fields: ["Temps de parole", "Antenne", "Type d'émission", "Période"],
     color: "#6B3FA0",
   },
   {
@@ -554,7 +554,8 @@ export default function SourcesPage() {
                 Notre base de données est enrichie en croisant{" "}
                 <strong>{DATA_SOURCES.length} sources</strong> différentes (Assemblée nationale,
                 Sénat, Gouvernement, Parlement européen, HATVP, Wikidata, NosDéputés, presse,
-                fact-checks, OpenSanctions). Chaque source apporte des informations complémentaires.
+                fact-checks, OpenSanctions, Arcom). Chaque source apporte des informations
+                complémentaires.
               </p>
               <p className="text-sm text-muted-foreground">
                 Ce projet est <strong>open source</strong> et contributif. Si vous constatez une

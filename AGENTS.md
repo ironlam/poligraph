@@ -412,7 +412,7 @@ Mindset: AI-generated code ships vulnerabilities by default. Validate at every b
 
 - **Input validation**: every POST/PUT/PATCH API route uses a Zod schema via `withValidation(schema)`. Never trust `req.json()`.
 - **Admin auth**: `withAdminAuth()` only. Inline `isAuthenticated()` is blocked by CI.
-- **RLS** is enabled on every Supabase table, and the hosted Supabase data API grants no access (migration `20260812210000_sec_03_least_privilege_application_grants`). The application reads the database server-side only. RLS is defense in depth, not the primary gate.
+- **RLS** is enabled on every Supabase table, and the hosted Supabase data API grants no access. The application reads the database server-side only. RLS is defense in depth, not the primary gate.
 - **SQL**: `Prisma.sql` template literals for raw queries. `$executeRawUnsafe` is blocked by CI.
 - **XSS**: never `dangerouslySetInnerHTML` with user input. The Markdown component escapes HTML first.
 - **Secrets**: never in `NEXT_PUBLIC_*`. Server-side only.
@@ -581,7 +581,7 @@ These are scar-tissue lessons. Reading them costs thirty seconds; rediscovering 
 - **500k+ candidacies.** Never load unbounded.
 - **`generateStaticParams` with heavy queries = Vercel OOM.** Return `[]` for ISR-only on heavy detail pages.
 - **A _list_ is elected at T1, not a commune.** A list wins at T1 only with >50% of votes cast AND votes at least equal to a quarter of registered voters (Code électoral art. L. 262, see `resolvePremierTour` in `src/lib/data/territoires.ts`). `seatsWon > 0` is wrong (proportional seats go to losing lists too).
-- **`municipales-2026-resultats` StatsSnapshot is not refreshed by `sync:compute-stats`.** No script under `scripts/` refreshes it (checked 2027-01-02): ask before recomputing it by hand.
+- **`municipales-2026-resultats` StatsSnapshot is not refreshed by `sync:compute-stats`.** Only `sync:resultats-t1` and `sync:resultats-csv` update it, by partial merge (`updateResultsSnapshot`).
 
 ### Programmes (politician platforms)
 
