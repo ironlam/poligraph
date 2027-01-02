@@ -128,6 +128,7 @@ const EXPECTED_PUBLIC_ID_SEQUENCES = [
   "poligraph_factcheck_seq",
   "poligraph_group_seq",
   "poligraph_mandate_seq",
+  "poligraph_organization_seq",
   "poligraph_party_seq",
   "poligraph_politician_seq",
   "poligraph_scrutin_seq",
