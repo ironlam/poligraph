@@ -9,7 +9,7 @@ import { AN_SEAT_COUNT } from "@/config/labels";
 export const revalidate = 300; // ISR: re-check feature flag every 5 minutes
 
 export const metadata: Metadata = {
-  title: "Qui sont mes représentants ?",
+  title: "Mon député et mes sénateurs : trouver ses élus par code postal",
   description:
     "Trouvez votre député et vos sénateurs par code postal ou géolocalisation. Accédez à leurs fiches, mandats et votes.",
   alternates: { canonical: "/mon-depute" },
@@ -20,7 +20,7 @@ export default async function MonDeputePage() {
   return (
     <>
       <CollectionPageJsonLd
-        name="Trouvez votre député"
+        name="Mon député et mes sénateurs"
         description="Trouvez votre député et vos sénateurs par code postal ou géolocalisation. Accédez à leurs fiches, mandats et votes."
         url="https://poligraph.fr/mon-depute"
         numberOfItems={AN_SEAT_COUNT}
@@ -30,7 +30,7 @@ export default async function MonDeputePage() {
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-display font-extrabold tracking-tight mb-2">
-              Qui sont mes représentants ?
+              Trouver mon député et mes sénateurs
             </h1>
             <p className="text-muted-foreground">
               Entrez votre code postal ou utilisez la géolocalisation pour trouver votre député et

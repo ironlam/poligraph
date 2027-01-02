@@ -46,7 +46,8 @@ export function buildGroupeSeo({
   if (hasStats) items.push("cohésion du groupe");
 
   return {
-    title: `${name} ${preposition} : membres et votes`,
+    // The code is what readers search for ("groupe RN"), the full name stays in the description.
+    title: `Groupe ${code} ${preposition} : ${chamber === "AN" ? "députés" : "sénateurs"} et votes`,
     description: `${name} (${code}) ${preposition} : ${items.join(", ")}.`,
   };
 }

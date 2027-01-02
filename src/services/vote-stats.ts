@@ -631,10 +631,40 @@ async function getLegislativeStats(): Promise<LegislativeStatsResult> {
 // ============================================
 
 export async function getPoliticianThemeDistribution(
-  politicianId: string
+  politicianId: string,
+  mandateType?: "DEPUTE" | "SENATEUR"
 ): Promise<PoliticianThemeDistribution[]> {
   // Theme distribution is computed from expressed votes, not from participation. Reading it
   // directly keeps historical Senate participation rows out of this unrelated public feature.
+  // With a mandate type, the perimeter is the profile's vote count: that chamber, from the start
+  // of the current mandate, so the themes never add up to more votes than the profile announces.
+  if (mandateType) {
+    const rows = await db.$queryRaw<
+      { theme: string; pour: number; contre: number; abstention: number; total: number }[]
+    >`
+      SELECT s.theme::text,
+        COUNT(*) FILTER (WHERE v.position = 'POUR')::int as pour,
+        COUNT(*) FILTER (WHERE v.position = 'CONTRE')::int as contre,
+        COUNT(*) FILTER (WHERE v.position = 'ABSTENTION')::int as abstention,
+        COUNT(*)::int as total
+      FROM "Vote" v
+      JOIN "Scrutin" s ON s.id = v."scrutinId"
+      WHERE v."politicianId" = ${politicianId}
+        AND v.chamber = ${mandateType === "DEPUTE" ? "AN" : "SENAT"}::"Chamber"
+        AND v."votingDate" >= COALESCE(
+          (SELECT MIN(m."startDate") FROM "Mandate" m
+            WHERE m."politicianId" = ${politicianId}
+              AND m."isCurrent" = true
+              AND m.type = ${mandateType}::"MandateType"),
+          '-infinity'::timestamp
+        )
+        AND s.theme IS NOT NULL
+        AND v.position IN ('POUR', 'CONTRE', 'ABSTENTION')
+      GROUP BY s.theme
+    `;
+    return labelThemeRows(rows);
+  }
+
   const rows = await db.$queryRaw<
     { theme: string; pour: number; contre: number; abstention: number; total: number }[]
   >`
@@ -651,6 +681,12 @@ export async function getPoliticianThemeDistribution(
     GROUP BY s.theme
   `;
 
+  return labelThemeRows(rows);
+}
+
+function labelThemeRows(
+  rows: { theme: string; pour: number; contre: number; abstention: number; total: number }[]
+): PoliticianThemeDistribution[] {
   return rows
     .map((row) => ({
       ...row,

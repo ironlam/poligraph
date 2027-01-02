@@ -24,6 +24,13 @@ describe("resolveVoteCorpusChamber", () => {
 });
 
 describe("buildPoliticianVotesSeo", () => {
+  it("donne le nombre de votes enregistrés quand il est connu", () => {
+    const seo = buildPoliticianVotesSeo("Jean Dupont", "AN", 3174);
+    expect(seo.description).toBe(
+      "Jean Dupont à l'Assemblée nationale : 3\u202f174 votes enregistrés, votes sur les grands textes, textes de loi et amendements."
+    );
+  });
+
   it("targets the Assemblée nationale for a deputy", () => {
     const seo = buildPoliticianVotesSeo("Jean Dupont", "AN");
     expect(seo.title).toBe("Votes de Jean Dupont à l'Assemblée nationale");

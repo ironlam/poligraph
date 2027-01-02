@@ -251,7 +251,7 @@ describe("/politiques/[slug]/votes par législature", () => {
     );
     expect(mocks.getStats).not.toHaveBeenCalled();
     expect(mocks.getCounts).not.toHaveBeenCalled();
-    expect(page.getByText(/4 votes enregistrés, 17ᵉ législature/)).toBeInTheDocument();
+    expect(page.getByText(/7 votes enregistrés, 17ᵉ législature/)).toBeInTheDocument();
     expect(
       page.getByText(/Pour la 17ᵉ législature \(depuis 2024\), 7 votes de Camille Durand/)
     ).toBeInTheDocument();

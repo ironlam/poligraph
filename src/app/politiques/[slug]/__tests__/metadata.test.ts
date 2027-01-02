@@ -104,6 +104,29 @@ describe("/politiques/[slug] metadata", () => {
     );
   });
 
+  it("nomme le département du siège d'un parlementaire", async () => {
+    readIdentity.mockResolvedValue(
+      identity({
+        civility: "Mme",
+        mandates: [
+          {
+            type: "DEPUTE",
+            title: "Députée de la 3ème circonscription",
+            constituency: "Yonne (3)",
+            departmentCode: "89",
+            isCurrent: true,
+            startDate: "2024-07-08T00:00:00.000Z",
+            localData: null,
+          },
+        ],
+      })
+    );
+
+    const m = await metadataFor("jean-dupont");
+
+    expect(m.description).toMatch(/^Députée de la 3e circonscription, Yonne \(89\) \(XX\)\. /);
+  });
+
   it("ne cite ni le mot ni le nombre des affaires, même quand la fiche en porte", async () => {
     readIdentity.mockResolvedValue(identity({ _count: { affairs: 9, factCheckMentions: 0 } }));
 

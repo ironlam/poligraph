@@ -59,6 +59,8 @@ interface PoliticianHeaderProps {
   };
   /** The page derives this from the mandate list, so it can be absent as well as null. */
   currentGroup: { name: string; code: string; color: string | null } | null | undefined;
+  /** "Députée de la 10e circonscription · Val-de-Marne (94)", for a sitting parliamentarian. */
+  mandateLine?: string | null;
   /** The share control, placed under the identity it shares. */
   share?: ReactNode;
   /** Author and licence of the portrait, when its licence requires them (#1671). */
@@ -68,6 +70,7 @@ interface PoliticianHeaderProps {
 export function PoliticianHeader({
   politician,
   currentGroup,
+  mandateLine,
   share,
   photoCredit,
 }: PoliticianHeaderProps) {
@@ -81,24 +84,28 @@ export function PoliticianHeader({
   const feminine = politician.civility === "Mme";
 
   return (
-    <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-6 mb-8">
-      <figure className="shrink-0">
+    <div className="flex flex-row items-start gap-4 sm:gap-6 mb-6 sm:mb-8">
+      <figure className="shrink-0 max-sm:w-16">
+        {/* 64 px beside the name on a phone, so the seat and the figures fit the first screen. */}
         <PoliticianAvatar
           photoUrl={politician.photoUrl}
           blobPhotoUrl={politician.blobPhotoUrl}
           firstName={politician.firstName}
           lastName={politician.lastName}
           size="lg"
+          className="max-sm:h-16 max-sm:w-16 max-sm:text-xl"
         />
         {photoCredit && <PhotoCredit credit={photoCredit} />}
       </figure>
       <div className="min-w-0 w-full sm:flex-1">
         <div className="flex flex-wrap items-center gap-3 mb-2">
-          <h1 className="min-w-0 break-words text-3xl font-display font-extrabold tracking-tight">
+          <h1 className="min-w-0 break-words text-2xl sm:text-3xl font-display font-extrabold tracking-tight">
             {politician.fullName}
           </h1>
           <FollowButton slug={politician.slug} />
         </div>
+
+        {mandateLine && <p className="mb-2 font-bold leading-snug">{mandateLine}</p>}
 
         <div className="flex flex-wrap items-center gap-2">
           {currentParty && (
