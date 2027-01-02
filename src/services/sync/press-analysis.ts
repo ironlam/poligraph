@@ -326,8 +326,8 @@ async function runPressAnalysis(
       await sleep(getAIRateLimitMs());
     }
 
-    // Update sync metadata
-    if (!dryRun) {
+    // Update sync metadata only when the run succeeded and wasn't stopped early by quota
+    if (!dryRun && isPressAnalysisSuccessful(stats) && !stats.quotaStopped) {
       await syncMetadata.markCompleted(SYNC_SOURCE_KEY, {
         itemCount: stats.articlesAnalyzed,
       });
