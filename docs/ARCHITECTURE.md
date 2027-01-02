@@ -1,6 +1,6 @@
 # Architecture technique
 
-> **Dernière mise à jour** : 2026-03-08
+> **Dernière mise à jour** : 2026-03-08. **Chiffres vérifiés** : 02/01/2027.
 
 ---
 
@@ -86,7 +86,7 @@ graph TB
 
 ```
 src/
-├── app/                    # Next.js App Router (73 pages)
+├── app/                    # Next.js App Router (211 pages au 02/01/2027)
 │   ├── politiques/         #   Fiches et listes politiciens
 │   ├── affaires/           #   Affaires judiciaires
 │   ├── partis/             #   Partis politiques
@@ -154,7 +154,7 @@ src/
 │   ├── affairs/            #   Enrichissement, modération, matching
 │   └── chat/               #   Chatbot RAG (patterns, embeddings)
 │
-├── inngest/                # Jobs asynchrones Inngest (13 fonctions)
+├── inngest/                # Jobs asynchrones Inngest (49 fonctions au 02/01/2027)
 │   └── functions/          #   Pipelines : sync, social, newsletter, IA
 │
 ├── types/                  # Types TypeScript partagés
@@ -350,7 +350,7 @@ erDiagram
     }
 ```
 
-Le schéma complet comprend 65 modèles Prisma (ajout de `CandidacyPresidential` en Q4 2026 pour le profil candidat présidentielle 2027, après `Promise` pour le Tracker promesses 2027).
+Le schéma complet comprend 150 modèles Prisma, mesuré le 02/01/2027 par `scripts/docs-facts.sh` (ajout de `CandidacyPresidential` en Q4 2026 pour le profil candidat présidentielle 2027, après `Promise` pour le Tracker promesses 2027).
 
 ---
 
@@ -527,7 +527,7 @@ npm run db:generate      # Générer le client Prisma
 - **Auth admin** : HMAC token en cookie HTTP-only
 - **CSP** : Content-Security-Policy strict (pas de `unsafe-eval` en prod)
 - **Validation** : Zod schemas via `withValidation()` sur les routes POST/PUT/PATCH
-- **Rate limiting** : Tiers via middleware (général, search, export, admin, subscribe)
+- **Rate limiting** : paliers appliqués par `src/proxy.ts`
 - **Audit logging** : Toutes les mutations admin loguées avec IP et user-agent
 - **Données** : uniquement des données publiques, pas de tracking visiteurs
 - **Présomption d'innocence** : champs judiciaires default au plus conservateur (`involvement: "MENTIONED_ONLY"`)

@@ -57,7 +57,7 @@ These principles are constraints on every line of code, every generated string, 
 ```
 src/
   app/              Next.js App Router: pages and API routes
-  components/       React components (~25 domain directories)
+  components/       React components (46 domain directories, 2027-01-02)
   config/           Constants, labels, enums, navigation
   services/         Business logic (sync services, affairs logic)
   lib/              Utilities
@@ -87,7 +87,7 @@ scripts/            Ops scripts (sync, backfill, fix, audit)
 ### Quick start
 
 ```bash
-node -v                # Must be >= 22
+node -v                # Must be 24.x (package.json engines)
 npm install
 # Set up .env with DATABASE_URL, ADMIN_PASSWORD, ANTHROPIC_API_KEY
 npm run db:generate    # Generate Prisma client
@@ -118,6 +118,8 @@ npm run db:generate    # Regenerate Prisma client
 npm run db:push        # Push schema to the configured DATABASE_URL
 npm run db:studio      # Prisma Studio
 ```
+
+`db:push` is for a local or disposable database. Production migrations are applied by hand, never by the build: read `docs/RUNBOOK.md` §1.5 « Migrations en production », and state in every PR that adds a migration whether it must be applied before the merge (additions read at build time) or after the deployment (removals).
 
 ### Production enum changes: expand, deploy, move data
 
@@ -236,7 +238,7 @@ dependency-cruiser enforces all three, and that a public page does not import `@
 - **Pagination**: `parsePagination()` from `@/lib/api/pagination` — never inline `parseInt(searchParams.get("page"))`.
 - **v1 public API**: CORS `*`, tiered `withCache()` (`static` 1h, `daily` 5 min, `stats` 15 min).
 - **CSV exports**: `stripMarkdownForCSV()` from `@/lib/csv`, max 50k rows, `poligraphId` is the primary stable join key.
-- **Rate limits**: tiers in `src/proxy.ts` (Upstash sliding window per IP, e.g. `export` 5/min), with `X-RateLimit-*` and `Retry-After` on 429.
+- **Rate limits**: tiers applied in `src/proxy.ts` (Upstash sliding window per IP), with `X-RateLimit-*` and `Retry-After` on 429. Read the tier definitions in the code; do not copy thresholds into docs.
 
 ### Admin code: one shape for new screens
 
@@ -410,13 +412,13 @@ Mindset: AI-generated code ships vulnerabilities by default. Validate at every b
 
 - **Input validation**: every POST/PUT/PATCH API route uses a Zod schema via `withValidation(schema)`. Never trust `req.json()`.
 - **Admin auth**: `withAdminAuth()` only. Inline `isAuthenticated()` is blocked by CI.
-- **RLS** is enabled on every Supabase table. Policies grant `anon` role `SELECT` on published content. Prisma connects as `postgres` (bypasses RLS). This is defense in depth, not the primary gate.
+- **RLS** is enabled on every Supabase table, and the hosted Supabase data API grants no access (migration `20260812210000_sec_03_least_privilege_application_grants`). The application reads the database server-side only. RLS is defense in depth, not the primary gate.
 - **SQL**: `Prisma.sql` template literals for raw queries. `$executeRawUnsafe` is blocked by CI.
 - **XSS**: never `dangerouslySetInnerHTML` with user input. The Markdown component escapes HTML first.
 - **Secrets**: never in `NEXT_PUBLIC_*`. Server-side only.
 - **CSP**: `unsafe-eval` dev-only. HSTS, X-Frame-Options DENY, X-Content-Type-Options nosniff in production.
 - **AI prompts**: always sanitize DB content before interpolation. Pattern: `sanitize = (s) => s.replace(/["\n\r]/g, " ").slice(0, 200)`. Use XML delimiters (`<votes>`, `<donnees>`) around interpolated content. Use `callAnthropic()` from `@/lib/api/anthropic`, not the SDK directly.
-- **Rate limiting**: tiered middleware (general 60/min, search 30/min, export 5/min, admin 30/min, auth 5 per 15 min).
+- **Rate limiting**: tiered, in `src/proxy.ts` (see API route patterns above).
 - **Audit log**: all admin mutations write to `db.auditLog` with action, entityType, entityId, changes, IP, user-agent.
 - **Judicial fields** default to the most conservative value: `involvement: "MENTIONED_ONLY"`.
 - **Factcheck queries** must filter by `FACTCHECK_ALLOWED_SOURCES` from `@/config/labels`.
@@ -579,7 +581,7 @@ These are scar-tissue lessons. Reading them costs thirty seconds; rediscovering 
 - **500k+ candidacies.** Never load unbounded.
 - **`generateStaticParams` with heavy queries = Vercel OOM.** Return `[]` for ISR-only on heavy detail pages.
 - **A _list_ is elected at T1, not a commune.** A list wins at T1 only with >50% of votes cast AND votes at least equal to a quarter of registered voters (Code électoral art. L. 262, see `resolvePremierTour` in `src/lib/data/territoires.ts`). `seatsWon > 0` is wrong (proportional seats go to losing lists too).
-- **`municipales-2026-resultats` StatsSnapshot is not refreshed by `sync:compute-stats`.** Refresh via `scripts/tmp-update-stats.ts`.
+- **`municipales-2026-resultats` StatsSnapshot is not refreshed by `sync:compute-stats`.** No script under `scripts/` refreshes it (checked 2027-01-02): ask before recomputing it by hand.
 
 ### Programmes (politician platforms)
 
