@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
 import { isMissingTableError } from "@/lib/data/commune-population";
+import { organizationDisplayName } from "@/lib/interests/hatvp-registry";
 import { anAmendmentUrl } from "@/lib/votes/amendment-text";
 import type { ProfileCitedOrganization, ProfileDeport, ProfileInterests } from "@/types/interests";
 
@@ -37,7 +38,13 @@ async function readDeports(politicianId: string): Promise<ProfileDeport[]> {
   return rows.map((r) => ({ ...r, declaredOn: r.declaredOn.toISOString().slice(0, 10) }));
 }
 
-type CitedRow = { id: string; name: string; amendments: number; total: number };
+type CitedRow = {
+  id: string;
+  name: string;
+  category: string | null;
+  amendments: number;
+  total: number;
+};
 type DossierRow = { organizationId: string; slug: string; title: string };
 type AmendmentRow = {
   organizationId: string;
@@ -62,12 +69,13 @@ async function readCitedOrganizations(
     )`;
   const rows = await db.$queryRaw<CitedRow[]>(Prisma.sql`
     WITH authored AS (${authored})
-    SELECT o."id", o."name", count(DISTINCT au."id")::int AS "amendments",
+    SELECT o."id", o."name", o."hatvpCategory" AS "category",
+           count(DISTINCT au."id")::int AS "amendments",
            (count(*) OVER ())::int AS "total"
     FROM authored au
     JOIN "_OrganizationToOrganizationAlias" oa ON oa."B" = au."aliasId"
     JOIN "Organization" o ON o."id" = oa."A"
-    GROUP BY o."id", o."name"
+    GROUP BY o."id", o."name", o."hatvpCategory"
     ORDER BY "amendments" DESC, o."name" ASC
     LIMIT ${MAX_PROFILE_CITED_ORGANIZATIONS}
   `);
@@ -120,7 +128,7 @@ async function readCitedOrganizations(
   }
   return {
     list: rows.map((r) => ({
-      name: r.name,
+      name: organizationDisplayName(r.name, r.category),
       amendmentsCount: r.amendments,
       dossiers: byOrganization.get(r.id) ?? [],
       amendments: sourcesByOrganization.get(r.id) ?? [],

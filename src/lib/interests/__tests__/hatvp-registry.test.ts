@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   assertRegistryShape,
+  isUndisclosedOrganizationName,
+  organizationDisplayName,
   parseHatvpDate,
   toRegistryOrganization,
 } from "@/lib/interests/hatvp-registry";
@@ -87,5 +89,21 @@ describe("assertRegistryShape", () => {
     expect(() => shape({ invalid: 400 })).toThrow(/illisibles/);
     expect(() => shape({ activities: 0 })).toThrow(/actions lues/);
     expect(() => shape({ gone: 300 })).toThrow(/disparues/);
+  });
+});
+
+describe("organizationDisplayName", () => {
+  it("keeps a published name", () => {
+    expect(organizationDisplayName("ACCOR", "Société commerciale")).toBe("ACCOR");
+    expect(isUndisclosedOrganizationName("[ND] Conseil")).toBe(false);
+  });
+
+  it("labels a name withheld by the Sirene register", () => {
+    expect(isUndisclosedOrganizationName("[ND] [ND]")).toBe(true);
+    expect(isUndisclosedOrganizationName(" [ND] ")).toBe(true);
+    expect(organizationDisplayName("[ND] [ND]", "Travailleur indépendant")).toBe(
+      "Travailleur indépendant (nom non diffusé)"
+    );
+    expect(organizationDisplayName("[ND]", null)).toBe("Nom non diffusé");
   });
 });

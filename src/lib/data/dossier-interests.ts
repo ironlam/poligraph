@@ -3,7 +3,11 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma";
 import { isMissingTableError } from "@/lib/data/commune-population";
-import { hatvpOrganizationUrl } from "@/lib/interests/hatvp-registry";
+import {
+  hatvpOrganizationUrl,
+  organizationDisplayName,
+  UNDISCLOSED_NAME_PATTERN,
+} from "@/lib/interests/hatvp-registry";
 import type { DossierDeclaredInterests } from "@/types/interests";
 
 /**
@@ -39,13 +43,16 @@ export async function getDossierDeclaredInterests(
       JOIN "Organization" o ON o."id" = ia."organizationId"
       WHERE ia."dossierId" = ${dossierId} AND ia."goneAt" IS NULL AND o."nationalId" IS NOT NULL
       GROUP BY o."id", o."name", o."hatvpCategory", o."nationalId"
-      ORDER BY o."name" ASC
+      -- Names the source withholds ("[ND]", see organizationDisplayName) go last, by category.
+      ORDER BY (o."name" ~ ${UNDISCLOSED_NAME_PATTERN}) ASC,
+               CASE WHEN o."name" ~ ${UNDISCLOSED_NAME_PATTERN} THEN o."hatvpCategory" END ASC NULLS LAST,
+               o."name" ASC, o."nationalId" ASC
       LIMIT ${MAX_DOSSIER_ORGANIZATIONS}
     `);
     if (rows.length === 0) return null;
     return {
       organizations: rows.map((r) => ({
-        name: r.name,
+        name: organizationDisplayName(r.name, r.category),
         category: r.category,
         activitiesCount: r.activities,
         hatvpUrl: hatvpOrganizationUrl(r.nationalId),

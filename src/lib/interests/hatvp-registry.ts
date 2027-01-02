@@ -71,6 +71,25 @@ export function hatvpOrganizationUrl(nationalId: string): string {
   return `https://www.hatvp.fr/fiche-organisation/?organisation=${encodeURIComponent(nationalId)}`;
 }
 
+/**
+ * The directory copies the name from the Sirene register. A self-employed person who opposed the
+ * publication of their identity there ("diffusion partielle") comes out as "[ND] [ND]" (non
+ * diffusé). The name stays as the source gives it in base; pages show a label instead.
+ */
+/** Shared with the SQL that sorts these names last (Postgres reads the same syntax). */
+export const UNDISCLOSED_NAME_PATTERN = String.raw`^(?:\s*\[ND\]\s*)+$`;
+const UNDISCLOSED_NAME = new RegExp(UNDISCLOSED_NAME_PATTERN);
+
+export function isUndisclosedOrganizationName(name: string): boolean {
+  return UNDISCLOSED_NAME.test(name);
+}
+
+/** Name for a public page: the category and a plain "nom non diffusé" in place of "[ND]". */
+export function organizationDisplayName(name: string, category: string | null): string {
+  if (!isUndisclosedOrganizationName(name)) return name;
+  return category ? `${category} (nom non diffusé)` : "Nom non diffusé";
+}
+
 /** One directory entry, or null when it lacks what identifies an organisation. */
 export function toRegistryOrganization(raw: unknown): RegistryOrganization | null {
   const parsed = HatvpPublicationSchema.safeParse(raw);
