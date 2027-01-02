@@ -26,7 +26,8 @@ import { isMissingTableError } from "./commune-population";
 import { getPublicPresidentialCandidates } from "./presidential-candidates-public";
 
 /**
- * Readers of the Arcom speaking time. Tagged "speaking-time" (the party view adds "parties"):
+ * Readers of the Arcom speaking time. Tagged "speaking-time" (the party view adds "parties" and
+ * "politicians"):
  * `sync:temps-parole` purges it after a run that wrote something. All tolerate the tables not
  * being created yet (the code can ship before the migration): they then return null, and the pages
  * show nothing.
@@ -239,12 +240,13 @@ const DATA_GOUV_DATASET_URL = "https://www.data.gouv.fr/datasets/";
 
 /**
  * Party view: the latest monthly files added up by affiliation. Campaign files are left out (they
- * count candidates and supporters, not affiliations). Tagged "speaking-time" for the import and
- * "parties" for the links to party pages.
+ * count candidates and supporters, not affiliations).
  */
 export async function getPartySpeakingTime(): Promise<PartySpeakingTime | null> {
   "use cache";
-  cacheTag("speaking-time", "parties");
+  // "politicians" too: a party is public through its public members (PUBLIC_PARTY_WHERE), and
+  // a publication or a change of party purges that tag, not "parties".
+  cacheTag("speaking-time", "parties", "politicians");
   cacheLife("synced");
 
   return orNull(async () => {

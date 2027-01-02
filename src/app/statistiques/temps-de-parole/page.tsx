@@ -155,8 +155,13 @@ function EmptyState() {
 
 function PartyView({ view }: { view: PartySpeakingTime }) {
   const period = formatMonthRange(view.firstMonth, view.lastMonth);
-  const max = Math.max(view.executive.seconds, ...view.listed.map((row) => row.seconds));
   const othersSeconds = view.others.reduce((sum, row) => sum + row.seconds, 0);
+  // One scale for every bar drawn, the « Autres » total included, so none passes 100 %.
+  const max = Math.max(
+    view.executive.seconds,
+    othersSeconds,
+    ...view.listed.map((row) => row.seconds)
+  );
   const lead = view.listed.slice(0, 3);
   const latestSource = view.sources
     .map((source) => source.publishedAt)
