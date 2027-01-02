@@ -257,6 +257,13 @@ describe("isMaintenancePage", () => {
     ).toBe(true);
   });
 
+  it("scans a long run of comments in linear time", () => {
+    const comments = "<!--" + "--><!--".repeat(50_000);
+    const started = Date.now();
+    expect(isMaintenancePage(feed, "text/html", comments + "en maintenance")).toBe(true);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it("ignores a response that is not announced as HTML", () => {
     expect(isMaintenancePage(page, "application/xml", "en maintenance")).toBe(false);
   });

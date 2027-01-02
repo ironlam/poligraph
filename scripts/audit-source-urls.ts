@@ -301,9 +301,22 @@ async function readProbeBytes(response: Response): Promise<{ bytes: number; text
   return { bytes, text };
 }
 
-/** XML feed root after an optional BOM, prolog, comments or stylesheet instructions. */
-const FEED_ROOT_PATTERN =
-  /^\uFEFF?\s*(?:<\?[^>]*\?>\s*|<!--[\s\S]*?-->\s*)*<(?:rss|feed|rdf:RDF)\b/i;
+/** The text opens on an XML feed root, after an optional BOM, prolog, comments or instructions. */
+function startsWithFeedRoot(text: string): boolean {
+  // A plain scan rather than one pattern: nested repetitions over comments backtrack exponentially.
+  let rest = text.replace(/^\uFEFF/, "");
+  for (;;) {
+    rest = rest.trimStart();
+    let close: string;
+    if (rest.startsWith("<?")) close = "?>";
+    else if (rest.startsWith("<!--")) close = "-->";
+    else break;
+    const end = rest.indexOf(close);
+    if (end === -1) return false;
+    rest = rest.slice(end + close.length);
+  }
+  return /^<(?:rss|feed|rdf:RDF)\b/i.test(rest);
+}
 
 /**
  * A page served as HTML that carries maintenance words. A feed mislabelled as HTML is recognised by
@@ -311,7 +324,7 @@ const FEED_ROOT_PATTERN =
  */
 export function isMaintenancePage(source: SourceUrl, type: string | null, text: string): boolean {
   if (type !== "text/html") return false;
-  if (source.kind === "rss" && FEED_ROOT_PATTERN.test(text)) return false;
+  if (source.kind === "rss" && startsWithFeedRoot(text)) return false;
   return MAINTENANCE_PATTERN.test(text);
 }
 
