@@ -146,6 +146,7 @@ describe("CandidacyNotice", () => {
       withdrewReason: "Défaite à la primaire",
       withdrewAt: new Date("2026-10-11T00:00:00.000Z"),
       publishedMeasureCount: 2,
+      primarySourceMeasureCount: 2,
     });
     expect(screen.getByText(/Non retenue à la primaire le/)).toBeInTheDocument();
     expect(screen.queryByText(/Candidature retirée/)).not.toBeInTheDocument();
@@ -159,6 +160,7 @@ describe("CandidacyNotice", () => {
       withdrewReason: "Battu à la primaire",
       withdrewAt: null,
       publishedMeasureCount: 2,
+      primarySourceMeasureCount: 2,
     });
     expect(screen.getByText("Non retenue à la primaire")).toBeInTheDocument();
     expect(screen.getByText(/Date du résultat de la primaire non renseignée/)).toBeInTheDocument();
@@ -301,6 +303,7 @@ describe("CandidacyNotice", () => {
       status: "RETIRE",
       withdrewAt: new Date("2027-03-03T00:00:00.000Z"),
       publishedMeasureCount: 1,
+      primarySourceMeasureCount: 1,
     });
 
     expect(screen.getByText(/La mesure documentée reste consultable/)).toBeInTheDocument();
@@ -315,5 +318,45 @@ describe("CandidacyNotice", () => {
     );
     expect(screen.getByText(/Candidature retirée le/)).toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
+  });
+
+  describe("lien d'une candidature retirée", () => {
+    const fiche = "/elections/presidentielle-2027/candidats/camille-riviere";
+
+    it("n'annonce pas de programme quand aucune mesure n'est publiée", () => {
+      renderNotice({ ...base, status: "RETIRE" }, null, BEFORE, fiche);
+      expect(
+        screen.getByRole("link", { name: /Sa candidature, statut et source/ })
+      ).toHaveAttribute("href", fiche);
+      expect(screen.queryByText(/Son programme/)).not.toBeInTheDocument();
+    });
+
+    it("mène au programme archivé de la personne, pas à la liste des candidatures", () => {
+      renderNotice({ ...publishable, status: "RETIRE" }, null, BEFORE, fiche);
+      expect(screen.getByRole("link", { name: /Son programme, archivé/ })).toHaveAttribute(
+        "href",
+        fiche
+      );
+    });
+
+    it("ne dit pas les mesures consultables quand aucune n'a de source de première main", () => {
+      renderNotice(
+        { ...base, status: "RETIRE", publishedMeasureCount: 3, primarySourceMeasureCount: 0 },
+        null,
+        BEFORE,
+        fiche
+      );
+      expect(screen.queryByText(/consultable/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Son programme/)).not.toBeInTheDocument();
+    });
+
+    it("abandonne le possessif sans fiche adressable", () => {
+      renderNotice({ ...publishable, status: "RETIRE" });
+      expect(screen.getByRole("link", { name: /Suivre le dossier/ })).toHaveAttribute(
+        "href",
+        "/elections/presidentielle-2027"
+      );
+      expect(screen.queryByText(/Son programme/)).not.toBeInTheDocument();
+    });
   });
 });
