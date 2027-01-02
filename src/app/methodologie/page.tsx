@@ -313,7 +313,9 @@ export default function MethodologiePage() {
             actions que les organisations déclarent. Une action n&apos;est rattachée à un dossier
             que si elle le désigne sans ambiguïté (projet de loi de finances ou de financement de la
             sécurité sociale d&apos;une année, numéro du texte à l&apos;Assemblée). Ces
-            organisations ne sont jamais reliées à un élu.
+            organisations ne sont jamais reliées à un élu. Quand une personne inscrite en son nom
+            propre a demandé que son identité ne soit pas diffusée (répertoire Sirene), la liste
+            affiche sa catégorie et la mention « nom non diffusé », en fin de liste.
           </li>
         </ul>
         <h3 className="mb-2 font-display text-lg font-bold text-foreground">
